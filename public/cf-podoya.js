@@ -121,7 +121,7 @@
     b.innerHTML = '<div class="p-lead">🍇 <b>coverfo 크레딧으로 바로</b> 시킬 수 있어요. 키를 넣을 필요 없어요.<br>발송·환불처럼 되돌릴 수 없는 일은 실행 전에 항상 확인해요.</div>' +
       '<div class="p-sec">일 시키기</div><div class="p-list">' +
       row('go-chat', '💬', '대화로 시키기', '홈 입력칸에 적고 「무엇이든 물어보기」', 'coverfo') +
-      row('go-agent', '🤖', '에이전트팀으로 실행', '홈 입력칸 「무엇이든 시켜만 주세요」에 적어서 여러 단계로', 'coverfo') +
+      row('go-agent', '🤖', '에이전트팀으로 실행', '홈 입력칸 「귀찮은 거 부탁해봐...」에 적어서 여러 단계로', 'coverfo') +
       row('t-intl', '🌍', '해외 응대', '받은 메일 번역 + 그 나라 말로 답장', COST.intl + '크레딧') +
       row('t-doc', '📄', '문서 만들기', '견적서·거래명세서·INVOICE 를 PDF로', COST.doc + '크레딧') +
       row('t-work', '📊', '업무 자동화', '말만 하면 엑셀·데이터를 정리해요', COST.work + '크레딧') +
@@ -884,7 +884,7 @@
   function toHome(hint) {
     close();
     setTimeout(function () {
-      var q = document.querySelector('textarea[placeholder*="시켜만"]');
+      var q = document.querySelector('textarea[placeholder*="부탁해봐"]');
       if (q) { try { q.scrollIntoView({ block: 'center' }); } catch (e) {} try { q.focus(); } catch (e) {} }
       var t = document.createElement('div'); t.textContent = hint;
       t.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:rgba(28,24,48,.92);color:#fff;padding:11px 16px;border-radius:12px;font-size:13.5px;z-index:10060;max-width:88vw;text-align:center;line-height:1.5';
@@ -921,7 +921,7 @@
     if (a.indexOf('t-') === 0) { S.view = a.slice(2); S.last = null; W.file = null; return render(); }
     if (a.indexOf('pt-') === 0) return toPodotalk(a.slice(3));
     if (a === 'go-chat') return toHome('입력칸에 시킬 일을 적고 「무엇이든 물어보기」를 누르세요');
-    if (a === 'go-agent') return toHome('입력칸 「무엇이든 시켜만 주세요」에 여러 단계 일을 한 번에 적어 보세요');
+    if (a === 'go-agent') return toHome('입력칸 「귀찮은 거 부탁해봐...」에 여러 단계 일을 한 번에 적어 보세요');
     if (a === 'go-hub') { close(); location.href = '/hub'; return; }
     if (a === 'go-share') return share('🍇 coverfo — 말만 하면 일하는 AI 비서. 통역·채팅·문서까지 한 곳에서\nhttps://coverfo.com', 'coverfo', null);
     if (a === 'tone') { S.tone = el.getAttribute('data-v'); Array.prototype.forEach.call(el.parentNode.children, function (x) { x.classList.toggle('on', x === el); }); return; }
