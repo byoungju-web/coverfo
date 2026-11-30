@@ -10,10 +10,12 @@
 //
 //   GET  /api/news                 → { on, cost }
 //   GET  /api/news?q=검색어         → { ok, q, items:[{n,title,desc,link,origin,at,press}] }
+//   GET  /api/news?q=속보&live=1   → 같은 모양 · 1분 캐시 (v522 홈 카드 실시간 뉴스)
 //   POST /api/news {op:'sum', q}   → { ok, q, lines:[{t, refs:[번호]}], items, cost, free, paid }
 
 const HUB = 'https://naverapihub.apigw.ntruss.com/search/v1/news';
 const TTL = 1800; // 30분
+const LIVE_TTL = 60; // v522 실시간(live=1) 1분
 
 function json(data, status, extra) {
   return new Response(JSON.stringify(data), { status: status || 200, headers: Object.assign({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, extra || {}) });
@@ -62,10 +64,11 @@ function host(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } cat
 /* 캐시(Cloudflare Cache API) — 없으면 그냥 지나감 */
 function ckey(kind, q) { return new Request('https://coverfo.com/__cache/news/' + kind + '/' + encodeURIComponent(q)); }
 async function cget(kind, q) { try { const r = await caches.default.match(ckey(kind, q)); return r ? await r.json() : null; } catch (e) { return null; } }
-async function cput(kind, q, v) { try { await caches.default.put(ckey(kind, q), new Response(JSON.stringify(v), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=' + TTL } })); } catch (e) {} }
+async function cput(kind, q, v, ttl) { try { await caches.default.put(ckey(kind, q), new Response(JSON.stringify(v), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=' + (ttl || TTL) } })); } catch (e) {} }
 
-async function headlines(c, q) {
-  const hit = await cget('list', q);
+async function headlines(c, q, live) {
+  const kind = live ? 'live' : 'list';   // v522 live=1 : 홈 '나의 AI 비서' 카드 실시간 뉴스 — 1분만 캐시 (모든 이용자가 같은 캐시를 함께 씀)
+  const hit = await cget(kind, q);
   if (hit && Array.isArray(hit.items)) return hit.items;
   const u = HUB + '?query=' + encodeURIComponent(q) + '&display=20&sort=date';
   const r = await fetch(u, { headers: { 'X-NCP-APIGW-API-KEY-ID': c.id, 'X-NCP-APIGW-API-KEY': c.secret }, signal: AbortSignal.timeout(8000) });
@@ -79,7 +82,7 @@ async function headlines(c, q) {
     at: Date.parse(x.pubDate || '') || 0,
   })).filter((x) => x.title && /^https?:\/\//.test(x.link) && !seen[x.title] && (seen[x.title] = 1))
     .slice(0, 15).map((x, i) => Object.assign(x, { n: i + 1, press: host(x.origin || x.link) }));
-  await cput('list', q, { items });
+  await cput(kind, q, { items }, live ? LIVE_TTL : TTL);
   return items;
 }
 
@@ -115,7 +118,7 @@ export async function onRequestGet(context) {
   const q = cleanQ(url.searchParams.get('q'));
   if (!q) return json({ on: !!(c.id && c.secret), sum: !!(c.openai && c.sbUrl && c.service), cost: c.cost });
   if (!c.id || !c.secret) return no('off', 503);
-  try { return json({ ok: true, q, items: await headlines(c, q) }); }
+  try { return json({ ok: true, q, items: await headlines(c, q, url.searchParams.get('live') === '1') }); }
   catch (e) { return no('hub', 502); }
 }
 
