@@ -257,11 +257,12 @@ function daySync(ask){
     var rd=new Date(r.at||0); rd.setDate(rd.getDate()+(+r.day||0)); var w=rd.getDay(), isT=rep&&r.t30&&w>0&&w<6&&HOLS.indexOf(ymd8(rd))<0;
     r.steps.forEach(function(x,i){
       var at=stepAt(x); if(!at) return;
-      if(isT){ if(x.st!=="wait"||x.mute) after[x.title]=Math.max(after[x.title]||0,at+60000); return; }
-      if(x.st==="wait"&&!x.mute&&at>now) out.push({id:"r"+i,t:x.time+" "+x.title,at:at});
+      if(isT&&!x.mine){ if(x.st!=="wait"||x.mute) after[x.title]=Math.max(after[x.title]||0,at+60000); return; }
+      var pa=at-(+x.pre||0)*60000; if(x.st==="wait"&&!x.mute&&pa>now) out.push({id:"r"+i,t:x.time+" "+x.title,at:pa});   /* v519 몇 분 전 알림 */
     });
   }
-  (Array.isArray(st.add)?st.add:[]).forEach(function(x,i){ if(!x||!x.d||!x.time||x.mute) return; var p=String(x.time).split(":"), t=new Date(+x.d.slice(0,4),+x.d.slice(4,6)-1,+x.d.slice(6,8),+p[0]||0,+p[1]||0).getTime(); if(t>now) out.push({id:"a"+i,t:x.time+" "+x.title,at:t}); });   /* v512 홈에서 부탁으로 넣어 둔 일 */
+  (Array.isArray(st.add)?st.add:[]).forEach(function(x,i){ if(!x||!x.d||!x.time||x.mute) return; var p=String(x.time).split(":"), t=new Date(+x.d.slice(0,4),+x.d.slice(4,6)-1,+x.d.slice(6,8),+p[0]||0,+p[1]||0).getTime()-(+x.pre||0)*60000; if(t>now) out.push({id:"a"+i,t:x.time+" "+x.title,at:t}); });
+  (Array.isArray(st.rept)?st.rept:[]).forEach(function(x,i){ if(!x||!x.time||x.mute) return; var p=String(x.time).split(":"), mm=Math.max(0,(+p[0]||0)*60+(+p[1]||0)-(+x.pre||0)); out.push({id:"u"+i,t:x.time+" "+x.title,wd:1,h:Math.floor(mm/60),m:mm%60,after:0}); });   /* v519 홈에서 넣은 평일 반복 일정 */   /* v512 홈에서 부탁으로 넣어 둔 일 */
   if(rep) b.list.forEach(function(x,i){ if(!x||!x.on) return; var p=String(x.time).split(":"); out.push({id:"w"+i,t:(x.e?x.e+" ":"")+x.time+" "+x.title,wd:1,h:+p[0]||0,m:+p[1]||0,after:after[x.title]||0}); });
   try{ if(localStorage.getItem("cf-day-off")==="1") out=[]; }catch(e){}   /* v513 홈 ⚙ 설정에서 알림 전체 끔 */
   try{ A.dayAlarms(JSON.stringify({items:out,hol:HOLS}),!!ask); }catch(e){}   /* v507 앱이 공휴일엔 평일 반복을 건너뜀 */
