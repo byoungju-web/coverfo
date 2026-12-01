@@ -873,7 +873,7 @@ async function cronDue(env, src) {
       const upd = await sbReq(env, 'PATCH', 'hub_brief_items?id=eq.' + Number(it.id) + '&pushed=eq.false', { pushed: true }, 'return=representation').catch(() => []);
       if (!Array.isArray(upd) || !upd.length) continue;
       if (canPush) { await pushUser(env, it.user_id, { title: '☀️ ' + (it.title || '오늘 아침 브리핑'), body: '눌러서 2분 브리핑 듣기', url: '/brief?play=1' }).catch(() => {}); pushes++; }
-      if (canKakao) { const k = await kakaoBrief(env, it).catch(() => null); if (k && k.ok) kakaos++; }
+      /* v533: 카톡은 브리핑 요약 대신 '관심 주제 뉴스'(kakaoNewsCron)로 보낸다 — 여기서는 보내지 않음 */
     }
   }
   /* v327 ⏰ 알림: 울릴 때가 된 것 → 웹 알림. 다음 시각을 먼저 옮겨(같은 값일 때만) 두 번 보내지 않게 */
@@ -900,6 +900,8 @@ async function cronDue(env, src) {
     /* 울린 지 30일 지난 한 번짜리 알림은 지운다 */
     if (Math.random() < 0.05) await sbReq(env, 'DELETE', 'cf_remind?is_on=eq.false&kind=eq.once&next_at=lt.' + encodeURIComponent(new Date(now - 30 * 86400e3).toISOString()), null, 'return=minimal').catch(() => {});
   }
+  /* v533 💬 카톡: 알림 시각에 관심 주제 3개 새 뉴스 (무료 · 브리핑을 못 만들어도 따로 감) */
+  try { kakaos += await kakaoNewsCron(env, now); } catch (e) { errs.push('카톡 뉴스: ' + String((e && e.message) || e).slice(0, 80)); }
   /* v363 📦 배송완료 알림 (sql/cf_parcel.sql · SWEETTRACKER_KEY) — 표나 키가 없으면 조용히 넘어간다 */
   let parcels = 0;
   try { parcels = await parcelCron(env, now); } catch {}
@@ -1521,15 +1523,25 @@ async function briefText(env, uid) {
   return { ok: true, day: kstDay(), city: s.city || '서울', weather: weather || '', news, reminds: Array.isArray(reminds) ? reminds.map((r) => ({ text: String(r.text || '').slice(0, 120), at: r.next_at })) : [], cost: 0 };
 }
 async function briefNaverNews(env, topics) {
-  if (!env.NAVER_CLIENT_ID || !env.NAVER_CLIENT_SECRET) return [];
+  /* v533: 홈 카드 실시간 뉴스(functions/api/news.js)와 같은 '네이버 API 허브' 키를 먼저 쓴다 (예전 NAVER_CLIENT_* 는 없으면 뉴스가 비었음) */
+  const hub = !!(env.NAVER_HUB_ID && env.NAVER_HUB_SECRET), old = !!(env.NAVER_CLIENT_ID && env.NAVER_CLIENT_SECRET);
+  if (!hub && !old) return [];
   const clean = (t) => String(t || '').replace(/<[^>]+>/g, '').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim();
   const out = [];
+  const get = async (t) => {
+    if (hub) {
+      const r = await fetch('https://naverapihub.apigw.ntruss.com/search/v1/news?display=3&sort=date&query=' + encodeURIComponent(t), {
+        headers: { 'X-NCP-APIGW-API-KEY-ID': env.NAVER_HUB_ID, 'X-NCP-APIGW-API-KEY': env.NAVER_HUB_SECRET }, signal: AbortSignal.timeout(8000) }).catch(() => null);
+      if (r && r.ok) return r;
+    }
+    if (old) return fetch('https://openapi.naver.com/v1/search/news.json?display=3&sort=date&query=' + encodeURIComponent(t), {
+      headers: { 'X-Naver-Client-Id': env.NAVER_CLIENT_ID, 'X-Naver-Client-Secret': env.NAVER_CLIENT_SECRET }, signal: AbortSignal.timeout(8000) }).catch(() => null);
+    return null;
+  };
   await Promise.all(topics.map(async (t, ti) => {
     try {
-      const r = await fetch('https://openapi.naver.com/v1/search/news.json?display=3&sort=date&query=' + encodeURIComponent(t), {
-        headers: { 'X-Naver-Client-Id': env.NAVER_CLIENT_ID, 'X-Naver-Client-Secret': env.NAVER_CLIENT_SECRET }, signal: AbortSignal.timeout(8000),
-      });
-      if (!r.ok) return;
+      const r = await get(t);
+      if (!r || !r.ok) return;
       const d = await r.json();
       ((d && d.items) || []).slice(0, 3).forEach((x, i) => out.push({ o: ti * 10 + i, topic: t, title: clean(x.title).slice(0, 160), desc: clean(x.description).slice(0, 200), url: x.originallink || x.link || '', at: x.pubDate || '' }));
     } catch { /* 건너뜀 */ }
@@ -1567,9 +1579,18 @@ async function briefLatest(env, uid) {
 /* 날씨 (Open-Meteo) — 포도톡 생활 브리핑(pmWeather)과 같은 출처 */
 const WMO = { 0: '맑음', 1: '대체로 맑음', 2: '구름 조금', 3: '흐림', 45: '안개', 48: '안개', 51: '이슬비', 53: '이슬비', 55: '이슬비', 61: '비', 63: '비', 65: '강한 비',
   66: '어는 비', 67: '어는 비', 71: '눈', 73: '눈', 75: '많은 눈', 77: '싸락눈', 80: '소나기', 81: '소나기', 82: '강한 소나기', 85: '눈 소나기', 86: '눈 소나기', 95: '뇌우', 96: '뇌우', 99: '뇌우' };
+/* v533: 큰 도시는 좌표를 미리 알고 있어서 위치 찾기가 필요 없다 */
+const CITY_LL = { '서울': [37.57, 126.98], '부산': [35.18, 129.08], '인천': [37.46, 126.71], '대구': [35.87, 128.6], '대전': [36.35, 127.38], '광주': [35.16, 126.85],
+  '울산': [35.54, 129.31], '세종': [36.48, 127.29], '수원': [37.26, 127.03], '성남': [37.42, 127.13], '고양': [37.66, 126.83], '용인': [37.24, 127.18], '창원': [35.23, 128.68],
+  '청주': [36.64, 127.49], '전주': [35.82, 127.15], '천안': [36.82, 127.11], '포항': [36.02, 129.34], '제주': [33.5, 126.53], '강릉': [37.75, 128.88], '춘천': [37.88, 127.73] };
+const MET_KO = { clearsky: '맑음', fair: '대체로 맑음', partlycloudy: '구름 조금', cloudy: '흐림', fog: '안개', lightrain: '약한 비', rain: '비', heavyrain: '강한 비',
+  lightrainshowers: '소나기', rainshowers: '소나기', heavyrainshowers: '강한 소나기', lightsnow: '약한 눈', snow: '눈', heavysnow: '많은 눈', snowshowers: '눈 소나기', lightsnowshowers: '눈 소나기',
+  sleet: '진눈깨비', lightsleet: '진눈깨비', sleetshowers: '진눈깨비', rainandthunder: '뇌우', heavyrainandthunder: '뇌우', rainshowersandthunder: '뇌우' };
 async function briefWeather(env, s) {
+  let lat = s.lat, lng = s.lng;
+  const c0 = CITY_LL[String(s.city || '서울').replace(/(특별시|광역시|특별자치시|특별자치도|시)$/, '')];
+  if ((lat == null || lng == null) && c0) { lat = c0[0]; lng = c0[1]; }
   try {
-    let lat = s.lat, lng = s.lng;
     if (lat == null || lng == null) {
       const g = await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=ko&name=' + encodeURIComponent(s.city || '서울'), { signal: AbortSignal.timeout(8000) })).json();
       const r = g && g.results && g.results[0];
@@ -1577,13 +1598,34 @@ async function briefWeather(env, s) {
       lat = Math.round(r.latitude * 100) / 100; lng = Math.round(r.longitude * 100) / 100;
       if (s.user_id) await sbReq(env, 'PATCH', 'hub_briefs?user_id=eq.' + encodeURIComponent(s.user_id), { lat, lng }, 'return=minimal').catch(() => {});
     }
+  } catch { if (lat == null || lng == null) return ''; }
+  const om = await briefWeatherOM(s, lat, lng).catch(() => '');
+  return om || (await briefWeatherMet(s, lat, lng).catch(() => ''));
+}
+/* 노르웨이 기상청 (무료 · 키 없음 · 이용 규칙상 User-Agent 필요) */
+async function briefWeatherMet(s, lat, lng) {
+  const r = await fetch('https://api.met.no/weatherdata/locationforecast/2.0/compact?lat=' + lat + '&lon=' + lng, { headers: { 'User-Agent': 'coverfo.com brief (https://coverfo.com)' }, signal: AbortSignal.timeout(8000) });
+  if (!r.ok) return '';
+  const d = await r.json();
+  const ts = (d && d.properties && d.properties.timeseries) || [];
+  if (!ts.length) return '';
+  const now = ts[0].data, t0 = now.instant.details.air_temperature;
+  const sym = String(((now.next_1_hours || now.next_6_hours || {}).summary || {}).symbol_code || '').replace(/_(day|night|polartwilight)$/, '');
+  const kday = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  const temps = ts.filter((x) => new Date(Date.parse(x.time) + 9 * 3600e3).toISOString().slice(0, 10) === kday).map((x) => x.data.instant.details.air_temperature);
+  const hi = temps.length ? Math.max(...temps) : t0, lo = temps.length ? Math.min(...temps) : t0;
+  return s.city + ' 날씨: ' + (MET_KO[sym] || '') + ' 지금 ' + Math.round(t0) + '도, 최고 ' + Math.round(hi) + '도 / 최저 ' + Math.round(lo) + '도';
+}
+async function briefWeatherOM(s, lat, lng) {
+  {
     const d = await (await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lng +
       '&current=temperature_2m,apparent_temperature,weathercode&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FSeoul&forecast_days=1', { signal: AbortSignal.timeout(8000) })).json();
     const c = d.current || {}, dy = d.daily || {};
     const pop = dy.precipitation_probability_max && dy.precipitation_probability_max[0];
+    if (c.temperature_2m == null || !dy.temperature_2m_max) return '';
     return `${s.city} 날씨: ${WMO[c.weathercode] || ''} 지금 ${Math.round(c.temperature_2m)}도(체감 ${Math.round(c.apparent_temperature)}도), 최고 ${Math.round(dy.temperature_2m_max[0])}도 / 최저 ${Math.round(dy.temperature_2m_min[0])}도` +
       (pop != null ? `, 비 올 확률 ${pop}%` : '');
-  } catch { return ''; }
+  }
 }
 /* 관심 뉴스 (Brave 검색, 최근 하루) — app/lib/.server/brave.ts 와 같은 주소·머리표 */
 async function briefNews(env, topics) {
@@ -1639,6 +1681,25 @@ async function briefTrail(env, uid) {
     return rows.map((r) => '- (' + (KIND[r.kind] || '기타') + ') ' + String(r.title || '').slice(0, 80) + (r.label ? ' → ' + String(r.label).slice(0, 60) : '')).join('\n');
   } catch { return ''; }
 }
+/* v533 JSON 읽기: 글자 안의 줄바꿈·탭(제어 문자)을 고쳐서 한 번 더 읽어 본다 */
+function looseJson(txt) {
+  const m = String(txt || '').match(/\{[\s\S]*\}/);
+  if (!m) return null;
+  try { return JSON.parse(m[0]); } catch {}
+  let out = '', inS = false, esc = false;
+  for (const ch of m[0]) {
+    if (inS) {
+      if (esc) { esc = false; out += ch; continue; }
+      if (ch === '\\') { esc = true; out += ch; continue; }
+      if (ch === '"') { inS = false; out += ch; continue; }
+      if (ch === '\n') { out += '\\n'; continue; }
+      if (ch === '\r') continue;
+      if (ch === '\t') { out += '\\t'; continue; }
+      out += ch < ' ' ? ' ' : ch;
+    } else { if (ch === '"') inS = true; out += ch; }
+  }
+  try { return JSON.parse(out); } catch { return null; }
+}
 /* 대본 (Claude) → { title, lines:[{s,t}], body, sources:[{title,url}] } */
 async function briefScript(env, s, facts) {
   const duo = s.style === 'duo';
@@ -1668,9 +1729,7 @@ async function briefScript(env, s, facts) {
   try { j = JSON.parse(t); } catch {}
   if (!r.ok || !j || !Array.isArray(j.content)) throw new Error('대본 AI 오류 (' + r.status + ')');
   const txt = j.content.filter((c) => c.type === 'text').map((c) => c.text).join('');
-  const m = txt.match(/\{[\s\S]*\}/);
-  let o = null;
-  try { o = m ? JSON.parse(m[0]) : null; } catch {}
+  const o = looseJson(txt);   /* v533: AI 가 글 안에 줄바꿈을 그대로 넣어도 읽는다 */
   if (!o || !Array.isArray(o.lines)) throw new Error('대본을 읽지 못했어요');
   const lines = o.lines.map((x) => ({ s: duo && x && x.s === 'B' ? 'B' : 'A', t: String((x && x.t) || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 400) })).filter((x) => x.t).slice(0, 18);
   if (lines.length < 2) throw new Error('대본이 너무 짧아요');
@@ -1924,9 +1983,11 @@ async function kakaoMemo(env, r, text, url, button) {
 async function kakaoTest(env, uid) {
   const r = await kakaoRow(env, uid);
   if (!r) throw httpErr(400, '먼저 카카오톡을 연결해 주세요');
-  const x = await kakaoMemo(env, r, '💬 coverfo 카톡 시험\n\n아침 브리핑이 만들어지면 정한 시각에 이 ‘나와의 채팅’으로 보내 드려요.', 'https://coverfo.com/brief', '브리핑 열기');
-  if (!x.ok) throw httpErr(400, x.error);
-  return { ok: true };
+  /* v533: 시험 = 정한 시각에 갈 '관심 주제 뉴스'를 지금 그대로 보내 본다 */
+  const s = await briefSettings(env, uid).catch(() => null);
+  const x = await kakaoNewsSend(env, r, s && s.topics, '[시험] ');
+  if (!x.ok) throw httpErr(400, x.error || '카톡으로 보내지 못했어요');
+  return { ok: true, sent: x.sent, note: x.error || '' };
 }
 /* 연결 끊기: 메시지 보내기 동의만 철회(카카오 로그인 연결은 그대로) → 저장한 키 지움 */
 async function kakaoUnlink(env, uid) {
@@ -1937,6 +1998,59 @@ async function kakaoUnlink(env, uid) {
     await sbReq(env, 'DELETE', 'cf_kakao_memo?user_id=eq.' + encodeURIComponent(uid), null, 'return=minimal');
   }
   return { ok: true };
+}
+/* ───────────── v533 💬 카톡으로 관심 주제 뉴스 (무료) ─────────────
+   · 아침 브리핑 설정(hub_briefs)의 '매일 자동으로 받기' · 요일 · 알림 시각 · 관심 주제(3개)를 그대로 쓴다
+   · 알림 시각이 되면(20분 안) 주제마다 카톡 1통: 새 기사 제목 3개 + coverfo 에서 기사 열기 링크
+   · 하루 1번 (R2 sys/kk-news/<계정>.txt 에 보낸 날짜) · 결과는 sys/kakao-last 에 기록(알림 점검에 보임) · 크레딧 없음 */
+function kakaoNewsText(topic, items, pre) {
+  const head = (pre || '') + '📰 ' + topic;
+  if (!items.length) return head + '\n\n새 기사를 찾지 못했어요.';
+  let t = head;
+  items.slice(0, 3).forEach((x, i) => {
+    const line = '\n' + (i + 1) + '. ' + String(x.title || '').replace(/\s+/g, ' ').trim();
+    t += (i === 0 ? '\n' : '') + line;
+  });
+  return t.length > 200 ? t.slice(0, 197) + '…' : t;
+}
+async function kakaoNewsSend(env, r, topicsRaw, pre) {
+  const topics = String(topicsRaw || '').split(',').map((t) => t.trim()).filter(Boolean).slice(0, 3);
+  const list = topics.length ? topics : ['오늘 주요 뉴스'];
+  const news = await briefNaverNews(env, list);
+  let ok = 0, err = '';
+  if (!news.length) {
+    const x = await kakaoMemo(env, r, (pre || '') + '📰 관심 주제 뉴스\n\n지금은 뉴스를 불러오지 못했어요. 눌러서 다시 볼 수 있어요.', 'https://coverfo.com/brief?news=1', '뉴스 보기').catch((e) => ({ ok: false, error: String((e && e.message) || e) }));
+    return { ok: !!x.ok, sent: x.ok ? 1 : 0, error: x.ok ? '뉴스를 불러오지 못했어요 (' + newsWhy(env) + ')' : x.error };
+  }
+  for (const t of list) {
+    const x = await kakaoMemo(env, r, kakaoNewsText(t, news.filter((n) => n.topic === t), pre), 'https://coverfo.com/brief?news=1', '기사 보기').catch((e) => ({ ok: false, error: String((e && e.message) || e) }));
+    if (x.ok) ok++; else err = x.error || '실패';
+  }
+  return { ok: ok > 0, sent: ok, error: err };
+}
+function newsWhy(env) {
+  return (env.NAVER_HUB_ID && env.NAVER_HUB_SECRET) || (env.NAVER_CLIENT_ID && env.NAVER_CLIENT_SECRET) ? '네이버 뉴스 응답 없음' : '네이버 뉴스 키가 없어요';
+}
+async function kakaoNewsCron(env, now) {
+  if (!String(env.KAKAO_REST_KEY || '').trim()) return 0;
+  let rows = [];
+  try { rows = await sbReq(env, 'GET', 'hub_briefs?select=user_id,hh,mm,days,topics&on1=eq.true&limit=300'); } catch { return 0; }
+  const k = new Date(now + 9 * 3600e3), kday = k.toISOString().slice(0, 10), dow = k.getUTCDay();
+  let sent = 0;
+  for (const s of Array.isArray(rows) ? rows : []) {
+    if (!parseDays(s.days).includes(dow)) continue;
+    const at = Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate(), Number(s.hh) || 0, Number(s.mm) || 0) - 9 * 3600e3;
+    if (now < at || now - at > 20 * 60e3) continue;
+    const key = 'sys/kk-news/' + s.user_id + '.txt';
+    try { const o = env.MEDIA && (await env.MEDIA.get(key)); if (o && (await o.text()) === kday) continue; } catch {}
+    const r = await kakaoRow(env, s.user_id).catch(() => null);
+    if (!r || !r.is_on) continue;
+    try { if (env.MEDIA) await env.MEDIA.put(key, kday); } catch {}   /* 먼저 표시 → 두 번 보내지 않게 */
+    const x = await kakaoNewsSend(env, r, s.topics, '');
+    sent += x.sent || 0;
+    try { if (env.MEDIA) await env.MEDIA.put('sys/kakao-last/' + s.user_id + '.json', JSON.stringify({ at: new Date(now).toISOString(), ok: x.ok, kind: 'news', n: x.sent || 0, first: x.ok ? (x.error || '') : (x.error || '실패'), second: '' }), { httpMetadata: { contentType: 'application/json' } }); } catch {}
+  }
+  return sent;
 }
 /* 브리핑 알림 시각: 카톡을 연결하고 받기를 켠 사람에게 제목 · 요약(200자) · 듣기 링크 */
 async function kakaoBrief(env, it) {
