@@ -862,14 +862,20 @@ async function cronDue(env) {
   if (env.VAPID_PUBLIC && env.VAPID_PRIVATE) {
     let rs = [];
     try { rs = await sbReq(env, 'GET', 'cf_remind?select=*&is_on=eq.true&next_at=lte.' + encodeURIComponent(new Date(now).toISOString()) + '&order=next_at.asc&limit=100'); } catch {}
+    const once = new Set();
     for (const r of Array.isArray(rs) ? rs : []) {
       const nx = remindNext(r, Date.parse(r.next_at), now);
       const upd = await sbReq(env, 'PATCH', 'cf_remind?id=eq.' + Number(r.id) + '&next_at=eq.' + encodeURIComponent(r.next_at),
         nx ? { next_at: new Date(nx).toISOString() } : { is_on: false }, 'return=representation').catch(() => []);
       if (!Array.isArray(upd) || !upd.length) continue;
       /* 너무 늦게(6시간 넘게) 깨어났으면 지난 알림은 보내지 않고 다음 차례로만 옮긴다 */
-      if (now - Date.parse(r.next_at) > 6 * 3600e3) continue;
-      await pushUser(env, r.user_id, { title: '⏰ coverfo 알림', body: String(r.text || '알림'), url: '/', tag: 'cf-remind-' + r.id }).catch(() => {});
+      /* v529: 20분 넘게 늦게 깨어났으면 지난 알림은 보내지 않고 다음 차례로만 옮긴다 (예전 6시간 → 늦게 몰려 오던 문제) */
+      if (now - Date.parse(r.next_at) > REMIND_LATE_MS) continue;
+      /* v529: 같은 계정 · 같은 내용 · 같은 시각이 여러 줄이면 한 번만 보낸다 (나머지는 위에서 이미 다음 차례로 옮김) */
+      const dk = r.user_id + '|' + String(r.text || '') + '|' + Date.parse(r.next_at);
+      if (once.has(dk)) continue;
+      once.add(dk);
+      await pushUser(env, r.user_id, { title: '⏰ coverfo 알림', body: String(r.text || '알림'), url: '/', tag: remindTag(r) }).catch(() => {});
       reminds++;
     }
     /* 울린 지 30일 지난 한 번짜리 알림은 지운다 */
@@ -1264,6 +1270,16 @@ function remindNext(r, from, now) {
   }
   return t > now ? t : null;
 }
+/* v529 알림 표(tag): 일정 알림('📅 HH:MM 제목')은 화면(홈 카드)이 띄우는 알림과 같은 표 'cf-sch-YYYYMMDDHH:MM' 을 쓴다
+   → 같은 일정 알림이 화면과 서버에서 두 번 와도 폰 알림 목록에는 한 장 · 이미 떠 있으면 다시 울리지 않는다 (brief-sw.js) */
+const REMIND_LATE_MS = 20 * 60e3;
+function remindTag(r) {
+  const m = /📅\s*(\d{2}:\d{2})/.exec(String(r.text || ''));
+  if (!m) return 'cf-remind-' + r.id;
+  const L = new Date(Date.parse(r.next_at) + (Number(r.off_min) || 0) * 60e3);
+  const d = L.getUTCFullYear() + String(L.getUTCMonth() + 1).padStart(2, '0') + String(L.getUTCDate()).padStart(2, '0');
+  return 'cf-sch-' + d + m[1];
+}
 async function remindList(env, uid) {
   try {
     const items = await sbReq(env, 'GET', 'cf_remind?select=id,text,kind,next_at,hh,mm,dow,dom,is_on&user_id=eq.' + encodeURIComponent(uid) + '&order=is_on.desc,next_at.asc&limit=60');
@@ -1286,6 +1302,9 @@ async function remindAdd(env, uid, b) {
   const dow = Math.max(0, Math.min(6, Math.round(Number(b.dow) || 0))), dom = Math.max(1, Math.min(31, Math.round(Number(b.dom) || 1)));
   try {
     const on = await sbReq(env, 'GET', 'cf_remind?select=id&user_id=eq.' + encodeURIComponent(uid) + '&is_on=eq.true&limit=' + (REMIND_MAX + 1));
+    /* v529: 같은 내용 · 같은 시각 · 같은 반복이 이미 켜져 있으면 새로 넣지 않고 그것을 돌려준다 (여러 창 · 여러 번 맞춤에도 한 줄) */
+    const same = await sbReq(env, 'GET', 'cf_remind?select=*&user_id=eq.' + encodeURIComponent(uid) + '&is_on=eq.true&kind=eq.' + kind + '&next_at=eq.' + encodeURIComponent(new Date(at).toISOString()) + '&text=eq.' + encodeURIComponent(text) + '&limit=1').catch(() => []);
+    if (Array.isArray(same) && same.length) return { ok: true, item: same[0], same: true, push: !!(env.VAPID_PUBLIC && env.VAPID_PRIVATE), subs: 1 };
     if (Array.isArray(on) && on.length >= REMIND_MAX) throw httpErr(400, '켜 둔 알림은 ' + REMIND_MAX + '개까지예요. 필요 없는 알림을 지워 주세요.');
     const row = await sbReq(env, 'POST', 'cf_remind', { user_id: uid, text, kind, next_at: new Date(at).toISOString(), off_min: off, hh, mm, dow, dom, is_on: true }, 'return=representation');
     let subs = 0;
@@ -1797,11 +1816,14 @@ async function alarmCheck(env, uid) {
   if (last && last.stage === 'start' && now - Date.parse(last.at) > 3 * 60e3) out.cron.err = out.cron.err || '중간에 멈췄어요 (끝까지 못 갔어요)';
   out.push = { ready: !!(env.VAPID_PUBLIC && env.VAPID_PRIVATE), subs: 0 };
   try { const s = await sbReq(env, 'GET', 'hub_push?select=endpoint&user_id=eq.' + u + '&limit=10'); out.push.subs = Array.isArray(s) ? s.length : 0; } catch {}
-  out.remind = { on: 0, late: 0, next: [] };
+  out.remind = { on: 0, late: 0, dup: 0, next: [] };
   try {
     const r = await sbReq(env, 'GET', 'cf_remind?select=text,next_at&user_id=eq.' + u + '&is_on=eq.true&order=next_at.asc&limit=40');
+    const seen = new Set();
     for (const x of Array.isArray(r) ? r : []) {
       out.remind.on++;
+      const dk = String(x.text) + '|' + Date.parse(x.next_at);
+      if (seen.has(dk)) out.remind.dup++; else seen.add(dk);
       const t = Date.parse(x.next_at);
       if (t < now - LATE) out.remind.late++;
       else if (out.remind.next.length < 3) out.remind.next.push({ text: String(x.text || '').slice(0, 40), at: x.next_at });
