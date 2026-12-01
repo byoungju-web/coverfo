@@ -820,24 +820,29 @@ async function runDecide(env, uid, cu, b) {
 /* 예약 깨우기: 지금 실행할 레시피 (다음 시각을 먼저 옮긴다 — 같은 시각 두 번 실행 방지) */
 async function cronDue(env) {
   const now = Date.now();
-  const rows = await sbReq(env, 'GET', 'hub_recipes?select=*&sched_on=eq.true&next_run=lte.' + encodeURIComponent(new Date(now).toISOString()) + '&order=next_run.asc&limit=20');
+  const errs = [];
+  const beat = async (o) => { try { if (env.MEDIA) await env.MEDIA.put('sys/cron-last.json', JSON.stringify(o), { httpMetadata: { contentType: 'application/json' } }); } catch {} };
+  await beat({ at: new Date(now).toISOString(), stage: 'start' });
   const ids = [];
-  for (const r of Array.isArray(rows) ? rows : []) {
+  let rows = [];
+  try { rows = await sbReq(env, 'GET', 'hub_recipes?select=*&sched_on=eq.true&next_run=lte.' + encodeURIComponent(new Date(now).toISOString()) + '&order=next_run.asc&limit=20'); }
+  catch (e) { errs.push('레시피: ' + String((e && e.message) || e).slice(0, 80)); }
+  for (const r of Array.isArray(rows) ? rows : []) try {
     const sc = { kind: r.sched_kind, days: r.sched_days, hh: r.sched_hh, mm: r.sched_mm, date: r.sched_date };
     const nr = r.sched_kind === 'once' ? null : nextRun(sc, now);
     const upd = await sbReq(env, 'PATCH', 'hub_recipes?id=eq.' + Number(r.id) + '&next_run=eq.' + encodeURIComponent(r.next_run),
       { next_run: nr ? new Date(nr).toISOString() : null, sched_on: !!nr }, 'return=representation');
     if (Array.isArray(upd) && upd.length) ids.push(r.id);     /* 다른 깨우기가 먼저 가져갔으면 빈 배열 */
-  }
+  } catch (e) { errs.push('레시피: ' + String((e && e.message) || e).slice(0, 80)); }
   /* v283 ☀️ 아침 브리핑 (알림 15분 전) — 'b:<계정>' 으로 돌려준다 (coverfo-cron 은 고칠 필요 없음) */
   let briefs = [];
   try { briefs = await sbReq(env, 'GET', 'hub_briefs?select=*&on1=eq.true&next_run=lte.' + encodeURIComponent(new Date(now).toISOString()) + '&order=next_run.asc&limit=30'); } catch {}
-  for (const bf of Array.isArray(briefs) ? briefs : []) {
+  for (const bf of Array.isArray(briefs) ? briefs : []) try {
     const nr = briefNext(bf, now);
     const upd = await sbReq(env, 'PATCH', 'hub_briefs?user_id=eq.' + encodeURIComponent(bf.user_id) + '&next_run=eq.' + encodeURIComponent(bf.next_run),
       { next_run: nr ? new Date(nr).toISOString() : null }, 'return=representation');
     if (Array.isArray(upd) && upd.length) ids.push('b:' + bf.user_id);
-  }
+  } catch (e) { errs.push('브리핑: ' + String((e && e.message) || e).slice(0, 80)); }
   /* v284 🔔 알림 시각이 된 브리핑 → 구독한 브라우저로 알림 (보냄 표시를 먼저 해서 두 번 보내지 않게) */
   /* v336: 카톡 '나에게 보내기'(KAKAO_REST_KEY)도 같은 때 보낸다 — 웹 알림 설정이 없어도 카톡만으로 보낼 수 있게 */
   let pushes = 0, kakaos = 0;
@@ -883,7 +888,7 @@ async function cronDue(env) {
   let pdys = 0;
   try { pdys = await pdyCron(env, now); } catch {}
   /* v527 🔍 알림 점검용: 서버를 마지막으로 깨운 시각 (R2 MEDIA · sys/cron-last.json — 시각과 개수만, 개인정보 없음) */
-  try { if (env.MEDIA) await env.MEDIA.put('sys/cron-last.json', JSON.stringify({ at: new Date(now).toISOString(), ids: ids.length, pushes, kakaos, reminds }), { httpMetadata: { contentType: 'application/json' } }); } catch {}
+  await beat({ at: new Date(now).toISOString(), stage: 'done', ids: ids.length, pushes, kakaos, reminds, err: errs.join(' / ').slice(0, 200) });
   return { ok: true, ids, pushes, kakaos, reminds, parcels, nudges, calNudges, pdys };
 }
 
@@ -1787,7 +1792,9 @@ async function alarmCheck(env, uid) {
   const out = { ok: true, now: new Date(now).toISOString() };
   let last = null;
   try { if (env.MEDIA) { const o = await env.MEDIA.get('sys/cron-last.json'); if (o) last = JSON.parse(await o.text()); } } catch {}
-  out.cron = { last: (last && last.at) || null, min: last && last.at ? Math.round((now - Date.parse(last.at)) / 60e3) : null };
+  out.cron = { last: (last && last.at) || null, min: last && last.at ? Math.round((now - Date.parse(last.at)) / 60e3) : null, err: (last && last.err) || '' };
+  /* 깨우기는 시작했는데 'done' 기록이 없이 3분이 지났으면 중간에 멈춘 것 */
+  if (last && last.stage === 'start' && now - Date.parse(last.at) > 3 * 60e3) out.cron.err = out.cron.err || '중간에 멈췄어요 (끝까지 못 갔어요)';
   out.push = { ready: !!(env.VAPID_PUBLIC && env.VAPID_PRIVATE), subs: 0 };
   try { const s = await sbReq(env, 'GET', 'hub_push?select=endpoint&user_id=eq.' + u + '&limit=10'); out.push.subs = Array.isArray(s) ? s.length : 0; } catch {}
   out.remind = { on: 0, late: 0, next: [] };
