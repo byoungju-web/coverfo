@@ -102,6 +102,16 @@ const SAFE_CREATE_APPS = new Set(['googledocs', 'googledrive', 'notion', 'google
 
 export async function onRequestPost(context) {
   const env = context.env || {};
+  /* v532 ⏰ Supabase 가 5분마다 깨움 (sql/cf_cron_tick.sql · pg_cron + pg_net) — Cloudflare Worker 없이도 알림·브리핑·카톡이 돈다.
+     열쇠는 Supabase 표 cf_cron_key 에만 있다(서버만 읽음) · SQL 이 그 값을 머리말 X-Cf-Tick 으로 보내고, 여기서 같은 표를 읽어 맞춰 본다 */
+  const tick = context.request.headers.get('X-Cf-Tick') || '';
+  if (tick) {
+    let ok = false;
+    try { const k = await sbReq(env, 'GET', 'cf_cron_key?select=token&id=eq.1&limit=1'); ok = Array.isArray(k) && k[0] && k[0].token && safeEq(tick, String(k[0].token)); } catch {}
+    if (!ok) return json({ error: '권한이 없어요' }, 401);
+    try { return json(await cronTick(env)); }
+    catch (e) { return json({ error: String((e && e.message) || e).slice(0, 300) }, 500); }
+  }
   /* v280 예약 깨우기 Worker(coverfo-cron) 전용 — 로그인 대신 서버끼리 비밀 열쇠 */
   const cronKey = context.request.headers.get('X-Hub-Cron') || '';
   if (cronKey) {
@@ -817,12 +827,21 @@ async function runDecide(env, uid, cu, b) {
   return out;
 }
 
+/* v532 한 번에: 보낼 것 보내기(cron_due) + 실행할 것(브리핑 만들기 · 레시피 예약) 바로 실행 — Supabase 깨우기용 */
+async function cronTick(env) {
+  const due = await cronDue(env, 'supabase');
+  const ids = Array.isArray(due.ids) ? due.ids : [];
+  const runs = await Promise.allSettled(ids.map((id) => cronRun(env, id)));
+  /* 방금 만든 브리핑이 이미 보낼 시각이 지났으면(늦게 만든 경우) 5분 기다리지 않고 바로 보낸다 */
+  if (ids.some((id) => String(id).startsWith('b:'))) { try { const d2 = await cronDue(env, 'supabase'); due.kakaos += d2.kakaos || 0; due.pushes += d2.pushes || 0; } catch {} }
+  return { ...due, ran: runs.map((r, i) => ({ id: String(ids[i]).slice(0, 12), ok: r.status === 'fulfilled' && !!(r.value && r.value.ok !== false) })) };
+}
 /* 예약 깨우기: 지금 실행할 레시피 (다음 시각을 먼저 옮긴다 — 같은 시각 두 번 실행 방지) */
-async function cronDue(env) {
+async function cronDue(env, src) {
   const now = Date.now();
   const errs = [];
   const beat = async (o) => { try { if (env.MEDIA) await env.MEDIA.put('sys/cron-last.json', JSON.stringify(o), { httpMetadata: { contentType: 'application/json' } }); } catch {} };
-  await beat({ at: new Date(now).toISOString(), stage: 'start' });
+  await beat({ at: new Date(now).toISOString(), stage: 'start', src: src || 'worker' });
   const ids = [];
   let rows = [];
   try { rows = await sbReq(env, 'GET', 'hub_recipes?select=*&sched_on=eq.true&next_run=lte.' + encodeURIComponent(new Date(now).toISOString()) + '&order=next_run.asc&limit=20'); }
@@ -894,7 +913,7 @@ async function cronDue(env) {
   let pdys = 0;
   try { pdys = await pdyCron(env, now); } catch {}
   /* v527 🔍 알림 점검용: 서버를 마지막으로 깨운 시각 (R2 MEDIA · sys/cron-last.json — 시각과 개수만, 개인정보 없음) */
-  await beat({ at: new Date(now).toISOString(), stage: 'done', ids: ids.length, pushes, kakaos, reminds, err: errs.join(' / ').slice(0, 200) });
+  await beat({ at: new Date(now).toISOString(), stage: 'done', src: src || 'worker', ids: ids.length, pushes, kakaos, reminds, err: errs.join(' / ').slice(0, 200) });
   return { ok: true, ids, pushes, kakaos, reminds, parcels, nudges, calNudges, pdys };
 }
 
