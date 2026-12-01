@@ -1839,6 +1839,7 @@ async function alarmCheck(env, uid) {
   out.kakao = { ready: !!String(env.KAKAO_REST_KEY || '').trim(), linked: false, on: false, error: '', refresh_exp: null };
   if (out.kakao.ready) {
     try { const r = await kakaoRow(env, uid); if (r) { out.kakao.linked = true; out.kakao.on = !!r.is_on; out.kakao.error = r.last_error || ''; out.kakao.refresh_exp = r.refresh_exp || null; } } catch {}
+    try { if (env.MEDIA) { const o = await env.MEDIA.get('sys/kakao-last/' + uid + '.json'); if (o) out.kakao.lastSend = JSON.parse(await o.text()); } } catch {}
   }
   return out;
 }
@@ -1895,7 +1896,7 @@ async function kakaoMemo(env, r, text, url, button) {
       return { ok: true };
     }
     if (res.status === 401 && i === 0) continue;   /* 접근 키가 끝났으면 한 번 새로 받아 다시 */
-    const msg = j.code === -402 ? '카톡 메시지 보내기 동의가 없어요 · 다시 연결해 주세요' : '카톡으로 보내지 못했어요 (' + (j.code || res.status) + ')';
+    const msg = j.code === -402 ? '카톡 메시지 보내기 동의가 없어요 · 다시 연결해 주세요' : '카톡으로 보내지 못했어요 (' + (j.code || res.status) + (j.msg ? ' ' + String(j.msg).slice(0, 60) : '') + ')';
     await sbReq(env, 'PATCH', 'cf_kakao_memo?user_id=eq.' + encodeURIComponent(r.user_id), { last_error: msg, updated_at: new Date().toISOString() }, 'return=minimal').catch(() => {});
     return { ok: false, error: msg };
   }
@@ -1927,7 +1928,17 @@ async function kakaoBrief(env, it) {
   const body = String(it.body || '').replace(/\s+/g, ' ').trim();
   let text = title + (body ? '\n\n' + body : '');
   if (text.length > 200) text = text.slice(0, 197) + '…';
-  return kakaoMemo(env, r, text, 'https://coverfo.com/brief?play=1', '▶ 브리핑 듣기');
+  /* v530: 실패해도 그냥 넘어가지 않는다 — ① 보통 모양 ② 안 되면 '카톡 시험'과 같은 모양(짧은 글 · 같은 링크 · 같은 단추)으로 한 번 더 ③ 결과를 기록(알림 점검에 보임) */
+  const tryMemo = (rr, t, u, b) => kakaoMemo(env, rr, t, u, b).catch((e) => ({ ok: false, error: '카톡 보내기 오류: ' + String((e && e.message) || e).slice(0, 80) }));
+  let x = await tryMemo(r, text, 'https://coverfo.com/brief?play=1', '브리핑 듣기');
+  let second = null;
+  if (!x.ok && !/다시 연결/.test(x.error || '')) {
+    const r2 = (await kakaoRow(env, it.user_id).catch(() => null)) || r;
+    second = await tryMemo(r2, '☀️ 오늘 아침 브리핑이 준비됐어요\n\n' + title.replace(/^☀️\s*/, '').slice(0, 80), 'https://coverfo.com/brief', '브리핑 열기');
+  }
+  const ok = x.ok || !!(second && second.ok);
+  try { if (env.MEDIA) await env.MEDIA.put('sys/kakao-last/' + it.user_id + '.json', JSON.stringify({ at: new Date().toISOString(), ok, first: x.ok ? '' : x.error || '실패', second: second ? (second.ok ? 'ok' : second.error || '실패') : '' }), { httpMetadata: { contentType: 'application/json' } }); } catch {}
+  return ok ? { ok: true } : (second || x);
 }
 
 /* ───────────── v284 🔔 웹 알림 (RFC 8291 aes128gcm + VAPID) — 포도톡 Worker 의 웹푸시와 같은 방식 ───────────── */
