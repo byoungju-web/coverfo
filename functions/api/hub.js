@@ -144,6 +144,8 @@ export async function onRequestPost(context) {
     if (op === 'brief_latest') return json(await briefLatest(env, uid));
     /* v336 💬 브리핑을 카톡 '나에게 보내기'로 */
     if (op === 'kakao_status') return json(await kakaoStatus(env, uid));
+    /* v527 🔍 알림 점검: 시간 맞춰 보내는 데 필요한 것들의 실제 상태 (읽기만) */
+    if (op === 'alarm_check') return json(await alarmCheck(env, uid));
     if (op === 'kakao_link') return json(await kakaoLink(env, uid));
     if (op === 'kakao_set') return json(await kakaoSet(env, uid, b.on === true));
     if (op === 'kakao_test') return json(await kakaoTest(env, uid));
@@ -880,6 +882,8 @@ async function cronDue(env) {
   /* v468 🍇 포도야 알림 친구 — 기념일 D-7·D-3·당일 (sql/cf_pdy.sql) · 표가 없거나 켠 사람이 없으면 조용히 넘어간다 */
   let pdys = 0;
   try { pdys = await pdyCron(env, now); } catch {}
+  /* v527 🔍 알림 점검용: 서버를 마지막으로 깨운 시각 (R2 MEDIA · sys/cron-last.json — 시각과 개수만, 개인정보 없음) */
+  try { if (env.MEDIA) await env.MEDIA.put('sys/cron-last.json', JSON.stringify({ at: new Date(now).toISOString(), ids: ids.length, pushes, kakaos, reminds }), { httpMetadata: { contentType: 'application/json' } }); } catch {}
   return { ok: true, ids, pushes, kakaos, reminds, parcels, nudges, calNudges, pdys };
 }
 
@@ -1772,6 +1776,42 @@ async function kakaoStatus(env, uid) {
   if (!ready) return { ok: true, ready: false, linked: false, on: false };
   const r = await kakaoRow(env, uid);
   return { ok: true, ready: true, linked: !!r, on: !!(r && r.is_on), error: (r && r.last_error) || '' };
+}
+/* ───────────── v527 🔍 알림 점검 (읽기만 · 아무것도 바꾸지 않음) ─────────────
+   · cron: coverfo-cron Worker 가 cron_due 를 마지막으로 부른 시각 (5분마다면 10분 안쪽이어야 정상)
+   · remind.late: 울릴 시각이 10분 넘게 지났는데 아직 안 보낸 알림 수 — 서버 깨우기가 멈췄을 때 생긴다
+   · brief: 아침 브리핑 설정 · 다음 만들 시각(지났으면 멈춘 것) · 최근 3일 결과(오류 이유 포함)
+   · kakao: 연결 · 받기 · 마지막 오류 · 다시 연결해야 하는 날 */
+async function alarmCheck(env, uid) {
+  const now = Date.now(), LATE = 10 * 60e3, u = encodeURIComponent(uid);
+  const out = { ok: true, now: new Date(now).toISOString() };
+  let last = null;
+  try { if (env.MEDIA) { const o = await env.MEDIA.get('sys/cron-last.json'); if (o) last = JSON.parse(await o.text()); } } catch {}
+  out.cron = { last: (last && last.at) || null, min: last && last.at ? Math.round((now - Date.parse(last.at)) / 60e3) : null };
+  out.push = { ready: !!(env.VAPID_PUBLIC && env.VAPID_PRIVATE), subs: 0 };
+  try { const s = await sbReq(env, 'GET', 'hub_push?select=endpoint&user_id=eq.' + u + '&limit=10'); out.push.subs = Array.isArray(s) ? s.length : 0; } catch {}
+  out.remind = { on: 0, late: 0, next: [] };
+  try {
+    const r = await sbReq(env, 'GET', 'cf_remind?select=text,next_at&user_id=eq.' + u + '&is_on=eq.true&order=next_at.asc&limit=40');
+    for (const x of Array.isArray(r) ? r : []) {
+      out.remind.on++;
+      const t = Date.parse(x.next_at);
+      if (t < now - LATE) out.remind.late++;
+      else if (out.remind.next.length < 3) out.remind.next.push({ text: String(x.text || '').slice(0, 40), at: x.next_at });
+    }
+  } catch { out.remind.error = 1; }
+  try {
+    const s = await briefSettings(env, uid);
+    out.brief = { on: !!(s && s.on1), hh: s ? s.hh : null, mm: s ? s.mm : null, next: (s && s.next_run) || null };
+    out.brief.late = !!(out.brief.on && out.brief.next && Date.parse(out.brief.next) < now - LATE);
+    const it = await sbReq(env, 'GET', 'hub_brief_items?select=day,status,error,push_at,pushed&user_id=eq.' + u + '&order=day.desc&limit=3');
+    out.brief.recent = (Array.isArray(it) ? it : []).map((x) => ({ day: x.day, status: x.status, error: x.error ? String(x.error).slice(0, 80) : '', push_at: x.push_at || null, pushed: !!x.pushed }));
+  } catch { out.brief = out.brief || { on: false }; }
+  out.kakao = { ready: !!String(env.KAKAO_REST_KEY || '').trim(), linked: false, on: false, error: '', refresh_exp: null };
+  if (out.kakao.ready) {
+    try { const r = await kakaoRow(env, uid); if (r) { out.kakao.linked = true; out.kakao.on = !!r.is_on; out.kakao.error = r.last_error || ''; out.kakao.refresh_exp = r.refresh_exp || null; } } catch {}
+  }
+  return out;
 }
 /* 동의 화면 주소. state = 서버 서명(계정 · 10분) — 돌아올 때 로그인 키 없이도 누구의 연결인지 알 수 있게 */
 async function kakaoLink(env, uid) {
