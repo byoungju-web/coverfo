@@ -1,5 +1,5 @@
 // coverfo Service Worker — 캐시 버전을 올려야 변경사항이 반영됩니다
-const CACHE_VERSION = 'coverfo-v525';
+const CACHE_VERSION = 'coverfo-v526';
 
 const PRECACHE_URLS = [
   '/',
@@ -55,4 +55,14 @@ self.addEventListener('fetch', (event) => {
         return caches.match(event.request);
       })
   );
+});
+
+// v526 홈 '나의 AI 비서' 일정 알림(화면을 내려 둔 사이 띄운 알림)을 누르면 coverfo 창으로
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || '/';
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    for (const c of list) { if ('focus' in c) return c.focus(); }
+    return self.clients.openWindow ? self.clients.openWindow(url) : undefined;
+  }));
 });
