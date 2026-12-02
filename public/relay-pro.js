@@ -210,10 +210,10 @@
   /* ── 화면 ─────────────────────────────── */
   var origHome = renderHome;
   renderHome = function () {
-    var tabs = [['basic', '기본 레시피'], ['mine', '내 레시피'], ['team', '팀'], ['build', '+ 만들기']];   /* v242: 사용자끼리 사고파는 '마켓' 칸 삭제 — 홈의 🛒 마켓(릴레이 융합)으로 대신 */
+    var tabs = [['basic', '기본 레시피'], ['apps', '📱 실용앱'], ['mine', '내 레시피'], ['team', '팀'], ['build', '+ 만들기']];   /* v539 📱 실용앱 (relay-shorts.js) */   /* v242: 사용자끼리 사고파는 '마켓' 칸 삭제 — 홈의 🛒 마켓(릴레이 융합)으로 대신 */
     var h = '<div class="pro-tabs">';
     tabs.forEach(function (t) {
-      var on = S.tab === t[0] || (t[0] === 'basic' && window.RelaySet && RelaySet.views[S.tab]);
+      var on = S.tab === t[0] || (t[0] === 'basic' && window.RelaySet && RelaySet.views[S.tab]) || (t[0] === 'apps' && S.tab === 'shorts');
       h += '<button class="pro-tab' + (on ? ' on' : '') + '" data-pro-tab="' + t[0] + '">' + t[1] + '</button>';
     });
     h += '</div>';
@@ -223,6 +223,7 @@
     else if (S.tab === 'market') h += viewMarket();
     else if (S.tab === 'team') h += viewTeam();
     else if (S.tab === 'build') h += viewBuild();
+    else if ((S.tab === 'apps' || S.tab === 'shorts') && window.RelayShorts) h += RelayShorts.view(S.tab);   /* v539 📱 실용앱 */
     else if (window.RelaySet && RelaySet.views[S.tab]) h += RelaySet.views[S.tab]();   /* 콘텐츠 3종 세트 (relay-set.js) */
     else h += (window.RelaySet ? RelaySet.hero() : '') + origHome();
     return h;
@@ -486,6 +487,8 @@
       var t = el.getAttribute('data-pro-tab');
       if (S.tab === 'build' && t !== 'build') S.pro.edit = null;
       if (t === 'build' && S.tab !== 'build') { S.pro.edit = null; if (!S.pro.teams) api('teams').then(function (j) { S.pro.teams = j; render(); }).catch(function () {}); }
+      /* v539 홈의 🛒 마켓(?tab=fusion)으로 들어왔으면 '기본 레시피'는 마켓 화면(릴레이 융합)으로 — 다른 탭에 갔다 와도 같은 화면 */
+      if (t === 'basic' && window.RelaySet && RelaySet.market) t = 'fusion';
       S.tab = t; S.pro.msg = ''; render(); loadTab(t);
     });
 

@@ -1,0 +1,14 @@
+coverfo.com SHORTS/REELS PROMPT EXECUTOR - EXCLUSIVE LICENSE
+Copyright (c) 2026 bj Lee. All Rights Reserved.
+
+LICENSE ID: COVERFO-SHORTS-BJLEE-2026-0912
+OWNER: bj Lee / coverfo.com
+CONCEPT: Uncovering the fog
+
+This Shorts/Reels Prompt Executor (topic+style+length -> 10 scripts + TTS + subtitles)
+implementation for coverfo.com is exclusively licensed to bj Lee.
+
+Allowed domains: coverfo.com, www.coverfo.com, localhost
+Unauthorized use triggers watermark and console warning.
+
+Date: 2026-09-12

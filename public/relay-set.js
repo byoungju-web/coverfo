@@ -1019,7 +1019,8 @@
   }
   function goTop(url) { try { (window.top || window).location.href = url; } catch (e) { location.href = url; } }
   /* 홈의 🛒 마켓 단추는 /relay?tab=fusion 으로 옴 → 바로 마켓 화면 */
-  try { if (new URLSearchParams(location.search).get('tab') === 'fusion') S.tab = 'fusion'; } catch (e) {}
+  var MARKET = false;   /* v539 홈의 🛒 마켓으로 들어왔는지 — 들어왔으면 '기본 레시피' · ← 가 마켓 화면으로 */
+  try { if (new URLSearchParams(location.search).get('tab') === 'fusion') { S.tab = 'fusion'; MARKET = true; } } catch (e) {}
 
   /* ── 🔀 창작 릴레이 (축하 노래 · 그림책 · 편지 · 노래 일기 · 시 · 요리 · 이름 짓기 · 공부 친구) ──
      입력 → ① AI 기획(글 · 가사 · 장면) → ② 노래 · 음악 · 그림 · 목소리 를 한꺼번에 → ③ 세로 영상(폰 안에서, 크레딧 0)
@@ -1300,7 +1301,7 @@
     }).catch(function () { alert('마이크를 쓸 수 없어요. 마이크 허용을 확인해 주세요.'); });
   }
 
-  window.RelaySet = { hero: hero, views: { set: viewSet, voice: viewVoice, music: viewMusic, meme: viewMeme, made: viewMade, reel: viewReel, sns: viewSns, avatar: viewAvatar, fusion: viewFusion, flow: viewFlow } };
+  window.RelaySet = { market: MARKET, hero: hero, views: { set: viewSet, voice: viewVoice, music: viewMusic, meme: viewMeme, made: viewMade, reel: viewReel, sns: viewSns, avatar: viewAvatar, fusion: viewFusion, flow: viewFlow } };
   /* relay-media.js(🌍 더빙 · 📷 사진 번역 · 🧳 여행 영상 일기)가 같은 도우미를 쓰도록 내보냄 */
   window.RelaySet.lib = { X: X, head: head, chips: chips, errBox: errBox, stepsHtml: stepsHtml, copyBox: copyBox, copyText: copyText, aiText: aiText, makeVoice: makeVoice, makeMusic: makeMusic, parseJSON: parseJSON, madeAdd: madeAdd, madeUpdate: madeUpdate, runReel: runReel, reelOut: reelOut };
 
@@ -1366,7 +1367,11 @@
     var val = function (id) { var el = document.getElementById(id); return el ? el.value : null; };
 
     on('[data-set-go]', function (el) { S.tab = el.getAttribute('data-set-go'); S.pro.msg = ''; render(); window.scrollTo(0, 0); });
-    on('[data-set-back]', function () { S.tab = 'basic'; render(); });
+    on('[data-set-back]', function () {
+      /* v539 마켓으로 들어왔으면: 마켓 안의 화면 ← 는 마켓 화면으로 · 마켓 화면의 ← 는 홈으로 */
+      if (MARKET) { if (S.tab === 'fusion') { location.href = '/'; return; } S.tab = 'fusion'; render(); window.scrollTo(0, 0); return; }
+      S.tab = 'basic'; render();
+    });
 
     /* 목소리 */
     var keepV = function () { var v = X.v; if (val('sv-text') != null) v.text = val('sv-text'); if (val('sv-custom') != null) v.custom = val('sv-custom'); if (val('sv-voice') != null) v.voice = val('sv-voice'); };
