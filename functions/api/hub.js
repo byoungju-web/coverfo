@@ -1946,7 +1946,7 @@ async function alarmCheck(env, uid) {
     try { const r = await kakaoRow(env, uid); if (r) { out.kakao.linked = true; out.kakao.on = !!r.is_on; out.kakao.error = r.last_error || ''; out.kakao.refresh_exp = r.refresh_exp || null; } } catch {}
     try { if (env.MEDIA) { const o = await env.MEDIA.get('sys/kakao-last/' + uid + '.json'); if (o) out.kakao.lastSend = JSON.parse(await o.text()); } } catch {}
     /* v537 오늘(한국 날짜) 관심 주제 뉴스 카톡을 보냈는지 */
-    try { if (env.MEDIA) { const o = await env.MEDIA.get('sys/kk-news/' + uid + '.txt'); out.kakao.sentDay = o ? await o.text() : ''; } } catch {}
+    try { if (env.MEDIA) { const o = await env.MEDIA.get('sys/kk-news/' + uid + '.txt'); const v = o ? await o.text() : ''; out.kakao.sentDay = v.slice(0, 10); out.kakao.sentAt = v.slice(11, 16); } } catch {}
     out.kakao.today = new Date(now + 9 * 3600e3).toISOString().slice(0, 10);
   }
   return out;
@@ -2071,11 +2071,12 @@ async function kakaoNewsCron(env, now) {
     if (!parseDays(s.days).includes(dow)) continue;
     const at = Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate(), Number(s.hh) || 0, Number(s.mm) || 0) - 9 * 3600e3;
     if (now < at || now - at > 20 * 60e3) continue;
-    const key = 'sys/kk-news/' + s.user_id + '.txt';
-    try { const o = env.MEDIA && (await env.MEDIA.get(key)); if (o && (await o.text()) === kday) continue; } catch {}
+    /* v538 하루 1번이 아니라 '그 날 · 그 시각'에 1번 — 같은 날 알림 시각을 바꾸면 바꾼 시각에 또 보낸다 (예전: 08:30 에 보내고 17:27 로 바꾸면 안 감) */
+    const key = 'sys/kk-news/' + s.user_id + '.txt', mark = kday + ' ' + String(Number(s.hh) || 0).padStart(2, '0') + ':' + String(Number(s.mm) || 0).padStart(2, '0');
+    try { const o = env.MEDIA && (await env.MEDIA.get(key)); if (o && (await o.text()) === mark) continue; } catch {}
     const r = await kakaoRow(env, s.user_id).catch(() => null);
     if (!r || !r.is_on) continue;
-    try { if (env.MEDIA) await env.MEDIA.put(key, kday); } catch {}   /* 먼저 표시 → 두 번 보내지 않게 */
+    try { if (env.MEDIA) await env.MEDIA.put(key, mark); } catch {}   /* 먼저 표시 → 두 번 보내지 않게 */
     const x = await kakaoNewsSend(env, r, s.topics, '');
     sent += x.sent || 0;
     try { if (env.MEDIA) await env.MEDIA.put('sys/kakao-last/' + s.user_id + '.json', JSON.stringify({ at: new Date(now).toISOString(), ok: x.ok, kind: 'news', n: x.sent || 0, first: x.ok ? (x.error || '') : (x.error || '실패'), second: '' }), { httpMetadata: { contentType: 'application/json' } }); } catch {}

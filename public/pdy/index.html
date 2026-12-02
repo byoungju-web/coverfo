@@ -327,7 +327,7 @@ svg.pgi{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.25em;ma
     var st=BR&&BR.settings, on=!!(st&&st.on), hh=st?st.hh:7, mm=st?st.mm:0, fq=st?freq(st.days):"daily";
     var hm=(hh<12?"오전 ":"오후 ")+((hh%12)||12)+":"+("0"+mm).slice(-2);
     var fqT={daily:"매일",weekday:"평일만",weekend:"주말만",custom:"고른 요일"}[fq];
-    var h='<div class="card notif"><span class="bell" aria-hidden="true">🔔</span><span class="t"><b>'+(on?hm+' · 포도야':'아침 브리핑이 꺼져 있어요')+'</b><small>'+(on?'아침 브리핑이 '+fqT+' 도착해요':'아래에서 시각을 고르면 켜져요')+'</small></span><span class="badge">'+(on?fqT:"꺼짐")+'</span></div>';
+    var h='<div class="card notif"><span class="bell" aria-hidden="true">🔔</span><span class="t"><b>'+(on?hm+' · 포도야':'아침 브리핑이 꺼져 있어요')+'</b><small>'+(on?'아침 브리핑이 '+fqT+' 도착해요':'아침 브리핑 화면에서 시각을 정하면 켜져요')+'</small></span><span class="badge">'+(on?fqT:"꺼짐")+'</span></div>';
     var w=D.weather, lines=[];
     if(w) lines.push(wxIcon(w)+' 오늘 '+esc(w.city)+' '+esc(w.text)+' '+w.t+'°, '+(rainy(w)?'우산 챙기세요':'우산 필요 없어요'));
     (D.today.reminds||[]).slice(0,3).forEach(function(r){ var t=new Date(Date.parse(r.at)+9*3600e3); lines.push('🕙 '+(t.getUTCHours()<12?"오전 ":"오후 ")+((t.getUTCHours()%12)||12)+'시 '+esc(r.text)); });
@@ -338,9 +338,8 @@ svg.pgi{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.25em;ma
       +'<div class="note">🎵 듣기는 coverfo 아침 브리핑(음성 · 날씨·일정·관심 뉴스) 화면에서 열려요.'+(BR&&BR.cost!=null?' 음성 브리핑은 만들 때 '+BR.cost+'크레딧이에요.':'')+'</div></div>';
     if(!BR){ h+='<div class="card"><div class="empty">브리핑 설정을 불러오는 중…</div></div>'; return h; }
     if(BR.err){ h+='<div class="card"><div class="empty">'+esc(BR.err)+'</div></div>'; return h; }
-    h+='<div class="card"><div class="lbl" style="font-size:16px;color:var(--ink)">매일 몇 시에 깨워줄까요?</div><div class="chs">'+[7,8,9].map(function(x){ return '<button type="button" data-bh="'+x+'" aria-pressed="'+(on&&hh===x&&mm===0)+'">'+x+'시 브리핑</button>'; }).join("")+'<button type="button" data-bh="off" aria-pressed="'+(!on)+'">끄기</button></div>'
-      +(on?'<div class="okline">✓ '+fqT+' '+hm+'에 브리핑이 도착해요</div>':'')+'</div>';
-    h+='<div class="card"><div class="lbl" style="font-size:16px;color:var(--ink)">브리핑 빈도</div><div class="chs">'+[["daily","매일"],["weekday","평일만"],["weekend","주말만"]].map(function(x){ return '<button type="button" data-bf="'+x[0]+'" aria-pressed="'+(fq===x[0])+'">'+x[1]+'</button>'; }).join("")+'</div><div class="note">도시·관심 뉴스·목소리는 <a href="/brief">아침 브리핑 화면</a>에서 바꿀 수 있어요. 알림은 이 브라우저(⚙️ 설정)나 카톡으로 받아요.</div></div>';
+    /* v538 '매일 몇 시에 깨워줄까요?' 칸은 뺌 — 시각은 아침 브리핑 화면에서 정해요 */
+    h+='<div class="card"><div class="lbl" style="font-size:16px;color:var(--ink)">브리핑 빈도</div><div class="chs">'+[["daily","매일"],["weekday","평일만"],["weekend","주말만"]].map(function(x){ return '<button type="button" data-bf="'+x[0]+'" aria-pressed="'+(fq===x[0])+'">'+x[1]+'</button>'; }).join("")+'</div><div class="note">알림 시각 · 도시 · 관심 뉴스 · 목소리는 <a href="/brief">아침 브리핑 화면</a>에서 바꿀 수 있어요. 알림은 이 브라우저(⚙️ 설정)나 카톡으로 받아요.</div></div>';
     return h;
   }
   function briefSave(patch){
