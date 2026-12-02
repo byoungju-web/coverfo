@@ -3,7 +3,9 @@
    EXCLUSIVE LICENSE ID: COVERFO-SHORTS-BJLEE-2026-0912 (전문: /LICENSE-SHORTS-EXCLUSIVE.txt)
    v539: ShortsPromptExecutor-EXCLUSIVE.tsx 를 이 화면(일반 JS)으로 옮김 — 프롬프트 문장 · 라이선스 확인(허용 도메인 밖이면 경고 + 워터마크)은 원본 그대로.
    · '실용앱' 탭 = 앱 아이콘 목록 → 🎬 를 누르면 실행기
-   · [이 프롬프트로 숏츠 생성기 만들기] = 홈의 '앱 생성하기'와 같은 길 (/engine?mode=app&prompt=…&auto=1) */
+   · [이 프롬프트로 숏츠 생성기 만들기] = 홈의 '앱 생성하기'와 같은 길 (/engine?mode=app&prompt=…&auto=1)
+   v540: '실용앱' 탭 = 완성 앱 판매대 — coverfo 가 만든 앱을 n크레딧 1번 내고 받기 → ▶ 바로 쓰기(/apps/<앱>) · ⬇ 다운로드(구매자 정보 줄)
+         서버 /api/apps · 관리자 등록 /apps-admin · 위 실행기는 '✏️ 내 맞춤으로 새로 만들기'(채팅, 쓴 만큼 크레딧)로 남김 */
 (function () {
   if (typeof S === 'undefined') return;
   var LICENSE_ID = 'COVERFO-SHORTS-BJLEE-2026-0912';
@@ -58,6 +60,30 @@
     '.sx-app .ic{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;font-size:30px;background:linear-gradient(135deg,#111827,#4c1d95);color:#fff;box-shadow:0 6px 16px -6px #4c1d9580}',
     '.sx-app small{font-weight:600;color:#6b7280;font-size:11px;line-height:1.35}',
     '.sx-wrap{position:relative}',
+    '.sx-store{display:flex;flex-direction:column;gap:12px;margin:4px 0 14px}',
+    '.sx-card{border:1px solid #e8eaf1;border-radius:20px;background:#fff;padding:14px;box-shadow:0 10px 30px -22px #4c1d9560}',
+    '.sx-card .hd{display:flex;gap:12px;align-items:center}',
+    '.sx-card .ic{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;font-size:30px;background:linear-gradient(135deg,#111827,#4c1d95);color:#fff;flex:none}',
+    '.sx-card .nm{font-size:16px;font-weight:900;color:#111827;display:flex;align-items:center;gap:6px;flex-wrap:wrap}',
+    '.sx-card .sm{font-size:12.5px;color:#6b7280;margin-top:3px;line-height:1.45}',
+    '.sx-card .pr{margin-left:auto;text-align:right;flex:none;font-size:12px;color:#6b7280}',
+    '.sx-card .pr b{display:block;font-size:17px;color:#6d28d9;font-weight:900}',
+    '.sx-badge{font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:#ede9fe;color:#6d28d9}',
+    '.sx-badge.new{background:#fef3c7;color:#b45309}.sx-badge.off{background:#f4f4f5;color:#71717a}',
+    '.sx-shots{display:flex;gap:8px;overflow-x:auto;margin-top:12px;padding-bottom:2px}',
+    '.sx-shots img{height:170px;aspect-ratio:9/16;object-fit:cover;border-radius:12px;border:1px solid #eee;flex:none;background:#f4f4f5}',
+    '.sx-feat{margin:12px 0 0;padding:0;list-style:none;font-size:13px;color:#374151;line-height:1.75}',
+    '.sx-feat li:before{content:"✓ ";color:#7c3aed;font-weight:900}',
+    '.sx-acts{display:flex;gap:8px;margin-top:14px}',
+    '.sx-acts button{flex:1;height:46px;border-radius:14px;border:1px solid #e5e7eb;background:#fff;font-size:14.5px;font-weight:800;color:#111827;cursor:pointer;font-family:inherit}',
+    '.sx-acts .pri{background:#6d28d9;border-color:#6d28d9;color:#fff}',
+    '.sx-acts button:disabled{opacity:.55}',
+    '.sx-note{font-size:11.5px;color:#9ca3af;margin-top:8px;line-height:1.5}',
+    '.sx-msg{margin-top:10px;font-size:12.5px;padding:9px 11px;border-radius:12px;background:#f4f1fe;color:#5b3fd6;line-height:1.5}',
+    '.sx-msg.err{background:#fff1f1;color:#c0392b}.sx-msg a{color:inherit;font-weight:800}',
+    '.sx-custom{display:flex;align-items:center;gap:10px;width:100%;margin:4px 0 16px;padding:12px 14px;border:1px dashed #c4b5fd;border-radius:16px;background:#faf8ff;font-size:13px;color:#4c1d95;cursor:pointer;text-align:left;font-family:inherit}',
+    '.sx-custom b{font-weight:800}.sx-custom small{display:block;color:#7c6fa8;font-size:11.5px;margin-top:2px}',
+    '.sx-admin{display:inline-flex;align-items:center;gap:4px;margin-left:auto;font-size:12px;font-weight:700;color:#6d28d9;text-decoration:none;border:1px solid #ddd6fe;border-radius:999px;padding:4px 10px}',
     '.sx-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:12px}',
     '.sx-top h2{font-size:20px;font-weight:900;margin:0;display:flex;align-items:center;gap:6px}',
     '.sx-top h2 .back{cursor:pointer;color:#6b7280;margin-right:2px}',
@@ -97,18 +123,89 @@
   }
   function sel(id, list, cur) { return '<select id="' + id + '">' + list.map(function (v) { return '<option' + (v === cur ? ' selected' : '') + '>' + esc(v) + '</option>'; }).join('') + '</select>'; }
 
-  /* 실용앱 목록 (지금은 1개) */
-  function viewApps() {
-    return '<div class="pro-sec">실용앱</div><div class="sx-apps">'
-      + '<button type="button" class="sx-app" data-sx-open="shorts"><span class="ic">🎬</span>숏츠 · 릴스<small>주제만 넣으면<br>대본 + TTS + 자막</small></button>'
+  /* ── v540 실용앱 판매대 ── 목록은 /api/apps {op:'list'} */
+  var T = { loaded: false, loading: false, apps: [], admin: false, login: true, err: '', busy: '', msg: {} };
+  function tok() { try { return typeof getToken === 'function' ? getToken() : ''; } catch (e) { return ''; } }
+  function call(body) {
+    var t = tok();
+    return fetch('/api/apps', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, t ? { Authorization: 'Bearer ' + t } : {}), body: JSON.stringify(body) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j.__s = r.status; return j; }); });
+  }
+  function loadStore() {
+    if (T.loading) return; T.loading = true;
+    call({ op: 'list' }).then(function (j) {
+      T.loading = false; T.loaded = true;
+      if (j.__s !== 200) { T.err = j.error || ('불러오기 실패 (' + j.__s + ')'); T.apps = []; }
+      else { T.err = ''; T.apps = j.apps || []; T.admin = !!j.admin; T.login = !!j.login; }
+      if (S.tab === 'apps') render();
+    }).catch(function (e) { T.loading = false; T.loaded = true; T.err = '네트워크 오류: ' + e; if (S.tab === 'apps') render(); });
+  }
+  function appCard(a) {
+    var ready = a.ver > 0, m = T.msg[a.id], busy = T.busy === a.id;
+    var shots = '';
+    for (var n = 1; n <= (a.shots || 0); n++) shots += '<img loading="lazy" src="/api/apps?shot=' + encodeURIComponent(a.id) + '&n=' + n + '&v=' + encodeURIComponent(a.updated_at || '') + '" alt="">';
+    var acts;
+    if (!ready) acts = '<div class="sx-acts"><button type="button" disabled>준비 중이에요</button></div>';
+    else if (a.owned) acts = '<div class="sx-acts"><button type="button" class="pri" data-sx-use="' + esc(a.id) + '">▶ 바로 쓰기</button><button type="button" data-sx-dl="' + esc(a.id) + '"' + (busy ? ' disabled' : '') + '>⬇ 다운로드</button></div>'
+      + '<div class="sx-note">' + (a.bought ? '받은 앱이에요 · 다시 열고 내려받아도 크레딧이 빠지지 않아요 · 새 버전도 무료' : '관리자는 받기 없이 열어 볼 수 있어요') + (a.ai_cost ? ' · 바로 쓰기 안 AI 기능은 1번에 ' + a.ai_cost + '크레딧' : '') + '</div>';
+    else acts = '<div class="sx-acts"><button type="button" class="pri" data-sx-buy="' + esc(a.id) + '"' + (busy ? ' disabled' : '') + '>' + (busy ? '받는 중…' : a.price + '크레딧으로 받기') + '</button></div>'
+      + '<div class="sx-note">1번만 내면 ▶ 바로 쓰기 · ⬇ 다운로드를 계속 쓸 수 있어요 · 새 버전도 무료' + (a.ai_cost ? ' · AI 기능은 쓸 때 1번에 ' + a.ai_cost + '크레딧 (바로 쓰기에서만)' : '') + '</div>';
+    return '<div class="sx-card"><div class="hd"><span class="ic">' + esc(a.icon) + '</span><div><div class="nm">' + esc(a.name)
+      + (a.update ? ' <span class="sx-badge new">새 버전 v' + a.ver + '</span>' : '') + (a.bought ? ' <span class="sx-badge">받음</span>' : '') + (T.admin && !a.published ? ' <span class="sx-badge off">숨김</span>' : '')
+      + '</div><div class="sm">' + esc(a.summary) + '</div></div>'
+      + '<div class="pr">' + (a.bought ? '' : '<b>' + a.price + '</b>크레딧') + '</div></div>'
+      + (shots ? '<div class="sx-shots">' + shots + '</div>' : '')
+      + ((a.features || []).length ? '<ul class="sx-feat">' + a.features.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul>' : '')
+      + (a.update && a.ver_note ? '<div class="sx-note">🆕 v' + a.ver + ' · ' + esc(a.ver_note) + '</div>' : '')
+      + acts
+      + (m ? '<div class="sx-msg' + (m.err ? ' err' : '') + '">' + m.h + '</div>' : '')
       + '</div>';
+  }
+  function viewApps() {
+    if (!T.loaded) loadStore();
+    var h = '<div class="pro-sec" style="display:flex;align-items:center">실용앱' + (T.admin ? '<a class="sx-admin" href="/apps-admin" target="_top">⚙ 앱 등록 · 관리</a>' : '') + '</div>';
+    if (!T.loaded) h += '<div class="pro-empty">불러오는 중…</div>';
+    else if (T.err) h += '<div class="sx-msg err">' + esc(T.err) + '</div>';
+    else if (!T.apps.length) h += '<div class="pro-empty">첫 앱을 준비하고 있어요 🎬</div>';
+    else h += '<div class="sx-store">' + T.apps.map(appCard).join('') + '</div>';
+    if (T.loaded && !T.login) h += '<div class="sx-msg">로그인하면 앱을 받을 수 있어요.</div>';
+    h += '<button type="button" class="sx-custom" data-sx-open="shorts"><span style="font-size:22px">✏️</span><span><b>내 맞춤으로 새로 만들기</b><small>원하는 내용을 골라 채팅으로 나만의 앱을 만들어요 · 만들고 고칠 때마다 크레딧</small></span></button>';
+    return h;
+  }
+  function setMsg(id, h, err) { T.msg[id] = { h: h, err: !!err }; render(); }
+  function buy(id) {
+    var a = T.apps.filter(function (x) { return x.id === id; })[0]; if (!a) return;
+    if (!tok()) { setMsg(id, '먼저 로그인해 주세요.', true); return; }
+    if (!confirm(a.name + '\n' + a.price + '크레딧으로 받을까요?\n(1번만 내면 계속 쓸 수 있어요)')) return;
+    T.busy = id; T.msg[id] = null; render();
+    call({ op: 'buy', id: id }).then(function (j) {
+      T.busy = '';
+      if (j.__s !== 200) {
+        setMsg(id, esc(j.error || ('실패 (' + j.__s + ')')) + (j.short ? ' · <a href="/buy" target="_top">크레딧 충전하기 →</a>' : ''), true); return;
+      }
+      a.owned = true; a.bought = true; a.got_ver = 0; a.update = false;
+      setMsg(id, j.already ? '이미 받은 앱이에요.' : '받았어요! ▶ 바로 쓰기 또는 ⬇ 다운로드를 눌러 주세요.');
+    }).catch(function (e) { T.busy = ''; setMsg(id, '네트워크 오류: ' + esc(String(e)), true); });
+  }
+  function download(id) {
+    T.busy = id; T.msg[id] = null; render();
+    call({ op: 'download', id: id }).then(function (j) {
+      T.busy = '';
+      if (j.__s !== 200 || !j.html) { setMsg(id, esc(j.error || ('실패 (' + j.__s + ')')), true); return; }
+      try {
+        var el = document.createElement('a'); el.href = URL.createObjectURL(new Blob([j.html], { type: 'text/html' })); el.download = j.file;
+        document.body.appendChild(el); el.click(); setTimeout(function () { URL.revokeObjectURL(el.href); el.remove(); }, 2000);
+      } catch (e) { setMsg(id, '내려받기를 못 했어요: ' + esc(String(e)), true); return; }
+      var a = T.apps.filter(function (x) { return x.id === id; })[0]; if (a) { a.update = false; a.got_ver = j.ver; }
+      setMsg(id, esc(j.file) + ' 을(를) 내려받았어요. 파일을 열면 바로 쓸 수 있어요. (AI 기능은 ▶ 바로 쓰기에서만)');
+    }).catch(function (e) { T.busy = ''; setMsg(id, '네트워크 오류: ' + esc(String(e)), true); });
   }
 
   function viewShorts() {
     var p = prompt();
     return '<div class="sx-wrap">'
       + (!authorized ? '<div class="sx-wm"><div>UNAUTHORIZED SHORTS - © bj Lee</div></div>' : '')
-      + '<div class="sx-top"><div><h2><span class="back" data-sx-back="1">←</span>🎬 숏츠/릴스 프롬프트 실행기</h2><p>주제+스타일만 넣으면 대본 10개+TTS+자막 자동 생성</p></div>'
+      + '<div class="sx-top"><div><h2><span class="back" data-sx-back="1">←</span>✏️ 내 맞춤 숏츠 앱 만들기</h2><p>아래에서 고른 내용으로 채팅에서 나만의 앱을 만들어요 · 만들고 고칠 때마다 크레딧</p></div>'
       + '<div class="sx-lic">EXCLUSIVE<br>bj Lee<br>' + esc(LICENSE_ID.slice(-8)) + '</div></div>'
       + (!authorized ? '<div class="sx-warn">⚠️ ' + esc(host) + ' - 라이선스 안 됨. coverfo.com 전용</div>' : '')
       + '<div class="sx-grid"><div>'
@@ -152,7 +249,13 @@
     var vo = document.getElementById('sx-voice'); if (vo) vo.addEventListener('change', function () { X.voice = vo.value; refreshPrompt(); });
     var c = document.getElementById('sx-count'); if (c) c.addEventListener('input', function () { X.count = c.value; refreshPrompt(); });
     on('#sx-go', function () { location.href = '/engine?mode=app&prompt=' + encodeURIComponent(prompt()) + '&auto=1'; });
+    on('[data-sx-buy]', function (el) { buy(el.getAttribute('data-sx-buy')); });
+    on('[data-sx-dl]', function (el) { download(el.getAttribute('data-sx-dl')); });
+    on('[data-sx-use]', function (el) { var u = '/apps/' + encodeURIComponent(el.getAttribute('data-sx-use')); try { window.top.location.href = u; } catch (e) { location.href = u; } });
   };
 
-  window.RelayShorts = { view: function (tab) { return tab === 'shorts' ? viewShorts() : viewApps(); }, prompt: prompt };
+  window.RelayShorts = { view: function (tab) { return tab === 'shorts' ? viewShorts() : viewApps(); }, prompt: prompt, reload: function () { T.loaded = false; T.msg = {}; } };
+
+  /* v540 /relay?tab=apps 로 들어오면 바로 실용앱 (바로 쓰기 화면의 '실용앱 목록으로') */
+  try { if (new URLSearchParams(location.search).get('tab') === 'apps') { S.tab = 'apps'; render(); } } catch (e) {}
 })();
