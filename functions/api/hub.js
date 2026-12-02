@@ -1686,12 +1686,18 @@ function looseJson(txt) {
   const m = String(txt || '').match(/\{[\s\S]*\}/);
   if (!m) return null;
   try { return JSON.parse(m[0]); } catch {}
-  let out = '', inS = false, esc = false;
+  let out = '', inS = false, esc = false, i = -1;
   for (const ch of m[0]) {
+    i += ch.length;
     if (inS) {
       if (esc) { esc = false; out += ch; continue; }
       if (ch === '\\') { esc = true; out += ch; continue; }
-      if (ch === '"') { inS = false; out += ch; continue; }
+      if (ch === '"') {
+        /* v537 글자 안의 따옴표("역대 최악"): 뒤에 , } ] : 가 오지 않으면 끝이 아니라 글자 속 따옴표로 본다 */
+        const rest = m[0].slice(i + 1).replace(/^\s+/, '');
+        if (rest && !/^[,}\]:]/.test(rest)) { out += '\\"'; continue; }
+        inS = false; out += ch; continue;
+      }
       if (ch === '\n') { out += '\\n'; continue; }
       if (ch === '\r') continue;
       if (ch === '\t') { out += '\\t'; continue; }
@@ -1720,22 +1726,34 @@ async function briefScript(env, s, facts) {
     facts.agenda ? '[오늘 일정·할 일]\n' + facts.agenda : '[오늘 일정·할 일]\n(없음)',
     facts.trail ? '[어제 coverfo 에서 한 일 (이용자 기록)]\n' + facts.trail : '[어제 coverfo 에서 한 일]\n(없음)',
   ].join('\n\n');
-  const r = await anthropicFetch(env, '/v1/messages', {
-    method: 'POST',
-    /* v534: 대본을 '도구 호출'로 받는다 — API 가 JSON 모양을 보장해서, 뉴스 제목의 따옴표("…")·줄바꿈 때문에 '대본을 읽지 못했어요'가 나던 것을 없앤다 · 길이 한도 2500 → 4000 */
-    body: JSON.stringify({ model: env.BRIEF_MODEL || env.HUB_MODEL || MODEL_DEFAULT, max_tokens: 4000, system: sys, messages: [{ role: 'user', content: data }],
-      tools: [{ name: 'brief_script', description: 'Return the finished Korean briefing script.', input_schema: { type: 'object', required: ['title', 'lines', 'body'], properties: {
-        title: { type: 'string' },
-        lines: { type: 'array', items: { type: 'object', required: ['s', 't'], properties: { s: { type: 'string', enum: ['A', 'B'] }, t: { type: 'string' } } } },
-        body: { type: 'string' },
-        sources: { type: 'array', items: { type: 'object', properties: { title: { type: 'string' }, url: { type: 'string' } } } },
-      } } }],
-      tool_choice: { type: 'tool', name: 'brief_script' } }),
-  });
-  const t = await r.text();
-  let j = null;
-  try { j = JSON.parse(t); } catch {}
-  if (!r.ok || !j || !Array.isArray(j.content)) throw new Error('대본 AI 오류 (' + r.status + ')');
+  /* v534: 대본을 '도구 호출'로 받는다 — API 가 JSON 모양을 보장해서, 뉴스 제목의 따옴표("…")·줄바꿈 때문에 '대본을 읽지 못했어요'가 나던 것을 없앤다 · 길이 한도 2500 → 4000
+     v537: 도구 호출이 거절되면(예: 400) 그 이유를 남기고, 예전처럼 글(JSON)로 한 번 더 받는다 → 글은 따옴표까지 고쳐 읽는 looseJson 으로 */
+  const model = env.BRIEF_MODEL || env.HUB_MODEL || MODEL_DEFAULT;
+  const TOOL = [{ name: 'brief_script', description: 'Return the finished Korean briefing script.', input_schema: { type: 'object', required: ['title', 'lines', 'body'], properties: {
+    title: { type: 'string' },
+    lines: { type: 'array', items: { type: 'object', required: ['s', 't'], properties: { s: { type: 'string', enum: ['A', 'B'] }, t: { type: 'string' } } } },
+    body: { type: 'string' },
+    sources: { type: 'array', items: { type: 'object', properties: { title: { type: 'string' }, url: { type: 'string' } } } },
+  } } }];
+  const sysJson = sys.replace(/Give the result by calling the brief_script tool:[^\n]*/, 'Return ONLY JSON (no markdown fence): {"title":"짧은 제목","lines":[{"s":"A","t":"..."}],"body":"화면용 요약 (각 줄 앞에 🌤/📰/📅/✅/👣 중 하나, 줄 사이는 \\n)","sources":[{"title":"기사 제목","url":"https://..."}]}. Inside JSON strings write any double quote as \\" or use 「」 instead.');
+  const ask = async (withTool) => {
+    const r0 = await anthropicFetch(env, '/v1/messages', { method: 'POST', body: JSON.stringify(Object.assign({ model, max_tokens: 4000, system: withTool ? sys : sysJson, messages: [{ role: 'user', content: data }] },
+      withTool ? { tools: TOOL, tool_choice: { type: 'tool', name: 'brief_script' } } : {})) });
+    const t0 = await r0.text();
+    let j0 = null;
+    try { j0 = JSON.parse(t0); } catch {}
+    const why = r0.ok ? '' : String((j0 && j0.error && (j0.error.message || j0.error.type)) || (j0 && j0.message) || t0 || '').replace(/\s+/g, ' ').slice(0, 120);
+    return { r: r0, j: j0, why };
+  };
+  let res = await ask(true);
+  let toolWhy = '';
+  if (!res.r.ok || !res.j || !Array.isArray(res.j.content)) {
+    toolWhy = res.r.status + (res.why ? ' ' + res.why : '');
+    console.log('brief tool call failed', toolWhy);
+    res = await ask(false);
+  }
+  const r = res.r, j = res.j;
+  if (!r.ok || !j || !Array.isArray(j.content)) throw new Error('대본 AI 오류 (' + r.status + (res.why ? ': ' + res.why : '') + ')' + (toolWhy ? ' · 도구 호출: ' + toolWhy.slice(0, 80) : ''));
   const tu = j.content.find((c) => c.type === 'tool_use' && c.input);
   const txt = j.content.filter((c) => c.type === 'text').map((c) => c.text).join('');
   const o = tu ? tu.input : looseJson(txt);   /* v533: 글로 왔을 때는 줄바꿈이 있어도 읽는다 */
@@ -1918,7 +1936,7 @@ async function alarmCheck(env, uid) {
   } catch { out.remind.error = 1; }
   try {
     const s = await briefSettings(env, uid);
-    out.brief = { on: !!(s && s.on1), hh: s ? s.hh : null, mm: s ? s.mm : null, next: (s && s.next_run) || null };
+    out.brief = { on: !!(s && s.on1), hh: s ? s.hh : null, mm: s ? s.mm : null, days: s ? parseDays(s.days) : [], next: (s && s.next_run) || null };
     out.brief.late = !!(out.brief.on && out.brief.next && Date.parse(out.brief.next) < now - LATE);
     const it = await sbReq(env, 'GET', 'hub_brief_items?select=day,status,error,push_at,pushed&user_id=eq.' + u + '&order=day.desc&limit=3');
     out.brief.recent = (Array.isArray(it) ? it : []).map((x) => ({ day: x.day, status: x.status, error: x.error ? String(x.error).slice(0, 80) : '', push_at: x.push_at || null, pushed: !!x.pushed }));
@@ -1927,6 +1945,9 @@ async function alarmCheck(env, uid) {
   if (out.kakao.ready) {
     try { const r = await kakaoRow(env, uid); if (r) { out.kakao.linked = true; out.kakao.on = !!r.is_on; out.kakao.error = r.last_error || ''; out.kakao.refresh_exp = r.refresh_exp || null; } } catch {}
     try { if (env.MEDIA) { const o = await env.MEDIA.get('sys/kakao-last/' + uid + '.json'); if (o) out.kakao.lastSend = JSON.parse(await o.text()); } } catch {}
+    /* v537 오늘(한국 날짜) 관심 주제 뉴스 카톡을 보냈는지 */
+    try { if (env.MEDIA) { const o = await env.MEDIA.get('sys/kk-news/' + uid + '.txt'); out.kakao.sentDay = o ? await o.text() : ''; } } catch {}
+    out.kakao.today = new Date(now + 9 * 3600e3).toISOString().slice(0, 10);
   }
   return out;
 }

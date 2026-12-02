@@ -63,6 +63,15 @@ export async function onRequestPost(context) {
       let geo = null;
       const x = +b.x, y = +b.y;
       if (isFinite(x) && isFinite(y) && x > 124 && x < 132 && y > 33 && y < 39.5) geo = await revGeo(env, x, y);
+      else if (b.approx) {
+        /* v537 위치를 쓸 수 없을 때(소리 앱 화면 · 위치 권한 없음): 접속한 곳의 대략 위치 (Cloudflare 가 주는 도시 단위 위치) · 우리나라 밖이거나 모르면 서울 */
+        const cf = context.request.cf || {};
+        const ax = +cf.longitude, ay = +cf.latitude;
+        if (isFinite(ax) && isFinite(ay) && ax > 124 && ax < 132 && ay > 33 && ay < 39.5) geo = await revGeo(env, ax, ay).catch(() => null);
+        if (!geo) geo = await where(env, '서울');
+        if (!geo) return json({ ok: false, notFound: true, note: '지역을 찾지 못했어요' });
+        geo = Object.assign({}, geo, { label: geo.label + ' (대략)' });
+      }
       else {
         let rg = clean(b.region, 30);
         { const a = ALIAS[rg.toLowerCase()] || ALIAS[rg]; if (a) rg = a; }
