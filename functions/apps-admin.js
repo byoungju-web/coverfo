@@ -1,6 +1,7 @@
 // functions/apps-admin.js — coverfo.com/apps-admin : 📱 실용앱 등록 · 관리 (v540, 운영자만)
 // 앱 정보(이름 · 아이콘 · 설명 · 가격 · AI 1번 가격) 저장 → HTML 파일 올리기(올릴 때마다 버전 +1) → 미리보기 그림 → 공개
 // 결제 관리자 화면(/admin)과 따로 둠 (결제·충전 코드는 건드리지 않음). 서버: /api/apps (admin_*)
+// v543 맨 아래 '🚩 AI 답 신고' — 소리 대화 등에서 이용자가 신고한 AI 답 (서버: /api/ai-report admin_list · admin_seen)
 // © 2026 coverfo All Rights Reserved
 const HTML = `<!DOCTYPE html>
 <html lang="ko">
@@ -93,6 +94,11 @@ input:focus,textarea:focus{border-color:#7c3aed}
       <div class="shots" id="shots"></div>
       <div class="msg" id="s-msg"></div>
     </div>
+
+    <div class="card">
+      <h2>🚩 AI 답 신고 <span class="r">최근 100건 · 구글 플레이 AI 콘텐츠 정책</span> <button class="btn" id="rp-reload" style="height:30px;font-size:12px">새로고침</button></h2>
+      <div id="rp-list" style="font-size:13px"></div>
+    </div>
   </div>
 </div>
 
@@ -165,6 +171,27 @@ input:focus,textarea:focus{border-color:#7c3aed}
       });
     });
   }
+  /* v543 🚩 AI 답 신고 */
+  var RS = { bad:'불쾌해요', wrong:'틀렸어요', danger:'위험해요', etc:'기타' };
+  function loadReports(){
+    fetch('/api/ai-report', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer '+token }, body: JSON.stringify({ op:'admin_list' }) })
+      .then(function(r){ return r.json().then(function(j){ j.__s=r.status; return j; }); })
+      .then(function(j){
+        var el=$('rp-list');
+        if (j.__s!==200) { el.innerHTML='<div style="color:#c0392b">'+esc(j.error||'불러오기 실패')+'</div>'; return; }
+        var L=j.reports||[];
+        if (!L.length) { el.innerHTML='<div style="color:#888">아직 신고가 없어요.</div>'; return; }
+        el.innerHTML=L.map(function(x){
+          return '<div style="padding:8px 0;border-bottom:1px solid rgba(0,0,0,.06);'+(x.status==='seen'?'opacity:.55':'')+'"><div style="font-size:11.5px;color:#888">'+esc(new Date(x.created_at).toLocaleString('ko-KR'))+' · '+esc(x.place)+' · <b style="color:#b45309">'+esc(RS[x.reason]||x.reason)+'</b>'
+            +(x.status==='seen'?' · 확인함':' <button class="btn" data-seen="'+x.id+'" style="height:24px;font-size:11px;padding:0 8px;margin-left:6px">확인</button>')+'</div>'
+            +'<div style="margin-top:4px;white-space:pre-wrap">'+esc(x.text)+'</div>'+(x.note?'<div style="color:#666;margin-top:2px">메모: '+esc(x.note)+'</div>':'')+'</div>';
+        }).join('');
+        Array.prototype.forEach.call(el.querySelectorAll('[data-seen]'), function(b){
+          b.onclick=function(){ fetch('/api/ai-report', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer '+token }, body: JSON.stringify({ op:'admin_seen', id:+b.getAttribute('data-seen') }) }).then(loadReports); };
+        });
+      }).catch(function(e){ $('rp-list').textContent='네트워크 오류: '+e; });
+  }
+  $('rp-reload').addEventListener('click', loadReports);
   $('new').addEventListener('click', function(){ fill(null); $('f-id').focus(); });
   $('f-save').addEventListener('click', function(){
     var body = { op:'admin_save', id: $('f-id').value.trim().toLowerCase(), name: $('f-name').value, icon: $('f-icon').value, price: $('f-price').value, ai_cost: $('f-ai').value,
@@ -213,6 +240,7 @@ input:focus,textarea:focus{border-color:#7c3aed}
         if (j.__s===403){ $('deny').style.display='block'; $('deny').textContent='관리자만 볼 수 있는 페이지입니다.'; return; }
         $('main').style.display='block';
         if (!apps.length) fill(null);
+        loadReports();
       });
     });
   }).catch(function(e){ $('deny').style.display='block'; $('deny').textContent='오류: '+e; });
