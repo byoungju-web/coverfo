@@ -10,7 +10,7 @@
 //     {op:'open', id}                     → { html, ver } — 바로 쓰기 (산 사람 · 관리자만)
 //     {op:'download', id}                 → { html, file } — 구매자 정보 줄을 넣은 HTML
 //     {op:'ai', id, prompt, system?}      → { text, cost } — 바로 쓰기 안 AI 기능 (앱의 ai_cost 만큼, 실패하면 환불)
-//     {op:'pexels', id, q}                → { videos:[…] } — 배경 영상 찾기 (Secret PEXELS_API_KEY 가 있을 때)
+//     {op:'pexels', id, q}                → { videos:[…] } — 배경 영상 찾기 (Secret PIXABAY_API_KEY 먼저, 없으면 PEXELS_API_KEY)
 //     관리자: admin_list · admin_save · admin_upload · admin_shot
 //   GET /api/apps?shot=<id>&n=<1..3>      → 미리보기 그림 (누구나)
 
@@ -138,6 +138,25 @@ function anthropic(env, body) {
   return fetch(target, { method: 'POST', headers, body: JSON.stringify(body) });
 }
 
+/* Pixabay 영상 찾기 — 같은 검색은 24시간 R2 에 보관 (Pixabay 이용 규칙: 결과를 24시간 캐시) */
+async function pixabay(env, q) {
+  const key = 'sys/pixabay/' + Array.from(new Uint8Array(await crypto.subtle.digest('SHA-1', new TextEncoder().encode(q.toLowerCase())))).map((x) => x.toString(16).padStart(2, '0')).join('') + '.json';
+  if (env.MEDIA) {
+    try { const o = await env.MEDIA.get(key); if (o) { const j = JSON.parse(await o.text()); if (Date.now() - j.at < 24 * 3600e3) return j.videos; } } catch {}
+  }
+  const ko = /[가-힣]/.test(q);
+  const r = await fetch('https://pixabay.com/api/videos/?key=' + encodeURIComponent(env.PIXABAY_API_KEY) + '&q=' + encodeURIComponent(q.slice(0, 100)) + '&per_page=12&safesearch=true' + (ko ? '&lang=ko' : ''));
+  if (!r.ok) throw httpErr(502, '배경 영상 찾기 실패 (' + r.status + ')');
+  const j = await r.json();
+  const videos = (j.hits || []).map((h) => {
+    const v = h.videos || {}, pick = [v.small, v.tiny, v.medium].find((x) => x && x.url);
+    if (!pick) return null;
+    return { id: h.id, link: pick.url, w: pick.width, h: pick.height, image: (v.tiny && v.tiny.thumbnail) || pick.thumbnail || '', by: h.user, url: h.pageURL, sec: h.duration, src: 'Pixabay' };
+  }).filter(Boolean).slice(0, 12);
+  if (env.MEDIA) { try { await env.MEDIA.put(key, JSON.stringify({ at: Date.now(), videos }), { httpMetadata: { contentType: 'application/json' } }); } catch {} }
+  return videos;
+}
+
 async function handlePost(context) {
   const { request, env } = context;
   const c = sb(env);
@@ -206,7 +225,7 @@ async function handlePost(context) {
     if (job === false) return json({ error: '크레딧이 부족해요 (' + cost + '크레딧 필요)', need: cost, short: true }, 402);
     if (job == null) return json({ error: '크레딧 차감을 못 했어요. 잠시 뒤 다시 해 주세요' }, 500);
     try {
-      const body = { model: AI_MODEL, max_tokens: int(b.max, 256, 4000, 4000), messages: [{ role: 'user', content: prompt }] };
+      const body = { model: AI_MODEL, max_tokens: int(b.max, 256, 8000, 4000), messages: [{ role: 'user', content: prompt }] };
       const sys = clean(b.system, 2000); if (sys) body.system = sys;
       const r = await anthropic(env, body);
       const j = await r.json().catch(() => ({}));
@@ -220,15 +239,17 @@ async function handlePost(context) {
 
   if (op === 'pexels') {
     await mustOwn(c, request, user, b.id);
-    if (!env.PEXELS_API_KEY) return json({ error: '배경 영상 찾기가 아직 준비되지 않았어요' }, 501);
     const q = clean(b.q, 80); if (!q) return json({ error: '찾을 말을 적어 주세요' }, 400);
+    /* v542 Pexels 는 새 키 발급이 멈춰서 Pixabay 를 먼저 씀 (Secret PIXABAY_API_KEY) · Pexels 키가 있으면 그다음 */
+    if (env.PIXABAY_API_KEY) return json({ videos: await pixabay(env, q) });
+    if (!env.PEXELS_API_KEY) return json({ error: '배경 영상 찾기가 아직 준비되지 않았어요' }, 501);
     const r = await fetch('https://api.pexels.com/videos/search?orientation=portrait&per_page=8&query=' + encodeURIComponent(q), { headers: { Authorization: env.PEXELS_API_KEY } });
     if (!r.ok) return json({ error: '배경 영상 찾기 실패 (' + r.status + ')' }, 502);
     const j = await r.json();
     const videos = (j.videos || []).map((v) => {
       const f = (v.video_files || []).filter((x) => x.link && /mp4/.test(x.file_type || '')).sort((a, z) => (a.width || 0) - (z.width || 0));
       const pick = f.find((x) => (x.width || 0) >= 540) || f[f.length - 1];
-      return pick ? { id: v.id, link: pick.link, w: pick.width, h: pick.height, image: v.image, by: v.user && v.user.name, url: v.url, sec: v.duration } : null;
+      return pick ? { id: v.id, link: pick.link, w: pick.width, h: pick.height, image: v.image, by: v.user && v.user.name, url: v.url, sec: v.duration, src: 'Pexels' } : null;
     }).filter(Boolean);
     return json({ videos });
   }

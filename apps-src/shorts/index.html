@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>숏츠 · 릴스 생성기 · coverfo</title>
+<!--
+  coverfo 실용앱 · 🎬 숏츠 · 릴스 생성기 (v1)
+  © 2026 bj Lee. All Rights Reserved. coverfo.com - Uncovering the fog
+  EXCLUSIVE LICENSE ID: COVERFO-SHORTS-BJLEE-2026-0912
+  · 바로 쓰기(coverfo.com/apps/shorts): window.CF_APP 으로 AI 대본 · 배경 영상 찾기
+  · 다운로드판: window.CF_LICENSE(구매자 정보 줄)가 있으면 정상 — AI 는 바로 쓰기에서만
+  · 소스: apps-src/shorts/index.html → /apps-admin 에서 올림 (public 에 두지 않음)
+-->
+<style>
+*{box-sizing:border-box}
+:root{--bg:#0b0b10;--card:#15151d;--line:#262632;--tx:#f4f4f5;--mu:#a1a1aa;--vi:#8b5cf6;--vi2:#6d28d9;--ye:#facc15}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:Pretendard,"Malgun Gothic","Apple SD Gothic Neo",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font-family:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:12px 12px 70px}
+header{display:flex;align-items:center;gap:10px;padding:4px 0 12px}
+header .back{color:var(--mu);text-decoration:none;font-size:13px;white-space:nowrap}
+header h1{font-size:19px;margin:0;font-weight:900;letter-spacing:-.02em}
+header .lic{margin-left:auto;font-size:8.5px;flex:none;max-width:110px;word-break:break-all;color:#71717a;text-align:right;line-height:1.3}
+.box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
+.box h2{font-size:14px;margin:0 0 10px;font-weight:800;display:flex;align-items:center;gap:8px}
+.box h2 .r{margin-left:auto;font-size:11.5px;color:var(--mu);font-weight:500}
+textarea,input[type=text],select{width:100%;background:#0f0f15;color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;outline:none}
+textarea{resize:vertical;min-height:62px}
+textarea:focus,input:focus,select:focus{border-color:var(--vi)}
+.lbl{font-size:11.5px;color:var(--mu);margin:12px 0 6px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:#0f0f15;color:var(--tx);font-size:12.5px;font-weight:700;cursor:pointer}
+.chip.on{background:var(--tx);color:#111;border-color:var(--tx)}
+.chip.vi.on{background:var(--vi);color:#fff;border-color:var(--vi)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cnt{display:flex;align-items:center;gap:10px;font-size:13px;margin-top:10px}.cnt input{flex:1;accent-color:var(--vi)}.cnt b{width:28px;text-align:right}
+.btn{height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:#1d1d27;color:var(--tx);font-size:13.5px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.pri{background:linear-gradient(90deg,var(--vi2),var(--vi));border-color:transparent;color:#fff}
+.btn.big{width:100%;height:52px;font-size:15.5px;border-radius:14px;margin-top:14px}
+.btn.sm{height:32px;font-size:12px;padding:0 10px;border-radius:10px}
+.note{font-size:11.5px;color:var(--mu);margin-top:8px;line-height:1.55}
+.msg{margin-top:10px;font-size:12.5px;padding:10px 12px;border-radius:12px;background:#1e1b2e;color:#c4b5fd;line-height:1.5;display:none;white-space:pre-wrap}
+.msg.on{display:block}.msg.err{background:#2a1215;color:#fca5a5}
+.main{display:flex;flex-direction:column}
+.main>.lc{display:contents}
+.o1{order:1}.o2{order:2}.o3{order:3}.o4{order:4}
+@media(min-width:900px){.main{display:grid;gap:12px;grid-template-columns:minmax(0,1fr) 380px}.main>.lc{display:block}.side{position:sticky;top:10px;align-self:start}}
+/* 대본 목록 */
+.list{display:flex;flex-direction:column;gap:8px}
+.it{display:flex;gap:10px;padding:11px;border:1px solid var(--line);border-radius:14px;background:#0f0f15;cursor:pointer;text-align:left;color:var(--tx);width:100%}
+.it.on{border-color:var(--vi);background:#1a1530}
+.it .no{width:28px;height:28px;border-radius:9px;background:#26263a;display:grid;place-items:center;font-size:12px;font-weight:900;flex:none}
+.it.on .no{background:var(--vi)}
+.it .t{font-weight:800;font-size:13.5px}.it .h{font-size:12px;color:var(--mu);margin-top:3px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.it .tg{font-size:11px;color:#a78bfa;margin-top:4px}
+.it .ex{font-size:10px;color:#71717a;border:1px solid #3f3f46;border-radius:6px;padding:0 5px;margin-left:6px;font-weight:600}
+/* 미리보기 */
+.phone{position:relative;width:100%;max-width:320px;margin:0 auto;aspect-ratio:9/16;border-radius:22px;overflow:hidden;background:#000;border:1px solid #333}
+.phone .bgv,.phone .bgi{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.phone .grad{position:absolute;inset:0}
+.phone .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.45) 0%,rgba(0,0,0,0) 30%,rgba(0,0,0,0) 55%,rgba(0,0,0,.55) 100%)}
+.phone .top{position:absolute;left:14px;right:14px;top:16px;font-size:15px;font-weight:900;text-shadow:0 2px 6px #000;line-height:1.3}
+.phone .cap{position:absolute;left:12px;right:12px;top:52%;transform:translateY(-50%);text-align:center}
+.phone .ko{font-size:27px;font-weight:900;line-height:1.25;color:#fff;-webkit-text-stroke:5px #000;paint-order:stroke fill;letter-spacing:-.02em;word-break:keep-all}
+.phone .ko em{font-style:normal;color:var(--ye)}
+.phone .en{margin-top:8px;font-size:13.5px;font-weight:800;color:#fff;background:rgba(0,0,0,.55);display:inline-block;padding:3px 8px;border-radius:6px;line-height:1.35}
+.phone .bar{position:absolute;left:0;bottom:0;height:4px;background:var(--vi);width:0}
+.phone .side-ic{position:absolute;right:10px;bottom:70px;display:flex;flex-direction:column;gap:14px;font-size:22px;opacity:.85;text-shadow:0 2px 4px #000}
+.phone .wm{position:absolute;left:12px;bottom:14px;font-size:11px;font-weight:700;opacity:.8;text-shadow:0 1px 3px #000}
+.phone.st-info .ko{font-size:28px}
+.phone.st-fun .ko{color:#fff;-webkit-text-stroke-color:#ff2d75}
+.phone.st-fun .cap.pop .ko{animation:pop .35s ease}
+.phone.st-moving .ko{font-weight:800;-webkit-text-stroke:0;text-shadow:0 2px 10px rgba(0,0,0,.9)}
+.phone.st-moving .cap .ko{animation:fade .6s ease}
+.phone.st-vlog .ko{font-size:22px;font-weight:700;-webkit-text-stroke:0;background:rgba(255,255,255,.92);color:#111;display:inline;padding:2px 8px;border-radius:8px;box-decoration-break:clone;-webkit-box-decoration-break:clone;line-height:1.7}
+.phone.st-news .cap{top:auto;bottom:70px;transform:none;text-align:left}
+.phone.st-news .ko{font-size:20px;-webkit-text-stroke:0;background:#1d4ed8;padding:6px 10px;display:inline-block;border-left:6px solid var(--ye)}
+.phone.st-horror .ko{color:#fecaca;-webkit-text-stroke-color:#450a0a;animation:flick 2.4s infinite}
+@keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes flick{0%,92%,100%{opacity:1}94%{opacity:.35}96%{opacity:.9}97%{opacity:.4}}
+.ctl{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.ctl .btn{flex:1}
+.row{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:12.5px;flex-wrap:wrap}
+.row select{width:auto;flex:1;padding:8px 10px;font-size:13px}
+.row input[type=range]{flex:1;accent-color:var(--vi)}
+.tog{display:flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer}.tog input{accent-color:var(--vi)}
+.cues{margin-top:10px;max-height:190px;overflow:auto;font-size:12px;border:1px solid var(--line);border-radius:12px;display:none}
+.cues.on{display:block}
+.cues div{display:flex;gap:8px;padding:6px 10px;border-bottom:1px solid #1f1f2a}
+.cues div.now{background:#241d3d}
+.cues span{color:var(--mu);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pex{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.pex button{padding:0;border:2px solid transparent;border-radius:8px;overflow:hidden;aspect-ratio:9/16;background:#222;cursor:pointer}
+.pex button.on{border-color:var(--vi)}
+.pex img{width:100%;height:100%;object-fit:cover;display:block}
+/* 편집 */
+.ed .f{margin-top:10px}
+.ed .k{font-size:11.5px;color:var(--mu);font-weight:700;margin-bottom:5px;display:flex;gap:6px;align-items:center}
+.ed .k b{color:#c4b5fd}
+.ed [contenteditable]{min-height:24px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#0f0f15;font-size:14px;line-height:1.6;outline:none;white-space:pre-wrap;word-break:keep-all}
+.ed [contenteditable]:focus{border-color:var(--vi)}
+.ed [contenteditable].en-f{font-size:13px;color:#d4d4d8}
+.ed .len{margin-left:auto;font-weight:500}
+.ed .len.over{color:#fca5a5}
+.meta{margin-top:8px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#0f0f15}
+.meta .p{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800}
+.meta pre{white-space:pre-wrap;font-family:inherit;font-size:12.5px;color:#d4d4d8;margin:8px 0 0;line-height:1.55}
+.foot{margin-top:18px;font-size:10.5px;color:#71717a;text-align:center;line-height:1.6}
+.foot a{color:#a1a1aa}
+.wmk{position:fixed;inset:0;pointer-events:none;z-index:90;display:flex;align-items:center;justify-content:center}
+.wmk div{transform:rotate(-20deg);border:4px solid #dc2626;color:#dc2626;font-weight:900;font-size:28px;padding:16px;opacity:.28;text-align:center}
+.warn{margin-bottom:12px;padding:9px 12px;background:#2a1215;border:1px solid #7f1d1d;border-radius:12px;font-size:12px;color:#fca5a5}
+.busy{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:80;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;font-size:14px;font-weight:700}
+.busy.on{display:flex}
+.spin{width:38px;height:38px;border-radius:50%;border:4px solid #3f3f46;border-top-color:var(--vi);animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div id="wmk"></div>
+<div class="busy" id="busy"><div class="spin"></div><div id="busy-t">AI 가 대본을 쓰는 중…</div><div style="font-size:12px;color:#a1a1aa">10개면 30초~1분쯤 걸려요</div></div>
+<div class="wrap">
+  <header>
+    <a class="back" id="back" href="/relay?tab=apps">← 실용앱</a>
+    <h1>🎬 숏츠 · 릴스 생성기</h1>
+    <div class="lic" id="lic"></div>
+  </header>
+  <div id="warn"></div>
+
+  <div class="box" id="setbox">
+    <h2>① 무엇을 만들까요 <span class="r" id="mode-note"></span></h2>
+    <textarea id="topic" placeholder="예: 30대 직장인 재테크, 다이어트 식단, 우리 가게 신메뉴 소개"></textarea>
+    <div class="chips" id="topic-chips" style="margin-top:8px"></div>
+    <div class="lbl">스타일</div><div class="chips" id="style"></div>
+    <div class="lbl">길이</div><div class="chips" id="dur"></div>
+    <div class="g2">
+      <div><div class="lbl">톤</div><select id="tone"></select></div>
+      <div><div class="lbl">TTS 목소리</div><select id="voice"></select></div>
+    </div>
+    <div class="lbl">올릴 곳</div><div class="chips" id="plat"></div>
+    <div class="cnt"><span>대본 개수</span><input type="range" id="count" min="1" max="10"><b id="count-v"></b></div>
+    <button class="btn pri big" id="gen"></button>
+    <div class="note" id="gen-note"></div>
+    <div class="msg" id="gen-msg"></div>
+  </div>
+
+  <div class="main">
+    <div class="lc">
+      <div class="box o1">
+        <h2>② 대본 <span class="r" id="list-r"></span></h2>
+        <div class="list" id="list"></div>
+        <div class="row"><button class="btn sm" id="add">＋ 빈 대본 추가</button><button class="btn sm" id="dup">⧉ 복사</button><button class="btn sm" id="del">🗑 이 대본 지우기</button></div>
+      </div>
+      <div class="box ed o3" id="ed"></div>
+      <div class="box o4">
+        <h2>④ 한 번에 내보내기 <span class="r">mp4 가 아니라 자막 .srt + 대본 .txt</span></h2>
+        <div class="row" style="margin-top:0"><button class="btn pri" id="zip" style="flex:1">⬇ 전체 묶음 (.zip)</button><button class="btn" id="alltxt" style="flex:1">⬇ 전체 대본 .txt 1개</button></div>
+        <div class="note">.zip 안에: 대본마다 자막 .srt · 대본+업로드 정보 .txt, 그리고 전체 대본 1개. 영상 편집 앱(캡컷 · 블로 등)에 .srt 를 불러오면 자막이 그대로 들어가요.</div>
+      </div>
+    </div>
+
+    <div class="side o2">
+      <div class="box">
+        <h2>③ 미리보기 <span class="r">9:16</span></h2>
+        <div class="phone" id="phone">
+          <div class="grad" id="grad"></div>
+          <video class="bgv" id="bgv" muted loop playsinline style="display:none"></video>
+          <img class="bgi" id="bgi" alt="" style="display:none">
+          <div class="shade"></div>
+          <div class="top" id="ptop"></div>
+          <div class="cap" id="cap"><div class="ko" id="cko"></div><div><span class="en" id="cen"></span></div></div>
+          <div class="side-ic"><span>♥</span><span>💬</span><span>↗</span></div>
+          <div class="wm" id="pwm">@coverfo</div>
+          <div class="bar" id="pbar"></div>
+        </div>
+        <div class="ctl">
+          <button class="btn pri" id="tts">▶ TTS 재생</button>
+          <button class="btn" id="subs">💬 자막 생성</button>
+          <button class="btn" id="stop" style="flex:0 0 56px">■</button>
+        </div>
+        <div class="row"><span>BGM</span><select id="bgm"></select><input type="range" id="vol" min="0" max="100" style="max-width:90px"></div>
+        <div class="row"><label class="tog"><input type="checkbox" id="en-on"> 영어 자막 같이</label><label class="tog"><input type="checkbox" id="fx-on"> 효과음</label><span id="rate-l" style="margin-left:auto;color:#a1a1aa"></span></div>
+        <div class="row"><span>말 빠르기</span><input type="range" id="rate" min="70" max="150"></div>
+        <div class="row"><span>이 기기 목소리</span><select id="vname"></select></div>
+        <div class="cues" id="cues"></div>
+        <div class="row" style="margin-top:12px"><button class="btn sm" id="pex-go" style="flex:1">🎞 배경 영상 찾기</button><label class="btn sm" style="flex:1">🖼 내 사진·영상<input type="file" id="bgfile" accept="image/*,video/*" style="display:none"></label><button class="btn sm" id="bg-x">배경 지우기</button></div>
+        <div class="pex" id="pex"></div>
+        <div class="msg" id="pv-msg"></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot" id="foot"></div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  /* ───────── 라이선스 ───────── */
+  var LICENSE_ID = 'COVERFO-SHORTS-BJLEE-2026-0912';
+  var APP = window.CF_APP || null;           // 바로 쓰기(coverfo.com/apps/shorts)에서만 있음
+  var LIC = window.CF_LICENSE || null;       // 다운로드판에만 있음 (구매자 정보 줄)
+  var host = location.hostname || '';
+  var siteOK = /(^|\.)coverfo\.com$/.test(host) || host === 'localhost' || host === '127.0.0.1';
+  var licOK = !!(LIC && /^CF-APP-SHORTS-/.test(String(LIC.license || '')));
+  var authorized = siteOK || licOK;
+  var HOSTED = !!(APP && APP.hosted && siteOK);
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  if (!authorized) {
+    $('wmk').className = 'wmk'; $('wmk').innerHTML = '<div>UNAUTHORIZED SHORTS<br>© bj Lee · coverfo.com</div>';
+    $('warn').innerHTML = '<div class="warn">⚠️ 라이선스가 확인되지 않는 파일이에요. coverfo.com 실용앱에서 받은 파일만 쓸 수 있어요.</div>';
+    console.warn('UNAUTHORIZED SHORTS - ' + LICENSE_ID + ' - ' + host);
+  }
+  $('lic').innerHTML = 'EXCLUSIVE · bj Lee<br>' + (licOK ? esc(LIC.license) : esc(LICENSE_ID.slice(-8)));
+  $('foot').innerHTML = '© 2026 bj Lee. All Rights Reserved. coverfo.com — 숏츠 · 릴스 생성기 v' + esc((APP && APP.ver) || (LIC && LIC.ver) || 1)
+    + (licOK ? '<br>Licensed to ' + esc(LIC.buyer) + ' · 구매일 ' + esc(LIC.date) + ' · ' + esc(LIC.license) : '')
+    + '<br>LICENSE: ' + LICENSE_ID;
+  if (!siteOK) $('back').href = 'https://coverfo.com/relay?tab=apps';
+
+  /* ───────── 고를 것 ───────── */
+  var STYLES = [['정보전달', 'info'], ['웃긴', 'fun'], ['감동', 'moving'], ['브이로그', 'vlog'], ['뉴스', 'news'], ['공포', 'horror']];
+  var DURS = { '15초': 15, '30초': 30, '45초': 45, '1분': 60 };
+  var TONES = ['친근한', '전문가', '유쾌한', '차분한', '긴급한'];
+  var VOICES = { '여성 - 밝은': { g: 'f', pitch: 1.2, rate: 1.05 }, '남성 - 차분한': { g: 'm', pitch: 0.85, rate: 0.95 }, '여성 - 차분한': { g: 'f', pitch: 1.0, rate: 0.95 }, '남성 - 활기찬': { g: 'm', pitch: 1.0, rate: 1.1 } };
+  var PLATS = ['유튜브 쇼츠', '인스타 릴스', '틱톡', '페이스북 릴스'];
+  var TOPICS = ['재테크', '다이어트', '육아', '부동산', '주식', 'AI 활용', '요리', '우리 가게 홍보'];
+  var BGMS = [['auto', '스타일에 맞게'], ['calm', '잔잔한'], ['pop', '경쾌한'], ['cute', '귀여운'], ['tense', '긴장감'], ['none', '없음']];
+  var STYLE_BGM = { info: 'pop', fun: 'cute', moving: 'calm', vlog: 'calm', news: 'pop', horror: 'tense' };
+  var GRAD = { info: 'linear-gradient(160deg,#1e1b4b,#4c1d95 55%,#0f172a)', fun: 'linear-gradient(160deg,#f472b6,#f59e0b 60%,#7c3aed)', moving: 'linear-gradient(160deg,#0f172a,#334155 50%,#7c2d12)', vlog: 'linear-gradient(160deg,#fde68a,#fca5a5 50%,#93c5fd)', news: 'linear-gradient(160deg,#0b1220,#1e3a8a 60%,#0b1220)', horror: 'linear-gradient(160deg,#000,#1c0606 55%,#3f0d0d)' };
+
+  /* ───────── 예시 대본 3개 (처음부터 채워 둠) ───────── */
+  function examples() {
+    return [
+      { title: '월급 통장 쪼개기', hook: '월급 들어오자마자 사라지죠? 통장 3개면 끝나요.', body: '첫째, 월급 통장은 고정비만 빠져나가게 두세요. 둘째, 생활비 통장에 한 달 쓸 돈만 옮기세요. 셋째, 남는 돈은 바로 파킹 통장으로 보내서 이자를 받으세요. 이렇게만 해도 새는 돈이 눈에 보여요.', cta: '저장해 두고 이번 월급날 바로 해 보세요!', tags: ['재테크', '월급관리', '통장쪼개기', '직장인', '돈모으기'], en: { hook: 'Your salary vanishes right away? Three accounts fix it.', body: 'First, leave only fixed bills in your salary account. Second, move one month of living money to a spending account. Third, send the rest to a parking account to earn interest. You will finally see where money leaks.', cta: 'Save this and try it on your next payday!' }, bg: 'money wallet savings' },
+      { title: '연말정산 환급 늘리는 법', hook: '같은 월급인데 동료만 환급 더 받는 이유, 알려드릴게요.', body: '연금저축과 IRP에 넣은 돈은 세액공제를 받아요. 체크카드는 신용카드보다 공제율이 두 배예요. 월세 사는 분은 월세 공제도 꼭 챙기세요. 미리 준비하면 13월의 월급이 달라져요.', cta: '팔로우하고 다음 절세 꿀팁도 받아 가세요!', tags: ['연말정산', '절세', '세액공제', '직장인재테크', '13월의월급'], en: { hook: 'Same salary, but your coworker gets a bigger refund? Here is why.', body: 'Money in pension savings and IRP gets tax credits. Debit cards have double the deduction rate of credit cards. If you pay monthly rent, claim the rent deduction too. Prepare early and your refund changes.', cta: 'Follow for more tax-saving tips!' }, bg: 'office documents calculator' },
+      { title: '적금보다 먼저 할 것', hook: '적금부터 들면 손해일 수 있어요.', body: '비상금부터 만드세요. 생활비 석 달 치를 따로 두면 급한 일에도 적금을 깨지 않아요. 그다음 이자가 높은 대출부터 갚으세요. 대출 이자가 적금 이자보다 훨씬 크니까요.', cta: '지금 비상금이 몇 달 치인지 댓글로 알려 주세요!', tags: ['비상금', '적금', '재테크기초', '사회초년생', '돈관리'], en: { hook: 'Starting with a savings plan might cost you.', body: 'Build an emergency fund first. Keep three months of living costs aside so you never break your savings. Then pay off high-interest loans first. Loan interest is far higher than savings interest.', cta: 'Comment how many months your emergency fund covers!' }, bg: 'piggy bank coins' }
+    ].map(function (s, i) { s.id = 'ex' + i; s.ex = true; return s; });
+  }
+
+  /* ───────── 저장 ───────── */
+  var KEY = 'cf-app-shorts-v1';
+  var D = null;
+  try { D = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { D = null; }
+  if (!D || !D.set || !Array.isArray(D.list)) D = { set: { topic: '30대 직장인이 꼭 알아야 할 재테크 3가지', style: '정보전달', dur: '30초', tone: '친근한', voice: '여성 - 밝은', plat: ['유튜브 쇼츠', '인스타 릴스'], count: 10 }, list: examples(), sel: 0, bgm: 'auto', vol: 25, en: true, fx: true, rate: 100, vname: '' };
+  if (!D.list.length) D.list = examples();
+  var saveT = 0;
+  function save() { clearTimeout(saveT); saveT = setTimeout(function () { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} }, 300); }
+  function cur() { if (D.sel >= D.list.length) D.sel = 0; return D.list[D.sel]; }
+  function uid() { return 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function styleKey() { var s = STYLES.filter(function (x) { return x[0] === D.set.style; })[0]; return s ? s[1] : 'info'; }
+  function secs() { return DURS[D.set.dur] || 30; }
+  function msg(id, t, err) { var m = $(id); m.className = 'msg' + (t ? ' on' : '') + (err ? ' err' : ''); m.textContent = t || ''; }
+
+  /* ───────── ① 설정 화면 ───────── */
+  function chips(el, list, isOn, onClick, cls) {
+    el.innerHTML = list.map(function (v, i) { return '<button type="button" class="chip' + (cls ? ' ' + cls : '') + (isOn(v) ? ' on' : '') + '" data-i="' + i + '">' + esc(v) + '</button>'; }).join('');
+    Array.prototype.forEach.call(el.children, function (b) { b.onclick = function () { onClick(list[+b.getAttribute('data-i')]); }; });
+  }
+  function drawSet() {
+    chips($('style'), STYLES.map(function (x) { return x[0]; }), function (v) { return v === D.set.style; }, function (v) { D.set.style = v; save(); drawSet(); applyStyle(); });
+    chips($('dur'), Object.keys(DURS), function (v) { return v === D.set.dur; }, function (v) { D.set.dur = v; save(); drawSet(); drawEd(); }, 'vi');
+    chips($('plat'), PLATS, function (v) { return D.set.plat.indexOf(v) >= 0; }, function (v) { var i = D.set.plat.indexOf(v); if (i >= 0) { if (D.set.plat.length > 1) D.set.plat.splice(i, 1); } else D.set.plat.push(v); save(); drawSet(); drawEd(); });
+    chips($('topic-chips'), TOPICS, function () { return false; }, function (v) { D.set.topic = v + ' 꿀팁 3가지'; $('topic').value = D.set.topic; save(); });
+    $('count-v').textContent = D.set.count;
+    var cost = APP && APP.ai_cost != null ? APP.ai_cost : 3;
+    $('gen').textContent = '✨ AI 로 대본 ' + D.set.count + '개 만들기' + (HOSTED ? ' · ' + cost + '크레딧' : '');
+    $('gen').disabled = !HOSTED || !authorized;
+    $('gen-note').textContent = HOSTED ? '1번 누를 때 ' + cost + '크레딧 (개수 1~10개 같은 값) · 실패하면 크레딧은 돌려드려요 · 만든 대본은 목록 맨 위에 붙어요'
+      : 'AI 대본 만들기는 coverfo.com 의 ▶ 바로 쓰기에서만 돼요. 이 파일에서는 예시 대본을 고치거나 ＋ 빈 대본에 직접 써서 TTS · 자막 · 내보내기를 쓸 수 있어요.';
+    $('mode-note').textContent = HOSTED ? 'coverfo 바로 쓰기' : '다운로드판';
+  }
+  function initSet() {
+    $('topic').value = D.set.topic;
+    $('topic').oninput = function () { D.set.topic = $('topic').value; save(); };
+    $('tone').innerHTML = TONES.map(function (v) { return '<option' + (v === D.set.tone ? ' selected' : '') + '>' + v + '</option>'; }).join('');
+    $('tone').onchange = function () { D.set.tone = $('tone').value; save(); };
+    $('voice').innerHTML = Object.keys(VOICES).map(function (v) { return '<option' + (v === D.set.voice ? ' selected' : '') + '>' + v + '</option>'; }).join('');
+    $('voice').onchange = function () { D.set.voice = $('voice').value; save(); };
+    $('count').value = D.set.count;
+    $('count').oninput = function () { D.set.count = +$('count').value; save(); drawSet(); };
+    drawSet();
+  }
+
+  /* ───────── AI 대본 만들기 (바로 쓰기에서만) ───────── */
+  function aiPrompt(n) {
+    var s = D.set, sec = secs(), chars = Math.round(sec * 6.3);
+    return '주제: ' + s.topic + '\n스타일: ' + s.style + '\n톤: ' + s.tone + '\n길이: ' + s.dur + ' (소리 내어 읽었을 때 ' + sec + '초 — 후킹+본문+CTA 합쳐 한국어 약 ' + chars + '자)\n플랫폼: ' + s.plat.join(', ') + '\n\n'
+      + '위 조건으로 서로 다른 각도의 숏츠/릴스 대본 ' + n + '개를 만들어라.\n'
+      + '구조: 후킹(첫 3초 안에 읽히는 한 문장) + 본문(문장 2~5개) + CTA(행동 유도 한 문장).\n'
+      + '스타일 맞춤: 정보전달=숫자·핵심어 강조, 웃긴=반전·과장, 감동=잔잔한 이야기, 브이로그=1인칭 일상, 뉴스=사실 위주 짧은 문장, 공포=긴장감.\n'
+      + '사실이 틀리거나 과장된 돈·건강 약속은 쓰지 마라.\n\n'
+      + 'JSON 배열만 출력해라. 다른 말, 코드블록 금지. 항목 형식:\n'
+      + '{"title":"20자 이내 제목","hook":"…","body":"…","cta":"…","tags":["해시태그 5개 (#없이)"],"en":{"hook":"영어 번역","body":"영어 번역","cta":"영어 번역"},"bg":"배경 영상 검색용 영어 키워드 2~3단어"}';
+  }
+  /* 잘린 JSON 이어도 끝까지 온 항목만 살림 */
+  function parseList(text) {
+    var t = String(text || '').replace(/```(json)?/gi, '');
+    var a = t.indexOf('['), b = t.lastIndexOf(']');
+    if (a >= 0 && b > a) { try { var j = JSON.parse(t.slice(a, b + 1)); if (Array.isArray(j)) return j; } catch (e) {} }
+    var out = [], depth = 0, st = -1, inS = false, escp = false;
+    for (var i = Math.max(0, a); i < t.length; i++) {
+      var ch = t[i];
+      if (inS) { if (escp) escp = false; else if (ch === '\\') escp = true; else if (ch === '"') inS = false; continue; }
+      if (ch === '"') inS = true;
+      else if (ch === '{') { if (depth === 0) st = i; depth++; }
+      else if (ch === '}') { depth--; if (depth === 0 && st >= 0) { try { out.push(JSON.parse(t.slice(st, i + 1))); } catch (e) {} st = -1; } }
+    }
+    return out;
+  }
+  function normItem(x) {
+    if (!x || typeof x !== 'object') return null;
+    var en = x.en && typeof x.en === 'object' ? x.en : {};
+    var s = { id: uid(), title: String(x.title || '').trim(), hook: String(x.hook || '').trim(), body: String(x.body || '').trim(), cta: String(x.cta || '').trim(),
+      tags: (Array.isArray(x.tags) ? x.tags : String(x.tags || '').split(/[\s,]+/)).map(function (t) { return String(t).replace(/^#/, '').trim(); }).filter(Boolean).slice(0, 10),
+      en: { hook: String(en.hook || '').trim(), body: String(en.body || '').trim(), cta: String(en.cta || '').trim() }, bg: String(x.bg || '').trim() };
+    if (!s.hook && !s.body) return null;
+    if (!s.title) s.title = s.hook.slice(0, 18);
+    return s;
+  }
+  function generate() {
+    if (!HOSTED) return;
+    if (!D.set.topic.trim()) { msg('gen-msg', '주제를 적어 주세요', true); return; }
+    var n = D.set.count, cost = APP.ai_cost != null ? APP.ai_cost : 3;
+    if (!confirm('AI 로 대본 ' + n + '개를 만들까요?\n' + cost + '크레딧이 빠져요.')) return;
+    msg('gen-msg', ''); $('busy').className = 'busy on'; $('gen').disabled = true;
+    APP.ai(aiPrompt(n), { system: '너는 한국어 숏츠/릴스 대본 작가다. 반드시 JSON 배열만 출력한다.', max: 8000 }).then(function (text) {
+      var items = parseList(text).map(normItem).filter(Boolean);
+      if (!items.length) { msg('gen-msg', 'AI 답을 읽지 못했어요. 다시 한 번 눌러 주세요.', true); return; }
+      D.list = items.concat(D.list.filter(function (s) { return !s.ex; }));
+      D.sel = 0; save(); drawList(); drawEd(); showIdle();
+      msg('gen-msg', '대본 ' + items.length + '개를 만들었어요' + (items.length < n ? ' (요청 ' + n + '개 중 끝까지 온 것만)' : '') + '. 목록에서 골라 ▶ TTS 재생을 눌러 보세요.');
+    }).catch(function (e) {
+      msg('gen-msg', (e && e.message) || String(e), true);
+      if (e && e.short) $('gen-msg').innerHTML = esc(e.message) + ' · <a href="/buy" target="_top" style="color:inherit;font-weight:800">크레딧 충전하기 →</a>';
+    }).then(function () { $('busy').className = 'busy'; drawSet(); });
+  }
+
+  /* ───────── ② 목록 ───────── */
+  function drawList() {
+    $('list-r').textContent = D.list.length + '개';
+    $('list').innerHTML = D.list.map(function (s, i) {
+      return '<button type="button" class="it' + (i === D.sel ? ' on' : '') + '" data-i="' + i + '"><span class="no">' + (i + 1) + '</span><span style="min-width:0"><div class="t">' + esc(s.title || '(제목 없음)') + (s.ex ? '<span class="ex">예시</span>' : '') + '</div>'
+        + '<div class="h">' + esc(s.hook || s.body) + '</div>' + (s.tags && s.tags.length ? '<div class="tg">' + esc(s.tags.map(function (t) { return '#' + t; }).join(' ')) + '</div>' : '') + '</span></button>';
+    }).join('');
+    Array.prototype.forEach.call($('list').children, function (b) { b.onclick = function () { stopAll(); D.sel = +b.getAttribute('data-i'); save(); drawList(); drawEd(); showIdle(); }; });
+  }
+  $('add').onclick = function () { stopAll(); D.list.unshift({ id: uid(), title: '새 대본', hook: '', body: '', cta: '', tags: [], en: { hook: '', body: '', cta: '' }, bg: '' }); D.sel = 0; save(); drawList(); drawEd(); showIdle(); };
+  $('dup').onclick = function () { var s = cur(); if (!s) return; var c = JSON.parse(JSON.stringify(s)); c.id = uid(); c.ex = false; c.title += ' (복사)'; delete c.timing; D.list.splice(D.sel + 1, 0, c); D.sel++; save(); drawList(); drawEd(); };
+  $('del').onclick = function () { if (!confirm('이 대본을 지울까요?')) return; stopAll(); D.list.splice(D.sel, 1); if (!D.list.length) D.list = examples(); D.sel = Math.min(D.sel, D.list.length - 1); save(); drawList(); drawEd(); showIdle(); };
+
+  /* ───────── 편집 (contentEditable) + 업로드 정보 ───────── */
+  function fullKo(s) { return [s.hook, s.body, s.cta].filter(Boolean).join(' '); }
+  function lenInfo(s) { var n = fullKo(s).replace(/\s/g, '').length, want = Math.round(secs() * 5.4); return { n: n, est: Math.round(n / 5.4), over: n > want * 1.25 }; }
+  function drawEd() {
+    var s = cur(); if (!s) return;
+    var L = lenInfo(s);
+    var f = function (k, label, val, cls) { return '<div class="f"><div class="k">' + label + '</div><div contenteditable="true" spellcheck="false" class="' + (cls || '') + '" data-f="' + k + '">' + esc(val) + '</div></div>'; };
+    $('ed').innerHTML = '<h2>✏️ ' + (D.sel + 1) + '번 대본 고치기 <span class="r">글자를 눌러 바로 고쳐요</span></h2>'
+      + f('title', '제목', s.title)
+      + '<div class="f"><div class="k"><b>① 후킹</b> 첫 3초</div><div contenteditable="true" spellcheck="false" data-f="hook">' + esc(s.hook) + '</div></div>'
+      + '<div class="f"><div class="k"><b>② 본문</b><span class="len' + (L.over ? ' over' : '') + '" id="len">' + L.n + '자 · 읽기 약 ' + L.est + '초 / 목표 ' + D.set.dur + '</span></div><div contenteditable="true" spellcheck="false" data-f="body">' + esc(s.body) + '</div></div>'
+      + '<div class="f"><div class="k"><b>③ CTA</b> 행동 유도</div><div contenteditable="true" spellcheck="false" data-f="cta">' + esc(s.cta) + '</div></div>'
+      + f('tags', '해시태그 (띄어쓰기로 나눔)', (s.tags || []).map(function (t) { return '#' + t; }).join(' '))
+      + '<div class="f"><div class="k">영어 자막 (후킹 / 본문 / CTA)</div>'
+      + '<div contenteditable="true" spellcheck="false" class="en-f" data-f="en.hook">' + esc(s.en && s.en.hook) + '</div><div style="height:6px"></div>'
+      + '<div contenteditable="true" spellcheck="false" class="en-f" data-f="en.body">' + esc(s.en && s.en.body) + '</div><div style="height:6px"></div>'
+      + '<div contenteditable="true" spellcheck="false" class="en-f" data-f="en.cta">' + esc(s.en && s.en.cta) + '</div></div>'
+      + '<div class="f"><div class="k">업로드용 제목 · 설명 · 해시태그</div><div id="metas"></div></div>'
+      + '<div class="row"><button class="btn sm" id="one-srt" style="flex:1">⬇ 이 대본 .srt</button><button class="btn sm" id="one-txt" style="flex:1">⬇ 이 대본 .txt</button></div>';
+    Array.prototype.forEach.call($('ed').querySelectorAll('[data-f]'), function (el) {
+      el.addEventListener('input', function () { readField(el); });
+      el.addEventListener('blur', function () { if (el.getAttribute('data-f') === 'tags') { el.textContent = (cur().tags || []).map(function (t) { return '#' + t; }).join(' '); } });
+      el.addEventListener('paste', function (e) { e.preventDefault(); var t = (e.clipboardData || window.clipboardData).getData('text'); document.execCommand('insertText', false, t); });
+    });
+    $('one-srt').onclick = function () { dl(fname(D.sel, cur()) + '.srt', srt(cur())); };
+    $('one-txt').onclick = function () { dl(fname(D.sel, cur()) + '.txt', txt(cur(), D.sel)); };
+    drawMeta();
+  }
+  function readField(el) {
+    var s = cur(), k = el.getAttribute('data-f'), v = el.innerText.replace(/ /g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+    if (k === 'tags') s.tags = v.split(/[\s,]+/).map(function (t) { return t.replace(/^#+/, ''); }).filter(Boolean).slice(0, 15);
+    else if (k.indexOf('en.') === 0) { s.en = s.en || {}; s.en[k.slice(3)] = v; }
+    else s[k] = v;
+    s.ex = false; delete s.timing; save();
+    var it = $('list').children[D.sel];
+    if (it) { it.querySelector('.t').textContent = s.title || '(제목 없음)'; it.querySelector('.h').textContent = s.hook || s.body; }
+    var L = lenInfo(s), le = $('len'); if (le) { le.textContent = L.n + '자 · 읽기 약 ' + L.est + '초 / 목표 ' + D.set.dur; le.className = 'len' + (L.over ? ' over' : ''); }
+    if (k === 'title' || k === 'hook') $('ptop').textContent = s.title;
+    drawMeta(); if (!playing) showIdle();
+  }
+  function tagStr(s, extra) { var a = (s.tags || []).concat(extra || []), seen = {}; return a.filter(function (t) { t = t.toLowerCase(); if (seen[t]) return false; seen[t] = 1; return true; }).map(function (t) { return '#' + t; }).join(' '); }
+  function meta(s, p) {
+    var sents = splitSent(s.body), short = sents.slice(0, 2).join(' ');
+    if (p === '유튜브 쇼츠') return { label: '제목', head: (s.title + ' #shorts').slice(0, 100), text: s.hook + '\n\n' + short + '\n\n' + s.cta + '\n\n' + tagStr(s, ['shorts', '쇼츠']) };
+    if (p === '인스타 릴스') return { label: '캡션', head: '', text: s.hook + '\n.\n' + s.body + '\n.\n' + s.cta + '\n\n' + tagStr(s, ['릴스', 'reels']) };
+    if (p === '틱톡') return { label: '설명', head: '', text: (s.hook + ' ' + s.cta + ' ' + tagStr(s, ['fyp', '틱톡'])).slice(0, 2200) };
+    return { label: '설명', head: s.title, text: s.hook + '\n' + s.cta + '\n\n' + tagStr(s, ['reels', '릴스']) };
+  }
+  function metaText(s, p) { var m = meta(s, p); return (m.head ? '제목: ' + m.head + '\n' : '') + m.text; }
+  function drawMeta() {
+    var s = cur(), el = $('metas'); if (!el || !s) return;
+    el.innerHTML = D.set.plat.map(function (p, i) {
+      return '<div class="meta"><div class="p">' + esc(p) + '<button class="btn sm" data-cp="' + i + '" style="margin-left:auto">📋 복사</button></div><pre>' + esc(metaText(s, p)) + '</pre></div>';
+    }).join('');
+    Array.prototype.forEach.call(el.querySelectorAll('[data-cp]'), function (b) {
+      b.onclick = function () { copy(metaText(cur(), D.set.plat[+b.getAttribute('data-cp')])).then(function () { b.textContent = '✓ 복사됨'; setTimeout(function () { b.textContent = '📋 복사'; }, 1500); }); };
+    });
+  }
+  function copy(t) {
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t).catch(function () { return fallbackCopy(t); });
+    return Promise.resolve(fallbackCopy(t));
+  }
+  function fallbackCopy(t) { var a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); } catch (e) {} a.remove(); }
+
+  /* ───────── 자막 나누기 · 타이밍 ───────── */
+  function splitSent(t) { return (String(t || '').replace(/\s+/g, ' ').match(/[^.!?。…~]+[.!?。…~]*/g) || []).map(function (x) { return x.trim(); }).filter(function (x) { return x && !/^[.!?。…~]+$/.test(x); }); }
+  function lines(sent, max) {
+    max = max || 15; var L = function (x) { return x.replace(/\s/g, '').length; };
+    if (L(sent) <= max) return [sent];
+    var n = Math.ceil(L(sent) / max), target = L(sent) / n, w = sent.split(' '), out = [], cur = '';
+    w.forEach(function (x) { if (cur && out.length < n - 1 && L(cur) + L(x) / 2 > target) { out.push(cur); cur = x; } else cur = cur ? cur + ' ' + x : x; });
+    if (cur) out.push(cur);
+    return out;
+  }
+  /* 문장 단위 목록: [{part, ko, en, lines:[…]}] */
+  function sentences(s) {
+    var out = [];
+    ['hook', 'body', 'cta'].forEach(function (p) {
+      var ks = splitSent(s[p]), es = splitSent(s.en && s.en[p]);
+      ks.forEach(function (k, i) {
+        var en = '';
+        if (es.length) { if (es.length === ks.length) en = es[i]; else { var a = Math.floor(i * es.length / ks.length), b = Math.floor((i + 1) * es.length / ks.length); en = es.slice(a, Math.max(b, a + 1)).join(' '); } }
+        out.push({ part: p, ko: k, en: en, lines: lines(k) });
+      });
+    });
+    return out;
+  }
+  /* 길이에 맞춘 자막: 후킹 0~3초, 나머지는 글자 수 비율 (CTA 최소 2.5초) */
+  function cues(s) {
+    if (s.timing && s.timing.length) return s.timing;
+    var sn = sentences(s), total = secs(), out = [];
+    var w = function (x) { return Math.max(2, x.replace(/\s/g, '').length); };
+    var hook = sn.filter(function (x) { return x.part === 'hook'; }), rest = sn.filter(function (x) { return x.part !== 'hook'; });
+    var hookT = hook.length ? Math.min(3, total * 0.25) : 0, t = 0;
+    function lay(list, span) {
+      var sum = 0; list.forEach(function (x) { x.lines.forEach(function (l) { sum += w(l); }); });
+      list.forEach(function (x) { x.lines.forEach(function (l) { var d = span * w(l) / (sum || 1); out.push({ s: t, e: t + d, ko: l, en: x.en, part: x.part }); t += d; }); });
+    }
+    lay(hook, hookT);
+    var body = rest.filter(function (x) { return x.part === 'body'; }), cta = rest.filter(function (x) { return x.part === 'cta'; });
+    var left = total - t, ctaT = 0;
+    if (cta.length) { var cw = 0, all = 0; rest.forEach(function (x) { var n = w(x.ko); all += n; if (x.part === 'cta') cw += n; }); ctaT = Math.max(Math.min(2.5, left * 0.4), left * cw / (all || 1)); }
+    lay(body, left - ctaT); lay(cta, ctaT);
+    return out;
+  }
+  function stamp(x) { var ms = Math.max(0, Math.round(x * 1000)), h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60, s = Math.floor(ms / 1000) % 60, r = ms % 1000; var p = function (n, k) { return String(n).padStart(k || 2, '0'); }; return p(h) + ':' + p(m) + ':' + p(s) + ',' + p(r, 3); }
+  function srt(s) { return cues(s).map(function (c, i) { return (i + 1) + '\n' + stamp(c.s) + ' --> ' + stamp(c.e) + '\n' + c.ko + (D.en && c.en ? '\n' + c.en : '') + '\n'; }).join('\n'); }
+  function txt(s, i) {
+    var L = lenInfo(s);
+    return '[' + String(i + 1).padStart(2, '0') + '] ' + s.title + '\n주제: ' + D.set.topic + '\n길이: ' + D.set.dur + ' · 스타일: ' + D.set.style + ' · 톤: ' + D.set.tone + ' · 목소리: ' + D.set.voice + ' · ' + L.n + '자\n\n'
+      + '■ 후킹 (0~3초)\n' + s.hook + '\n\n■ 본문\n' + s.body + '\n\n■ CTA\n' + s.cta + '\n\n'
+      + (s.en && (s.en.hook || s.en.body) ? '■ 영어 자막\n' + [s.en.hook, s.en.body, s.en.cta].filter(Boolean).join('\n') + '\n\n' : '')
+      + '■ 해시태그\n' + tagStr(s) + '\n' + (s.bg ? '\n■ 배경 영상 검색어\n' + s.bg + '\n' : '')
+      + '\n===== 업로드용 =====\n' + D.set.plat.map(function (p) { return '[' + p + ']\n' + metaText(s, p); }).join('\n\n') + '\n';
+  }
+
+  /* ───────── 미리보기 ───────── */
+  var playing = false, raf = 0, timers = [], utts = [], playStart = 0, playCues = null, lastCue = -1;
+  function applyStyle() {
+    var k = styleKey(), s = cur();
+    $('phone').className = 'phone st-' + k;
+    $('grad').style.background = GRAD[k];
+    setBg(s);
+    showIdle();
+  }
+  function setBg(s) {
+    var v = $('bgv'), im = $('bgi');
+    var src = s && (s.bgLocal || s.bgVideo), isImg = s && s.bgLocal && s.bgLocalType === 'img';
+    if (src && !isImg) { if (v.getAttribute('src') !== src) v.src = src; v.style.display = 'block'; im.style.display = 'none'; v.play().catch(function () {}); }
+    else if (src && isImg) { im.src = src; im.style.display = 'block'; v.style.display = 'none'; v.pause(); }
+    else { v.pause(); v.removeAttribute('src'); v.style.display = 'none'; im.style.display = 'none'; }
+  }
+  function hi(t) {
+    var h = esc(t);
+    if (styleKey() === 'info') h = h.replace(/(\d+[\d,.]*\s?(%|원|만원|억|개|가지|배|달|년|일|초|분|살)?|첫째|둘째|셋째|넷째|꼭|절대|무조건)/g, '<em>$1</em>');
+    return h;
+  }
+  function showIdle() {
+    var s = cur(); if (!s) return;
+    $('ptop').textContent = s.title;
+    var c = cues(s); showCapOnly(c[0] || { ko: '대본을 써 주세요', en: '' }); lastCue = -1;
+    $('pbar').style.width = '0';
+    setBg(s);
+  }
+  function drawCues(c, label) {
+    var el = $('cues');
+    el.innerHTML = '<div style="color:#a1a1aa;font-weight:700">' + esc(label) + '</div>' + c.map(function (x) { return '<div><span>' + stamp(x.s).slice(3, 8) + '</span>' + esc(x.ko) + '</div>'; }).join('');
+    el.className = 'cues on';   /* 첫 줄은 설명이라 markCue 는 i+1 줄을 칠함 */
+  }
+  function markCue(i) { var rows = $('cues').children; for (var r = 1; r < rows.length; r++) rows[r].className = r === i + 1 ? 'now' : ''; if (rows[i + 1]) rows[i + 1].scrollIntoView({ block: 'nearest' }); }
+  function stopAll() {
+    playing = false; cancelAnimationFrame(raf); timers.forEach(clearTimeout); timers = [];
+    try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+    utts = []; bgmStop(); $('tts').textContent = '▶ TTS 재생'; $('subs').disabled = false; $('tts').disabled = false;
+  }
+  /* 💬 자막 생성: 길이에 맞춘 타이밍으로 자막만 재생 (+ BGM) */
+  function playSubs() {
+    stopAll(); var s = cur(); if (!s) return;
+    var c = cues(s); if (!c.length) { msg('pv-msg', '대본이 비어 있어요', true); return; }
+    drawCues(c, s.timing ? '자막 (실제 읽은 시간) · ' + c.length + '줄' : '자막 (' + D.set.dur + '에 맞춤) · ' + c.length + '줄');
+    msg('pv-msg', ''); playing = true; bgmStart(); playStart = performance.now(); lastCue = -2;
+    var end = c[c.length - 1].e;
+    (function tick() {
+      if (!playing) return;
+      var t = (performance.now() - playStart) / 1000, idx = -1;
+      for (var i = 0; i < c.length; i++) if (t >= c[i].s && t < c[i].e) { idx = i; break; }
+      if (idx >= 0 && idx !== lastCue) { lastCue = idx; showCapOnly(c[idx]); markCue(idx); if (D.fx && styleKey() === 'fun') sfx('pop'); }
+      $('pbar').style.width = Math.min(100, t / end * 100) + '%';
+      if (t >= end) { stopAll(); $('pbar').style.width = '100%'; return; }
+      raf = requestAnimationFrame(tick);
+    })();
+  }
+  function showCapOnly(c) {
+    $('cko').innerHTML = hi(c.ko); var en = D.en && c.en; $('cen').textContent = en || ''; $('cen').style.display = en ? 'inline-block' : 'none';
+    var cap = $('cap'); cap.classList.remove('pop'); void cap.offsetWidth; cap.classList.add('pop');
+  }
+
+  /* ───────── TTS (Web Speech API) ───────── */
+  var voices = [];
+  function loadVoices() { try { voices = (speechSynthesis.getVoices() || []).filter(function (v) { return /^ko/i.test(v.lang); }); } catch (e) { voices = []; } drawVname(); }
+  function drawVname() {
+    $('vname').innerHTML = '<option value="">자동 (' + esc(D.set.voice) + ')</option>' + voices.map(function (v) { return '<option value="' + esc(v.name) + '"' + (v.name === D.vname ? ' selected' : '') + '>' + esc(v.name) + '</option>'; }).join('');
+  }
+  function pickVoice() {
+    if (D.vname) { var f = voices.filter(function (v) { return v.name === D.vname; })[0]; if (f) return f; }
+    var g = (VOICES[D.set.voice] || {}).g;
+    var fem = voices.filter(function (v) { return /female|여성|yuna|sora|heami|seoyeon|sunhi|jimin|google/i.test(v.name); });
+    var mal = voices.filter(function (v) { return !/female/i.test(v.name) && /male|남성|minsang|injoon|hyunsu|bongjin|gookmin/i.test(v.name); });
+    return (g === 'm' ? mal[0] : fem[0]) || voices[0] || null;
+  }
+  function playTTS() {
+    if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) { msg('pv-msg', '이 기기(앱)에서는 목소리 읽기를 쓸 수 없어요. 크롬 · 사파리 브라우저에서 열어 주세요.', true); return; }
+    stopAll(); var s = cur(); if (!s) return;
+    var sn = sentences(s); if (!sn.length) { msg('pv-msg', '대본이 비어 있어요', true); return; }
+    if (!voices.length) loadVoices();
+    var vp = VOICES[D.set.voice] || { pitch: 1, rate: 1 }, voice = pickVoice(), rate = vp.rate * (D.rate / 100);
+    var pitch = vp.pitch; if (!voice || (vp.g === 'm' && !/male|남성|minsang|injoon|hyunsu|bongjin|gookmin/i.test(voice.name))) pitch = vp.g === 'm' ? Math.min(pitch, 0.75) : pitch;
+    msg('pv-msg', voices.length ? '' : '이 기기에 한국어 목소리가 없어 기본 목소리로 읽어요.');
+    var allLines = []; sn.forEach(function (x) { x.lines.forEach(function (l) { allLines.push({ ko: l, en: x.en }); }); });
+    drawCues(allLines.map(function (l) { return { s: 0, ko: l.ko }; }), 'TTS 읽는 중 · ' + allLines.length + '줄');
+    playing = true; bgmStart(); playStart = performance.now(); $('tts').textContent = '⏸ 읽는 중…'; $('tts').disabled = true; $('subs').disabled = true;
+    var measured = [], li = 0, estTotal = sn.reduce(function (a, x) { return a + x.ko.replace(/\s/g, '').length; }, 0) / 5.4 / rate;
+    (function bar() { if (!playing) return; $('pbar').style.width = Math.min(98, (performance.now() - playStart) / 1000 / estTotal * 100) + '%'; raf = requestAnimationFrame(bar); })();
+    function next(k) {
+      if (!playing) return;
+      if (k >= sn.length) {
+        s.timing = measured; save(); stopAll(); $('pbar').style.width = '100%';
+        msg('pv-msg', '다 읽었어요 (' + (measured.length ? measured[measured.length - 1].e.toFixed(1) : 0) + '초). 내보내는 .srt 는 이 실제 읽은 시간으로 맞춰져요. 대본을 고치면 다시 ' + D.set.dur + ' 기준으로 돌아가요.');
+        return;
+      }
+      var x = sn[k], u = new SpeechSynthesisUtterance(x.ko), t0 = 0, startLi = li;
+      u.lang = 'ko-KR'; if (voice) u.voice = voice; u.rate = rate; u.pitch = pitch; u.volume = 1;
+      var w = x.lines.map(function (l) { return Math.max(2, l.replace(/\s/g, '').length); }), sum = w.reduce(function (a, b) { return a + b; }, 0);
+      var est = x.ko.replace(/\s/g, '').length / 5.4 / rate;
+      u.onstart = function () {
+        t0 = (performance.now() - playStart) / 1000;
+        var acc = 0;
+        x.lines.forEach(function (l, j) {
+          var at = est * acc / sum; acc += w[j];
+          timers.push(setTimeout(function () { if (!playing) return; showCapOnly({ ko: l, en: x.en }); markCue(startLi + j); if (j === 0 && D.fx && styleKey() === 'fun') sfx('pop'); }, at * 1000));
+        });
+      };
+      var fin = function () {
+        if (u._done) return; u._done = true;
+        var t1 = (performance.now() - playStart) / 1000, span = Math.max(0.3, t1 - t0), acc = 0;
+        x.lines.forEach(function (l, j) { var a = t0 + span * acc / sum; acc += w[j]; measured.push({ s: a, e: t0 + span * acc / sum, ko: l, en: x.en, part: x.part }); });
+        li = startLi + x.lines.length;
+        timers.push(setTimeout(function () { next(k + 1); }, 120));
+      };
+      u.onend = fin; u.onerror = function (e) { if (e && (e.error === 'interrupted' || e.error === 'canceled')) return; fin(); };
+      utts.push(u); speechSynthesis.speak(u);
+    }
+    next(0);
+  }
+  if (window.speechSynthesis) { loadVoices(); try { speechSynthesis.onvoiceschanged = loadVoices; } catch (e) {} } else drawVname();
+
+  /* ───────── BGM · 효과음 (Web Audio 로 직접 만든 소리 — 저작권 걱정 없음) ───────── */
+  var AC = null, master = null, bgmTimer = 0, nextT = 0, step = 0;
+  function ac() { if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); master = AC.createGain(); master.connect(AC.destination); } if (AC.state === 'suspended') AC.resume(); return AC; }
+  function bgmKind() { return D.bgm === 'auto' ? STYLE_BGM[styleKey()] : D.bgm; }
+  var CH = { maj: [[261.63, 329.63, 392], [196, 246.94, 293.66], [220, 261.63, 329.63], [174.61, 220, 261.63]], min: [[220, 261.63, 329.63], [174.61, 220, 261.63], [146.83, 174.61, 220], [164.81, 207.65, 246.94]] };
+  function tone(type, f, t, d, v, a) {
+    var o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + (a || 0.01)); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + d + 0.05);
+  }
+  function kick(t, v) { var o = AC.createOscillator(), g = AC.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.15); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25); o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.3); }
+  function hat(t, v) { var n = AC.createBuffer(1, AC.sampleRate * 0.05, AC.sampleRate), d = n.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; var s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = n; f.type = 'highpass'; f.frequency.value = 7000; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05); s.connect(f); f.connect(g); g.connect(master); s.start(t); }
+  function schedule(kind, t, i) {
+    var bpm = { calm: 70, pop: 112, cute: 124, tense: 66 }[kind] || 100, beat = 60 / bpm, bar = Math.floor(i / 8), e = i % 8;
+    var ch = (kind === 'tense' ? CH.min : CH.maj)[bar % 4];
+    if (kind === 'calm') {
+      if (e === 0) ch.forEach(function (f) { tone('sine', f / 2, t, beat * 4.2, 0.07, 0.8); });
+      if (e % 2 === 0) tone('triangle', ch[(e / 2) % 3] * 2, t, beat * 1.6, 0.035, 0.02);
+    } else if (kind === 'pop') {
+      if (e % 2 === 0) kick(t, 0.5);
+      hat(t + beat / 4, 0.08);
+      tone('triangle', ch[0] / 2, t, beat * 0.45, 0.12);
+      if (e === 2 || e === 6) ch.forEach(function (f) { tone('square', f, t, beat * 0.3, 0.025); });
+    } else if (kind === 'cute') {
+      tone('square', ch[e % 3] * 2, t, beat * 0.35, 0.03);
+      if (e % 4 === 0) kick(t, 0.35);
+      if (e % 4 === 2) hat(t, 0.06);
+    } else if (kind === 'tense') {
+      if (e === 0) { tone('sawtooth', ch[0] / 4, t, beat * 8, 0.05, 1.5); tone('sine', ch[2] / 2, t, beat * 8, 0.03, 2); }
+      if (e % 2 === 0) { kick(t, 0.35); kick(t + 0.22, 0.2); }
+    }
+    return kind === 'calm' || kind === 'tense' ? beat : beat / 2;
+  }
+  function bgmStart() {
+    var kind = bgmKind(); if (kind === 'none' || !ac()) return;
+    try { master.gain.cancelScheduledValues(AC.currentTime); } catch (e) {} master.gain.setValueAtTime(D.vol / 100 * 0.9, AC.currentTime); nextT = AC.currentTime + 0.05; step = 0;
+    clearInterval(bgmTimer);
+    bgmTimer = setInterval(function () { while (nextT < AC.currentTime + 0.25) { nextT += schedule(kind, nextT, step++); } }, 60);
+  }
+  function bgmStop() { clearInterval(bgmTimer); bgmTimer = 0; if (master && AC) { var g = master.gain; try { g.cancelScheduledValues(AC.currentTime); g.setValueAtTime(g.value, AC.currentTime); g.linearRampToValueAtTime(0, AC.currentTime + 0.3); } catch (e) {} setTimeout(function () { if (!bgmTimer && master) { master.disconnect(); master = AC.createGain(); master.connect(AC.destination); } }, 350); } }
+  function sfx(kind) {
+    if (!ac()) return; var t = AC.currentTime, g = AC.createGain(), o = AC.createOscillator(); g.connect(AC.destination);
+    if (kind === 'pop') { o.type = 'sine'; o.frequency.setValueAtTime(420, t); o.frequency.exponentialRampToValueAtTime(980, t + 0.08); g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12); }
+    o.connect(g); o.start(t); o.stop(t + 0.15);
+  }
+
+  /* ───────── 배경: Pexels (바로 쓰기) · 내 파일 ───────── */
+  $('pex-go').onclick = function () {
+    var s = cur(); if (!s) return;
+    if (!HOSTED) { msg('pv-msg', '배경 영상 찾기는 coverfo.com 의 ▶ 바로 쓰기에서만 돼요. 🖼 내 사진·영상으로 배경을 넣을 수 있어요.', true); return; }
+    var q = prompt('배경 영상 찾을 말 (영어가 더 잘 나와요)', s.bg || 'city night'); if (!q) return;
+    s.bg = q; save(); msg('pv-msg', '찾는 중…'); $('pex').innerHTML = '';
+    APP.pexels(q).then(function (vs) {
+      if (!vs.length) { msg('pv-msg', '찾은 영상이 없어요. 다른 말로 찾아 주세요.', true); return; }
+      msg('pv-msg', '영상을 누르면 배경이 돼요 · 출처: ' + (vs[0].src || 'Pexels') + (vs[0].src === 'Pixabay' ? ' (pixabay.com)' : ''));
+      $('pex').innerHTML = vs.map(function (v, i) { return '<button type="button" data-i="' + i + '"' + (cur().bgVideo === v.link ? ' class="on"' : '') + '><img src="' + esc(v.image) + '" alt="" loading="lazy"></button>'; }).join('');
+      Array.prototype.forEach.call($('pex').children, function (b) { b.onclick = function () { var c = cur(); c.bgVideo = vs[+b.getAttribute('data-i')].link; c.bgLocal = ''; save(); Array.prototype.forEach.call($('pex').children, function (x) { x.className = x === b ? 'on' : ''; }); setBg(c); }; });
+    }).catch(function (e) { msg('pv-msg', (e && e.message) || String(e), true); });
+  };
+  $('bgfile').onchange = function () {
+    var f = this.files && this.files[0]; if (!f) return; var s = cur();
+    s.bgLocal = URL.createObjectURL(f); s.bgLocalType = /^image\//.test(f.type) ? 'img' : 'video';
+    setBg(s); msg('pv-msg', '내 파일을 배경으로 넣었어요 (이 화면을 닫으면 다시 골라야 해요)');
+    this.value = '';
+  };
+  $('bg-x').onclick = function () { var s = cur(); if (!s) return; s.bgVideo = ''; s.bgLocal = ''; save(); setBg(s); $('pex').innerHTML = ''; };
+
+  /* ───────── 내보내기 ───────── */
+  function fname(i, s) { return String(i + 1).padStart(2, '0') + '_' + String(s.title || '대본').replace(/[\\/:*?"<>|\n\r]+/g, ' ').trim().slice(0, 30); }
+  function dl(name, text, type) {
+    var blob = text instanceof Blob ? text : new Blob(['﻿' + text], { type: (type || 'text/plain') + ';charset=utf-8' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  }
+  function allText() { return '숏츠 · 릴스 대본 ' + D.list.length + '개 — 주제: ' + D.set.topic + '\n만든 곳: coverfo.com 실용앱\n\n' + D.list.map(function (s, i) { return txt(s, i); }).join('\n\n────────────────────\n\n'); }
+  /* 압축 없는(STORE) zip — 외부 도구 없이 */
+  var CRC = (function () { var t = []; for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function crc32(b) { var c = 0xffffffff; for (var i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+  function zip(files) {
+    var enc = new TextEncoder(), parts = [], cen = [], off = 0;
+    var d = new Date(), dt = ((d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1)) & 0xffff, dd = (((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()) & 0xffff;
+    files.forEach(function (f) {
+      var name = enc.encode(f.name), data = enc.encode('﻿' + f.text), crc = crc32(data);
+      var h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true); h.setUint16(10, dt, true); h.setUint16(12, dd, true);
+      h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, name.length, true); h.setUint16(28, 0, true);
+      parts.push(new Uint8Array(h.buffer), name, data);
+      var c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true); c.setUint16(12, dt, true); c.setUint16(14, dd, true);
+      c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, name.length, true); c.setUint32(42, off, true);
+      cen.push(new Uint8Array(c.buffer), name);
+      off += 30 + name.length + data.length;
+    });
+    var csize = cen.reduce(function (a, b) { return a + b.length; }, 0), e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, csize, true); e.setUint32(16, off, true);
+    return new Blob(parts.concat(cen, [new Uint8Array(e.buffer)]), { type: 'application/zip' });
+  }
+  $('zip').onclick = function () {
+    var files = [];
+    D.list.forEach(function (s, i) { var n = fname(i, s); files.push({ name: n + '.srt', text: srt(s) }, { name: n + '.txt', text: txt(s, i) }); });
+    files.push({ name: '00_전체대본.txt', text: allText() });
+    dl('shorts-' + new Date().toISOString().slice(0, 10) + '.zip', zip(files));
+  };
+  $('alltxt').onclick = function () { dl('shorts-전체대본.txt', allText()); };
+
+  /* ───────── 단추 ───────── */
+  $('gen').onclick = generate;
+  $('tts').onclick = playTTS;
+  $('subs').onclick = playSubs;
+  $('stop').onclick = function () { stopAll(); showIdle(); };
+  $('bgm').innerHTML = BGMS.map(function (b) { return '<option value="' + b[0] + '"' + (b[0] === D.bgm ? ' selected' : '') + '>' + b[1] + '</option>'; }).join('');
+  $('bgm').onchange = function () { D.bgm = $('bgm').value; save(); if (playing) { bgmStop(); setTimeout(bgmStart, 400); } };
+  $('vol').value = D.vol; $('vol').oninput = function () { D.vol = +$('vol').value; save(); if (master && bgmTimer) master.gain.setValueAtTime(D.vol / 100 * 0.9, AC.currentTime); };
+  $('en-on').checked = !!D.en; $('en-on').onchange = function () { D.en = $('en-on').checked; save(); if (!playing) showIdle(); };
+  $('fx-on').checked = !!D.fx; $('fx-on').onchange = function () { D.fx = $('fx-on').checked; save(); };
+  $('rate').value = D.rate; $('rate-l').textContent = '빠르기 ' + D.rate + '%';
+  $('rate').oninput = function () { D.rate = +$('rate').value; $('rate-l').textContent = '빠르기 ' + D.rate + '%'; save(); };
+  $('vname').onchange = function () { D.vname = $('vname').value; save(); };
+
+  initSet(); drawList(); drawEd(); applyStyle();
+  window.addEventListener('pagehide', stopAll);
+})();
+</script>
+</body>
+</html>
