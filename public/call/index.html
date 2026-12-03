@@ -7,6 +7,7 @@
      · v489 실제 통화: 포도랑 전화통역 서버(podolang-realtime v7.3 /api/ai/start · Twilio)가 가게에 걸고,
        포도야(AI)가 가게와 직접 대화한다. 화면은 WebSocket 으로 자막·결과를 받음. 녹음 안 함.
        요금은 전화통역과 같은 coverfo 지갑 차감(/api/trans call_ticket · 1분 6크레딧 · 최대 5분)
+     · v545 🎙 포도야 목소리(여성 4 · 남성 4, 기본 여성 Kore) · 말투(기본 밝고 상냥하게)를 ② 에서 고름 → booking.voice · booking.style (podolang-realtime v7.4)
      · 예약 기록은 이 기기(localStorage)에만 · 통화 때만 번호·조건·이름을 통화 서버로 보냄 · 결제·충전 코드는 건드리지 않음 -->
 <html lang="ko">
 <head>
@@ -241,6 +242,13 @@ dl.sum input{border:1px solid var(--ln);border-radius:10px;padding:6px 8px;width
     </div>
     <div class="note v"><b>포도야가 AI 비서라고 먼저 밝히고 전화해요</b>가게에서 원하면 언제든 사람(나)에게 넘겨요.</div>
     <div class="card">
+      <p class="h" style="margin:0">🎙 포도야 목소리</p>
+      <div class="opts" id="vVoice"></div>
+      <p class="h" style="margin:12px 0 0">🗣️ 말투</p>
+      <div class="opts" id="vStyle"></div>
+      <p class="mu sm" style="margin:8px 0 0">고른 목소리와 말투는 이 기기에 저장돼요. 다음 전화부터 그대로 써요.</p>
+    </div>
+    <div class="card">
       <p class="h" style="margin:0">💬 통화는 실시간 자막으로 보여 드려요</p>
       <p class="mu sm" style="margin:4px 0 0;line-height:1.6">녹음은 하지 않아요 · 한 통화 최대 5분 · 통화한 시간만큼 <b>1분 6크레딧</b> (받지 않으면 차감 없음)<br>가게 화면에는 해외 번호(+1)로 보일 수 있어요</p>
     </div>
@@ -370,6 +378,20 @@ function toast(t){ var e=$("toast"); e.textContent=t; e.classList.add("on"); cle
 /* ── 상태 ── */
 var S = { q:"", shops:[], sel:-1, tried:[], date:"", time:"19:00", ppl:2, opts:[], booking:null, near:null };
 var OPTS = ["금연석","룸","창가","아기의자","주차"];
+/* v545 🎙 포도야 목소리 (Twilio 한국어 Google 생성형 목소리 · 성별은 Twilio 목소리 표 그대로) · 말투 */
+var VOICES = [["Kore","여성 1 (기본)"],["Aoede","여성 2"],["Leda","여성 3"],["Zephyr","여성 4"],["Charon","남성 1"],["Fenrir","남성 2"],["Orus","남성 3"],["Puck","남성 4"]];
+var STYLES = [["bright","밝고 상냥하게 (기본)"],["calm","차분하고 정중하게"],["brief","짧고 또렷하게"]];
+if(!VOICES.some(function(v){ return v[0]===store.voice; })) store.voice="Kore";
+if(!STYLES.some(function(v){ return v[0]===store.vstyle; })) store.vstyle="bright";
+function drawVoice(){
+  $("vVoice").innerHTML=VOICES.map(function(v){ return '<button type="button" data-v="'+v[0]+'" class="'+(store.voice===v[0]?"on":"")+'">'+v[1]+'</button>'; }).join("");
+  $("vStyle").innerHTML=STYLES.map(function(v){ return '<button type="button" data-s="'+v[0]+'" class="'+(store.vstyle===v[0]?"on":"")+'">'+v[1]+'</button>'; }).join("");
+}
+document.addEventListener("click",function(e){
+  var b=e.target.closest&&e.target.closest("#vVoice button[data-v],#vStyle button[data-s]"); if(!b) return;
+  if(b.hasAttribute("data-v")) store.voice=b.getAttribute("data-v"); else store.vstyle=b.getAttribute("data-s");
+  save(store); drawVoice();
+});
 
 /* ── 단계 ── */
 var step = 0;
@@ -560,6 +582,7 @@ function drawP1(){
   $("selfGo").href=telHref(o);
   $("selfAsk").hidden=true;
   $("aiGo").textContent="📞 포도야에게 전화 맡기기";
+  drawVoice();
 }
 $("sWho").onchange=function(){ store.who=this.value.trim().slice(0,12); save(store); };
 function who(){ return (($("sWho").value||store.who||"").trim()); }
@@ -624,7 +647,7 @@ function startCall(){
   ticket().then(function(tk){
     return fetch(RT+"/api/ai/start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
       uid:tk, to:o.phone,
-      booking:{ shop:o.name, date:spoken(), time:timeLabel(S.time), ppl:S.ppl, who:who(), opts:S.opts.join(", ") }
+      booking:{ shop:o.name, date:spoken(), time:timeLabel(S.time), ppl:S.ppl, who:who(), opts:S.opts.join(", "), voice:store.voice||"Kore", style:store.vstyle||"bright" }
     })}).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok||!j.ok) throw new Error(j.error||("오류 "+r.status)); return j; }); });
   }).then(function(j){
     if(!running) { fetch(RT+"/api/rt/end",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({room:j.room})}).catch(function(){}); return; }
