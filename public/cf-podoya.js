@@ -57,6 +57,9 @@
   document.body.appendChild(ov);
   var $ = function (id) { return document.getElementById(id); };
   var S = { home: 'assist', view: 'assist', tone: '정중', kind: 'quote', busy: false, last: null };
+  /* v544 🎙 소리 목소리 · 말하는 스타일 (홈 소리 창과 같은 목록 · 설명은 들었을 때의 느낌) */
+  var VOICE_OPTS = [['', '기본 (coral · 여성 · 밝고 따뜻한)'], ['shimmer', 'shimmer · 여성 · 맑고 부드러운'], ['sage', 'sage · 여성 · 차분한'], ['alloy', 'alloy · 중성 · 또렷한'], ['marin', 'marin · 예전 소리 목소리'], ['cedar', 'cedar · 남성 · 깊고 차분한'], ['ash', 'ash · 남성 · 또렷한'], ['echo', 'echo · 남성 · 부드러운'], ['verse', 'verse · 남성 · 활기찬'], ['ballad', 'ballad · 남성 · 잔잔한']];
+  var VSTYLE_OPTS = [['', '기본'], ['bright', '밝고 상냥하게'], ['calm', '차분하고 부드럽게'], ['slow', '또박또박 천천히 (어르신께 좋아요)'], ['quick', '빠르고 짧게']];
 
   /* ── 로그인 토큰 · 서버 (통역톡과 같은 방식) ── */
   function token() {
@@ -366,7 +369,10 @@
     return '<div style="margin:14px 0 4px;padding-top:12px;border-top:1px dashed #e7e2f3"><b style="font-size:14px">🤖 나의 비서</b><div class="p-mut" style="margin:4px 0 8px">🗣️ 소리와 🤗 AI 컴패니언이 같은 이름·말투로 대답해요. (소리 앱에서 부르는 이름은 소리 창에서 따로 정해요)</div></div>' +
       '<div class="p-lb">비서 이름</div><input class="p-in" data-mek="aname" maxlength="12" placeholder="예: 소리 · 포도 · 자비스" value="' + esc(m.aname || '') + '">' +
       '<div class="p-lb">비서 말투</div>' + sel('aspeak', [['', '기본'], ['polite', '차분한 존댓말'], ['friendly', '친근한 존댓말 · 가벼운 유머'], ['casual', '친구처럼 반말']]) +
-      '<div class="p-lb">잔소리 정도</div>' + sel('nag', [['', '기본'], ['none', '없음'], ['little', '조금 (꼭 필요할 때만)'], ['normal', '보통 (한마디 정도)']]);
+      '<div class="p-lb">잔소리 정도</div>' + sel('nag', [['', '기본'], ['none', '없음'], ['little', '조금 (꼭 필요할 때만)'], ['normal', '보통 (한마디 정도)']]) +
+      /* v544 🎙 소리 목소리 · 말하는 스타일 (다음 소리 대화부터) */
+      '<div class="p-lb">🎙 소리 목소리</div>' + sel('avoice', VOICE_OPTS) +
+      '<div class="p-lb">🎙 말하는 스타일</div>' + sel('avstyle', VSTYLE_OPTS);
   }
   function meCollect() { var m = S.me || {}; Array.prototype.forEach.call(ov.querySelectorAll('[data-mek]'), function (x) { m[x.getAttribute('data-mek')] = x.value.trim(); }); return m; }
   function meSave(m, note) {

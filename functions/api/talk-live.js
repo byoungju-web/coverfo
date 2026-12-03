@@ -60,7 +60,52 @@
 
 const COST_DEFAULT = 1;
 const MODEL_DEFAULT = 'gpt-realtime-2.1-mini';   // 2026-07 공개 · 오디오 입력 $10 / 출력 $20 (100만 토큰당)
-const VOICE = 'marin';
+/* v544 기본 목소리: 여성 목소리(coral)로 바꿈 (예전 'marin') · 이용자가 소리 창에서 고르면 그 목소리 (cf_me.avoice) */
+const VOICE = 'coral';
+/* v544 고를 수 있는 목소리 (OpenAI 실시간 음성) · 이름 옆 설명은 화면 표시용 느낌일 뿐 — 들어 보고 고르게 함 */
+const VOICES = ['coral', 'shimmer', 'sage', 'alloy', 'marin', 'cedar', 'ash', 'echo', 'verse', 'ballad'];
+/* v544 말하는 스타일 (cf_me.avstyle): 말 빠르기(audio.output.speed) + 말하는 방식 한 줄 */
+const VSTYLE = {
+  bright: { speed: 1.05, say: 'Voice delivery: bright, cheerful and kind, with a warm smile in your voice.' },
+  calm: { speed: 0.95, say: 'Voice delivery: calm, soft and gentle, relaxed pace.' },
+  slow: { speed: 0.85, say: 'Voice delivery: speak slowly and clearly, pronouncing every word distinctly, with short pauses between sentences (good for older listeners).' },
+  quick: { speed: 1.12, say: 'Voice delivery: brisk and to the point, slightly faster pace.' },
+};
+/* 이 이용자가 고른 목소리 · 스타일 (cf_me 표 data.avoice · data.avstyle) */
+async function voicePref(env, uid) {
+  const c = sb(env);
+  if (!c || !uid) return { voice: '', style: '' };
+  try {
+    const r = await fetch(c.url + '/rest/v1/cf_me?select=data&user_id=eq.' + encodeURIComponent(uid) + '&limit=1', { headers: { apikey: c.svc, Authorization: 'Bearer ' + c.svc } });
+    if (!r.ok) return { voice: '', style: '' };
+    const row = (await r.json())[0];
+    const d = row && row.data && typeof row.data === 'object' ? row.data : {};
+    return { voice: VOICES.includes(d.avoice) ? d.avoice : '', style: VSTYLE[d.avstyle] ? d.avstyle : '' };
+  } catch { return { voice: '', style: '' }; }
+}
+function applyVoice(session, pref) {
+  const out = session.audio && session.audio.output;
+  if (!out || !pref) return;
+  if (pref.voice) out.voice = pref.voice;
+  const st = VSTYLE[pref.style];
+  if (st && st.speed !== 1) out.speed = st.speed;
+}
+/* 목소리 · 스타일 저장 (다른 소리 설정은 그대로 두고 두 값만 바꿈) */
+async function voiceSave(env, uid, b) {
+  const c = sb(env);
+  if (!c) return json({ error: '저장소 설정이 없어요' }, 500);
+  const h = { apikey: c.svc, Authorization: 'Bearer ' + c.svc, 'Content-Type': 'application/json' };
+  let d = {};
+  try {
+    const r = await fetch(c.url + '/rest/v1/cf_me?select=data&user_id=eq.' + encodeURIComponent(uid) + '&limit=1', { headers: h });
+    if (r.ok) { const row = (await r.json())[0]; if (row && row.data && typeof row.data === 'object') d = row.data; }
+  } catch {}
+  d.avoice = VOICES.includes(b.voice) ? b.voice : '';
+  d.avstyle = VSTYLE[b.style] ? b.style : '';
+  const w = await fetch(c.url + '/rest/v1/cf_me', { method: 'POST', headers: Object.assign({ Prefer: 'resolution=merge-duplicates,return=minimal' }, h), body: JSON.stringify({ user_id: uid, data: d, updated_at: new Date().toISOString() }) });
+  if (!w.ok) return json({ error: '저장하지 못했어요 (' + w.status + ')' }, 500);
+  return json({ ok: true, voice: d.avoice || VOICE, style: d.avstyle });
+}
 const MAX_OUT = 300;            // v276: 한 번 대답의 최대 길이 (말이 길어지지 않게)
 const DEVICE_DAYS = 30;         // v276: 앱 대기용 기기 키 유효 기간
 
@@ -228,6 +273,8 @@ function tuneSession(session, b, vocab, isApp) {
 }
 /* 새 설정을 거절하면(400) 그 부분만 빼고 다시 */
 function untune(session) {
+  const outp = session.audio && session.audio.output;
+  if (outp) { delete outp.speed; outp.voice = VOICE; }   /* v544 고른 목소리 · 빠르기를 거절하면 기본 목소리로 */
   const inp = session.audio && session.audio.input;
   if (!inp) return;
   delete inp.noise_reduction;
@@ -278,6 +325,7 @@ async function personaLine(env, uid, hasWakeName) {
   const un = one(m.name, 30);
   if (un) P.push(`Address the user as "${un}".`);
   if (SPEAK[m.aspeak]) P.push(SPEAK[m.aspeak]);
+  if (VSTYLE[m.avstyle]) P.push(VSTYLE[m.avstyle].say);   /* v544 말하는 스타일 */
   if (NAG[m.nag]) P.push(NAG[m.nag]);
   const facts = (Array.isArray(m.facts) ? m.facts : []).map((f) => one(f, 120)).filter(Boolean).slice(0, 12);
   const info = [];
@@ -671,6 +719,9 @@ export async function onRequestPost(context) {
   const call = /^[A-Za-z0-9_-]{4,120}$/.test(String(b.call || '')) ? String(b.call) : '';
 
   if (op === 'end') { if (call) await hangup(env, call); return json({ ok: true }); }
+  /* v544 🎙 소리 목소리 · 말하는 스타일 (무료) */
+  if (op === 'voice_get') { const p = await voicePref(env, uid); return json({ ok: true, voice: p.voice || VOICE, style: p.style, voices: VOICES }); }
+  if (op === 'voice_set') return voiceSave(env, uid, b);
 
   if (op === 'tick') {
     /* 웹(WebRTC)은 call 로 서버가 끊을 수 있고, 앱(WebSocket)은 call 이 없어 앱이 직접 끊는다 */
@@ -683,7 +734,7 @@ export async function onRequestPost(context) {
   }
 
   /* 새 앱(v4)만 name 을 보낸다 → 그때만 앱 전용 도구. 업데이트 전 앱은 예전 도구 그대로 (처리 못 하는 도구를 받지 않게) */
-  if (op === 'token') return appToken(env, uid, cost, b.name ? cleanName(b.name) : '', !!(b.name && b.relay), contextLine(b, context.request) + (await personaLine(env, uid, !!b.name)) + (await memLine(env, uid)), !!(b.name && b.screen), (s) => vocabOf(env, uid).then((v) => tuneSession(s, b, v, !!b.name)), !!(b.name && b.phone), !!(b.name && b.rtc));
+  if (op === 'token') { const vp = await voicePref(env, uid); return appToken(env, uid, cost, b.name ? cleanName(b.name) : '', !!(b.name && b.relay), contextLine(b, context.request) + (await personaLine(env, uid, !!b.name)) + (await memLine(env, uid)), !!(b.name && b.screen), (s) => vocabOf(env, uid).then((v) => { tuneSession(s, b, v, !!b.name); applyVoice(s, vp); }), !!(b.name && b.phone), !!(b.name && b.rtc)); }
   if (op === 'search') return json(await webSearch(env, b));
   if (op === 'places') return json(await placeSearch(env, b));
   if (op === 'device') {
@@ -729,6 +780,7 @@ export async function onRequestPost(context) {
       });
     };
     tuneSession(session, b, await vocabOf(env, uid), false);
+    applyVoice(session, await voicePref(env, uid));   /* v544 고른 목소리 · 스타일 */
     let r = await create(session);
     let answer = await r.text();
     if (r.status === 400) {

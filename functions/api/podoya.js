@@ -537,6 +537,9 @@ async function meSave(c, uid, data) {
   out.aname = txt(d.aname, 12).replace(/[^0-9A-Za-z가-힣 ]/g, '').trim();
   out.aspeak = ['polite', 'friendly', 'casual'].includes(d.aspeak) ? d.aspeak : '';
   out.nag = ['none', 'little', 'normal'].includes(d.nag) ? d.nag : '';
+  /* v544 🎙 소리 목소리 · 말하는 스타일 (talk-live.js 의 VOICES · VSTYLE 와 같은 값) */
+  out.avoice = ['coral', 'shimmer', 'sage', 'alloy', 'marin', 'cedar', 'ash', 'echo', 'verse', 'ballad'].includes(d.avoice) ? d.avoice : '';
+  out.avstyle = ['bright', 'calm', 'slow', 'quick'].includes(d.avstyle) ? d.avstyle : '';
   out.facts = (Array.isArray(d.facts) ? d.facts : []).map((f) => txt(f, 200)).filter(Boolean).slice(0, 40);
   const r = await fetch(c.url + '/rest/v1/cf_me', { method: 'POST', headers: hdr(c, { Prefer: 'resolution=merge-duplicates,return=minimal' }), body: JSON.stringify({ user_id: uid, data: out, updated_at: new Date().toISOString() }) });
   if (r.status === 404) throw httpErr(500, '내 기억 저장소가 없어요 (sql/cf_me.sql 을 실행해 주세요)');
