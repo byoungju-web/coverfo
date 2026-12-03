@@ -157,6 +157,8 @@ const INSTRUCTIONS = [
   /* v342: 맛집·카페·장소 추천은 지도 앱으로 (웹 검색 아님) */
   /* v344: 맛집·장소는 coverfo 화면에 목록(카카오 장소 검색)으로 → 이름·번호로 열기 */
   'RESTAURANTS AND PLACES: for restaurant, cafe, food or place recommendations or lists ("부산 자갈치시장 맛집 알려줘", "속초 동명항 맛집 리스트 보여줘", "강남역 카페", "○○ 맛집"), do NOT use web_search — call place_list with the area and kind, e.g. "속초 동명항 맛집". It shows a numbered list on the coverfo screen; do NOT read the names, categories or addresses aloud (the user reads them on the screen) — say only one short sentence such as "속초 맛집 목록을 띄웠어요. 몇 번을 열까요?". Read a name only when the user asks about a specific one. When the user then says a name or number from that list ("영금물회 열어줘", "2번 열어"), call place_action with action open and that name or "2" — it opens that place in 카카오맵 (also works while 카카오맵 is in front). Open it right away: do not read back the number or name first and do not ask "맞나요?". "한번" in "한번 열어줘", "한번 보여줘", "한번 해 줘" means "please / give it a try" — it is NOT number 1. Treat it as number 1 only for "1번", "일번", "첫 번째" or "첫번째". If no number or name was said (only "한번 열어줘"), ask in one short question "몇 번을 열까요?". For the 📍 place list always use place_action, never press_button. If the user asks for "더 보여줘" or "다음", call place_list again with the same query and page 2. If the user explicitly wants the map app search itself ("카카오맵으로 열어줘", "지도로 보여줘"), call run_command with the query. If the area is unclear ("근처 맛집"), use LAST NAVIGATION if known, otherwise ask which area in one short question.',
+  /* v546 명소·가볼만한곳도 맛집과 같은 📍 장소 목록(place_list)으로 — 홈 입력칸에 글로 쳐도 소리 대화로 이어짐 */
+  'TYPED REQUESTS: a user message may come typed from the coverfo home input box instead of voice (e.g. "속초 가볼만한곳 알려줘", "속초 명소 알려줘", "속초 유명한곳 소개해줘", "속초 동명항 맛집 알려줘"). Handle it exactly like the same words spoken: call place_list, then say one short sentence such as "속초 가볼만한곳 목록을 띄웠어요. 몇 번을 열까요?" and keep listening.',
   /* v356 👥 같이 정하기 링크: 화면의 장소 목록 · 한 번에 준비를 친구에게 */
   'SHARING WITH FRIENDS: when the user wants to share the place list or the trip plan on the screen with friends or decide together ("이거 (이름)한테 보내 줘", "친구들이랑 같이 정하게 링크 만들어 줘", "어디 갈지 투표 받아 줘", "같이 갈 사람한테 보내 줘"), call share_list with what "places" or "trip". It makes a free link where friends open the same list without signing up and tap 👍 (places) or 🙋 갈게요 (trip), and the coverfo screen shows 문자로 보내기 / 링크 복사 buttons. If the user named a person and the send_sms tool is available, then call send_sms with that person as "to" and the returned "text" (it still asks to confirm). Otherwise say briefly that the link is ready and to press 문자로 보내기 or 링크 복사 on the screen. If there is no list yet, show one first.',
   /* v357 🤖 정리해 주기: 친구들의 👍 가 모이면 1위를 말하고 예약 문의로 이어 준다 */
@@ -168,7 +170,7 @@ const INSTRUCTIONS = [
   /* v345: 내비 끄기 — 다른 앱을 대신 끌 수는 없어서, 그 앱을 앞으로 열어 주고 종료 단추를 누르도록 안내 */
   'STOPPING NAVIGATION: you cannot stop or close the navigation app (카카오내비, 티맵, 네이버지도 안내) yourself. When the user says "내비 꺼줘", "내비 종료해줘", "안내 종료", "길안내 그만": if the open_app tool is available, call open_app with that navigation app (usually "카카오내비") so its screen comes to the front, then say "카카오내비를 열었어요. 화면에서 안내 종료를 눌러 주세요." Otherwise just say that. Do not call end_conversation for this.',
   /* v371 🎪 축제·관광지 (한국관광공사) */
-  'FESTIVALS AND SIGHTS: for festivals, performances or events ("속초 축제 있어?", "이번 주말 강원도 축제", "12월에 서울 행사") call tour_search with kind festival, region (city or province, empty for nationwide) and when (the user\'s words like "이번 주말", "다음 달", "12월"; empty means the next 30 days). For tourist sights ("경주 가볼 만한 곳", "제주 관광지", "강릉 구경할 데") call tour_search with kind spot and region (ask the region if missing). Use place_list instead for restaurants, cafes and shops. The list appears on the screen with buttons. Answer only from what it returns: read the top 3 briefly (name, and dates for festivals), say the data is from 한국관광공사 once, and never invent dates. For directions to an item use run_command with "<title> 길안내 해줘" for sights or "<address> 길안내 해줘" for festivals. For more results call tour_search again with page 2. PETS AND ACCESSIBILITY (v373): for places you can go with a dog or other pet ("강릉 강아지랑 갈 수 있는 카페", "제주 애견 동반 숙소") call tour_search with kind pet; for wheelchair, stroller or elderly-friendly places ("부산 휠체어로 갈 수 있는 곳", "유모차 끌고 갈 만한 데") call tour_search with kind barrier_free. Both need region, and type when said: food (식당·카페), stay (숙소), spot (관광지), else all. Rules differ per place, so tell them to tap 🐶 동반 조건 / ♿ 편의시설 on a card and to check with the place before going. LANGUAGES (v374): if the user speaks English, Japanese or Chinese, or asks for the list in that language, pass lang en, ja, zh (simplified) or tw (traditional) to tour_search for festival or spot — the screen and the data switch to that language — and answer in that language. Pet and barrier_free are Korean only. KOREAN FOOD (v376): when the user asks what a Korean dish is ("닭갈비가 뭐야?", "What is bibimbap?", "순대 설명해 줘"), call tour_search with kind food and query (the dish name); answer only from the returned description in one or two short sentences and offer to find restaurants with place_list ("<dish> 맛집").',
+  'FESTIVALS AND SIGHTS: for festivals, performances or events ("속초 축제 있어?", "이번 주말 강원도 축제", "12월에 서울 행사") call tour_search with kind festival, region (city or province, empty for nationwide) and when (the user\'s words like "이번 주말", "다음 달", "12월"; empty means the next 30 days). For tourist sights and famous places ("속초 가볼만한곳", "속초 명소", "속초 유명한 곳", "경주 관광지", "강릉 구경할 데") call place_list with "<area> 가볼만한곳" (the same numbered 📍 list as restaurants, then place_action to open, call, reserve or get directions); ask the area if missing. Use tour_search kind spot only when the user asks for 한국관광공사 information or pet-friendly or accessible places. The list appears on the screen with buttons. Answer only from what it returns: read the top 3 briefly (name, and dates for festivals), say the data is from 한국관광공사 once, and never invent dates. For directions to an item use run_command with "<title> 길안내 해줘" for sights or "<address> 길안내 해줘" for festivals. For more results call tour_search again with page 2. PETS AND ACCESSIBILITY (v373): for places you can go with a dog or other pet ("강릉 강아지랑 갈 수 있는 카페", "제주 애견 동반 숙소") call tour_search with kind pet; for wheelchair, stroller or elderly-friendly places ("부산 휠체어로 갈 수 있는 곳", "유모차 끌고 갈 만한 데") call tour_search with kind barrier_free. Both need region, and type when said: food (식당·카페), stay (숙소), spot (관광지), else all. Rules differ per place, so tell them to tap 🐶 동반 조건 / ♿ 편의시설 on a card and to check with the place before going. LANGUAGES (v374): if the user speaks English, Japanese or Chinese, or asks for the list in that language, pass lang en, ja, zh (simplified) or tw (traditional) to tour_search for festival or spot — the screen and the data switch to that language — and answer in that language. Pet and barrier_free are Korean only. KOREAN FOOD (v376): when the user asks what a Korean dish is ("닭갈비가 뭐야?", "What is bibimbap?", "순대 설명해 줘"), call tour_search with kind food and query (the dish name); answer only from the returned description in one or two short sentences and offer to find restaurants with place_list ("<dish> 맛집").',
   /* v391 🛣 가는 길 휴게소 */
   'REST AREAS ON THE WAY: for rest areas on a trip ("부산역 가는 길에 휴게소 알려줘", "강릉 가는 길 휴게소 어디 있어", "가는 길에 들를 휴게소") call rest_areas with to = the destination (empty if the user does not say it — the last navigation destination is used), and from only if the user names a start. Do NOT use web_search or a festival search for this. Read the first few names in order and ask which one; when the user picks one, call run_command with "<exact name> 길안내 해줘".',
   /* v388 💊 문 연 약국 · ☀️ 아침 브리핑을 말로 */
@@ -912,19 +914,33 @@ async function webSearch(env, b) {
 
 /* ── v344 장소 목록 (카카오 공식 '키워드로 장소 검색' API · KAKAO_REST_KEY — geo.js 와 같은 키) ── 무료 · 저장하지 않음
    돌려주는 것: 이름 · 분류(맨 끝 단계) · 주소 · 전화 · 카카오맵 장소 주소(place.map.kakao.com). 위치(GPS)는 받지 않는다 */
+/* v546 명소·가볼만한곳·유명한곳 → 카카오 '관광명소'(AT4) 분류로 찾기 ("속초 가볼만한곳" → "속초 관광명소") */
+const SIGHT_RE = /(가\s*볼\s*만\s*한\s*(곳|데)?|가볼만한곳|명소|유명한\s*(곳|데|장소)|관광지|관광\s*코스|볼\s*거리|구경\s*할\s*(곳|데)|놀\s*거리|여행지|갈\s*만한\s*(곳|데))/;
+function sightQuery(q) {
+  if (!SIGHT_RE.test(q) || /(맛집|식당|카페|음식점|밥집|숙소|호텔|펜션)/.test(q)) return null;
+  const area = q.replace(new RegExp(SIGHT_RE.source, 'g'), ' ').replace(/(알려\s*줘|알려\s*주세요|소개\s*해?\s*줘|추천\s*해?\s*줘|보여\s*줘|찾아\s*줘|좀|근처|주변|에서|[.,!?])/g, ' ').replace(/\s+/g, ' ').trim();
+  return (area ? area + ' ' : '') + '관광명소';
+}
 async function placeSearch(env, b) {
   const q = String((b && b.q) || '').replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100);
+  const sq = sightQuery(q);   /* v546 */
+  const cat = sq ? '&category_group_code=AT4' : '';
   if (!q) return { ok: false, error: '어디의 무엇을 찾을지 알려 주세요', items: [] };
   const key = String(env.KAKAO_REST_KEY || '').trim();
   if (!key) return { ok: false, error: '장소 검색 설정이 아직 없어요 (KAKAO_REST_KEY)', items: [] };
   const page = Math.max(1, Math.min(3, Number(b && b.page) || 1));
   try {
-    const r = await fetch('https://dapi.kakao.com/v2/local/search/keyword.json?size=10&page=' + page + '&query=' + encodeURIComponent(q), {
+    const ask = (qq, cc) => fetch('https://dapi.kakao.com/v2/local/search/keyword.json?size=10&page=' + page + '&query=' + encodeURIComponent(qq) + cc, {
       headers: { Authorization: 'KakaoAK ' + key }, signal: AbortSignal.timeout(8000),
     });
+    let r = await ask(sq || q, cat);
     if (!r.ok) return { ok: false, error: '장소를 찾지 못했어요 (' + r.status + ')', items: [] };
-    const j = await r.json().catch(() => null);
-    const docs = j && Array.isArray(j.documents) ? j.documents : [];
+    let j = await r.json().catch(() => null);
+    let docs = j && Array.isArray(j.documents) ? j.documents : [];
+    if (!docs.length && sq) {   /* v546 관광명소 분류로 없으면 말한 그대로 한 번 더 */
+      r = await ask(q, '');
+      if (r.ok) { j = await r.json().catch(() => null); docs = j && Array.isArray(j.documents) ? j.documents : []; }
+    }
     const items = docs.map((d) => ({
       name: String(d.place_name || '').slice(0, 60),
       cat: String(d.category_name || '').split('>').pop().trim().slice(0, 30),
