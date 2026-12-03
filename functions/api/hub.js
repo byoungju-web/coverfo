@@ -914,9 +914,62 @@ async function cronDue(env, src) {
   /* v468 🍇 포도야 알림 친구 — 기념일 D-7·D-3·당일 (sql/cf_pdy.sql) · 표가 없거나 켠 사람이 없으면 조용히 넘어간다 */
   let pdys = 0;
   try { pdys = await pdyCron(env, now); } catch {}
+  /* v557 👪 가족 챙김 (sql/cf_family.sql) — 약 시간 부모님께 · 확인/미확인 자녀에게 · 표가 없으면 조용히 넘어간다 */
+  let fams = 0;
+  try { fams = await familyCron(env, now); } catch {}
   /* v527 🔍 알림 점검용: 서버를 마지막으로 깨운 시각 (R2 MEDIA · sys/cron-last.json — 시각과 개수만, 개인정보 없음) */
   await beat({ at: new Date(now).toISOString(), stage: 'done', src: src || 'worker', ids: ids.length, pushes, kakaos, reminds, err: errs.join(' / ').slice(0, 200) });
-  return { ok: true, ids, pushes, kakaos, reminds, parcels, nudges, calNudges, pdys };
+  return { ok: true, ids, pushes, kakaos, reminds, parcels, nudges, calNudges, pdys, fams };
+}
+
+/* ───────────── v557 👪 가족 챙김: 5분마다 ─────────────
+   ① 약 시간이 되면(그 뒤 30분 안) 부모님께 웹 알림 (항목마다 마지막으로 알린 'YYYY-MM-DD HH:MM' 을 먼저 옮겨 두 번 안 보냄)
+   ② 30분이 지나도 ✔ 가 없으면 '미확인' 기록 (같은 칸이 있으면 넣지 않음 · 4시간 넘게 지난 칸은 건너뜀 · 항목을 만들기 전 시각은 건너뜀)
+   ③ 아직 안 알린 기록(먹었음 · 미확인)을 자녀에게 웹 알림 + 카톡 나에게 보내기(연결한 사람만) — 보냄 표시를 먼저
+   · 시각은 부모님 폰 시간대(cf_family_link.tz) · 크레딧을 쓰지 않는다 · 확인 기록은 90일 뒤 지움 */
+async function familyCron(env, now) {
+  const canPush = !!(env.VAPID_PUBLIC && env.VAPID_PRIVATE), canKakao = !!String(env.KAKAO_REST_KEY || '').trim();
+  let items = [];
+  try { items = await sbReq(env, 'GET', 'cf_family_item?select=id,link_id,title,times,last_remind,created_at,cf_family_link!inner(owner,member,owner_name,member_name,tz)&is_on=eq.true&cf_family_link.member=not.is.null&limit=300'); } catch { return 0; }
+  const mins = (t) => { const m = /^(\d{2}):(\d{2})$/.exec(t || ''); return m ? (+m[1]) * 60 + (+m[2]) : -1; };
+  let n = 0;
+  for (const it of Array.isArray(items) ? items : []) {
+    const L = it.cf_family_link; if (!L || !L.member) continue;
+    const tz = Number(L.tz) || 0, ln = new Date(now + tz * 60000), day = ln.toISOString().slice(0, 10), nm = ln.getUTCHours() * 60 + ln.getUTCMinutes();
+    for (const tm of (Array.isArray(it.times) ? it.times : []).slice().sort()) {
+      const tmin = mins(tm); if (tmin < 0) continue;
+      const slot = Date.parse(day + 'T' + tm + ':00Z') - tz * 60000;
+      if (Date.parse(it.created_at) > slot) continue;   /* 항목을 만들기 전 시각 */
+      const key = day + ' ' + tm;
+      if (canPush && nm >= tmin && nm < tmin + 30 && String(it.last_remind || '') < key) {
+        const upd = await sbReq(env, 'PATCH', 'cf_family_item?id=eq.' + Number(it.id) + '&last_remind=eq.' + encodeURIComponent(it.last_remind || ''), { last_remind: key }, 'return=representation').catch(() => []);
+        if (Array.isArray(upd) && upd.length) {
+          it.last_remind = key;
+          await pushUser(env, L.member, { title: '💊 ' + it.title + ' 드실 시간이에요', body: (L.owner_name || '가족') + '이(가) 챙겨요 · 드셨으면 눌러서 ✔', url: '/family/?done=1', tag: 'fam-' + it.id }).catch(() => {});
+          n++;
+        }
+      }
+      if (nm >= tmin + 30 && nm < tmin + 240) {
+        await sbReq(env, 'POST', 'cf_family_check?on_conflict=item_id,day,tm', { item_id: it.id, link_id: it.link_id, day, tm, status: 'missed' }, 'resolution=ignore-duplicates,return=minimal').catch(() => {});
+      }
+    }
+  }
+  let rows = [];
+  try { rows = await sbReq(env, 'GET', 'cf_family_check?select=id,tm,status,cf_family_item(title),cf_family_link(owner,member_name)&sent=eq.false&order=id.asc&limit=50'); } catch {}
+  for (const r of Array.isArray(rows) ? rows : []) {
+    const claim = await sbReq(env, 'PATCH', 'cf_family_check?id=eq.' + Number(r.id) + '&sent=eq.false', { sent: true }, 'return=representation').catch(() => []);
+    if (!Array.isArray(claim) || !claim.length) continue;
+    const L = r.cf_family_link || {}, t = (r.cf_family_item && r.cf_family_item.title) || '약', who = L.member_name || '가족';
+    if (!L.owner) continue;
+    const msg = r.status === 'done'
+      ? { title: '✔ ' + who + ' · ' + t + ' 드셨어요', body: r.tm + ' ' + t + ' 확인했어요' }
+      : { title: '⚠️ ' + who + ' · ' + t + ' 아직 확인 안 됨', body: r.tm + ' ' + t + '을(를) 30분이 지나도 확인하지 않으셨어요. 전화 한 번 해 보세요' };
+    if (canPush) await pushUser(env, L.owner, { title: msg.title, body: msg.body, url: '/family/', tag: 'famc-' + r.id }).catch(() => {});
+    if (canKakao) { try { const k = await kakaoRow(env, L.owner); if (k && k.is_on) await kakaoMemo(env, k, msg.title + '\n' + msg.body, 'https://coverfo.com/family/', '👪 가족 챙김 열기'); } catch {} }
+    n++;
+  }
+  if (Math.random() < 0.02) await sbReq(env, 'DELETE', 'cf_family_check?day=lt.' + new Date(now - 90 * 86400e3).toISOString().slice(0, 10), null, 'return=minimal').catch(() => {});
+  return n;
 }
 
 /* ───────────── v468 🍇 포도야 알림 친구: 이용자가 고른 시각(한국 시각 hh시)에 하루 1번 ─────────────
