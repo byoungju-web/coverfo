@@ -159,6 +159,8 @@ const INSTRUCTIONS = [
   'RESTAURANTS AND PLACES: for restaurant, cafe, food or place recommendations or lists ("부산 자갈치시장 맛집 알려줘", "속초 동명항 맛집 리스트 보여줘", "강남역 카페", "○○ 맛집"), do NOT use web_search — call place_list with the area and kind, e.g. "속초 동명항 맛집". It shows a numbered list on the coverfo screen; do NOT read the names, categories or addresses aloud (the user reads them on the screen) — say only one short sentence such as "속초 맛집 목록을 띄웠어요. 몇 번을 열까요?". Read a name only when the user asks about a specific one. When the user then says a name or number from that list ("영금물회 열어줘", "2번 열어"), call place_action with action open and that name or "2" — it opens that place in 카카오맵 (also works while 카카오맵 is in front). Open it right away: do not read back the number or name first and do not ask "맞나요?". "한번" in "한번 열어줘", "한번 보여줘", "한번 해 줘" means "please / give it a try" — it is NOT number 1. Treat it as number 1 only for "1번", "일번", "첫 번째" or "첫번째". If no number or name was said (only "한번 열어줘"), ask in one short question "몇 번을 열까요?". For the 📍 place list always use place_action, never press_button. If the user asks for "더 보여줘" or "다음", call place_list again with the same query and page 2. If the user explicitly wants the map app search itself ("카카오맵으로 열어줘", "지도로 보여줘"), call run_command with the query. If the area is unclear ("근처 맛집"), use LAST NAVIGATION if known, otherwise ask which area in one short question.',
   /* v546 명소·가볼만한곳도 맛집과 같은 📍 장소 목록(place_list)으로 — 홈 입력칸에 글로 쳐도 소리 대화로 이어짐 */
   'TYPED REQUESTS: a user message may come typed from the coverfo home input box instead of voice (e.g. "속초 가볼만한곳 알려줘", "속초 명소 알려줘", "속초 유명한곳 소개해줘", "속초 동명항 맛집 알려줘"). Handle it exactly like the same words spoken: call place_list, then say one short sentence such as "속초 가볼만한곳 목록을 띄웠어요. 몇 번을 열까요?" and keep listening.',
+  /* v548 🌍 해외 맛집·가볼만한곳: 같은 📍 장소 목록 · 구글 지도 */
+  'PLACES ABROAD: for restaurants, sights and places outside Korea ("뉴욕 맛집", "LA 가볼만한곳", "도쿄 유명한 곳", or "근처 맛집" while the user is abroad) use the same place_list with the country code (US, JP …); the list comes from Google Maps and the same steps follow: place_action open opens it in 구글 지도, navigate starts 구글 지도 directions, call and text work with the listed number. Say "구글 지도" instead of "카카오맵" for these. AI 전화 (ai_call) works only for Korean phone numbers.',
   /* v356 👥 같이 정하기 링크: 화면의 장소 목록 · 한 번에 준비를 친구에게 */
   'SHARING WITH FRIENDS: when the user wants to share the place list or the trip plan on the screen with friends or decide together ("이거 (이름)한테 보내 줘", "친구들이랑 같이 정하게 링크 만들어 줘", "어디 갈지 투표 받아 줘", "같이 갈 사람한테 보내 줘"), call share_list with what "places" or "trip". It makes a free link where friends open the same list without signing up and tap 👍 (places) or 🙋 갈게요 (trip), and the coverfo screen shows 문자로 보내기 / 링크 복사 buttons. If the user named a person and the send_sms tool is available, then call send_sms with that person as "to" and the returned "text" (it still asks to confirm). Otherwise say briefly that the link is ready and to press 문자로 보내기 or 링크 복사 on the screen. If there is no list yet, show one first.',
   /* v357 🤖 정리해 주기: 친구들의 👍 가 모이면 1위를 말하고 예약 문의로 이어 준다 */
@@ -518,12 +520,13 @@ const TOOLS = [{
 }, {
   type: 'function',
   name: 'place_list',
-  description: 'Search places (restaurants, cafes, shops, sights) with Kakao place search and show a numbered list on the coverfo screen. Returns names, categories and addresses. Opening, calling, directions and reservation for one are done with place_action (name or number).',
+  description: 'Search places (restaurants, cafes, shops, sights) — KakaoMap in Korea, Google Maps in other countries — and show a numbered list on the coverfo screen. Returns names, categories and addresses. Opening, calling, directions and reservation for one are done with place_action (name or number).',
   parameters: {
     type: 'object',
     properties: {
-      query: { type: 'string', description: 'Area + kind in Korean, e.g. "속초 동명항 맛집", "강남역 카페"' },
+      query: { type: 'string', description: 'Area + kind in Korean, e.g. "속초 동명항 맛집", "강남역 카페", "뉴욕 맛집", "LA 가볼만한곳"' },
       page: { type: 'integer', description: '1 (default) or 2, 3 for more results' },
+      country: { type: 'string', description: 'ISO 3166-1 alpha-2 code of the country where the searched area is: KR for Korea, US for New York/LA, JP for 도쿄 … Omit when the user says only 근처/여기 (then the phone\'s country is used). Korea uses KakaoMap, other countries use Google Maps.' },
     },
     required: ['query'],
   },
@@ -738,7 +741,7 @@ export async function onRequestPost(context) {
   /* 새 앱(v4)만 name 을 보낸다 → 그때만 앱 전용 도구. 업데이트 전 앱은 예전 도구 그대로 (처리 못 하는 도구를 받지 않게) */
   if (op === 'token') { const vp = await voicePref(env, uid); return appToken(env, uid, cost, b.name ? cleanName(b.name) : '', !!(b.name && b.relay), contextLine(b, context.request) + (await personaLine(env, uid, !!b.name)) + (await memLine(env, uid)), !!(b.name && b.screen), (s) => vocabOf(env, uid).then((v) => { tuneSession(s, b, v, !!b.name); applyVoice(s, vp); }), !!(b.name && b.phone), !!(b.name && b.rtc)); }
   if (op === 'search') return json(await webSearch(env, b));
-  if (op === 'places') return json(await placeSearch(env, b));
+  if (op === 'places') return json(await placeSearch(env, b, context.request));
   if (op === 'device') {
     /* 기기 키는 진짜 로그인 키로만 받는다 (기기 키로 기기 키를 다시 받아 끝없이 늘리지 못하게) */
     if (isDevice(context.request)) return json({ error: '로그인 키가 필요합니다' }, 401);
@@ -921,8 +924,67 @@ function sightQuery(q) {
   const area = q.replace(new RegExp(SIGHT_RE.source, 'g'), ' ').replace(/(알려\s*줘|알려\s*주세요|소개\s*해?\s*줘|추천\s*해?\s*줘|보여\s*줘|찾아\s*줘|좀|근처|주변|에서|[.,!?])/g, ' ').replace(/\s+/g, ' ').trim();
   return (area ? area + ' ' : '') + '관광명소';
 }
-async function placeSearch(env, b) {
+/* v548 🌍 해외(한국 밖) 맛집·가볼만한곳 → 구글 Places API (New) Text Search (서버 키 GOOGLE_PLACES_KEY · trip.js 와 같은 키)
+   · 어느 나라인지: 소리가 준 country(찾는 곳의 나라) > 화면이 준 here(폰이 있는 나라) > Cloudflare 가 본 접속 나라
+   · 구글 결과는 저장·캐시하지 않음 · 화면에 'Google 지도' 출처 표시 · 열기·길안내는 구글 지도 앱 */
+function placeCountry(b, request) {
+  const ok = (v) => /^[A-Z]{2}$/.test(v) ? v : '';
+  const c = ok(String((b && b.country) || '').toUpperCase());
+  if (c) return c;
+  const h = ok(String((b && b.here) || '').toUpperCase());
+  if (h) return h;
+  try { return ok(String((request && request.cf && request.cf.country) || '').toUpperCase()); } catch { return ''; }
+}
+async function googlePlaces(env, q, page, request) {
+  const gk = String(env.GOOGLE_PLACES_KEY || '').trim();
+  if (!gk) return { ok: false, error: '해외 장소 검색 설정이 아직 없어요 (GOOGLE_PLACES_KEY)', items: [] };
+  const sight = SIGHT_RE.test(q) && !/(맛집|식당|음식점|밥집|카페)/.test(q);
+  const food = /(맛집|식당|음식점|밥집|먹을\s*(곳|데))/.test(q);
+  const area = q.replace(new RegExp(SIGHT_RE.source, 'g'), ' ').replace(/(맛집|식당|음식점|밥집|먹을\s*(곳|데)|알려\s*줘|알려\s*주세요|소개\s*해?\s*줘|추천\s*해?\s*줘|보여\s*줘|찾아\s*줘|좀|근처|주변|에서|[.,!?])/g, ' ').replace(/\s+/g, ' ').trim();
+  const text = sight ? (area ? area + ' ' : '') + 'top tourist attractions' : food ? (area ? area + ' ' : '') + 'best restaurants' : q;
+  const body = { textQuery: text, languageCode: 'ko', pageSize: 10 };
+  /* 지역 이름 없이 "근처 맛집" 이면 접속 위치(Cloudflare 도시 좌표) 근처로 */
+  try {
+    const cf = request && request.cf, la = Number(cf && cf.latitude), lo = Number(cf && cf.longitude);
+    if (!area && isFinite(la) && isFinite(lo) && (la || lo)) body.locationBias = { circle: { center: { latitude: la, longitude: lo }, radius: 30000 } };
+  } catch {}
+  let token = '';
+  try {
+    for (let i = 1; i <= page; i++) {
+      if (i > 1) { if (!token) return { ok: true, q, page, items: [], more: false, src: 'google' }; body.pageToken = token; }
+      const r = await fetch('https://places.googleapis.com/v1/places:searchText', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': gk,
+          'X-Goog-FieldMask': 'places.id,places.displayName,places.formattedAddress,places.location,places.googleMapsUri,places.primaryTypeDisplayName,places.internationalPhoneNumber,nextPageToken' },
+        body: JSON.stringify(body), signal: AbortSignal.timeout(9000),
+      });
+      if (!r.ok) return { ok: false, error: '장소를 찾지 못했어요 (구글 ' + r.status + ')', items: [] };
+      const d = await r.json().catch(() => ({}));
+      token = String(d.nextPageToken || '');
+      if (i === page) {
+        const items = (Array.isArray(d.places) ? d.places : []).map((x) => ({
+          name: String((x.displayName && x.displayName.text) || '').slice(0, 60),
+          cat: String((x.primaryTypeDisplayName && x.primaryTypeDisplayName.text) || '').slice(0, 30),
+          addr: String(x.formattedAddress || '').slice(0, 100),
+          phone: String(x.internationalPhoneNumber || '').replace(/[^0-9+\- ]/g, '').slice(0, 24),
+          url: /^https:\/\/(maps\.google\.com|www\.google\.com\/maps)/.test(String(x.googleMapsUri || '')) ? String(x.googleMapsUri) : '',
+          pid: /^[\w-]{10,300}$/.test(String(x.id || '')) ? String(x.id) : '',
+          lat: Number(x.location && x.location.latitude), lng: Number(x.location && x.location.longitude),
+          src: 'google',
+        })).filter((x) => x.name && x.url);
+        return { ok: true, q, page, items, more: !!token, src: 'google' };
+      }
+    }
+  } catch (e) {
+    return { ok: false, error: '장소를 찾지 못했어요', items: [] };
+  }
+  return { ok: true, q, page, items: [], more: false, src: 'google' };
+}
+async function placeSearch(env, b, request) {
   const q = String((b && b.q) || '').replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100);
+  const page0 = Math.max(1, Math.min(3, Number(b && b.page) || 1));
+  const ctry = placeCountry(b, request);
+  if (q && ctry && ctry !== 'KR') return googlePlaces(env, q, page0, request);   /* v548 해외 */
   const sq = sightQuery(q);   /* v546 */
   const cat = sq ? '&category_group_code=AT4' : '';
   if (!q) return { ok: false, error: '어디의 무엇을 찾을지 알려 주세요', items: [] };
@@ -948,7 +1010,7 @@ async function placeSearch(env, b) {
       phone: String(d.phone || '').slice(0, 20),
       url: /^https?:\/\/place\.map\.kakao\.com\//.test(String(d.place_url || '')) ? String(d.place_url).replace(/^http:/, 'https:') : '',
     })).filter((x) => x.name && x.url);
-    return { ok: true, q, page, items, more: !!(j && j.meta && j.meta.is_end === false) };
+    return { ok: true, q, page, items, more: !!(j && j.meta && j.meta.is_end === false), src: 'kakao' };
   } catch (e) {
     return { ok: false, error: '장소를 찾지 못했어요', items: [] };
   }
