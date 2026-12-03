@@ -159,6 +159,8 @@ const INSTRUCTIONS = [
   'RESTAURANTS AND PLACES: for restaurant, cafe, food or place recommendations or lists ("부산 자갈치시장 맛집 알려줘", "속초 동명항 맛집 리스트 보여줘", "강남역 카페", "○○ 맛집"), do NOT use web_search — call place_list with the area and kind, e.g. "속초 동명항 맛집". It shows a numbered list on the coverfo screen; do NOT read the names, categories or addresses aloud (the user reads them on the screen) — say only one short sentence such as "속초 맛집 목록을 띄웠어요. 몇 번을 열까요?". Read a name only when the user asks about a specific one. When the user then says a name or number from that list ("영금물회 열어줘", "2번 열어"), call place_action with action open and that name or "2" — it opens that place in 카카오맵 (also works while 카카오맵 is in front). Open it right away: do not read back the number or name first and do not ask "맞나요?". "한번" in "한번 열어줘", "한번 보여줘", "한번 해 줘" means "please / give it a try" — it is NOT number 1. Treat it as number 1 only for "1번", "일번", "첫 번째" or "첫번째". If no number or name was said (only "한번 열어줘"), ask in one short question "몇 번을 열까요?". For the 📍 place list always use place_action, never press_button. If the user asks for "더 보여줘" or "다음", call place_list again with the same query and page 2. If the user explicitly wants the map app search itself ("카카오맵으로 열어줘", "지도로 보여줘"), call run_command with the query. If the area is unclear ("근처 맛집"), use LAST NAVIGATION if known, otherwise ask which area in one short question.',
   /* v546 명소·가볼만한곳도 맛집과 같은 📍 장소 목록(place_list)으로 — 홈 입력칸에 글로 쳐도 소리 대화로 이어짐 */
   'TYPED REQUESTS: a user message may come typed from the coverfo home input box instead of voice (e.g. "속초 가볼만한곳 알려줘", "속초 명소 알려줘", "속초 유명한곳 소개해줘", "속초 동명항 맛집 알려줘"). Handle it exactly like the same words spoken: call place_list, then say one short sentence such as "속초 가볼만한곳 목록을 띄웠어요. 몇 번을 열까요?" and keep listening.',
+  /* v550 ☕🅿️⛽ */
+  'CAFES, PARKING, FUEL: cafes and bakeries ("속초 오션뷰 카페", "속초 빵집"), parking ("동명항 주차장", "거기 근처 주차장"), gas stations ("속초 주유소") and EV chargers ("속초 전기차 충전소") use the same place_list. Keep the user\'s describing words in query (오션뷰, 유명한, 공영, 셀프). If the user says 근처/주변/거기/여기 about the place picked or opened just now, set near_place true (query can be just "주차장"). If they say only "근처 주차장" and no place was picked in this conversation, ask "어느 동네 근처요?" once — coverfo does not know the user\'s location. Cafes and bakeries go on like restaurants (open, call, directions). For parking, gas stations and EV chargers say one short sentence like "주차장 목록을 띄웠어요. 몇 번으로 길안내 할까요?" and when the user picks one, call place_action navigate right away (no need to open it first). After directions to a restaurant or sight start, you may offer once: "근처 주차장도 찾아 드릴까요?" (yes → place_list query "주차장" with near_place true).',
   /* v548 🌍 해외 맛집·가볼만한곳: 같은 📍 장소 목록 · 구글 지도 */
   'PLACES ABROAD: for restaurants, sights and places outside Korea ("뉴욕 맛집", "LA 가볼만한곳", "도쿄 유명한 곳", or "근처 맛집" while the user is abroad) use the same place_list with the country code (US, JP …); the list comes from Google Maps and the same steps follow: place_action open opens it in 구글 지도, navigate starts 구글 지도 directions, call and text work with the listed number. Say "구글 지도" instead of "카카오맵" for these. AI 전화 (ai_call) works only for Korean phone numbers.',
   /* v549 📞 해외 가게 전화·문자 */
@@ -528,6 +530,7 @@ const TOOLS = [{
     properties: {
       query: { type: 'string', description: 'Area + kind in Korean, e.g. "속초 동명항 맛집", "강남역 카페", "뉴욕 맛집", "LA 가볼만한곳"' },
       page: { type: 'integer', description: '1 (default) or 2, 3 for more results' },
+      near_place: { type: 'boolean', description: 'true when the user wants it around the place picked or opened just now ("거기 근처 주차장", "그 식당 주변 카페", "여기 근처 주유소"): the search then centers on that place and sorts by distance.' },
       country: { type: 'string', description: 'ISO 3166-1 alpha-2 code of the country where the searched area is: KR for Korea, US for New York/LA, JP for 도쿄 … Omit when the user says only 근처/여기 (then the phone\'s country is used). Korea uses KakaoMap, other countries use Google Maps.' },
     },
     required: ['query'],
@@ -926,6 +929,29 @@ function sightQuery(q) {
   const area = q.replace(new RegExp(SIGHT_RE.source, 'g'), ' ').replace(/(알려\s*줘|알려\s*주세요|소개\s*해?\s*줘|추천\s*해?\s*줘|보여\s*줘|찾아\s*줘|좀|근처|주변|에서|[.,!?])/g, ' ').replace(/\s+/g, ' ').trim();
   return (area ? area + ' ' : '') + '관광명소';
 }
+/* v550 ☕ 카페·빵집 · 🅿️ 주차장 · ⛽ 주유소 · ⚡ 전기차 충전소 — 맛집·명소와 같은 📍 장소 목록 흐름
+   [종류, 카카오 분류 코드, 한국말, 구글 검색말] · 주차장·주유소·충전소는 목록 → 바로 🧭 길안내 */
+const PLACE_KINDS = {
+  cafe: ['CE7', '카페', 'cafe'],
+  bakery: ['', '빵집', 'bakery'],
+  parking: ['PK6', '주차장', 'parking'],
+  fuel: ['OL7', '주유소', 'gas station'],
+  ev: ['', '전기차충전소', 'EV charging station'],
+};
+function placeKind(q) {
+  if (/(전기\s*차|\bEV\b|급속\s*충전|완속\s*충전)/i.test(q) || (/충전소/.test(q) && !/(LPG|엘피지|가스)/i.test(q))) return 'ev';
+  if (/(주유소|기름\s*넣|셀프\s*주유|LPG|엘피지)/i.test(q)) return 'fuel';
+  if (/(주차장|주차\s*(할|하는|가능|되는)|공영\s*주차)/.test(q)) return 'parking';
+  if (/(빵집|베이커리|제과점|빵\s*맛집)/.test(q)) return 'bakery';
+  if (/(카페|커피\s*(집|숍|샵)|디저트\s*가게)/.test(q)) return 'cafe';
+  return '';
+}
+const ASK_WORDS = /(알려\s*줘|알려\s*주세요|소개\s*해?\s*줘|추천\s*해?\s*줘|보여\s*줘|찾아\s*줘|어디\s*(있어|야|예요|에요)?|좀|근처|주변|가까운|에서|[.,!?])/g;
+function kindQuery(q, kind) {
+  /* "속초 오션뷰 카페 알려줘" → "속초 오션뷰 카페" (꾸미는 말은 남기고 부탁하는 말만 뺀다) */
+  const t = q.replace(ASK_WORDS, ' ').replace(/\s+/g, ' ').trim();
+  return t || PLACE_KINDS[kind][1];
+}
 /* v548 🌍 해외(한국 밖) 맛집·가볼만한곳 → 구글 Places API (New) Text Search (서버 키 GOOGLE_PLACES_KEY · trip.js 와 같은 키)
    · 어느 나라인지: 소리가 준 country(찾는 곳의 나라) > 화면이 준 here(폰이 있는 나라) > Cloudflare 가 본 접속 나라
    · 구글 결과는 저장·캐시하지 않음 · 화면에 'Google 지도' 출처 표시 · 열기·길안내는 구글 지도 앱 */
@@ -937,18 +963,23 @@ function placeCountry(b, request) {
   if (h) return h;
   try { return ok(String((request && request.cf && request.cf.country) || '').toUpperCase()); } catch { return ''; }
 }
-async function googlePlaces(env, q, page, request) {
+async function googlePlaces(env, q, page, request, b) {
   const gk = String(env.GOOGLE_PLACES_KEY || '').trim();
   if (!gk) return { ok: false, error: '해외 장소 검색 설정이 아직 없어요 (GOOGLE_PLACES_KEY)', items: [] };
   const sight = SIGHT_RE.test(q) && !/(맛집|식당|음식점|밥집|카페)/.test(q);
   const food = /(맛집|식당|음식점|밥집|먹을\s*(곳|데))/.test(q);
   const area = q.replace(new RegExp(SIGHT_RE.source, 'g'), ' ').replace(/(맛집|식당|음식점|밥집|먹을\s*(곳|데)|알려\s*줘|알려\s*주세요|소개\s*해?\s*줘|추천\s*해?\s*줘|보여\s*줘|찾아\s*줘|좀|근처|주변|에서|[.,!?])/g, ' ').replace(/\s+/g, ' ').trim();
-  const text = sight ? (area ? area + ' ' : '') + 'top tourist attractions' : food ? (area ? area + ' ' : '') + 'best restaurants' : q;
+  const kind = placeKind(q);   /* v550 */
+  const gx = Number(b && b.x), gy = Number(b && b.y), gnear = isFinite(gx) && isFinite(gy) && (gx || gy);
+  const karea = kind ? q.replace(ASK_WORDS, ' ').replace(/(카페|커피\s*(집|숍|샵)|빵집|베이커리|제과점|주차장|공영\s*주차|주유소|셀프\s*주유|전기\s*차|충전소|급속\s*충전|완속\s*충전)/gi, ' ').replace(/\s+/g, ' ').trim() : '';
+  const text = kind ? (gnear ? PLACE_KINDS[kind][2] : (karea ? karea + ' ' : '') + PLACE_KINDS[kind][2])
+    : sight ? (area ? area + ' ' : '') + 'top tourist attractions' : food ? (area ? area + ' ' : '') + 'best restaurants' : q;
   const body = { textQuery: text, languageCode: 'ko', pageSize: 10 };
+  if (gnear) body.locationBias = { circle: { center: { latitude: gy, longitude: gx }, radius: 3000 } };   /* v550 '여기 근처' */
   /* 지역 이름 없이 "근처 맛집" 이면 접속 위치(Cloudflare 도시 좌표) 근처로 */
   try {
     const cf = request && request.cf, la = Number(cf && cf.latitude), lo = Number(cf && cf.longitude);
-    if (!area && isFinite(la) && isFinite(lo) && (la || lo)) body.locationBias = { circle: { center: { latitude: la, longitude: lo }, radius: 30000 } };
+    if (!body.locationBias && !area && !karea && isFinite(la) && isFinite(lo) && (la || lo)) body.locationBias = { circle: { center: { latitude: la, longitude: lo }, radius: 30000 } };
   } catch {}
   let token = '';
   try {
@@ -972,9 +1003,9 @@ async function googlePlaces(env, q, page, request) {
           url: /^https:\/\/(maps\.google\.com|www\.google\.com\/maps)/.test(String(x.googleMapsUri || '')) ? String(x.googleMapsUri) : '',
           pid: /^[\w-]{10,300}$/.test(String(x.id || '')) ? String(x.id) : '',
           lat: Number(x.location && x.location.latitude), lng: Number(x.location && x.location.longitude),
-          src: 'google',
+          src: 'google', kind,
         })).filter((x) => x.name && x.url);
-        return { ok: true, q, page, items, more: !!token, src: 'google' };
+        return { ok: true, q, page, items, more: !!token, src: 'google', kind };
       }
     }
   } catch (e) {
@@ -986,9 +1017,13 @@ async function placeSearch(env, b, request) {
   const q = String((b && b.q) || '').replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100);
   const page0 = Math.max(1, Math.min(3, Number(b && b.page) || 1));
   const ctry = placeCountry(b, request);
-  if (q && ctry && ctry !== 'KR') return googlePlaces(env, q, page0, request);   /* v548 해외 */
-  const sq = sightQuery(q);   /* v546 */
-  const cat = sq ? '&category_group_code=AT4' : '';
+  if (q && ctry && ctry !== 'KR') return googlePlaces(env, q, page0, request, b);   /* v548 해외 */
+  const kind = placeKind(q);   /* v550 */
+  const nx = Number(b && b.x), ny = Number(b && b.y);
+  const near = isFinite(nx) && isFinite(ny) && nx > 124 && nx < 132 && ny > 33 && ny < 39;   /* 한국 좌표만 */
+  const sq = kind ? (near ? PLACE_KINDS[kind][1] : kindQuery(q, kind)) : sightQuery(q);   /* v546 명소 · v550 종류 */
+  const cat = (kind ? (PLACE_KINDS[kind][0] ? '&category_group_code=' + PLACE_KINDS[kind][0] : '') : sq ? '&category_group_code=AT4' : '')
+    + (near ? '&x=' + nx + '&y=' + ny + '&radius=3000&sort=distance' : '');
   if (!q) return { ok: false, error: '어디의 무엇을 찾을지 알려 주세요', items: [] };
   const key = String(env.KAKAO_REST_KEY || '').trim();
   if (!key) return { ok: false, error: '장소 검색 설정이 아직 없어요 (KAKAO_REST_KEY)', items: [] };
@@ -1002,17 +1037,19 @@ async function placeSearch(env, b, request) {
     let j = await r.json().catch(() => null);
     let docs = j && Array.isArray(j.documents) ? j.documents : [];
     if (!docs.length && sq) {   /* v546 관광명소 분류로 없으면 말한 그대로 한 번 더 */
-      r = await ask(q, '');
+      r = await ask(kind ? sq : q, kind && near ? '&x=' + nx + '&y=' + ny + '&radius=5000&sort=distance' : '');
       if (r.ok) { j = await r.json().catch(() => null); docs = j && Array.isArray(j.documents) ? j.documents : []; }
     }
     const items = docs.map((d) => ({
       name: String(d.place_name || '').slice(0, 60),
-      cat: String(d.category_name || '').split('>').pop().trim().slice(0, 30),
+      cat: (String(d.category_name || '').split('>').pop().trim() + (near && Number(d.distance) > 0 ? ' · ' + (Number(d.distance) >= 1000 ? (Number(d.distance) / 1000).toFixed(1) + 'km' : Number(d.distance) + 'm') : '')).slice(0, 40),
       addr: String(d.road_address_name || d.address_name || '').slice(0, 80),
       phone: String(d.phone || '').slice(0, 20),
       url: /^https?:\/\/place\.map\.kakao\.com\//.test(String(d.place_url || '')) ? String(d.place_url).replace(/^http:/, 'https:') : '',
+      lat: Number(d.y) || 0, lng: Number(d.x) || 0,   /* v550 '여기 근처 주차장' 기준점 */
+      kind,
     })).filter((x) => x.name && x.url);
-    return { ok: true, q, page, items, more: !!(j && j.meta && j.meta.is_end === false), src: 'kakao' };
+    return { ok: true, q, page, items, more: !!(j && j.meta && j.meta.is_end === false), src: 'kakao', kind };
   } catch (e) {
     return { ok: false, error: '장소를 찾지 못했어요', items: [] };
   }
