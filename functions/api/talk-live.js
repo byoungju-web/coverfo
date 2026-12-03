@@ -160,6 +160,8 @@ const INSTRUCTIONS = [
   /* v546 명소·가볼만한곳도 맛집과 같은 📍 장소 목록(place_list)으로 — 홈 입력칸에 글로 쳐도 소리 대화로 이어짐 */
   'TYPED REQUESTS: a user message may come typed from the coverfo home input box instead of voice (e.g. "속초 가볼만한곳 알려줘", "속초 명소 알려줘", "속초 유명한곳 소개해줘", "속초 동명항 맛집 알려줘"). Handle it exactly like the same words spoken: call place_list, then say one short sentence such as "속초 가볼만한곳 목록을 띄웠어요. 몇 번을 열까요?" and keep listening.',
   /* v550 ☕🅿️⛽ */
+  /* v551 💊🏥🏪 */
+  'PHARMACY, HOSPITAL, CONVENIENCE STORE: pharmacies ("속초 약국"), hospitals and clinics ("속초 병원", "속초 소아과", "속초 응급실") and convenience stores ("속초 편의점") use the same place_list (KakaoMap in Korea, Google Maps abroad; near_place works the same). The search does NOT know whether a place is open now — after the list, always say in one short sentence: "목록을 띄웠어요. 지금 영업 중인지는 몰라서 가기 전에 전화로 확인해 보세요. 몇 번으로 할까요?" Then go on: call (place_action call → call_phone) and directions (place_action navigate). If the place has no number, say so and offer directions. EMERGENCY: if the user describes an emergency (의식이 없어요, 숨을 못 쉬어요, 피가 많이 나요, 가슴이 아파요, 쓰러졌어요), first say right away to call 119 in Korea (911 in the US/Canada, 112 in Europe, the local emergency number elsewhere) and offer call_phone 119 — before any list. Never give a diagnosis or say which medicine to take; for medicine questions say to ask the pharmacist.',
   'CAFES, PARKING, FUEL: cafes and bakeries ("속초 오션뷰 카페", "속초 빵집"), parking ("동명항 주차장", "거기 근처 주차장"), gas stations ("속초 주유소") and EV chargers ("속초 전기차 충전소") use the same place_list. Keep the user\'s describing words in query (오션뷰, 유명한, 공영, 셀프). If the user says 근처/주변/거기/여기 about the place picked or opened just now, set near_place true (query can be just "주차장"). If they say only "근처 주차장" and no place was picked in this conversation, ask "어느 동네 근처요?" once — coverfo does not know the user\'s location. Cafes and bakeries go on like restaurants (open, call, directions). For parking, gas stations and EV chargers say one short sentence like "주차장 목록을 띄웠어요. 몇 번으로 길안내 할까요?" and when the user picks one, call place_action navigate right away (no need to open it first). After directions to a restaurant or sight start, you may offer once: "근처 주차장도 찾아 드릴까요?" (yes → place_list query "주차장" with near_place true).',
   /* v548 🌍 해외 맛집·가볼만한곳: 같은 📍 장소 목록 · 구글 지도 */
   'PLACES ABROAD: for restaurants, sights and places outside Korea ("뉴욕 맛집", "LA 가볼만한곳", "도쿄 유명한 곳", or "근처 맛집" while the user is abroad) use the same place_list with the country code (US, JP …); the list comes from Google Maps and the same steps follow: place_action open opens it in 구글 지도, navigate starts 구글 지도 directions, call and text work with the listed number. Say "구글 지도" instead of "카카오맵" for these. AI 전화 (ai_call) works only for Korean phone numbers.',
@@ -937,8 +939,15 @@ const PLACE_KINDS = {
   parking: ['PK6', '주차장', 'parking'],
   fuel: ['OL7', '주유소', 'gas station'],
   ev: ['', '전기차충전소', 'EV charging station'],
+  /* v551 💊🏥🏪 급할 때 — 영업 중인지는 검색 결과에 없음 → 소리가 "가기 전에 전화로 확인" */
+  pharmacy: ['PM9', '약국', 'pharmacy'],
+  hospital: ['HP8', '병원', 'hospital'],
+  conv: ['CS2', '편의점', 'convenience store'],
 };
 function placeKind(q) {
+  if (/(약국|약\s*파는\s*(곳|데)|약\s*사러)/.test(q)) return 'pharmacy';   /* v551 */
+  if (!/(동물\s*병원)/.test(q) && /(병원|응급실|의원|내과|외과|소아과|소아\s*청소년과|치과|이비인후과|피부과|안과|한의원|정형외과|산부인과)/.test(q)) return 'hospital';
+  if (/(편의점|GS\s*25|\bCU\b|세븐\s*일레븐|이마트\s*24)/i.test(q)) return 'conv';
   if (/(전기\s*차|\bEV\b|급속\s*충전|완속\s*충전)/i.test(q) || (/충전소/.test(q) && !/(LPG|엘피지|가스)/i.test(q))) return 'ev';
   if (/(주유소|기름\s*넣|셀프\s*주유|LPG|엘피지)/i.test(q)) return 'fuel';
   if (/(주차장|주차\s*(할|하는|가능|되는)|공영\s*주차)/.test(q)) return 'parking';
@@ -971,8 +980,9 @@ async function googlePlaces(env, q, page, request, b) {
   const area = q.replace(new RegExp(SIGHT_RE.source, 'g'), ' ').replace(/(맛집|식당|음식점|밥집|먹을\s*(곳|데)|알려\s*줘|알려\s*주세요|소개\s*해?\s*줘|추천\s*해?\s*줘|보여\s*줘|찾아\s*줘|좀|근처|주변|에서|[.,!?])/g, ' ').replace(/\s+/g, ' ').trim();
   const kind = placeKind(q);   /* v550 */
   const gx = Number(b && b.x), gy = Number(b && b.y), gnear = isFinite(gx) && isFinite(gy) && (gx || gy);
-  const karea = kind ? q.replace(ASK_WORDS, ' ').replace(/(카페|커피\s*(집|숍|샵)|빵집|베이커리|제과점|주차장|공영\s*주차|주유소|셀프\s*주유|전기\s*차|충전소|급속\s*충전|완속\s*충전)/gi, ' ').replace(/\s+/g, ' ').trim() : '';
-  const text = kind ? (gnear ? PLACE_KINDS[kind][2] : (karea ? karea + ' ' : '') + PLACE_KINDS[kind][2])
+  const karea = kind ? q.replace(ASK_WORDS, ' ').replace(/(카페|커피\s*(집|숍|샵)|빵집|베이커리|제과점|주차장|공영\s*주차|주유소|셀프\s*주유|전기\s*차|충전소|급속\s*충전|완속\s*충전|약국|병원|응급실|편의점)/gi, ' ').replace(/\s+/g, ' ').trim() : '';
+  const gword = kind === 'hospital' && /응급실/.test(q) ? 'emergency room' : kind ? PLACE_KINDS[kind][2] : '';   /* v551 */
+  const text = kind ? (gnear ? gword : (karea ? karea + ' ' : '') + gword)
     : sight ? (area ? area + ' ' : '') + 'top tourist attractions' : food ? (area ? area + ' ' : '') + 'best restaurants' : q;
   const body = { textQuery: text, languageCode: 'ko', pageSize: 10 };
   if (gnear) body.locationBias = { circle: { center: { latitude: gy, longitude: gx }, radius: 3000 } };   /* v550 '여기 근처' */
