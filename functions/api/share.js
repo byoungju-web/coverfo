@@ -3,7 +3,8 @@
 //
 // POST /api/share
 //   { op:"create", kind, title, sender, data }   (로그인)  → { ok, id, url, expires_at }
-//        kind "places"  data { q, items:[{ name, cat, addr, url(카카오맵 장소), phone }] ≤10 }
+//        kind "places"  data { q, items:[{ url(카카오맵 장소) }] ≤10 }   (v572 카카오 운영정책: 장소 이름·주소·전화는 저장하지 않고 장소 URL(ID)만.
+//                         열 때(get) 검색어 q 로 카카오를 실시간으로 다시 불러 같은 장소 ID 의 이름·주소·전화를 채운다 — 저장하지 않음)
 //        kind "trip"    data { sub, steps:[{ icon, name, desc, u(https) }] ≤8, checklist:[글] ≤20 }
 //        kind "routine" data { name(≤12), cmds:[글 ≤80] ≤5 }
 //        kind "pick"    data { q(위치 ≤40), items:[{ name ≤30, desc ≤40, emoji }] 2~6, deadline(ISO·30일 안·없으면 null), anon, multi, tpl }   (v467 🗳 홈 '같이 정하기' 투표)
@@ -32,7 +33,7 @@ export async function onRequestPost(context) {
   try { b = await context.request.json(); } catch { return json({ error: '잘못된 요청입니다' }, 400); }
   const op = String(b.op || '');
   try {
-    if (op === 'get') return json(await get(c, context.request, b));
+    if (op === 'get') return json(await get(c, context.request, b, env));
     if (op === 'vote') return json(await vote(c, b));
     const uid = await userId(context.request, c);
     if (!uid) return json({ error: '로그인이 필요합니다', login: true }, 401);
@@ -89,15 +90,9 @@ function placesData(d) {
   const items = (Array.isArray(d.items) ? d.items : []).slice(0, 10).map((x) => {
     x = x || {};
     const url = String(x.url || '');
-    const phone = String(x.phone || '').replace(/[^0-9+\-]/g, '').slice(0, 16);
-    return {
-      name: clean(x.name, 60),
-      cat: clean(x.cat, 40),
-      addr: clean(x.addr, 100),
-      url: /^https:\/\/place\.map\.kakao\.com\/\d{1,15}$/.test(url) ? url : '',
-      phone: phone.replace(/\D/g, '').length >= 7 ? phone : '',   /* 가게 번호(카카오 장소 정보에 공개된 번호)만 */
-    };
-  }).filter((x) => x.name);
+    /* v572 장소 URL(카카오 장소 ID)만 저장 · 이름·분류·주소·전화는 저장하지 않음 */
+    return { url: /^https:\/\/place\.map\.kakao\.com\/\d{1,15}$/.test(url) ? url : '' };
+  }).filter((x) => x.url);
   if (!items.length) throw httpErr(400, '보낼 장소가 없어요');
   return { q: clean(d.q, 100), items };
 }
@@ -137,7 +132,7 @@ function routineData(d) {
 }
 
 /* ── 보기 (누구나) ── */
-async function get(c, request, b) {
+async function get(c, request, b, env) {
   const id = cleanId(b.id);
   if (!id) throw httpErr(400, '링크 번호가 없어요');
   const s = await readShare(c, id);
@@ -149,7 +144,41 @@ async function get(c, request, b) {
     const uid = await userId(request, c);
     owner = !!uid && uid === s.user_id;
   }
+  if (s.kind === 'places') s.data = await placesLive(env, s.data);   /* v572 보여 줄 때만 실시간으로 채움 */
   return { ok: true, share: pub(s), owner, ...hide(s, tally(votes, voter)) };
+}
+/* v572 같이 정하기(장소) — 저장된 카카오 장소 URL 의 ID 로, 검색어 q 를 카카오에 실시간으로 다시 물어 이름·분류·주소·전화를 채운다 (저장·캐시 안 함).
+   예전 링크(이름까지 저장돼 있던 것)도 이름은 버리고 같은 방식으로 다시 채운다. 못 찾은 곳은 '장소 N'(카카오맵에서 보기) */
+async function placesLive(env, d) {
+  d = d || {};
+  const items = (Array.isArray(d.items) ? d.items : []).map((x) => ({ url: String((x && x.url) || '') })).filter((x) => /^https:\/\/place\.map\.kakao\.com\/\d{1,15}$/.test(x.url));
+  const want = {};
+  items.forEach((x, i) => { want[x.url.split('/').pop()] = i; });
+  const got = {};
+  const kk = String((env && env.KAKAO_REST_KEY) || '').trim();
+  const q = clean(d.q, 100);
+  if (kk && q && items.length) {
+    for (let page = 1; page <= 3 && Object.keys(got).length < items.length; page++) {
+      try {
+        const r = await fetch('https://dapi.kakao.com/v2/local/search/keyword.json?size=15&page=' + page + '&query=' + encodeURIComponent(q), { headers: { Authorization: 'KakaoAK ' + kk }, signal: AbortSignal.timeout(6000) });
+        if (!r.ok) break;
+        const j = await r.json().catch(() => ({}));
+        (Array.isArray(j.documents) ? j.documents : []).forEach((p) => { const id = String(p.id || ''); if (id in want && !got[id]) got[id] = p; });
+        if (j.meta && j.meta.is_end) break;
+      } catch { break; }
+    }
+  }
+  return {
+    q,
+    live: true,
+    items: items.map((x, i) => {
+      const p = got[x.url.split('/').pop()];
+      if (!p) return { name: '장소 ' + (i + 1) + ' (카카오맵에서 보기)', cat: '', addr: '', url: x.url, phone: '' };
+      const cats = String(p.category_name || '').split('>').map((t) => t.trim()).filter(Boolean);
+      const ph = String(p.phone || '').replace(/[^0-9+\-]/g, '').slice(0, 16);
+      return { name: clean(p.place_name, 60), cat: clean(cats[cats.length - 1] || '', 40), addr: clean(p.road_address_name || p.address_name, 100), url: x.url, phone: ph.replace(/\D/g, '').length >= 7 ? ph : '' };
+    }),
+  };
 }
 /* v467 익명 투표면 누가 골랐는지(별명)는 아무에게도 보내지 않는다 */
 function hide(s, t) {

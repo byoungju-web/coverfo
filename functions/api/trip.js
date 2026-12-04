@@ -730,14 +730,11 @@ async function nearbyPicks(env, rows, where) {
   const search = async (query, cat) => {
     const q = new URLSearchParams({ query, category_group_code: cat, size: '15', sort: 'accuracy' });
     if (y != null) { q.set('x', x.toFixed(6)); q.set('y', y.toFixed(6)); q.set('radius', '20000'); }
-    const cache = typeof caches !== 'undefined' && caches.default ? caches.default : null;
-    const ck = new Request('https://cache.coverfo.com/trip-near/' + encodeURIComponent(q.toString()));
-    if (cache) { const h = await cache.match(ck).catch(() => null); if (h) { const j = await h.json().catch(() => null); if (j) return j; } }
+    /* v572 카카오 결과는 캐시하지 않음 (실시간 호출만 · 카카오 운영정책) */
     const r = await fetch('https://dapi.kakao.com/v2/local/search/keyword.json?' + q.toString(), { headers: { Authorization: 'KakaoAK ' + kk } });
     if (!r.ok) return [];
     const d = await r.json().catch(() => ({}));
     const docs = Array.isArray(d.documents) ? d.documents : [];
-    if (cache) { try { await cache.put(ck, new Response(JSON.stringify(docs), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=86400' } })); } catch {} }
     return docs;
   };
   const name = name0 || '';

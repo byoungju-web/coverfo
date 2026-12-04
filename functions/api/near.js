@@ -160,14 +160,11 @@ async function kakaoKw(env, query, at, radius) {
   const kk = String(env.KAKAO_REST_KEY || '').trim();
   if (!kk) throw httpErr(500, '장소 찾기 설정이 아직 없어요 (KAKAO_REST_KEY)');
   const q = new URLSearchParams({ query, x: String(at.x), y: String(at.y), radius: String(radius), sort: 'distance', size: '15' });
-  const cache = typeof caches !== 'undefined' && caches.default ? caches.default : null;
-  const ck = new Request('https://cache.coverfo.com/kkw/' + encodeURIComponent(query) + '/' + (+at.x).toFixed(2) + ',' + (+at.y).toFixed(2) + '/' + radius);
-  if (cache) { const h = await cache.match(ck).catch(() => null); if (h) { const j = await h.json().catch(() => null); if (j) return j; } }
+  /* v572 카카오 로컬 API 결과는 저장(캐시)하지 않고 매번 실시간으로 부른다 (카카오 운영정책) */
   const r = await fetch('https://dapi.kakao.com/v2/local/search/keyword.json?' + q.toString(), { headers: { Authorization: 'KakaoAK ' + kk } });
   if (!r.ok) throw httpErr(502, '장소를 찾지 못했어요 (카카오 ' + r.status + ')');
   const d = await r.json().catch(() => ({}));
   const docs = Array.isArray(d.documents) ? d.documents : [];
-  if (cache) { try { await cache.put(ck, new Response(JSON.stringify(docs), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=86400' } })); } catch {} }
   return docs;
 }
 
@@ -259,9 +256,7 @@ async function kakaoCat(env, code, at, radius, tag) {
   const kk = String(env.KAKAO_REST_KEY || '').trim();
   if (!kk) throw httpErr(500, '장소 찾기 설정이 아직 없어요 (KAKAO_REST_KEY)');
   const q = new URLSearchParams({ category_group_code: code, x: String(at.x), y: String(at.y), radius: String(radius), sort: 'distance', size: '15' });
-  const cache = typeof caches !== 'undefined' && caches.default ? caches.default : null;
-  const ck = new Request('https://cache.coverfo.com/kcat/' + code + '/' + (+at.x).toFixed(3) + ',' + (+at.y).toFixed(3) + '/' + radius);
-  if (cache) { const h = await cache.match(ck).catch(() => null); if (h) { const j = await h.json().catch(() => null); if (j) return j; } }
+  /* v572 카카오 결과는 캐시하지 않음 (실시간 호출만) */
   const r = await fetch('https://dapi.kakao.com/v2/local/search/category.json?' + q.toString(), { headers: { Authorization: 'KakaoAK ' + kk } });
   if (!r.ok) throw httpErr(502, '장소를 찾지 못했어요 (카카오 ' + r.status + ')');
   const d = await r.json().catch(() => ({}));
@@ -271,7 +266,6 @@ async function kakaoCat(env, code, at, radius, tag) {
     if (tag === 'park' && kind === '주차장') kind = '';
     return { id: String(p.id || ''), name: clean(p.place_name, 40), brand: '', price: 0, dist: +p.distance || 0, x: +p.x || 0, y: +p.y || 0, addr: clean(p.road_address_name || p.address_name, 80), tel: clean(p.phone, 20), kind: clean(kind, 20), url: /^https?:\/\/place\.map\.kakao\.com\//.test(String(p.place_url || '')) ? String(p.place_url).replace(/^http:/, 'https:') : '' };
   }).filter((x) => x.name);
-  if (cache) { try { await cache.put(ck, new Response(JSON.stringify(items), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=' + (tag === 'park' ? 21600 : 600) } })); } catch {} }
   return items;
 }
 
