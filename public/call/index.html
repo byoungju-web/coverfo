@@ -10,7 +10,8 @@
      · v545 🎙 포도야 목소리(여성 4 · 남성 4, 기본 여성 Kore) · 말투(기본 밝고 상냥하게)를 ② 에서 고름 → booking.voice · booking.style (podolang-realtime v7.4)
      · 예약 기록은 이 기기(localStorage)에만 · 통화 때만 번호·조건·이름을 통화 서버로 보냄 · 결제·충전 코드는 건드리지 않음
      · v556 📋 맡긴 일 끝까지: ② 에서 [🔁 끝까지 맡기기]를 켜면
-         - 안 받거나 안 되면 고른 다음 가게(최대 2곳)에 8초 뒤 자동으로 다시 걸기 (멈추기 가능 · 가게가 사람을 원하면 멈춤)
+         - (v561) 안 받거나 안 되면 자동으로 다시 걸지 않고, 안내와 함께 고른 다음 가게(최대 2곳)를 보여 줌 → 사용자가 눌러야 같은 조건으로 걺
+         - (v561) 가게가 사람과 통화하길 원하면(handoff) 3초 뒤 내 폰의 전화 앱을 가게 번호로 열어 내가 이어서 통화 (취소 가능)
          - 예약되면 홈 시간표에 🧭 출발 알림 + 예약 일정을 자동으로 넣고(앱 알람과 같이 맞춤), 친구 알리기·당일 길안내 단추를 체크리스트로
        · ?ask=문장 으로 열면 그 문장으로 바로 가게를 찾음 · &auto=1 이면 끝까지 맡기기가 켜진 채로 -->
 <html lang="ko">
@@ -210,7 +211,7 @@ dl.sum input{border:1px solid var(--ln);border-radius:10px;padding:6px 8px;width
     <button type="button">내일 점심 12시 강남역 파스타 2명</button>
     <button type="button" id="nearbtn">📍 내 주변에서 찾기</button>
   </div>
-  <p class="mu sm" style="margin:8px 2px 0;line-height:1.6">🔁 다음 화면에서 <b>끝까지 맡기기</b>를 켜면, 안 될 때 다음 가게에 다시 걸고 예약되면 일정·출발 알림까지 넣어 드려요.</p>
+  <p class="mu sm" style="margin:8px 2px 0;line-height:1.6">🔁 다음 화면에서 <b>끝까지 맡기기</b>를 켜면, 안 될 때 다음 가게를 바로 고를 수 있게 준비하고, 예약되면 일정·출발 알림까지 넣어 드려요.</p>
   <div class="card" id="tst" hidden style="border:2px dashed #C4B5FD">
     <p class="h">🧪 운영자 시험 — 내 휴대폰으로 걸기</p>
     <p class="mu sm" style="margin:0 0 8px;line-height:1.6">가게 대신 이 번호로 포도야가 전화해요. 받아서 사장님처럼 대답해 보세요. 운영자 계정에만 보여요 · 실제 통화라 1분 6크레딧이 빠져요.</p>
@@ -258,13 +259,13 @@ dl.sum input{border:1px solid var(--ln);border-radius:10px;padding:6px 8px;width
       <p class="mu sm" style="margin:4px 0 0;line-height:1.6">녹음은 하지 않아요 · 한 통화 최대 5분 · 통화한 시간만큼 <b>1분 6크레딧</b> (받지 않으면 차감 없음)<br>가게 화면에는 해외 번호(+1)로 보일 수 있어요</p>
     </div>
     <div class="card" id="endCard" style="border:2px solid #E4DEFF">
-      <label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="endOn" style="width:20px;height:20px;margin:2px 0 0;flex:none"><span><b style="font-size:14px">🔁 끝까지 맡기기</b><br><span class="mu sm">안 받거나 자리가 없으면 다음 가게에 자동으로 다시 걸고, 예약되면 일정·출발 알림까지 넣어 둘게요.</span></span></label>
+      <label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="endOn" style="width:20px;height:20px;margin:2px 0 0;flex:none"><span><b style="font-size:14px">🔁 끝까지 맡기기</b><br><span class="mu sm">안 받거나 자리가 없으면 안내와 함께 다음 가게를 보여 드려요(자동으로 다시 걸지 않아요). 예약되면 일정·출발 알림까지 넣어 둘게요.</span></span></label>
       <div id="endBody" hidden>
-        <p class="h" style="margin:12px 0 6px">다음 가게 (차례대로 · 최대 2곳)</p>
+        <p class="h" style="margin:12px 0 6px">다음 후보 가게 (최대 2곳)</p>
         <div id="endList"></div>
         <p class="h" style="margin:12px 0 6px">⏰ 출발 알림</p>
         <div class="opts" id="endLead"></div>
-        <p class="mu sm" style="margin:8px 0 0;line-height:1.6">요금: 한 통화 최대 5분 · <b>1분 6크레딧</b> (받지 않으면 차감 없음) → 가게 <b id="endN">1</b>곳까지 걸면 최대 <b id="endMax">30</b>크레딧. 다음 가게로 넘어가기 전 8초 동안 [멈추기]를 누를 수 있어요. 가게가 사람과 통화하길 원하면 자동으로 넘어가지 않아요.</p>
+        <p class="mu sm" style="margin:8px 0 0;line-height:1.6">요금: 한 통화 최대 5분 · <b>1분 6크레딧</b> (받지 않으면 차감 없음) → 가게 1곳마다 최대 30크레딧. 다음 가게는 내가 골라서 눌러야 걸어요. 가게가 사람과 통화하길 원하면 내 전화 앱을 열어 직접 이어서 통화하게 해 드려요.</p>
       </div>
     </div>
     <button class="btn pri" id="aiGo">📞 포도야에게 전화 맡기기</button>
@@ -295,7 +296,8 @@ dl.sum input{border:1px solid var(--ln);border-radius:10px;padding:6px 8px;width
     <button class="cb" id="handoff"><em>🙋</em>나에게 넘기기</button>
   </div>
   <button class="btn dark" id="restart">📞 포도야 전화 다시 걸기</button>
-  <div class="note a" id="hoBox" hidden><b>나에게 넘기기</b>지금까지 정리한 조건으로 내가 직접 이어서 전화해요.
+  <div class="note a" id="hoBox" hidden><b id="hoTtl">나에게 넘기기</b><span id="hoMsg">지금까지 정리한 조건으로 내가 직접 이어서 전화해요.</span>
+    <div id="hoAuto" hidden style="margin-top:8px"><b id="hoCnt" style="font-size:14px"></b><button type="button" class="btn wh" id="hoStop" style="margin-top:6px">⏹ 전화 앱 열지 않기</button></div>
     <a class="btn pri" id="hoTel" target="_top" href="#">☎️ 지금 직접 걸기</a>
     <div class="g2" style="margin-top:8px"><button class="btn wh" id="hoOk">✅ 예약됐어요</button><button class="btn wh" id="hoNo">❌ 안 됐어요</button></div>
   </div>
@@ -352,9 +354,9 @@ dl.sum input{border:1px solid var(--ln);border-radius:10px;padding:6px 8px;width
     <p class="mu sm" style="margin:0" id="fMsg">연결이 안 되거나 자리가 없을 때 여기서 바로 다음 방법을 골라요. 기다리게 하지 않을게요.</p>
   </div>
   <div class="card" id="autoNext" hidden style="border:2px solid #C4B5FD">
-    <p class="h" id="anTtl">🔁 다음 가게에 걸어요</p>
-    <p class="mu sm" style="margin:0" id="anMsg"></p>
-    <div class="g2" style="margin-top:10px"><button class="btn pri" id="anNow" style="margin:0">📞 지금 걸기</button><button class="btn wh" id="anStop" style="margin:0">⏹ 멈추기</button></div>
+    <p class="h" id="anTtl">🔁 다음 장소를 골라 주세요</p>
+    <p class="mu sm" style="margin:0;line-height:1.6" id="anMsg"></p>
+    <div id="anList"></div>
   </div>
   <div class="ai"><span class="av">🍇</span><p>전화가 안 되네요. 다른 곳으로 할까요? 아니면 직접 걸어 보시겠어요?</p></div>
   <div id="picks"></div>
@@ -369,7 +371,7 @@ dl.sum input{border:1px solid var(--ln);border-radius:10px;padding:6px 8px;width
     <div><b>AI라고 밝히기</b>통화 첫마디에 coverfo AI 비서 포도야임을 밝혀요.</div>
     <div><b>공개된 가게 번호만</b>카카오 장소에 공개된 가게 전화번호로만 걸어요.</div>
     <div><b>녹음 안 함</b>통화는 녹음하지 않고, 내 화면에 자막(글)으로만 보여 드려요.</div>
-    <div><b>실패 시 사람 백업</b>가게가 사람을 원하거나 연결이 안 되면 내가 직접 거는 버튼으로 바로 이어져요.</div>
+    <div><b>사람에게 넘기기</b>가게가 사람과 통화하길 원하면 내 전화 앱이 가게 번호로 열려 내가 이어서 통화해요. 연결이 안 되면 다음 가게는 내가 골라요.</div>
     <div><b>예약 확정 문자</b>확정되면 예약 내용을 문자 앱에 채워 드려요 (보내기는 내가).</div>
   </div>
   <p class="mu sm" style="margin:10px 0 0;line-height:1.6">예약 기록은 이 기기에만 저장돼요. 통화할 때만 가게 번호·예약 조건·이름을 통화 서버로 보내요(저장 안 함). 가게 찾기는 카카오 장소 검색을 써요.</p>
@@ -623,7 +625,6 @@ function drawEnd(){
   $("endList").innerHTML=C.length?C.slice(0,5).map(function(s){ var k=END.next.indexOf(s.id); return '<button type="button" class="pick" data-en="'+esc(s.id)+'" style="'+(k>=0?"border:2px solid var(--pr)":"opacity:.75")+'"><b>'+(k>=0?(k+1)+"번째 · ":"")+esc(s.name)+'<span style="display:inline;margin:0">'+(k>=0?"✓":"＋")+'</span></b><span>'+esc(s.cat||"")+' · ☎ '+esc(s.phone)+'</span></button>'; }).join("")
     :'<p class="mu sm" style="margin:0">전화번호가 있는 다른 가게가 없어요. ① 에서 지역을 넓혀 다시 찾아 주세요.</p>';
   $("endLead").innerHTML=LEADS.map(function(l){ return '<button type="button" data-ld="'+l[0]+'" class="'+(END.lead===l[0]?"on":"")+'">'+l[1]+'</button>'; }).join("");
-  var n=1+END.next.length; $("endN").textContent=n; $("endMax").textContent=n*30;
 }
 $("endOn").onchange=function(){ END.on=this.checked; drawEnd(); };
 $("endList").addEventListener("click",function(e){
@@ -635,18 +636,19 @@ $("endLead").addEventListener("click",function(e){ var b=e.target.closest("[data
 function autoStop(msg){ clearInterval(END.timer); END.timer=null; $("autoNext").hidden=true; if(msg) toast(msg); }
 function autoNext(){
   if(!END.on) return false;
-  var id=END.next.filter(function(x){ return S.tried.indexOf(x)<0; })[0]; if(!id) return false;
-  var i=-1; S.shops.forEach(function(s,k){ if(s.id===id) i=k; }); if(i<0) return false;
-  var left=8, nm=S.shops[i].name;
-  $("autoNext").hidden=false; $("anTtl").textContent="🔁 다음 가게: "+nm;
-  var tick=function(){ $("anMsg").textContent=left+"초 뒤에 "+nm+"에 걸어요 · "+timeLabel(S.time)+" "+S.ppl+"명 (같은 조건)"; };
-  tick(); clearInterval(END.timer);
-  END.timer=setInterval(function(){ left--; if(left<=0){ go2(); } else tick(); },1000);
-  function go2(){ autoStop(); S.sel=i; END.next=END.next.filter(function(x){ return x!==id; }); drawShops(); go(2); startCall(); }
-  $("anNow").onclick=go2;
-  $("anStop").onclick=function(){ autoStop("자동으로 다음 가게에 거는 것을 멈췄어요"); };
+  /* v561 자동으로 다시 걸지 않음 — 안내 + 고른 다음 가게 목록 (누르면 같은 조건으로 포도야가 걺) */
+  var L=[]; END.next.forEach(function(id){ if(S.tried.indexOf(id)>=0) return; S.shops.forEach(function(s,k){ if(s.id===id&&s.phone) L.push(k); }); });
+  if(!L.length) return false;
+  clearInterval(END.timer); END.timer=null;
+  $("autoNext").hidden=false; $("anTtl").textContent="🔁 다음 장소를 골라 주세요";
+  $("anMsg").textContent="이번 가게는 예약이 안 됐어요. 자동으로 다시 걸지 않아요. 아래 가게를 누르면 같은 조건("+dateLabel(S.date)+" · "+timeLabel(S.time)+" · "+S.ppl+"명)으로 포도야가 걸어요.";
+  $("anList").innerHTML=L.map(function(i,k){ var s=S.shops[i]; return '<button type="button" class="pick" data-an="'+i+'"><b>'+(k+1)+". "+esc(s.name)+'<span style="display:inline;margin:0;color:var(--pr)">📞 걸기</span></b><span>'+esc(s.cat||"")+" · ☎ "+esc(s.phone)+"</span></button>"; }).join("");
   return true;
 }
+$("anList").addEventListener("click",function(e){
+  var b=e.target.closest("[data-an]"); if(!b) return; var i=+b.getAttribute("data-an"), s=S.shops[i]; if(!s) return;
+  autoStop(); S.sel=i; END.next=END.next.filter(function(x){ return x!==s.id; }); drawShops(); go(2); startCall();
+});
 $("sWho").onchange=function(){ store.who=this.value.trim().slice(0,12); save(store); };
 function who(){ return (($("sWho").value||store.who||"").trim()); }
 $("aiGo").onclick=function(){
@@ -704,7 +706,7 @@ function setRun(on){
 function startCall(){
   var o=cur(); if(!o){ toast("가게를 먼저 골라 주세요"); go(0); return; }
   stopCall(true);
-  aiRes=null; nLines=0; sec=0; room=""; END.n++;
+  aiRes=null; nLines=0; sec=0; room=""; END.n++; hoAutoOff();
   $("lines").innerHTML=""; $("pvEnd").hidden=true; $("hoBox").hidden=true; $("cTm").textContent="00:00"; $("cPg").style.width="6%";
   $("cTtl").textContent="포도야가 전화 거는 중..."; $("cSt").textContent="연결 준비 중…";
   setRun(true);
@@ -743,7 +745,8 @@ function finish(raw){
   try{ if(ws){ ws.onclose=null; ws.close(); } }catch(e){} ws=null;
   $("cPg").style.width="100%";
   if(aiRes && aiRes.result==="confirmed"){ $("cTtl").textContent="예약 완료!"; setTimeout(function(){ confirmBooking(aiRes.note); },900); return; }
-  if(aiRes){ $("cTtl").textContent="예약하지 못했어요"; var ho=aiRes.result==="handoff"; setTimeout(function(){ failed(ho?"가게에서 사람과 통화하기를 원했어요."+(aiRes.note?" ("+aiRes.note+")":""):(aiRes.note||"예약이 안 됐어요."),!ho); },900); return; }
+  if(aiRes && aiRes.result==="handoff"){ $("cTtl").textContent="사람과 통화로 넘겨요"; $("cSt").textContent="가게에서 사람과 통화하길 원했어요"; var hn=aiRes.note; setTimeout(function(){ toMe(hn); },600); return; }   /* v561 */
+  if(aiRes){ $("cTtl").textContent="예약하지 못했어요"; var fn=aiRes.note; setTimeout(function(){ failed(fn||"예약이 안 됐어요.",true); },900); return; }
   if(raw==="no-answer"||raw==="busy"||raw==="failed"||!nLines){ $("cTtl").textContent="연결되지 않았어요"; setTimeout(function(){ failed(raw==="busy"?"가게가 통화 중이었어요.":raw==="no-answer"?"가게가 전화를 받지 않았어요.":"전화가 연결되지 않았어요.",true); },900); return; }
   $("cTtl").textContent="통화가 끝났어요"; $("cSt").textContent="자막을 보고 결과를 알려 주세요";
   $("pvEnd").hidden=false;
@@ -758,7 +761,22 @@ function stopCall(silent){
 }
 $("restart").onclick=function(){ startCall(); };
 $("hang").onclick=function(){ if(!running){ toast("진행 중인 통화가 없어요"); return; } stopCall(false); go(4); toast("통화를 끊고 백업 화면으로 왔어요"); };
-$("handoff").onclick=function(){ stopCall(true); $("hoBox").hidden=false; $("hoBox").scrollIntoView({block:"center",behavior:"smooth"}); };
+$("handoff").onclick=function(){ stopCall(true); hoAutoOff(); $("hoTtl").textContent="나에게 넘기기"; $("hoMsg").textContent="지금까지 정리한 조건으로 내가 직접 이어서 전화해요."; $("hoBox").hidden=false; $("hoBox").scrollIntoView({block:"center",behavior:"smooth"}); };
+/* v561 가게가 사람과 통화하길 원하면: 할 말을 보여 주고 3초 뒤 내 폰 전화 앱을 가게 번호로 연다 (거는 버튼은 내가 누름 · 취소 가능) */
+var hoT=null;
+function hoAutoOff(){ clearInterval(hoT); hoT=null; $("hoAuto").hidden=true; }
+function toMe(note){
+  var o=cur(); if(!o){ failed("가게에서 사람과 통화하길 원했어요."); return; }
+  $("hoTel").href=telHref(o);
+  $("hoTtl").textContent="🙋 가게에서 사람과 통화하길 원해요";
+  $("hoMsg").textContent="내가 이어서 통화해요. 가게에 이렇게 말하면 돼요: “"+spoken()+" "+timeLabel(S.time)+" "+S.ppl+"명"+(S.opts.length?" ("+S.opts.join(", ")+")":"")+", "+(who()||"제")+" 이름으로 예약하고 싶어요.”"+(note?" · 포도야 메모: "+note:"");
+  $("hoBox").hidden=false; try{ $("hoBox").scrollIntoView({block:"center",behavior:"smooth"}); }catch(e){}
+  var left=3; $("hoAuto").hidden=false;
+  var tick=function(){ $("hoCnt").textContent="📞 "+left+"초 뒤 "+o.name+" 번호로 전화 앱을 열어요"; };
+  tick(); clearInterval(hoT);
+  hoT=setInterval(function(){ left--; if(left>0){ tick(); return; } hoAutoOff(); try{ $("hoTel").click(); }catch(e){} toast("전화 앱이 안 열리면 [☎️ 지금 직접 걸기]를 눌러 주세요"); },1000);
+}
+$("hoStop").onclick=function(){ hoAutoOff(); toast("전화 앱은 열지 않았어요 · [☎️ 지금 직접 걸기]로 걸 수 있어요"); };
 $("hoOk").onclick=function(){ confirmBooking(); };
 $("hoNo").onclick=function(){ failed("직접 건 전화로 예약이 안 됐어요."); };
 $("pvOk").onclick=function(){ confirmBooking(); };
@@ -889,9 +907,9 @@ $("taxi").onclick=function(){
 };
 
 /* ── ⑤ 실패 시 백업 ── */
-function failed(msg,auto){ var o=cur(); if(o && S.tried.indexOf(o.id)<0) S.tried.push(o.id); $("fMsg").textContent=msg+" 여기서 바로 다음 방법을 골라요."; go(4); if(!(auto&&autoNext())) $("autoNext").hidden=true; }   /* v556 auto: 끝까지 맡기기면 다음 가게로 */
+function failed(msg){ var o=cur(); hoAutoOff(); if(o && S.tried.indexOf(o.id)<0) S.tried.push(o.id); $("fMsg").textContent=msg+" 여기서 바로 다음 방법을 골라요."; go(4); if(!autoNext()) $("autoNext").hidden=true; }   /* v561 끝까지 맡기기면 다음 후보 가게를 보여 줌 (자동으로 걸지 않음) */
 function drawP4(){
-  var o=cur(), others=S.shops.filter(function(s){ return s.phone && (!o||s.id!==o.id) && S.tried.indexOf(s.id)<0; }).slice(0,3);
+  var o=cur(), others=S.shops.filter(function(s){ return s.phone && (!o||s.id!==o.id) && S.tried.indexOf(s.id)<0 && !(END.on && END.next.indexOf(s.id)>=0); }).slice(0,3);   /* v561 다음 후보(위 카드)는 빼고 */
   var h='';
   if(others.length){
     h+='<p class="h" style="margin:14px 0 0">비슷한 조건의 다른 가게</p>';
