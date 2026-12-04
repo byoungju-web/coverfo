@@ -11,6 +11,7 @@
 //   GET  /api/news                 → { on, cost }
 //   GET  /api/news?q=검색어         → { ok, q, items:[{n,title,desc,link,origin,at,press}] }
 //   GET  /api/news?q=속보&live=1   → 같은 모양 · 1분 캐시 (v522 홈 카드 실시간 뉴스)
+//   GET  /api/news?q=속보&live=1&geo=1 → v567 🌍 우리나라 밖에서 접속하면(Cloudflare 가 알려 주는 나라) 뉴스를 가져오지 않고 { ok, abroad:true, cc, items:[] } (해외 뉴스는 유료라 쓰지 않음 · 바깥 호출 없음)
 //   POST /api/news {op:'sum', q}   → { ok, q, lines:[{t, refs:[번호]}], items, cost, free, paid }
 
 const HUB = 'https://naverapihub.apigw.ntruss.com/search/v1/news';
@@ -117,6 +118,10 @@ export async function onRequestGet(context) {
   const url = new URL(context.request.url);
   const q = cleanQ(url.searchParams.get('q'));
   if (!q) return json({ on: !!(c.id && c.secret), sum: !!(c.openai && c.sbUrl && c.service), cost: c.cost });
+  if (url.searchParams.get('geo') === '1') {   /* v567 🌍 해외에서는 홈 카드 뉴스를 보여 주지 않음 */
+    const cc = String((context.request.cf && context.request.cf.country) || '').toUpperCase();
+    if (/^[A-Z]{2}$/.test(cc) && cc !== 'KR' && cc !== 'XX' && cc !== 'T1') return json({ ok: true, q, abroad: true, cc, items: [] });
+  }
   if (!c.id || !c.secret) return no('off', 503);
   try { return json({ ok: true, q, items: await headlines(c, q, url.searchParams.get('live') === '1') }); }
   catch (e) { return no('hub', 502); }

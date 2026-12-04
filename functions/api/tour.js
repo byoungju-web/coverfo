@@ -62,6 +62,24 @@ export async function onRequestPost(context) {
     try {
       let geo = null;
       const x = +b.x, y = +b.y;
+      const cf0 = context.request.cf || {};
+      /* v566 🌍 홈 '나의 AI 비서' 카드(world:1)만: 우리나라 밖이면 그 나라 날씨 (MET Norway · 좌표는 소수 둘째 자리로 줄여서 보냄) */
+      if (b.world) {
+        const inKR = (lx, ly) => lx > 124 && lx < 132 && ly > 33 && ly < 39.5;
+        let wx0 = null, wy0 = null, lab = '';
+        if (isFinite(x) && isFinite(y) && !inKR(x, y)) { wx0 = x; wy0 = y; lab = String(cf0.city || ''); }
+        else if (b.approx && !(isFinite(x) && isFinite(y))) {
+          const ax0 = +cf0.longitude, ay0 = +cf0.latitude;
+          if (isFinite(ax0) && isFinite(ay0) && !inKR(ax0, ay0) && String(cf0.country || '').toUpperCase() !== 'KR') { wx0 = ax0; wy0 = ay0; lab = String(cf0.city || '') + ' (대략)'; }
+        }
+        if (wx0 != null) {
+          try {
+            const w = await metWx(wy0, wx0, String(cf0.timezone || 'UTC'));
+            if (w && w.days && w.days.length) return json({ ok: true, op, label: lab.trim(), cc: String(cf0.country || ''), wx: w, src: 'MET Norway (CC BY 4.0)' });
+          } catch (e) {}
+          return json({ ok: false, abroad: true, note: '이 나라 날씨를 받지 못했어요' });
+        }
+      }
       if (isFinite(x) && isFinite(y) && x > 124 && x < 132 && y > 33 && y < 39.5) geo = await revGeo(env, x, y);
       else if (b.approx) {
         /* v537 위치를 쓸 수 없을 때(소리 앱 화면 · 위치 권한 없음): 접속한 곳의 대략 위치 (Cloudflare 가 주는 도시 단위 위치) · 우리나라 밖이거나 모르면 서울 */
@@ -358,6 +376,58 @@ function kmaBase(now) {
   if (hs === undefined) { const y = new Date(k.getTime() - 86400e3); return { date: y.toISOString().slice(0, 10).replace(/-/g, ''), time: '2300' }; }
   return { date: k.toISOString().slice(0, 10).replace(/-/g, ''), time: String(hs).padStart(2, '0') + '00' };
 }
+/* v566 🌍 해외 날씨 — MET Norway Locationforecast 2.0 (무료 · 상업 이용 가능 · CC BY 4.0 출처 표시 · User-Agent에 앱 이름과 사이트를 밝혀야 함)
+   기상청 단기예보와 같은 모양으로 바꿔 줌: { days:[{ d, lo, hi, sky, pty, pop }], hours:[{ d, h, tmp, sky, pty, pop }] } · 그곳 시간대(cf.timezone) 기준 · 30분 캐시 */
+function metSym(code) {
+  const c = String(code || '').replace(/_(day|night|polartwilight)$/, '');
+  let pty = 0;
+  if (/snow/.test(c)) pty = /sleet/.test(c) ? 2 : 3;
+  else if (/sleet/.test(c)) pty = 2;
+  else if (/showers/.test(c) && /rain/.test(c)) pty = 4;
+  else if (/rain|drizzle/.test(c)) pty = 1;
+  const sky = pty ? 4 : c === 'clearsky' ? 1 : c === 'fair' ? 2 : c === 'partlycloudy' ? 3 : 4;
+  return { sky, pty };
+}
+function metConv(j, tz) {
+  let fmt;
+  try { fmt = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }); }
+  catch (e) { fmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }); }
+  const loc = (t) => { const p = {}; fmt.formatToParts(new Date(t)).forEach((x) => { p[x.type] = x.value; }); return { d: p.year + p.month + p.day, h: String(p.hour).padStart(2, '0').replace('24', '00') }; };
+  const ts = (j && j.properties && Array.isArray(j.properties.timeseries)) ? j.properties.timeseries : [];
+  const hours = [], D = {};
+  for (const o of ts) {
+    const L = loc(o.time);
+    const da = o.data || {};
+    const t = +(((da.instant || {}).details || {}).air_temperature);
+    const nx = da.next_1_hours || da.next_6_hours || null;
+    const s = metSym(nx && nx.summary && nx.summary.symbol_code);
+    const pr = +((nx && nx.details && nx.details.precipitation_amount) || 0);
+    if (da.next_1_hours && hours.length < 48) hours.push({ d: L.d, h: L.h, tmp: isFinite(t) ? Math.round(t * 10) / 10 : null, sky: s.sky, pty: s.pty, pop: pr > 0 ? 70 : 0 });
+    if (!isFinite(t)) continue;
+    const x = D[L.d] || (D[L.d] = { d: L.d, lo: t, hi: t, pty: 0, pop: 0, n: {} });
+    x.lo = Math.min(x.lo, t); x.hi = Math.max(x.hi, t);
+    if (nx) { const hh = +L.h; if (hh >= 8 && hh <= 20) { x.n[s.sky] = (x.n[s.sky] || 0) + 1; if (s.pty && !x.pty) { x.pty = s.pty; x.pop = 70; } } }
+  }
+  const days = Object.keys(D).sort().map((k) => {
+    const x = D[k]; let sky = 1, best = -1;
+    Object.keys(x.n).forEach((v) => { if (x.n[v] > best) { best = x.n[v]; sky = +v; } });
+    return { d: x.d, lo: Math.round(x.lo), hi: Math.round(x.hi), sky: x.pty ? 4 : sky, pty: x.pty, pop: x.pop };
+  });
+  return { days, hours };
+}
+async function metWx(lat, lon, tz) {
+  const la = Math.round(lat * 100) / 100, lo = Math.round(lon * 100) / 100;   // 약 1km 단위로 줄여서 보냄 (정확한 위치는 보내지 않음)
+  const ck = new Request('https://coverfo.com/__cache/metwx/' + la + ',' + lo + '/' + encodeURIComponent(tz || 'UTC'));
+  try { const h = await caches.default.match(ck); if (h) return await h.json(); } catch (e) {}
+  const r = await fetch('https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=' + la + '&lon=' + lo, {
+    headers: { 'User-Agent': 'coverfo.com/1.0 https://coverfo.com', Accept: 'application/json' }, signal: AbortSignal.timeout(8000),
+  });
+  if (!r.ok) throw new Error('met ' + r.status);
+  const w = metConv(await r.json(), tz);
+  try { await caches.default.put(ck, new Response(JSON.stringify(w), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=1800' } })); } catch (e) {}
+  return w;
+}
+
 async function weather(env, c) {
   const key = String(env.KMA_API_KEY || env.TOUR_API_KEY || '').trim();
   if (!key || !c || !c.x || !c.y) return null;
