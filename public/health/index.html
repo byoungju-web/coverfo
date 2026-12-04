@@ -2,9 +2,8 @@
 <!-- coverfo 🩺 AI 건강비서 — public/health/index.html (v552 · 1단계)
      © 2026 coverfo All Rights Reserved
      · 홈 2번째 카드(예전 여행쇼츠 자리)에서 열림 (홈 위 덮개 cf-page.js) · 여행쇼츠는 'AI 여행 파트너' 누리트립 옆 반쪽 칸으로 옮김
-     · 1단계: 🆘 응급 SOS · 🪪 건강 카드 · 📇 보호자 연락처
-     · v553 2단계: 👪 보호자 공유(링크 + PIN · 고른 항목만 · 민감정보 별도 동의 · 7/30일 뒤 삭제) · 💬 보호자 댓글 · 🤖 AI 조언(1크레딧 · /api/health)
-       - 공유를 켠 때만 고른 항목이 서버(cf_health_share)에 저장됨 · AI 조언의 질문·답은 저장 안 함 (국외 이전 안내·동의)
+     · 🆘 응급 SOS · 🪪 건강 카드 · 📇 보호자 연락처 — 모두 이 폰에만 (v560: 보호자 공유·댓글·AI 조언·가족 챙김은 없앰)
+       → 건강 정보를 서버로 보내거나 저장하는 곳이 없다 (구글 플레이 데이터 보안: 건강 정보 '수집 안 함')
      · 법 지키기:
        - 건강 정보(민감정보)·위치는 이 기기(localStorage)에만 저장 — coverfo 서버로 보내지 않음, 수집·보관 안 함
        - 위치는 SOS 문자를 만들 때만, 이용자가 [📍 위치 넣기]를 눌렀을 때 폰에서 읽어 문자 내용에 넣음 (서버 전송 없음)
@@ -34,7 +33,7 @@ a{color:inherit}
 .ttl b{display:block;font-size:17px;font-weight:900;letter-spacing:-.02em}
 .ttl small{display:block;font-size:11.5px;color:var(--mu)}
 .tabs{display:flex;gap:4px;margin-top:10px;background:rgba(255,255,255,.85);border-radius:16px;padding:5px}
-.tabs button{flex:1;border:0;background:transparent;border-radius:11px;padding:9px 2px;font-size:12px;font-weight:800;color:#7a6b78;white-space:nowrap}
+.tabs button{flex:1;border:0;background:transparent;border-radius:11px;padding:9px 4px;font-size:12.5px;font-weight:800;color:#7a6b78;white-space:nowrap}
 .tabs button.on{background:var(--ink);color:#fff}
 .pane{display:none;animation:pop .25s ease both}
 .pane.on{display:block}
@@ -74,13 +73,6 @@ textarea.in{min-height:64px;resize:vertical;line-height:1.5}
 .msg.ok{color:var(--ok)} .msg.bad{color:var(--red)}
 .chk{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;line-height:1.5;margin-top:10px}
 .chk input{width:18px;height:18px;margin-top:1px;flex:none}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--ln);border-radius:999px;background:#fff;padding:7px 11px;font-size:12px;font-weight:800}
-.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
-.cm{border-top:1px solid #f3e6e9;padding:9px 0;font-size:13px;line-height:1.55}
-.cm b{font-weight:900}
-.cm .t{color:var(--mu);font-size:11px;margin-left:4px}
-.cm button{float:right;border:0;background:#f4f0f2;border-radius:8px;font-size:11px;padding:4px 8px}
 /* SOS 시트 */
 .sheet-bg{position:fixed;inset:0;background:rgba(20,10,20,.45);z-index:50}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:51;max-height:92vh;overflow:auto;background:var(--bg);border-radius:24px 24px 0 0;padding:16px 14px calc(18px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto}
@@ -105,13 +97,12 @@ textarea.in{min-height:64px;resize:vertical;line-height:1.5}
   <div class="top">
     <div class="bar">
       <button class="x" id="close" aria-label="닫기">✕</button>
-      <div class="ttl"><b>🩺 AI 건강비서</b><small>응급 SOS · 건강 카드 · 보호자 공유 · AI 조언</small></div>
+      <div class="ttl"><b>🩺 AI 건강비서</b><small>응급 SOS · 건강 카드 · 보호자 연락처</small></div>
     </div>
     <div class="tabs" role="tablist">
       <button class="on" data-tab="sos">🆘 응급</button>
       <button data-tab="card">🪪 건강 카드</button>
       <button data-tab="ppl">📇 보호자</button>
-      <button data-tab="ai">🤖 AI 조언</button>
     </div>
   </div>
 
@@ -169,7 +160,6 @@ textarea.in{min-height:64px;resize:vertical;line-height:1.5}
 
   <!-- 📇 보호자 -->
   <section class="pane" id="p-ppl">
-    <a class="btn wh" href="/family/" style="justify-content:flex-start;gap:10px;margin-top:10px;text-align:left"><span style="font-size:24px">👪</span><span style="display:flex;flex-direction:column"><b>가족 챙김 · 약 시간 확인</b><small style="font-size:11.5px;font-weight:700;opacity:.75">부모님 약 시간에 알리고, 드셨는지 나에게 알려 줘요 (무료)</small></span></a>   <!-- v557 -->
     <div class="card">
       <div class="h">📇 응급 때 연락할 사람 <span class="lock">🔒 이 기기에만</span></div>
       <p class="sm mu" style="margin:0">SOS를 누르면 여기 적은 사람에게 보낼 문자를 바로 만들어 줘요. 최대 5명까지 적을 수 있어요.</p>
@@ -182,61 +172,6 @@ textarea.in{min-height:64px;resize:vertical;line-height:1.5}
       <b>💡 미리 알려 두세요</b><br>
       보호자에게 "응급 때 coverfo에서 내 위치 문자가 갈 수 있어"라고 미리 말해 두면 좋아요. 외국 번호는 +와 나라 번호를 함께 적어 주세요. (예: +1 212 555 0100)
     </div>
-
-    <!-- v553 👪 보호자 공유 · 💬 댓글 -->
-    <div class="card" id="shareCard">
-      <div class="h">👪 보호자에게 건강 카드 보여 주기</div>
-      <p class="sm mu" style="margin:0">링크와 <b>PIN 6자리</b>를 둘 다 아는 사람만 볼 수 있어요. 보호자는 가입 없이 보고 💬 댓글을 남길 수 있어요.</p>
-      <div id="shLogin" class="note y" hidden>로그인해야 공유할 수 있어요. coverfo 홈에서 로그인한 뒤 다시 열어 주세요.</div>
-      <div id="shNew" hidden>
-        <label class="f">보여 줄 항목 고르기</label>
-        <div class="chips" id="shPick"></div>
-        <div class="g2">
-          <div><label class="f" for="shPin">PIN 6자리</label><input class="in" id="shPin" inputmode="numeric" maxlength="6" placeholder="예: 482915" autocomplete="off"></div>
-          <div><label class="f" for="shDays">보관 기간</label><select class="in" id="shDays"><option value="30">30일</option><option value="7">7일</option></select></div>
-        </div>
-        <div class="note">
-          <b>[민감정보 처리 별도 동의]</b><br>
-          · 항목: 위에서 고른 건강 정보 (예: 혈액형·지병·먹는 약·알레르기)<br>
-          · 목적: 내가 링크와 PIN을 알려 준 보호자가 보기 · 댓글 달기<br>
-          · 보관: 고른 기간(7일·30일)이 지나면 자동으로 지워져요. 언제든 [공유 끄기]로 바로 지울 수 있어요.<br>
-          · 동의하지 않아도 돼요. 그러면 공유 기능만 쓸 수 없고, 다른 기능은 그대로 쓸 수 있어요.
-          <label class="chk"><input type="checkbox" id="shOk"><span><b>위 내용을 읽고 건강 정보(민감정보) 공유에 동의해요</b></span></label>
-        </div>
-        <button class="btn dark" type="button" id="shMake">🔗 공유 링크 만들기</button>
-      </div>
-      <div id="shOn" hidden>
-        <div class="pv" id="shUrl" style="word-break:break-all"></div>
-        <p class="sm mu" id="shExp" style="margin:6px 0 0"></p>
-        <div class="g2" style="margin-top:8px">
-          <button class="btn wh" type="button" id="shCopy">📋 링크 복사</button>
-          <a class="btn wh" id="shSms" target="_top" href="#">💬 문자로 보내기</a>
-        </div>
-        <p class="sm mu" style="margin:8px 0 0">🔐 PIN은 링크와 같은 문자에 넣지 말고, 전화나 따로 알려 주세요.</p>
-        <button class="btn wh" type="button" id="shSync" style="padding:11px;font-size:13px">🔄 지금 건강 카드로 다시 올리기</button>
-        <button class="btn wh" type="button" id="shOff" style="padding:11px;font-size:13px;color:#be123c">🗑 공유 끄기 (서버에서 지우기)</button>
-        <div class="h" style="margin-top:14px">💬 보호자 댓글 <button class="chip" type="button" id="shRe" style="margin-left:auto">🔄 새로고침</button></div>
-        <div id="shCm"></div>
-      </div>
-      <div class="msg" id="shMsg"></div>
-    </div>
-  </section>
-
-  <!-- v553 🤖 AI 조언 -->
-  <section class="pane" id="p-ai">
-    <div class="card">
-      <div class="h">🤖 AI 조언 <span class="num" style="padding:3px 9px;font-size:11px">1회 1크레딧</span></div>
-      <p class="sm mu" style="margin:0">몸 상태를 적으면 생활 관리 방법과 병원에 가 볼지, 어느 진료과로 가면 좋을지 알려 줘요. <b>진단이나 약 추천은 하지 않아요.</b></p>
-      <label class="f" for="aiQ">어디가 어떤가요?</label>
-      <textarea class="in" id="aiQ" maxlength="600" placeholder="예: 이틀째 목이 따끔하고 미열이 있어요. 언제 병원에 가야 할까요?"></textarea>
-      <div id="aiRed" class="note" hidden style="background:#FFF1F2;border-color:#FECDD3"></div>
-      <label class="chk"><input type="checkbox" id="aiCard" checked><span>🪪 건강 카드(혈액형·지병·약·알레르기)도 참고하기 <span class="mu">(이름·연락처는 보내지 않아요)</span></span></label>
-      <label class="chk"><input type="checkbox" id="aiOk"><span><b>안내에 동의해요:</b> 적은 질문과 (고른 경우) 건강 카드 내용이 답을 만들기 위해 AI 회사(Anthropic, 미국) 서버로 보내져요. coverfo는 질문과 답을 저장하지 않아요.</span></label>
-      <button class="btn red" type="button" id="aiGo">🤖 AI 조언 받기 · 1크레딧</button>
-      <div class="msg" id="aiMsg"></div>
-      <div class="pv" id="aiA" hidden style="font-size:13.5px;line-height:1.7;border-style:solid"></div>
-    </div>
-    <div class="note y"><b>⚠️ 꼭 알아 두세요</b><br>AI 조언은 의사의 진료를 대신하지 않아요. 가슴 통증, 숨이 찬 것, 의식이 흐린 것처럼 위급하면 조언을 기다리지 말고 바로 긴급 전화를 걸어 주세요.</div>
   </section>
 </div>
 
@@ -333,7 +268,7 @@ $("saveCard").addEventListener("click",function(){
 $("wipe").addEventListener("click",function(){
   if(!window.confirm("건강 카드와 보호자 연락처를 이 기기에서 모두 지울까요?")) return;
   try{ localStorage.removeItem(KEY); }catch(e){}
-  S={card:{insms:true},ppl:[],ctry:S.ctry||""}; save(S); fillCard();drawP(); $("cardMsg").className="msg ok"; $("cardMsg").textContent="✔ 모두 지웠어요";
+  S={card:{insms:true},ppl:[],ctry:S.ctry||""}; save(S); fillCard(); drawP(); $("cardMsg").className="msg ok"; $("cardMsg").textContent="✔ 모두 지웠어요";
 });
 
 /* ── 📇 보호자 ── */
@@ -409,102 +344,13 @@ function openMid(){
 $("midBtn").addEventListener("click",openMid); $("midBtn2").addEventListener("click",openMid);
 $("midX").addEventListener("click",function(){ $("mid").hidden=true; });
 
-/* ── v553 로그인 · /api/health ── */
-function token(){
-  try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); if(v&&v.access_token) return v.access_token; if(v&&v.currentSession&&v.currentSession.access_token) return v.currentSession.access_token; } } }catch(e){}
-  return "";
-}
-function api(body){
-  var t=token();
-  return fetch("/api/health",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},t?{Authorization:"Bearer "+t}:{}),body:JSON.stringify(body)})
-    .then(function(r){ return r.json().then(function(j){ return {s:r.status,j:j||{}}; },function(){ return {s:r.status,j:{}}; }); })
-    .catch(function(){ return {s:0,j:{error:"인터넷 연결을 확인해 주세요"}}; });
-}
-function fmtT(iso){ try{ var d=new Date(iso); return (d.getMonth()+1)+"/"+d.getDate()+" "+d.getHours()+":"+String(d.getMinutes()).padStart(2,"0"); }catch(e){ return ""; } }
-
-/* ── v553 👪 보호자 공유 ── */
-var SH_F=[["name","이름"],["birth","생년월일"],["blood","혈액형"],["cond","지병"],["meds","먹는 약"],["allg","알레르기"],["memo","메모"],["ppl","보호자 연락처"]];
-var SH_ON={name:1,blood:1,cond:1,meds:1,allg:1};
-var SHARE=null;
-function shMsg(t,bad){ var m=$("shMsg"); m.className="msg "+(bad?"bad":"ok"); m.textContent=t||""; }
-function shData(){
-  var c=S.card||{}, d={};
-  SH_F.forEach(function(f){ if(!SH_ON[f[0]]) return; if(f[0]==="ppl") d.ppl=S.ppl.filter(function(p){ return p.tel; }); else if(c[f[0]]) d[f[0]]=c[f[0]]; });
-  if(c.name) d.nick=c.name;
-  return d;
-}
-function drawPick(){ $("shPick").innerHTML=SH_F.map(function(f){ return '<button type="button" class="chip'+(SH_ON[f[0]]?" on":"")+'" data-sf="'+f[0]+'">'+(SH_ON[f[0]]?"✓ ":"")+f[1]+'</button>'; }).join(""); }
-$("shPick").addEventListener("click",function(e){ var b=e.target.closest("[data-sf]"); if(!b) return; var k=b.getAttribute("data-sf"); if(SH_ON[k]) delete SH_ON[k]; else SH_ON[k]=1; drawPick(); });
-function drawShare(){
-  var lg=!token(); $("shLogin").hidden=!lg; $("shNew").hidden=lg||!!SHARE; $("shOn").hidden=lg||!SHARE;
-  if(!SHARE) return;
-  $("shUrl").textContent=SHARE.url;
-  $("shExp").textContent="🗓 "+fmtT(SHARE.expires_at)+"까지 열려요 · 그 뒤 자동으로 지워져요";
-  $("shSms").href="sms:?body="+encodeURIComponent("[coverfo 건강비서] 제 건강 카드를 볼 수 있는 링크예요. PIN은 따로 알려 드릴게요.\n"+SHARE.url);
-  var C2=SHARE.comments||[];
-  $("shCm").innerHTML=C2.length?C2.map(function(x){ return '<div class="cm"><button type="button" data-cd="'+x.id+'">지우기</button><b>'+esc(x.name)+'</b><span class="t">'+esc(fmtT(x.created_at))+'</span><br>'+esc(x.text)+'</div>'; }).join(""):'<p class="sm mu" style="margin:0">아직 댓글이 없어요.</p>';
-}
-function loadShare(){
-  if(!token()){ SHARE=null; drawShare(); return; }
-  api({op:"share_get"}).then(function(x){ if(x.s===200){ SHARE=x.j.share||null; drawShare(); } else { drawShare(); shMsg(x.j.error||"공유 정보를 읽지 못했어요",true); } });
-}
-$("shMake").addEventListener("click",function(){
-  var pin=String($("shPin").value||"").trim();
-  if(!/^\d{6}$/.test(pin)){ shMsg("PIN은 숫자 6자리로 정해 주세요",true); return; }
-  if(!$("shOk").checked){ shMsg("민감정보 공유 동의에 체크해 주세요",true); return; }
-  var d=shData(); if(!Object.keys(d).filter(function(k){ return k!=="nick"; }).length){ shMsg("보여 줄 항목이 비어 있어요. 🪪 건강 카드를 먼저 적어 주세요",true); return; }
-  shMsg("만드는 중…"); this.disabled=true; var me=this;
-  api({op:"share_set",consent:true,data:d,pin:pin,days:+$("shDays").value}).then(function(x){ me.disabled=false;
-    if(x.s===200&&x.j.share){ SHARE=x.j.share; $("shPin").value=""; drawShare(); shMsg("✔ 링크를 만들었어요. 링크와 PIN을 보호자에게 따로 알려 주세요"); }
-    else shMsg(x.j.error||"만들지 못했어요",true);
-  });
-});
-$("shSync").addEventListener("click",function(){
-  if(!window.confirm("지금 건강 카드 내용으로 보호자 화면을 바꿀까요? (같은 동의 · 같은 PIN)")) return;
-  api({op:"share_set",consent:true,data:shData(),days:30}).then(function(x){ if(x.s===200&&x.j.share){ SHARE=x.j.share; drawShare(); shMsg("✔ 다시 올렸어요 (30일 연장)"); } else shMsg(x.j.error||"올리지 못했어요",true); });
-});
-$("shOff").addEventListener("click",function(){
-  if(!window.confirm("공유를 끄면 링크가 바로 닫히고 서버에서 건강 정보와 댓글이 모두 지워져요. 끌까요?")) return;
-  api({op:"share_del"}).then(function(x){ if(x.s===200){ SHARE=null; drawPick(); drawShare(); shMsg("✔ 공유를 끄고 서버에서 지웠어요"); } else shMsg(x.j.error||"끄지 못했어요",true); });
-});
-$("shRe").addEventListener("click",loadShare);
-$("shCm").addEventListener("click",function(e){ var b=e.target.closest("[data-cd]"); if(!b) return; api({op:"comment_del",cid:+b.getAttribute("data-cd")}).then(function(){ loadShare(); }); });
-$("shCopy").addEventListener("click",function(){
-  var u=SHARE&&SHARE.url; if(!u) return;
-  try{ navigator.clipboard.writeText(u).then(function(){ shMsg("✔ 링크를 복사했어요"); },function(){ window.prompt("아래 링크를 복사하세요",u); }); }catch(e){ window.prompt("아래 링크를 복사하세요",u); }
-});
-
-/* ── v553 🤖 AI 조언 ── */
-var RED=/(가슴\s*(이|가)?\s*(아파|통증|조여|답답)|숨\s*(을|이)?\s*(못|안|차|막)|호흡\s*곤란|의식\s*(이)?\s*(없|흐려)|쓰러|기절|피\s*(가|를)?\s*(많이|멈추지|안\s*멈)|마비|말이\s*어눌|입이\s*돌아|경련|발작|죽고\s*싶|자살|목숨|독극물|약을\s*많이\s*먹)/;
-try{ if(localStorage.getItem("cf_health_ai_ok")==="1") $("aiOk").checked=true; }catch(e){}
-$("aiQ").addEventListener("input",function(){
-  var red=RED.test(this.value), e=EM[C]||EM.ZZ;
-  $("aiRed").hidden=!red;
-  if(red) $("aiRed").innerHTML='<b>🚨 위급할 수 있어요. 조언을 기다리지 말고 지금 바로 전화하세요.</b><a class="btn red" target="_top" href="tel:'+esc(e[1])+'">📞 '+esc(e[1])+' 전화 걸기</a>'+(/(죽고\s*싶|자살|목숨)/.test(this.value)&&C==="KR"?'<a class="btn wh" target="_top" href="tel:109">📞 자살예방 상담 109</a>':'');
-});
-$("aiGo").addEventListener("click",function(){
-  var q=String($("aiQ").value||"").trim(), m=$("aiMsg");
-  if(q.length<2){ m.className="msg bad"; m.textContent="어디가 어떤지 적어 주세요"; return; }
-  if(!$("aiOk").checked){ m.className="msg bad"; m.textContent="안내에 동의해 주세요"; return; }
-  if(!token()){ m.className="msg bad"; m.textContent="로그인해야 쓸 수 있어요 (coverfo 홈에서 로그인)"; return; }
-  try{ localStorage.setItem("cf_health_ai_ok","1"); }catch(e){}
-  var card={}; if($("aiCard").checked){ ["birth","blood","cond","meds","allg","memo"].forEach(function(k){ if(S.card[k]) card[k]=S.card[k]; }); }
-  var me=this; me.disabled=true; m.className="msg"; m.textContent="🤖 생각하는 중… (10초쯤)"; $("aiA").hidden=true;
-  api({op:"advice",consent:true,q:q,card:card,country:C==="ZZ"?"":C}).then(function(x){
-    me.disabled=false;
-    if(x.s===200&&x.j.text){ m.className="msg ok"; m.textContent="✔ 1크레딧을 썼어요"; $("aiA").textContent=x.j.text; $("aiA").hidden=false; return; }
-    m.className="msg bad"; m.textContent=x.j.error||"조언을 받지 못했어요";
-  });
-});
-
 /* ── 닫기 (홈 위 덮개면 덮개 닫기) ── */
 $("close").addEventListener("click",function(){
   try{ if(window.parent!==window && window.parent.cfPageClose){ window.parent.cfPageClose(); return; } }catch(e){}
   setTimeout(function(){ if(history.length>1) history.back(); else location.href="/"; },150);
 });
 
-fillCard(); drawP(); drawPick(); loadShare();
-try{ var tq=/[?&]tab=(sos|card|ppl|ai)(&|$)/.exec(location.search); if(tq) tab(tq[1]); }catch(e){}
+fillCard(); drawP();
 pickCountry().then(function(c){ C=c; paintCountry(); });
 try{ if(/[?&]sos=1(&|$)/.test(location.search)) setTimeout(openSos,300); }catch(e){}
 })();
