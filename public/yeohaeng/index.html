@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<!-- coverfo 🧳 여행 — public/yeohaeng/index.html (v585)
+     © 2026 coverfo All Rights Reserved
+     · 가볼 곳 · 맛집 · 숙소 · 축제 · 여행 코스 · 체험 · 쇼핑을 한 화면에서 (한국관광공사 국문 관광정보 TourAPI · /api/tour op trip · tdetail · festival)
+     · 문장으로 넣어도 됨: "속초 동명항 숙소", "경주 맛집", "이번 주말 강원도 축제" → 지역·종류를 나눠서 찾음 (장소를 말하면 그 장소 기준 반경 20km 가까운 순)
+     · (A안 · 시험 운영) coverfo 홈·소리와 연결하지 않은 따로 된 화면. 홈 'AI 예약' 창의 [🧳 여행] 단추로만 열림 (이 주소를 바로 열어도 됨)
+     · 길안내 = 카카오맵 길찾기 링크 · 전화 = 전화 앱 · 맛집 AI 전화 예약 = 기존 /call/ 화면 · 숙소 = 숙소 예약 페이지·호텔스닷컴·전화
+     · 소리(🟣)·홈 장소 목록과는 아직 연결 안 함 — 써 보고 나서 연결
+     · 목록은 이 화면이 켜져 있는 동안만(브라우저 탭 sessionStorage) — 서버에 저장하지 않음. 사진·설명은 바꾸지 않고 그대로 보여 줌.
+     · 출처: 한국관광공사 (늘 표시) · 사진 공공누리 제1유형·제3유형 · coverfo는 한국관광공사와 제휴 관계가 아님 -->
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>여행 · coverfo</title>
+<meta name="theme-color" content="#F2F7FF">
+<style>
+:root{--bg:#F2F7FF;--sf:#fff;--ink:#12192b;--mu:#5f6b85;--ln:#dfe7f5;--pr:#1f6fff;--pr2:#00a3c4;--ac:#ff7a45;--ok:#16a67a}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+.wrap{max-width:640px;margin:0 auto;padding:0 14px 120px}
+.hd{position:sticky;top:0;z-index:5;background:linear-gradient(135deg,#1f6fff,#00a3c4);color:#fff;margin:0 -14px;padding:12px 14px 14px;padding-top:max(12px,env(safe-area-inset-top))}
+.hr{display:flex;align-items:center;gap:10px}
+.x{width:42px;height:42px;border-radius:14px;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:22px;line-height:1;flex:none}
+.tt{flex:1;min-width:0}
+.tt b{display:block;font-size:20px;letter-spacing:-.02em}
+.tt small{display:block;font-size:12.5px;opacity:.9}
+.q{display:flex;gap:8px;margin-top:12px}
+.q input{flex:1;min-width:0;height:48px;border-radius:14px;border:0;padding:0 14px;font-size:16px;background:#fff;color:var(--ink)}
+.q button{flex:none;height:48px;border-radius:14px;border:0;font-weight:800}
+.q .go{padding:0 16px;background:#12192b;color:#fff}
+.q .nr{width:48px;background:rgba(255,255,255,.22);color:#fff;font-size:20px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:12px 0 4px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;min-height:40px;padding:0 13px;border-radius:999px;border:1.5px solid var(--ln);background:#fff;font-weight:800;font-size:14px;color:#2b3550}
+.tabs button.on{background:#12192b;border-color:#12192b;color:#fff}
+.stay{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#fff;border:1px solid var(--ln);border-radius:14px;padding:10px 12px;margin-top:8px;font-size:14px;font-weight:700}
+.stay input,.stay select{height:38px;border:1px solid var(--ln);border-radius:10px;padding:0 8px;background:#fff}
+.hint{margin:10px 0 0;padding:10px 12px;border-radius:14px;background:#fff7ef;border:1px solid #ffe1c9;font-size:13.5px;line-height:1.6;color:#5a3a1c}
+.wx{margin-top:8px;font-size:13.5px;color:var(--mu);line-height:1.6}
+.st{margin:14px 2px 8px;font-size:14px;color:var(--mu)}
+.st b{color:var(--ink)}
+.card{background:#fff;border:1px solid var(--ln);border-radius:18px;margin:0 0 10px;overflow:hidden}
+.cm{display:flex;gap:10px;padding:12px}
+.no{flex:none;width:30px;height:30px;border-radius:10px;background:#12192b;color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:15px}
+.ph{flex:none;width:88px;height:70px;border-radius:12px;background:#eef2f8;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:26px}
+.ph img{width:100%;height:100%;object-fit:contain;display:block}
+.bd{flex:1;min-width:0}
+.bd b{display:block;font-size:16px;line-height:1.35;word-break:keep-all}
+.mt{font-size:12.5px;color:var(--pr);font-weight:800;margin-top:2px}
+.ad{font-size:13px;color:var(--mu);margin-top:3px;line-height:1.45;word-break:keep-all}
+.bt{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 12px}
+.bt a,.bt button{min-height:38px;padding:0 12px;border-radius:11px;border:1px solid var(--ln);background:#f7f9fd;font-weight:800;font-size:13.5px;display:inline-flex;align-items:center;text-decoration:none;color:#1d2640}
+.bt .nv{background:linear-gradient(135deg,#1e88ff,#0b5fd1);border:0;color:#fff}
+.bt .ai{background:linear-gradient(135deg,#7c3aed,#5b21b6);border:0;color:#fff}
+.bt .bk{background:linear-gradient(135deg,#ff7a45,#e8551d);border:0;color:#fff}
+.dt{border-top:1px solid var(--ln);padding:12px;background:#fbfcff;font-size:14px;line-height:1.65}
+.dt h4{margin:12px 0 6px;font-size:14px}
+.dt h4:first-child{margin-top:0}
+.ov{white-space:pre-wrap;word-break:keep-all}
+.ov.cl{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.mo{border:0;background:none;color:var(--pr);font-weight:800;padding:4px 0}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13.5px}
+.kv span{color:var(--mu);white-space:nowrap}
+.kv div{word-break:keep-all}
+.imgs{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.imgs figure{margin:0;flex:none;width:200px}
+.imgs img{width:200px;height:140px;object-fit:contain;background:#eef2f8;border-radius:10px;display:block}
+.imgs figcaption{font-size:11px;color:var(--mu);margin-top:2px}
+.cs{list-style:none;margin:0;padding:0}
+.cs li{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-top:1px dashed var(--ln)}
+.cs li:first-child{border-top:0}
+.cs .n{flex:none;width:24px;height:24px;border-radius:8px;background:#e8f0ff;color:#1f4fd0;font-weight:900;font-size:13px;display:flex;align-items:center;justify-content:center}
+.cs .c{flex:1;min-width:0}
+.cs .c b{display:block}
+.cs .c p{margin:2px 0 0;font-size:13px;color:var(--mu)}
+.cs .cn{flex:none;min-height:34px;border-radius:10px;background:#1e6ef0;color:#fff;font-weight:800;font-size:13px;padding:0 10px;display:inline-flex;align-items:center;text-decoration:none}
+.bkrow{display:flex;flex-wrap:wrap;gap:6px}
+.bkrow a,.bkrow button{min-height:40px;padding:0 12px;border-radius:11px;border:1px solid var(--ln);background:#fff;font-weight:800;font-size:13.5px;display:inline-flex;align-items:center;text-decoration:none;color:#1d2640}
+.note{font-size:12px;color:var(--mu);margin-top:6px;line-height:1.55}
+.more{display:block;width:100%;min-height:48px;border-radius:14px;border:1.5px solid var(--ln);background:#fff;font-weight:800;margin:6px 0 0}
+.ex{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ex button{min-height:40px;padding:0 13px;border-radius:999px;border:1px solid var(--ln);background:#fff;font-weight:700;font-size:14px}
+.emp{text-align:center;color:var(--mu);padding:28px 8px;font-size:15px;line-height:1.6}
+.src{margin-top:18px;font-size:12px;color:var(--mu);line-height:1.65;border-top:1px solid var(--ln);padding-top:12px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#12192b;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:50;max-width:90%;text-align:center}
+.ld{padding:26px 8px;text-align:center;color:var(--mu)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hd">
+    <div class="hr">
+      <button type="button" class="x" id="close" aria-label="닫기">✕</button>
+      <div class="tt"><b>🧳 여행</b><small>가볼 곳·맛집·숙소·코스 → 예약·길안내</small></div>
+    </div>
+    <form class="q" id="qf" autocomplete="off">
+      <input id="q" maxlength="60" placeholder="예: 속초 동명항 숙소" aria-label="어디로, 무엇을">
+      <button type="submit" class="go">찾기</button>
+      <button type="button" class="nr" id="near" aria-label="내 주변">📍</button>
+    </form>
+  </div>
+  <div class="tabs" id="tabs" role="tablist"></div>
+  <div class="stay" id="stay" hidden>
+    🏨 <label>체크인 <input type="date" id="ci"></label>
+    <select id="nt" aria-label="박"></select>
+    <select id="pp" aria-label="인원"></select>
+  </div>
+  <div class="hint" id="hint">✍️ 문장으로 넣어도 돼요: "속초 동명항 숙소", "경주 맛집", "이번 주말 강원도 축제" · 장소를 넣으면 그곳에서 가까운 순이에요</div>
+  <div class="wx" id="wx"></div>
+  <div id="body"></div>
+  <div class="src">출처: <b>한국관광공사</b> 국문 관광정보(TourAPI) · 사진은 공공누리 제1유형·제3유형으로 개방된 것을 바꾸지 않고 그대로 보여 줘요 · 영업시간·요금은 바뀔 수 있으니 가기 전에 확인하세요<br>※ coverfo는 한국관광공사와 제휴 관계가 아니에요. 공개된 관광정보를 그대로 보여 줘요. 길안내는 카카오맵 길찾기로 열고, 예약·결제는 숙소·가게에서 직접 해요. 숙소의 호텔스닷컴 링크는 제휴 링크일 수 있어요.</div>
+</div>
+<script>
+(function(){
+  var P=null; try{ if(window.parent!==window&&window.parent.location.host===location.host) P=window.parent; }catch(e){}
+  var SP=new URLSearchParams(location.search);
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(m){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]; }); }
+  function E(s){ return encodeURIComponent(s); }
+  var KINDS=[["spot","🏞","가볼 곳"],["food","🍽","맛집"],["stay","🏨","숙소"],["festival","🎪","축제"],["course","🗺","여행 코스"],["activity","🚣","체험"],["shop","🛍","쇼핑"]];
+  function kn(k){ for(var i=0;i<KINDS.length;i++) if(KINDS[i][0]===k) return KINDS[i]; return KINDS[0]; }
+  var S={kind:"spot",region:"",at:null,when:"",page:1,items:[],more:false,label:"",total:0,ci:"",nights:1,ppl:2,det:{},seq:0};
+  var KEY="cf_travel_v1";
+  function save(){ try{ sessionStorage.setItem(KEY,JSON.stringify({kind:S.kind,region:S.region,at:S.at,when:S.when,page:S.page,items:S.items.slice(0,60),more:S.more,label:S.label,total:S.total,ci:S.ci,nights:S.nights,ppl:S.ppl})); }catch(e){} }
+  function load(){ try{ var o=JSON.parse(sessionStorage.getItem(KEY)||"null"); if(o&&typeof o==="object") for(var k in o) if(o.hasOwnProperty(k)&&k!=="det"&&k!=="seq") S[k]=o[k]; }catch(e){} }
+  function toast(t){ var d=document.createElement("div"); d.className="toast"; d.textContent=t; document.body.appendChild(d); setTimeout(function(){ d.remove(); },2600); }
+
+  /* 로그인 키 (홈과 같은 로그인) */
+  function token(){
+    try{ var c=P&&P.__cfSbClient; if(c&&c.auth&&c.auth.getSession) return c.auth.getSession().then(function(r){ var s=r&&r.data&&r.data.session; return s?s.access_token:null; }); }catch(e){}
+    try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var t=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)); if(t) return Promise.resolve(t); } } }catch(e){}
+    return Promise.resolve(null);
+  }
+  function api(body){
+    return token().then(function(t){
+      if(!t) return {s:401,j:{}};
+      return fetch("/api/tour",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify(body)})
+        .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ return {s:r.status,j:j||{}}; }); });
+    }).catch(function(){ return {s:0,j:{}}; });
+  }
+
+  /* ── 문장 읽기: "속초 동명항 가볼만한곳 알려줘" → 지역 "속초 동명항" + 종류 spot ── */
+  var RK=[["stay",/(숙소|호텔|펜션|모텔|리조트|게스트\s*하우스|민박|한옥\s*스테이|콘도|잘\s*(곳|데)|묵을\s*(곳|데)?|숙박)/],
+    ["food",/(맛집|식당|음식점|먹을\s*(곳|데|거)|밥집|횟집|카페)/],
+    ["festival",/(축제|행사|공연|페스티벌)/],
+    ["course",/(여행\s*코스|코스|둘러\s*볼\s*(곳|데)?)/],
+    ["activity",/(체험|레포츠|액티비티|서핑|래프팅|카약|짚\s*라인|스키장?)/],
+    ["shop",/(쇼핑|전통\s*시장|(^|\s)시장|기념품|아울렛|면세점)/],
+    ["spot",/(가\s*볼\s*만한\s*(곳|데)?|가볼\s*(곳|데)|관광지|관광\s*명소|명소|구경\s*할?\s*(곳|데|거리)?|볼거리|볼\s*거리|여행지|놀\s*(곳|데|거리))/]];
+  var RW=/(이번\s*주\s*말|다음\s*주\s*말|주말|오늘|내일|모레|이번\s*주|다음\s*주|이번\s*달|다음\s*달|\d{1,2}\s*월(\s*\d{1,2}\s*일)?)/;
+  function parse(t){
+    t=String(t||"").replace(/\s+/g," ").trim();
+    var k=null; for(var i=0;i<RK.length;i++){ if(RK[i][1].test(t)){ k=RK[i][0]; break; } }
+    var w=(t.match(RW)||[])[0]||"", pp=(t.match(/(\d{1,2})\s*(명|인)(?![가-힣])/)||[])[1], nt=(t.match(/(\d{1,2})\s*박/)||[])[1];
+    var r=t; RK.forEach(function(x){ r=r.replace(new RegExp(x[1].source,"g")," "); });
+    r=r.replace(new RegExp(RW.source,"g")," ").replace(/\d{1,2}\s*(명|인|박)(\s*\d{1,2}\s*일)?/g," ")
+      .replace(/(근처|주변|부근|일대|쪽|에서|에|의|으로|로)(?=\s|$)/g," ")
+      .replace(/(^|\s)(알려\s*줘|알려|찾아\s*줘|찾아|보여\s*줘|보여|추천\s*해\s*줘|추천|해\s*줘|좀|있어|있나|있는|어디|어때|뭐|무슨|좋은|괜찮은|유명한|가까운|가까이|갈\s*만한|만한|곳|데|거|줘|요|목록|리스트|예약|가자|가고\s*싶어)(?=\s|$)/g," ")
+      .replace(/[?!.~]/g," ").replace(/\s+/g," ").trim();
+    return {kind:k,region:r.slice(0,30),when:w,ppl:pp?+pp:0,nights:nt?+nt:0};
+  }
+  function ymd(d){ var z=function(n){ return (n<10?"0":"")+n; }; return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate()); }
+  function dateOf(w){
+    var t=String(w||""), n=new Date(), d0=new Date(n.getFullYear(),n.getMonth(),n.getDate()), m;
+    if(/모레/.test(t)) return ymd(new Date(d0.getTime()+2*864e5));
+    if(/내일/.test(t)) return ymd(new Date(d0.getTime()+864e5));
+    if(/오늘/.test(t)) return ymd(d0);
+    if(/주\s*말/.test(t)){ var add=(6-d0.getDay()+7)%7; if(/다음/.test(t)) add+=7; return ymd(new Date(d0.getTime()+add*864e5)); }
+    if((m=t.match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/))){ var d=new Date(n.getFullYear(),+m[1]-1,+m[2]); if(d<d0) d=new Date(n.getFullYear()+1,+m[1]-1,+m[2]); return ymd(d); }
+    return "";
+  }
+
+  /* ── 화면 ── */
+  function tabs(){
+    $("tabs").innerHTML=KINDS.map(function(k){ return '<button type="button" role="tab" data-k="'+k[0]+'" class="'+(S.kind===k[0]?"on":"")+'" aria-selected="'+(S.kind===k[0])+'">'+k[1]+' '+k[2]+'</button>'; }).join("");
+    $("stay").hidden=S.kind!=="stay";
+    $("ci").value=S.ci||""; $("nt").value=String(S.nights||1); $("pp").value=String(S.ppl||2);
+  }
+  function dist(m){ m=+m||0; if(!m) return ""; return m<1000?m+"m":(Math.round(m/100)/10)+"km"; }
+  function fdate(s){ s=String(s||""); return s.length===8?(+s.slice(4,6))+"."+(+s.slice(6,8)):""; }
+  function phoneOf(t){ return String(t||"").split(/[,\/]|\s{2,}/)[0].replace(/[^0-9\-]/g,""); }
+  function ICON(it){ return ({"39":"🍽","32":"🏨","25":"🗺","28":"🚣","38":"🛍","14":"🏛","15":"🎪"})[it.ct]||(S.kind==="festival"?"🎪":"🏞"); }
+  function card(it,i){
+    var ph=phoneOf(it.tel), isFood=it.ct==="39"||(S.kind==="food"&&!it.ct), isStay=it.ct==="32";
+    var meta=[it.type||kn(S.kind)[2], dist(it.dist), it.start?fdate(it.start)+" ~ "+fdate(it.end):""].filter(Boolean).join(" · ");
+    return '<div class="card" id="c'+i+'"><div class="cm"><div class="no">'+(i+1)+'</div><div class="ph">'+(it.img?'<img src="'+esc(it.img)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':ICON(it))+'</div>'
+      +'<div class="bd"><b>'+esc(it.title)+'</b><div class="mt">'+esc(meta)+'</div><div class="ad">'+esc(it.addr||"")+'</div></div></div>'
+      +'<div class="bt">'+(it.x&&it.y?'<a class="nv" href="'+esc(navUrl(it))+'" target="_blank" rel="noopener">🧭 길안내</a>':'')
+      +(ph.replace(/\D/g,"").length>=7?'<a href="tel:'+esc(ph)+'" target="_top">📞 전화</a>':'')
+      +(isFood&&ph.replace(/\D/g,"").length>=7?'<button type="button" class="ai" data-a="ai" data-i="'+i+'">🤖 AI 전화 예약</button>':'')
+      +(isStay?'<button type="button" class="bk" data-a="book" data-i="'+i+'">🏨 예약</button>':'')
+      +(it.id&&S.kind!=="festival"?'<button type="button" data-a="more" data-i="'+i+'">ⓘ 자세히</button>':'')
+      +'</div><div class="dt" id="d'+i+'" hidden></div></div>';
+  }
+  function navUrl(it){ return "https://map.kakao.com/link/to/"+E(String(it.title).replace(/,/g," "))+","+(+it.y)+","+(+it.x); }   /* 카카오맵 길찾기 (공개 링크) */
+  function intro(){
+    $("body").innerHTML='<div class="emp">어디로 갈까요? 지역이나 장소를 넣어 주세요.<br><small>장소(예: 동명항)를 넣으면 그곳에서 가까운 순으로 보여 줘요</small></div>'
+      +'<div class="ex">'+["속초 동명항 가볼 곳","속초 동명항 숙소","경주 맛집","강릉 여행 코스","이번 주말 강원도 축제","제주 체험"].map(function(x){ return '<button type="button" data-ex="'+esc(x)+'">'+esc(x)+'</button>'; }).join("")+'</div>';
+  }
+  function wxLine(w){
+    if(!w||!w.days||!w.days.length) return "";
+    var sky=function(d){ return +d.pty===1||+d.pty===4?"🌧 비":+d.pty===2?"🌨 비/눈":+d.pty===3?"❄️ 눈":+d.sky===4?"☁️ 흐림":+d.sky===3?"⛅ 구름 많음":"☀️ 맑음"; };
+    var a=w.days.slice(0,2).map(function(d,i){ return (i?"내일":"오늘")+" "+sky(d)+" "+(d.lo!=null?d.lo+"~":"")+(d.hi!=null?d.hi+"°":"")+(d.pop?" · 비 "+d.pop+"%":""); });
+    var g=["","좋음","보통","나쁨","매우나쁨"], dd=w.dust;
+    if(dd&&(dd.g10||dd.g25)) a.push("미세먼지 "+(g[Math.max(dd.g10||0,dd.g25||0)]||""));
+    return a.join(" · ")+' <small>(기상청·에어코리아)</small>';
+  }
+  function render(){
+    tabs(); save(); publish();
+    if(!S.items.length&&!S.label){ intro(); return; }
+    var k=kn(S.kind);
+    var h='<div class="st"><b>'+esc(S.label||S.region||"내 주변")+'</b> '+k[1]+' '+k[2]+' · '+S.items.length+(S.total>S.items.length?" / "+S.total:"")+'곳'+(S.at||/\s/.test(S.region)?" · 가까운 순":"")+'</div>';
+    if(!S.items.length) h+='<div class="emp">'+k[2]+' 정보를 찾지 못했어요.<br><small>지역을 넓혀 보세요 (예: "속초", "강원도")</small></div>';
+    h+=S.items.map(card).join("");
+    if(S.more) h+='<button type="button" class="more" data-a="page">더 보기</button>';
+    if(S.kind==="food"&&(S.region||S.at)) h+='<div class="note">🍽 관광공사에 등록된 음식점만 나와요. 더 많은 가게는 <a href="https://map.kakao.com/?q='+E((S.region||"")+" 맛집")+'" target="_blank" rel="noopener">카카오맵에서 "'+esc((S.region||"내 주변")+" 맛집")+'" 보기</a></div>';
+    $("body").innerHTML=h;
+  }
+  function publish(){}   /* (A안) 홈 장소 목록과 연결 안 함 */
+
+  /* ── 찾기 ── */
+  function search(o){
+    o=o||{};
+    if(o.kind) S.kind=o.kind;
+    if(o.region!=null){ S.region=String(o.region).slice(0,30); if(S.region) S.at=null; }
+    if(o.at) { S.at=o.at; S.region=""; }
+    if(o.when!=null) S.when=o.when;
+    var pg=o.page||1, my=++S.seq;
+    if(S.kind==="festival"&&S.at){ S.at=null; }
+    if(!S.region&&!S.at&&S.kind!=="festival"){ S.items=[]; S.label=""; render(); $("q").focus(); return Promise.resolve({ok:false,need:"region"}); }
+    if(pg===1){ $("body").innerHTML='<div class="ld">'+kn(S.kind)[1]+' '+esc(S.region||"내 주변")+' '+kn(S.kind)[2]+' 찾는 중…</div>'; $("wx").innerHTML=""; S.det={}; }
+    var body=S.kind==="festival"?{op:"festival",region:S.region,when:S.when,page:pg}:{op:"trip",kind:S.kind,region:S.region,page:pg};
+    if(S.at&&S.kind!=="festival"){ body.region=""; body.x=S.at.x; body.y=S.at.y; }
+    return api(body).then(function(x){
+      if(my!==S.seq) return {ok:false,note:"replaced"};
+      var j=x.j||{};
+      if(x.s===401){ $("body").innerHTML='<div class="emp">로그인이 필요해요.<br><button type="button" class="more" data-a="login">로그인하기</button></div>'; return {ok:false,login:true}; }
+      if(x.s!==200||!j.ok){ var nt=j.note||j.error||"관광정보를 불러오지 못했어요"; S.items=[]; S.label=""; $("body").innerHTML='<div class="emp">'+esc(nt)+'</div>'; return {ok:false,note:nt}; }
+      var it=j.items||[];
+      S.items=pg===1?it:S.items.concat(it); S.page=pg; S.more=!!j.more; S.total=+j.total||S.items.length;
+      S.label=S.at?(S.at.label||"내 주변"):(j.region||S.region||"전국");
+      if(pg===1) $("wx").innerHTML=wxLine(j.wx);
+      render();
+      return {ok:true,items:S.items,from:(pg-1)*10};
+    });
+  }
+  /* ── 자세히 ── */
+  var LIC={Type1:"공공누리 제1유형 (출처표시)",Type3:"공공누리 제3유형 (출처표시·변경금지)"};
+  function hotelsUrl(it){
+    var HC="clickref=1100lDHRM8ZP&affdtl=PHG.1100lDHRM8ZP.PZuPfKKK0I&rffrid=aff.hcom.KR.038.000.1110l47345.kwrd%3D1100lDHRM8ZP&affcid=HCOM-KR.DIRECT.PHG.1110l47345&afflid=1100lDHRM8ZP";
+    var co=""; if(S.ci){ var d=new Date(S.ci+"T12:00:00"); d.setDate(d.getDate()+(+S.nights||1)); co=ymd(d); }
+    return "https://kr.hotels.com/Hotel-Search?destination="+E(it.title)+(S.ci&&co?"&startDate="+S.ci+"&endDate="+co:"")+"&adults="+(+S.ppl||2)+"&rooms=1&"+HC;
+  }
+  function detail(i,book){
+    var it=S.items[i], box=$("d"+i); if(!it||!box) return false;
+    if(!box.hidden&&!book){ box.hidden=true; return true; }
+    box.hidden=false;
+    var show=function(d){
+      var h="", ph=phoneOf(it.tel||d.tel);
+      if(it.ct==="32"){
+        h+='<h4>🏨 예약</h4><div class="bkrow">'+(d.resv?'<a href="'+esc(d.resv)+'" target="_blank" rel="noopener">숙소 예약 페이지</a>':d.home?'<a href="'+esc(d.home)+'" target="_blank" rel="noopener">숙소 홈페이지</a>':'')
+          +'<a href="'+esc(hotelsUrl(it))+'" target="_blank" rel="noopener">호텔스닷컴에서 찾기'+(S.ci?' ('+esc(S.ci.slice(5).replace("-","."))+' · '+S.nights+'박 '+S.ppl+'명)':'')+'</a>'
+          +(ph.replace(/\D/g,"").length>=7?'<a href="tel:'+esc(ph)+'" target="_top">📞 전화로 예약 문의</a>':'')+'</div>'
+          +'<div class="note">예약·결제는 숙소(또는 그 사이트)에서 직접 해요. 체크인 날짜는 위 🏨 칸에서 바꿀 수 있어요.</div>';
+      }
+      if(d.overview) h+='<h4>소개</h4><div class="ov cl" id="ov'+i+'">'+esc(d.overview)+'</div>'+(d.overview.length>140?'<button type="button" class="mo" data-a="ovm" data-i="'+i+'">더 보기</button>':'');
+      if(d.info&&d.info.length) h+='<h4>이용 안내</h4><div class="kv">'+d.info.map(function(r){ return '<span>'+esc(r.k)+'</span><div>'+esc(r.v)+'</div>'; }).join("")+'</div>';
+      if(d.rooms&&d.rooms.length) h+='<h4>객실</h4><div class="kv">'+d.rooms.map(function(r){ return '<span>'+esc(r.name)+'</span><div>'+(r.base?"기준 "+r.base+"명":"")+(r.max?" · 최대 "+r.max+"명":"")+(r.fee?" · 비수기 주중 "+r.fee.toLocaleString("ko-KR")+"원부터":"")+'</div>'; }).join("")+'</div><div class="note">요금은 관광공사에 등록된 정보예요. 실제 요금은 숙소에 확인하세요.</div>';
+      if(d.course&&d.course.length) h+='<h4>🗺 코스 순서</h4><ul class="cs">'+d.course.map(function(c,ci){ return '<li><div class="n">'+(ci+1)+'</div><div class="c"><b>'+esc(c.name)+'</b>'+(c.about?'<p>'+esc(c.about.slice(0,120))+(c.about.length>120?"…":"")+'</p>':'')+'</div><a class="cn" href="https://map.kakao.com/?q='+E(c.name)+'" target="_blank" rel="noopener" aria-label="카카오맵에서 보기">🗺</a></li>'; }).join("")+'</ul>';
+      if(d.imgs&&d.imgs.length) h+='<h4>사진</h4><div class="imgs">'+d.imgs.map(function(p){ return '<figure><img src="'+esc(p.u)+'" alt="" loading="lazy" referrerpolicy="no-referrer"><figcaption>한국관광공사'+(LIC[p.lic]?" · "+LIC[p.lic]:"")+'</figcaption></figure>'; }).join("")+'</div>';
+      if(d.home&&it.ct!=="32") h+='<div class="bkrow" style="margin-top:10px"><a href="'+esc(d.home)+'" target="_blank" rel="noopener">🔗 홈페이지</a></div>';
+      if(it.x&&it.y) h+='<div class="bkrow" style="margin-top:8px"><a href="https://map.kakao.com/link/map/'+E(String(it.title).replace(/,/g," "))+','+(+it.y)+','+(+it.x)+'" target="_blank" rel="noopener">🗺 지도에서 보기</a></div>';
+      if(!h) h='<div class="note">자세한 정보가 아직 없어요.</div>';
+      box.innerHTML=h;
+      try{ box.scrollIntoView({block:"nearest",behavior:"smooth"}); }catch(e){}
+    };
+    if(S.det[it.id]){ show(S.det[it.id]); return true; }
+    box.innerHTML='<div class="ld">불러오는 중…</div>';
+    api({op:"tdetail",id:it.id,ct:it.ct||"12"}).then(function(x){
+      if(x.s===200&&x.j&&x.j.ok){ S.det[it.id]=x.j; show(x.j); }
+      else box.innerHTML='<div class="note">'+esc((x.j&&x.j.error)||"자세한 정보를 불러오지 못했어요")+'</div>'+(it.ct==="32"?'<div class="bkrow" style="margin-top:8px"><a href="'+esc(hotelsUrl(it))+'" target="_blank" rel="noopener">호텔스닷컴에서 찾기</a></div>':'');
+    });
+    return true;
+  }
+  /* ── 누르기 ── */
+  document.addEventListener("click",function(e){
+    var t=e.target&&e.target.closest?e.target.closest("[data-a],[data-k],[data-ex]"):null; if(!t) return;
+    if(t.hasAttribute("data-k")){ var k=t.getAttribute("data-k"); if(k===S.kind) return; S.kind=k; S.items=[]; S.label=""; S.page=1; if(S.region||S.at||k==="festival") search({}); else render(); return; }
+    if(t.hasAttribute("data-ex")){ var v=t.getAttribute("data-ex"); $("q").value=v; run(v); return; }
+    var a=t.getAttribute("data-a"), i=+t.getAttribute("data-i");
+    if(a==="ai"){ var it=S.items[i]; location.href="/call/?shop="+E(it.title)+"&phone="+E(phoneOf(it.tel))+"&addr="+E(it.addr||"")+"&cat="+E(it.type||"음식점"); return; }   /* 기존 📞 AI 전화 화면 (가게·번호 채워서) */
+    if(a==="book"){ detail(i,true); return; }
+    if(a==="more"){ detail(i,false); return; }
+    if(a==="ovm"){ var o=$("ov"+i); if(o){ o.classList.toggle("cl"); t.textContent=o.classList.contains("cl")?"더 보기":"접기"; } return; }
+    if(a==="page"){ t.disabled=true; t.textContent="불러오는 중…"; search({page:S.page+1}); return; }
+    if(a==="login"){ if(P){ try{ P.cfPageClose(); P.location.href="/?login=1"; }catch(x){} } else location.href="/?login=1"; return; }
+  });
+  function run(text){
+    var p=parse(text);
+    if(p.nights) S.nights=p.nights; if(p.ppl) S.ppl=p.ppl;
+    var dd=dateOf(p.when); if(dd&&(p.kind||S.kind)==="stay") S.ci=dd;
+    return search({kind:p.kind||S.kind,region:p.region||null,when:p.when});   /* 지역 없이 "숙소"만 넣으면 지금 지역 그대로 */
+  }
+  $("qf").addEventListener("submit",function(e){ e.preventDefault(); var v=$("q").value.trim(); if(!v){ $("q").focus(); return; } $("q").blur(); run(v); });
+  $("near").onclick=function(){
+    if(!navigator.geolocation){ toast("이 기기에서는 위치를 쓸 수 없어요. 지역을 넣어 주세요"); return; }
+    if(S.kind==="festival"){ toast("축제는 지역을 넣어 주세요 (예: 강원도)"); return; }
+    $("body").innerHTML='<div class="ld">📍 내 위치 찾는 중…</div>';
+    navigator.geolocation.getCurrentPosition(function(p){ $("q").value=""; search({at:{x:+p.coords.longitude.toFixed(5),y:+p.coords.latitude.toFixed(5),label:"내 주변"}}); },function(){ toast("위치를 쓸 수 없어요. 지역을 넣어 주세요"); render(); },{timeout:10000,maximumAge:300000});
+  };
+  $("close").onclick=function(){ try{ if(P&&P.cfPageClose){ P.cfPageClose(); return; } }catch(e){} location.href="/"; };
+  (function(){ var nt=$("nt"), pp=$("pp"), h="", g=""; for(var n=1;n<=7;n++) h+='<option value="'+n+'">'+n+'박</option>'; for(var m=1;m<=10;m++) g+='<option value="'+m+'">'+m+'명</option>'; nt.innerHTML=h; pp.innerHTML=g; })();
+  $("ci").onchange=function(){ S.ci=this.value; save(); };
+  $("nt").onchange=function(){ S.nights=+this.value||1; save(); };
+  $("pp").onchange=function(){ S.ppl=+this.value||2; save(); };
+
+  load(); tabs();
+  var q=SP.get("q");
+  if(q){ $("q").value=q.slice(0,60); try{ history.replaceState(null,"",location.pathname); }catch(e){} run(q); }
+  else { if(S.region) $("q").value=S.region; render(); }
+})();
+</script>
+</body>
+</html>

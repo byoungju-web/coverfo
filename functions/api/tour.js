@@ -13,6 +13,9 @@
 //   { op:"campimg", id }                       → v381 📷 캠핑장 사진 더 보기 (고캠핑 imageList) → { ok, imgs:[url] }
 //   v381 🌤 첫 쪽 결과에 wx(그 지역 날씨: 기상청 단기예보 VilageFcstInfoService_2.0 getVilageFcst) — { days:[{ d, lo, hi, sky, pty, pop }] } 또는 { err }
 //        키: KMA_API_KEY (없으면 TOUR_API_KEY 같은 공공데이터포털 인증키) · '기상청_단기예보 조회서비스' [활용신청] 필요 · 1시간 캐시
+//   v585 🧳 여행 앱(/yeohaeng/): { op:"trip", kind, region? | x, y, page? } → 관광공사 목록 (kind: spot 관광지+문화시설 · food 음식점 · stay 숙박 · course 여행코스 · activity 레포츠·체험 · shop 쇼핑)
+//        · 지역·장소(예: 속초 동명항)는 카카오로 좌표만 찾고 반경 20km 가까운 순 · 시·도 이름만이면 그 시·도 전체
+//        { op:"tdetail", id, ct } → 그곳 상세 (공통·소개·사진·코스 순서·객실) — 카드를 누를 때만
 //   { op:"wx", region? | x, y }               → v387 🌤 날씨·🌫 미세먼지만 { ok, label, wx:{ days, hours, dust } } (홈 입력칸 날씨 질문)
 //   v384 🌫 wx.dust = 미세먼지 { st 측정소, p10, p25, g10, g25 (1 좋음~4 매우나쁨), t } · 에어코리아 '한국환경공단_에어코리아_대기오염정보' [활용신청]
 //   ※ 반려동물·무장애·고캠핑·기상청·에어코리아는 공공데이터포털에서 각각 [활용신청]이 따로 필요 (같은 인증키)
@@ -56,7 +59,7 @@ export async function onRequestPost(context) {
   const key = String(env.TOUR_API_KEY || '').trim();
   if (!key) return json({ error: '관광정보 설정이 아직 없어요 (TOUR_API_KEY)', setup: true }, 500);
   const op = String(b.op || '');
-  if (!['festival', 'spot', 'pet', 'free', 'camp', 'petinfo', 'freeinfo', 'campimg', 'wx'].includes(op)) return json({ error: '잘못된 요청입니다' }, 400);
+  if (!['festival', 'spot', 'pet', 'free', 'camp', 'petinfo', 'freeinfo', 'campimg', 'wx', 'trip', 'tdetail'].includes(op)) return json({ error: '잘못된 요청입니다' }, 400);
   /* v387 🌤 날씨·🌫 미세먼지만 (홈 입력칸 "부산 날씨 알려줘" · "미세먼지 어때") — 지역 이름 또는 휴대폰 위치(x·y) */
   if (op === 'wx') {
     try {
@@ -134,6 +137,15 @@ export async function onRequestPost(context) {
       return json({ error: String((e && e.message) || e).slice(0, 200) }, 502);
     }
   }
+  /* v585 🧳 여행 앱 상세 */
+  if (op === 'tdetail') {
+    const id = String(b.id || ''), ct = String(b.ct || '');
+    if (!/^\d{1,12}$/.test(id) || !/^\d{2}$/.test(ct)) return json({ error: '잘못된 요청입니다' }, 400);
+    try { return json(await tripDetail(env, key, id, ct)); } catch (e) {
+      if (e && e.status) return json({ error: e.message }, e.status);
+      return json({ error: String((e && e.message) || e).slice(0, 200) }, 502);
+    }
+  }
   const lang = LANGS.includes(String(b.lang || '')) ? String(b.lang) : 'ko';
   const svcL = lang === 'ko' ? 'kor' : lang;
   if (lang !== 'ko' && (op === 'pet' || op === 'free' || op === 'camp')) return json({ ok: false, koOnly: true, note: 'Korean only' });
@@ -142,7 +154,7 @@ export async function onRequestPost(context) {
   const page = Math.max(1, Math.min(10, parseInt(b.page, 10) || 1));
   try {
     /* v461 🏞 가볼 만한 곳: 지역 없이 휴대폰 위치(x·y)만 오면 내 주변 */
-    const px = +b.x, py = +b.y, nearMe = op === 'spot' && !region && isFinite(px) && isFinite(py) && px > 124 && px < 132 && py > 33 && py < 39.5;
+    const px = +b.x, py = +b.y, nearMe = (op === 'spot' || op === 'trip') && !region && isFinite(px) && isFinite(py) && px > 124 && px < 132 && py > 33 && py < 39.5;
     if (op !== 'festival' && !region && !nearMe) return json({ ok: false, need: 'region', note: '어느 지역인지 알려 주세요 (예: 속초, 경주, 제주)' });
     const geo = nearMe ? await revGeo(env, px, py) : region ? await where(env, region) : null;
     if (region && !geo) return json({ ok: false, notFound: true, note: '"' + region + '" 지역을 찾지 못했어요' });
@@ -158,6 +170,8 @@ export async function onRequestPost(context) {
       all = await festivals(env, key, geo, from, to, svcL);
     } else if (op === 'spot') {
       all = svcL === 'kor' ? await kakaoSpots(env, key, geo, nearMe) : await spots(env, key, geo, svcL);   /* v461 한국어는 카카오맵 관광명소 */
+    } else if (op === 'trip') {
+      all = await tripList(env, key, geo, String(b.kind || 'spot'));   /* v585 🧳 */
     } else if (op === 'camp') {
       all = await camps(env, key, geo, String(b.type || 'all'));
     } else {
@@ -165,7 +179,7 @@ export async function onRequestPost(context) {
     }
     const items = all.slice((page - 1) * PER, page * PER);
     const wx = await wxP;
-    return json({ ok: true, kind: op, lang, wx: wx || undefined, region: geo ? (nearMe ? '내 주변 (' + geo.label + ')' : geo.label) : (lang === 'ko' ? '전국' : ''), from, to, page, total: all.length, more: all.length > page * PER, items, source: op === 'spot' && svcL === 'kor' ? '카카오맵 · 사진 한국관광공사' : '한국관광공사 TourAPI' });
+    return json({ ok: true, kind: op, lang, wx: wx || undefined, region: geo ? (nearMe ? '내 주변 (' + geo.label + ')' : geo.label) : (lang === 'ko' ? '전국' : ''), from, to, page, total: all.length, more: all.length > page * PER, items, x: geo && geo.x ? geo.x : undefined, y: geo && geo.y ? geo.y : undefined, source: op === 'spot' && svcL === 'kor' ? '카카오맵 · 사진 한국관광공사' : '한국관광공사 TourAPI' });
   } catch (e) {
     if (e && e.status) return json({ error: e.message }, e.status);
     return json({ error: String((e && e.message) || e).slice(0, 200) }, 502);
@@ -325,6 +339,58 @@ async function places(env, key, geo, svc, type) {
   const list = rows.map((x) => Object.assign(norm(x), { type: typeName(x.contenttypeid) }));
   return list.filter((x) => x.img).concat(list.filter((x) => !x.img));
 }
+/* ── v585 🧳 여행 앱 목록: 관광공사 국문 관광정보(KorService2)만 · 반경 20km 가까운 순 (장소를 말하면 그 장소 기준) ── */
+const TRIP_CT = { spot: ['12', '14'], food: ['39'], stay: ['32'], course: ['25'], activity: ['28'], shop: ['38'] };
+async function tripList(env, key, geo, kind) {
+  const cts = TRIP_CT[kind] || TRIP_CT.spot;
+  const one = async (ct) => {
+    const p = { contentTypeId: ct, numOfRows: '100', pageNo: '1' };
+    if (geo.x && geo.y) return call(env, key, 'locationBasedList2', Object.assign({ mapX: String(geo.x), mapY: String(geo.y), radius: '20000', arrange: 'E' }, p));
+    let rows = LDONG[geo.area] ? await call(env, key, 'areaBasedList2', Object.assign({ lDongRegnCd: LDONG[geo.area], arrange: 'Q' }, p)).catch(() => []) : [];
+    if (!rows.length && geo.area) rows = await call(env, key, 'areaBasedList2', Object.assign({ areaCode: String(geo.area), arrange: 'Q' }, p)).catch(() => []);
+    return rows;
+  };
+  const rows = [].concat(...(await Promise.all(cts.map((ct) => one(ct).catch(() => [])))));
+  const seen = new Set(), list = [];
+  for (const r of rows) { const n = Object.assign(norm(r), { type: typeName(r.contenttypeid) }); if (!n.id || seen.has(n.id) || !n.title) continue; seen.add(n.id); list.push(n); }
+  if (geo.x && geo.y) { list.forEach((o) => { if (!o.dist && o.x && o.y) o.dist = Math.round(km(geo, o) * 1000); }); list.sort((a, b) => a.dist - b.dist); return list; }
+  return list.filter((x) => x.img).concat(list.filter((x) => !x.img));
+}
+/* 상세: 공통(설명·홈페이지) · 소개(이용시간·주차·체크인 …) · 사진 · 반복정보(코스 순서 · 객실) — 하나가 안 돼도 나머지는 보여 준다 */
+const INTRO_LABEL = {
+  infocenter: '문의', restdate: '쉬는 날', usetime: '이용 시간', parking: '주차', chkbabycarriage: '유모차', chkpet: '반려동물', expguide: '체험 안내',
+  infocenterculture: '문의', restdateculture: '쉬는 날', usetimeculture: '이용 시간', usefee: '이용 요금', parkingculture: '주차', spendtime: '관람 시간',
+  distance: '코스 거리', taketime: '걸리는 시간', schedule: '일정', theme: '테마', infocentertourcourse: '문의',
+  infocenterleports: '문의', openperiod: '개장 기간', restdateleports: '쉬는 날', usetimeleports: '이용 시간', usefeeleports: '이용 요금', parkingleports: '주차', reservation: '예약 안내', expagerangeleports: '체험 가능 나이',
+  checkintime: '체크인', checkouttime: '체크아웃', infocenterlodging: '문의', parkinglodging: '주차', reservationlodging: '예약 안내', roomcount: '객실 수', roomtype: '객실 종류', subfacility: '부대시설', chkcooking: '취사', foodplace: '식음료장',
+  infocentershopping: '문의', opentime: '영업 시간', restdateshopping: '쉬는 날', parkingshopping: '주차', saleitem: '판매 품목', fairday: '장 서는 날',
+  firstmenu: '대표 메뉴', treatmenu: '취급 메뉴', opentimefood: '영업 시간', restdatefood: '쉬는 날', infocenterfood: '문의', parkingfood: '주차', reservationfood: '예약 안내', packing: '포장',
+};
+function txt(v, n) { return clean(String(v == null ? '' : v).replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&'), n); }
+function urlOf(v) { const m = String(v || '').match(/https?:\/\/[^\s"'<>]+/); return m ? m[0].replace(/^http:\/\//, 'https://').slice(0, 300) : ''; }
+async function tripDetail(env, key, id, ct) {
+  const sub = ct === '25' || ct === '32';
+  const [co, intro, imgs, info] = await Promise.all([
+    call(env, key, 'detailCommon2', { contentId: id }).catch(() => []),
+    call(env, key, 'detailIntro2', { contentId: id, contentTypeId: ct }).catch(() => []),
+    call(env, key, 'detailImage2', { contentId: id, imageYN: 'Y' }).catch(() => []),
+    sub ? call(env, key, 'detailInfo2', { contentId: id, contentTypeId: ct }).catch(() => []) : Promise.resolve([]),
+  ]);
+  const c = co[0] || {}, it = intro[0] || {}, out = [];
+  for (const k of Object.keys(INTRO_LABEL)) { const v = txt(it[k], 200); if (v && v !== '0') out.push({ k: INTRO_LABEL[k], v }); }
+  const pics = [];
+  const add = (u, lic) => { u = String(u || '').replace(/^http:\/\//, 'https://'); if (/^https:\/\/[\w.-]+\//.test(u) && !pics.some((p) => p.u === u)) pics.push({ u: u.slice(0, 300), lic: clean(lic, 10) }); };
+  add(c.firstimage, c.cpyrhtDivCd);
+  imgs.forEach((r) => add(r.originimgurl || r.smallimageurl, r.cpyrhtDivCd));
+  const course = ct === '25' ? info.map((r) => ({ n: +r.subnum || 0, name: txt(r.subname, 60), id: String(r.subcontentid || ''), about: txt(r.subdetailoverview, 400), img: /^https?:\/\//.test(String(r.subdetailimg || '')) ? String(r.subdetailimg).replace(/^http:\/\//, 'https://').slice(0, 300) : '' })).filter((r) => r.name).sort((a, b) => a.n - b.n).slice(0, 20) : [];
+  const rooms = ct === '32' ? info.map((r) => ({ name: txt(r.roomtitle, 60), base: +r.roombasecount || 0, max: +r.roommaxcount || 0, fee: +r.roomoffseasonminfee1 || 0 })).filter((r) => r.name).slice(0, 12) : [];
+  return {
+    ok: true, id, ct, type: typeName(ct), title: txt(c.title, 60), addr: txt(String(c.addr1 || '') + (c.addr2 ? ' ' + c.addr2 : ''), 100), tel: txt(c.tel, 40),
+    x: +c.mapx || 0, y: +c.mapy || 0, overview: txt(c.overview, 1500), home: urlOf(c.homepage), resv: urlOf(it.reservationurl), info: out, imgs: pics.slice(0, 12), course, rooms,
+    source: '한국관광공사 TourAPI',
+  };
+}
+
 /* ── v380 ⛺ 캠핑장 (고캠핑): 도시·동네 좌표(시·도면 시청·도청) 반경 20km · 가까운 순 · 종류/반려견 거르기 ── */
 async function camps(env, key, geo, type) {
   const c = await center(env, geo);
@@ -572,6 +638,7 @@ function norm(x) {
     x: +x.mapx || 0, y: +x.mapy || 0,
     start: String(x.eventstartdate || ''), end: String(x.eventenddate || ''),
     dist: x.dist ? Math.round(+x.dist) : 0,
+    ct: String(x.contenttypeid || ''), lic: clean(x.cpyrhtDivCd, 10),   /* v585 종류 번호 · 사진 공공누리 유형(Type1·Type3) */
   };
 }
 
