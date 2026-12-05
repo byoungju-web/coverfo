@@ -534,7 +534,7 @@
   }
   function tripCar(o) {   /* v415 장소(공항 코드)·날짜가 있으면 채운 렌터카 검색, 없으면 익스피디아 첫 화면 (v414 짧은 링크는 빈 검색이라 오류가 났음) */
     var code = o.code === "SEL" ? "GMP" : o.code;
-    if (!(code && o.dep && o.ret)) return EW(EXP_KR + "/");
+    if (!(code && o.dep && o.ret)) return EW(EXP_KR + "/Cars");   /* v584 장소·날짜를 모르면 익스피디아 렌터카 첫 화면(인수·반납·날짜 칸) */
     /* v418 expedia.co.kr 실제 렌터카 검색 주소 (carsearch · 공항 코드만으로 앱·웹 모두 채워짐 — 이용자 폰·PC 확인). (/go/car/search 는 칸이 비었음) */
     var dd = function (d) { return String(d).replace(/-/g, "."); }, d1 = function (d) { var a = String(d).split("-"); return a[0] + "-" + (+a[1]) + "-" + (+a[2]); };
     return EW(EXP_KR + "/carsearch?locn=" + code + "&pickupIATACode=" + code + "&d1=" + d1(o.dep) + "&d2=" + d1(o.ret) + "&date1=" + dd(o.dep) + "&date2=" + dd(o.ret) + "&time1=1030AM&time2=1030AM");
