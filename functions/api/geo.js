@@ -38,7 +38,8 @@ export async function onRequestGet({ request, env }) {
        네이티브 앱 키도 앱에 들어가는 공개용 키이고, 카카오에 등록한 패키지·키 해시의 앱에서만 동작한다 */
     const nk = String(env.KAKAO_NATIVE_KEY || '').trim();
     const okKey = (k) => /^[A-Za-z0-9_-]{16,80}$/.test(k) ? k : '';
-    return json({ ok: true, name: String(d.place_name || q), lat: Number(d.y), lng: Number(d.x), js: okKey(js), nk: okKey(nk) });
+    /* v576 addr: 길안내 전 목적지 확인 화면에 보여 줄 주소 (화면은 저장하지 않음) */
+    return json({ ok: true, name: String(d.place_name || q), addr: String(d.road_address_name || d.address_name || '').slice(0, 80), lat: Number(d.y), lng: Number(d.x), js: okKey(js), nk: okKey(nk) });
   } catch (e) {
     return json({ ok: false });
   }
