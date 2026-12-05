@@ -113,7 +113,7 @@ a{color:inherit}
   <div class="hint" id="hint">✍️ 문장으로 넣어도 돼요: "속초 동명항 숙소", "경주 맛집", "이번 주말 강원도 축제" · 장소를 넣으면 그곳에서 가까운 순이에요</div>
   <div class="wx" id="wx"></div>
   <div id="body"></div>
-  <div class="src">출처: <b>한국관광공사</b> 국문 관광정보(TourAPI) · 사진은 공공누리 제1유형·제3유형으로 개방된 것을 바꾸지 않고 그대로 보여 줘요 · 영업시간·요금은 바뀔 수 있으니 가기 전에 확인하세요<br>※ coverfo는 한국관광공사와 제휴 관계가 아니에요. 공개된 관광정보를 그대로 보여 줘요. 길안내는 카카오맵 길찾기로 열고, 예약·결제는 숙소·가게에서 직접 해요. 숙소의 호텔스닷컴 링크는 제휴 링크일 수 있어요.</div>
+  <div class="src">출처: <b>한국관광공사</b> 국문 관광정보(TourAPI) · 사진은 공공누리 제1유형·제3유형으로 개방된 것을 바꾸지 않고 그대로 보여 줘요 · 영업시간·요금은 바뀔 수 있으니 가기 전에 확인하세요<br>※ coverfo는 한국관광공사와 제휴 관계가 아니에요. 공개된 관광정보를 그대로 보여 줘요. 길안내는 카카오맵 길찾기로 열고, 예약·결제는 숙소·가게에서 직접 해요.</div>
 </div>
 <script>
 (function(){
@@ -252,9 +252,8 @@ a{color:inherit}
   /* ── 자세히 ── */
   var LIC={Type1:"공공누리 제1유형 (출처표시)",Type3:"공공누리 제3유형 (출처표시·변경금지)"};
   function hotelsUrl(it){
-    var HC="clickref=1100lDHRM8ZP&affdtl=PHG.1100lDHRM8ZP.PZuPfKKK0I&rffrid=aff.hcom.KR.038.000.1110l47345.kwrd%3D1100lDHRM8ZP&affcid=HCOM-KR.DIRECT.PHG.1110l47345&afflid=1100lDHRM8ZP";
     var co=""; if(S.ci){ var d=new Date(S.ci+"T12:00:00"); d.setDate(d.getDate()+(+S.nights||1)); co=ymd(d); }
-    return "https://kr.hotels.com/Hotel-Search?destination="+E(it.title)+(S.ci&&co?"&startDate="+S.ci+"&endDate="+co:"")+"&adults="+(+S.ppl||2)+"&rooms=1&"+HC;
+    return "https://kr.hotels.com/Hotel-Search?destination="+E(it.title)+(S.ci&&co?"&startDate="+S.ci+"&endDate="+co:"")+"&adults="+(+S.ppl||2)+"&rooms=1";   /* v586 제휴 값 없는 일반 검색 링크 (수수료 없음) */
   }
   function detail(i,book){
     var it=S.items[i], box=$("d"+i); if(!it||!box) return false;
