@@ -754,7 +754,14 @@ export async function onRequestPost(context) {
   }
 
   /* 새 앱(v4)만 name 을 보낸다 → 그때만 앱 전용 도구. 업데이트 전 앱은 예전 도구 그대로 (처리 못 하는 도구를 받지 않게) */
-  if (op === 'token') { const vp = await voicePref(env, uid); return appToken(env, uid, cost, b.name ? cleanName(b.name) : '', !!(b.name && b.relay), contextLine(b, context.request) + (await personaLine(env, uid, !!b.name)) + (await memLine(env, uid)), false /* v571 🖐 화면 도우미 종료: 예전 소리 앱이 screen:1 을 보내도 화면 도구를 주지 않음 */, (s) => vocabOf(env, uid).then((v) => { tuneSession(s, b, v, !!b.name); applyVoice(s, vp); }), !!(b.name && b.phone), !!(b.name && b.rtc)); }
+  if (op === 'token') {
+    /* v578 빠르게: 목소리·이용자 정보·기억·자주 쓰는 말 4가지를 차례로가 아니라 한꺼번에 읽는다 (예전에는 하나씩 기다려서 연결이 늦었음) */
+    const [vp, pl, ml, vv] = await Promise.all([
+      voicePref(env, uid).catch(() => ({ voice: '', style: '' })), personaLine(env, uid, !!b.name).catch(() => ''),
+      memLine(env, uid).catch(() => ''), vocabOf(env, uid).catch(() => []),
+    ]);
+    return appToken(env, uid, cost, b.name ? cleanName(b.name) : '', !!(b.name && b.relay), contextLine(b, context.request) + pl + ml, false /* v571 🖐 화면 도우미 종료: 예전 소리 앱이 screen:1 을 보내도 화면 도구를 주지 않음 */, (s) => { tuneSession(s, b, vv, !!b.name); applyVoice(s, vp); return Promise.resolve(); }, !!(b.name && b.phone), !!(b.name && b.rtc));
+  }
   if (op === 'search') return json(await webSearch(env, b));
   if (op === 'places') return json(await placeSearch(env, b, context.request));
   if (op === 'device') {
@@ -774,10 +781,15 @@ export async function onRequestPost(context) {
   if (job === false) return json({ error: '크레딧이 부족합니다', need: cost }, 402);
 
   try {
+    /* v578 빠르게: 4가지를 한꺼번에 읽는다 */
+    const [wpl, wml, wvv, wvp] = await Promise.all([
+      personaLine(env, uid, false).catch(() => ''), memLine(env, uid).catch(() => ''),
+      vocabOf(env, uid).catch(() => []), voicePref(env, uid).catch(() => ({ voice: '', style: '' })),
+    ]);
     const session = {
       type: 'realtime',
       model: env.REALTIME_MODEL || MODEL_DEFAULT,
-      instructions: INSTRUCTIONS + ' ' + contextLine(b, context.request) + (await personaLine(env, uid, false)) + (await memLine(env, uid)),
+      instructions: INSTRUCTIONS + ' ' + contextLine(b, context.request) + wpl + wml,
       audio: {
         input: {
           transcription: { model: 'gpt-4o-transcribe' },
@@ -799,8 +811,8 @@ export async function onRequestPost(context) {
         body: fd,
       });
     };
-    tuneSession(session, b, await vocabOf(env, uid), false);
-    applyVoice(session, await voicePref(env, uid));   /* v544 고른 목소리 · 스타일 */
+    tuneSession(session, b, wvv, false);
+    applyVoice(session, wvp);   /* v544 고른 목소리 · 스타일 */
     let r = await create(session);
     let answer = await r.text();
     if (r.status === 400) {
