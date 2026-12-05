@@ -288,7 +288,11 @@ const processSampledMessages = createSampler(
         cfTrace('store:start', size);
         storeMessageHistory(messages)
           .then(() => cfTrace('store:end', size))
-          .catch((error) => toast.error(error.message));
+          .catch((error) => {
+            // coverfo v583: 브라우저 저장 오류 원문(영어)은 화면에 띄우지 않고 한국어로
+            console.error('[chat] 대화 저장 실패', error);
+            toast.error('대화를 이 기기에 저장하지 못했어요. 새로고침하면 다시 저장돼요.');
+          });
       }
     }
   },

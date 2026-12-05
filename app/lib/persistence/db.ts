@@ -20,29 +20,35 @@ export async function openDatabase(): Promise<IDBDatabase | undefined> {
   }
 
   return new Promise((resolve) => {
-    const request = indexedDB.open('boltHistory', 2);
+    /*
+     * coverfo v583: 버전 3 — 빠진 저장소를 버전과 상관없이 만든다.
+     * 홈 화면(내 대화 목록)·엔진 화면이 boltHistory 를 버전 없이 먼저 열면, 처음 쓰는 폰에서는 저장소 없는 '버전 1' DB 가 생긴다.
+     * 예전 코드는 oldVersion < 1 일 때만 chats 를 만들어서, 그 DB 를 버전 2 로 올릴 때 chats 가 빠지고
+     * "Failed to execute 'transaction' on 'IDBDatabase': One of the specified object stores was not found." 오류가 났다.
+     * 이미 그렇게 만들어진 버전 2 DB 도 버전 3 으로 올리면서 chats 를 채운다 (있는 대화는 그대로).
+     */
+    const request = indexedDB.open('boltHistory', 3);
 
     request.onupgradeneeded = (event: IDBVersionChangeEvent) => {
       const db = (event.target as IDBOpenDBRequest).result;
-      const oldVersion = event.oldVersion;
 
-      if (oldVersion < 1) {
-        if (!db.objectStoreNames.contains('chats')) {
-          const store = db.createObjectStore('chats', { keyPath: 'id' });
-          store.createIndex('id', 'id', { unique: true });
-          store.createIndex('urlId', 'urlId', { unique: true });
-        }
+      if (!db.objectStoreNames.contains('chats')) {
+        const store = db.createObjectStore('chats', { keyPath: 'id' });
+        store.createIndex('id', 'id', { unique: true });
+        store.createIndex('urlId', 'urlId', { unique: true });
       }
 
-      if (oldVersion < 2) {
-        if (!db.objectStoreNames.contains('snapshots')) {
-          db.createObjectStore('snapshots', { keyPath: 'chatId' });
-        }
+      if (!db.objectStoreNames.contains('snapshots')) {
+        db.createObjectStore('snapshots', { keyPath: 'chatId' });
       }
     };
 
     request.onsuccess = (event: Event) => {
-      resolve((event.target as IDBOpenDBRequest).result);
+      const db = (event.target as IDBOpenDBRequest).result;
+
+      // 다른 탭이 더 새 버전으로 올리려 하면 이 연결을 닫아 막지 않게
+      db.onversionchange = () => db.close();
+      resolve(db);
     };
 
     request.onerror = (event: Event) => {

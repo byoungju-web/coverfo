@@ -252,7 +252,11 @@ export const Menu = ({ overlay = false }: { overlay?: boolean } = {}) => {
       getAll(db)
         .then((list) => list.filter((item) => item.urlId && item.description))
         .then(setList)
-        .catch((error) => toast.error(error.message));
+        .catch((error) => {
+          // coverfo v583: 영어 오류 원문 대신 한국어로
+          console.error('[menu] 대화 목록 불러오기 실패', error);
+          toast.error('대화 목록을 불러오지 못했어요. 새로고침해 주세요.');
+        });
     }
   }, []);
 
