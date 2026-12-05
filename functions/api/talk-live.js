@@ -754,13 +754,17 @@ export async function onRequestPost(context) {
   }
 
   /* 새 앱(v4)만 name 을 보낸다 → 그때만 앱 전용 도구. 업데이트 전 앱은 예전 도구 그대로 (처리 못 하는 도구를 받지 않게) */
-  if (op === 'token') {
+  /* v579 ⚡ app_start: 소리 앱(v52)이 웹처럼 한 번에 연결 — 앱이 WebRTC 연결 제안(SDP)을 보내면 서버가 OpenAI 와 통화를 만들어 답(SDP)을 돌려준다
+     (예전: 서버에서 임시 키 → 앱이 OpenAI 에 따로 다시 연결 = 왕복 한 번 더) · 크레딧은 token 과 똑같이 시작할 때 한 번 */
+  if (op === 'token' || op === 'app_start') {
+    const asdp = op === 'app_start' ? String(b.sdp || '') : '';
+    if (op === 'app_start' && (!b.name || !/^v=0/.test(asdp) || asdp.length > 20000)) return json({ error: '연결 정보(SDP)가 올바르지 않습니다' }, 400);
     /* v578 빠르게: 목소리·이용자 정보·기억·자주 쓰는 말 4가지를 차례로가 아니라 한꺼번에 읽는다 (예전에는 하나씩 기다려서 연결이 늦었음) */
     const [vp, pl, ml, vv] = await Promise.all([
       voicePref(env, uid).catch(() => ({ voice: '', style: '' })), personaLine(env, uid, !!b.name).catch(() => ''),
       memLine(env, uid).catch(() => ''), vocabOf(env, uid).catch(() => []),
     ]);
-    return appToken(env, uid, cost, b.name ? cleanName(b.name) : '', !!(b.name && b.relay), contextLine(b, context.request) + pl + ml, false /* v571 🖐 화면 도우미 종료: 예전 소리 앱이 screen:1 을 보내도 화면 도구를 주지 않음 */, (s) => { tuneSession(s, b, vv, !!b.name); applyVoice(s, vp); return Promise.resolve(); }, !!(b.name && b.phone), !!(b.name && b.rtc));
+    return appToken(env, uid, cost, b.name ? cleanName(b.name) : '', !!(b.name && b.relay), contextLine(b, context.request) + pl + ml, false /* v571 🖐 화면 도우미 종료: 예전 소리 앱이 screen:1 을 보내도 화면 도구를 주지 않음 */, (s) => { tuneSession(s, b, vv, !!b.name); applyVoice(s, vp); return Promise.resolve(); }, !!(b.name && b.phone), !!(b.name && (b.rtc || asdp)), asdp);
   }
   if (op === 'search') return json(await webSearch(env, b));
   if (op === 'places') return json(await placeSearch(env, b, context.request));
@@ -849,7 +853,7 @@ export async function onRequestPost(context) {
 /* ── v267 안드로이드 앱용 임시 키 (OpenAI POST /v1/realtime/client_secrets → value) ──
    · 키는 120초 안에 연결을 시작할 때만 쓰인다(연결 후 대화는 계속). 앱 화면·기기에 진짜 OpenAI 키가 남지 않는다.
    · 오디오는 PCM 16bit 24kHz 모노 (앱의 AudioRecord · AudioTrack 과 같은 형식). */
-async function appToken(env, uid, cost, name, relay, ctx, screen, tune, phone, rtc) {
+async function appToken(env, uid, cost, name, relay, ctx, screen, tune, phone, rtc, sdp) {
   let job;
   try { job = await spend(env, uid, cost, 'live:start'); }
   catch (e) { return json({ error: '크레딧 처리 실패: ' + String(e.message || e).slice(0, 200) }, 500); }
@@ -879,6 +883,30 @@ async function appToken(env, uid, cost, name, relay, ctx, screen, tune, phone, r
     headers: { Authorization: `Bearer ${env.OPENAI_API_KEY}`, 'Content-Type': 'application/json', 'OpenAI-Safety-Identifier': userHash(uid) },
     body: JSON.stringify({ expires_after: { anchor: 'created_at', seconds: 120 }, session: cfg }),
   });
+  /* v579 app_start: 임시 키 대신 바로 통화 만들기 (웹 start 와 같은 OpenAI 주소 · 거절되면 같은 순서로 한 번씩 빼고 다시) */
+  if (sdp) {
+    const call = (cfg) => { const fd = new FormData(); fd.set('sdp', sdp); fd.set('session', JSON.stringify(cfg));
+      return fetch('https://api.openai.com/v1/realtime/calls', { method: 'POST', headers: { Authorization: `Bearer ${env.OPENAI_API_KEY}`, 'OpenAI-Safety-Identifier': userHash(uid) }, body: fd }); };
+    try {
+      if (tune) { try { await tune(session); } catch {} }
+      let r = await call(session);
+      let answer = await r.text();
+      if (r.status === 400) { untune(session); r = await call(session); answer = await r.text(); }
+      if (r.status === 400) { delete session.max_output_tokens; r = await call(session); answer = await r.text(); }
+      if (r.status === 400) { delete session.audio.input.transcription; r = await call(session); answer = await r.text(); }
+      if (!r.ok || !/^v=0/.test(answer)) {
+        await refund(env, job);
+        return json({ error: `음성 연결 실패 (${r.status}): ${answer.slice(0, 200)}`, refunded: true }, 502);
+      }
+      await done(env, job);
+      const loc = r.headers.get('Location') || '';
+      const id = (loc.match(/calls\/([A-Za-z0-9_-]+)/) || [])[1] || '';
+      return json({ sdp: answer, call: id, cost, model });
+    } catch (e) {
+      await refund(env, job);
+      return json({ error: `음성 연결 오류: ${e.message}`, refunded: true }, 500);
+    }
+  }
   try {
     if (tune) { try { await tune(session); } catch {} }
     let r = await ask(session);
