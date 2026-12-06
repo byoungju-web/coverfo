@@ -23,9 +23,12 @@
 //        외국어 서비스도 각각 [활용신청] 필요 · 외국어 서비스는 관광지 종류 번호가 76 (한국어 12)
 //   v374 지역: 법정동 시·도 코드(lDongRegnCd)로 먼저 찾고(외국어 서비스는 예전 지역코드를 '미사용·삭제 예정'으로 안내), 0건이면 예전 지역코드 → 전국에서 거리로 거르기
 //
-// · 키: Cloudflare 비밀값 TOUR_API_KEY (공공데이터포털 '일반 인증키(Decoding)') · 지역 좌표 찾기는 카카오 키워드 검색(KAKAO_REST_KEY, 장소 목록과 같은 키)
+// · 키: Cloudflare 비밀값 TOUR_API_KEY (공공데이터포털 '일반 인증키(Decoding)')
+// · v588 지역 좌표 찾기도 관광공사로 (카카오 좌표로 관광공사·기상청을 조회하지 않는다 — 카카오 운영정책):
+//        "속초 동명항" → 관광공사 키워드 검색으로 '속초'(주소의 시·군·구)와 '동명항'(관광정보 이름)을 찾아 그 좌표 · 도시만이면 그 도시 관광정보들의 가운데
+//        폰 위치(GPS) → 관광공사 위치기반 목록의 가장 가까운 곳 주소로 시·도·시군구 · 시·도만이면 시청·도청 좌표(고정 표) → 기상청 격자
 // · 같은 검색은 6시간 동안 Cloudflare 캐시에 저장해 다시 부르지 않는다 (개발계정 하루 1,000건 아끼기)
-// · 이용자 정보는 관광공사·카카오에 보내지 않는다 (지역 이름·날짜만). 결과는 저장하지 않는다(캐시 6시간 제외)
+// · 이용자 정보는 관광공사에 보내지 않는다 (지역 이름·날짜만). 결과는 저장하지 않는다(캐시 6시간 제외)
 // · 출처: 한국관광공사 — 화면에 늘 표시. 내용·사진은 바꾸지 않고 그대로 보여 준다
 
 const BASE = 'https://apis.data.go.kr/B551011/KorService2/';
@@ -186,7 +189,15 @@ export async function onRequestPost(context) {
   }
 }
 
-/* ── 지역: 시·도 이름이면 지역코드만 · 도시·동네면 카카오로 좌표 + 시·도 ── */
+/* ── 지역: 시·도 이름이면 지역코드만 · 도시·장소면 관광공사 키워드 검색으로 좌표 + 시·도 (v588 카카오 안 씀) ──
+   "속초" → 관광정보 중 주소가 '속초시'인 곳들의 가운데 · "속초 동명항" → 속초시 안에서 이름에 '동명항'이 든 관광정보의 좌표
+   · "부산 해운대" → 부산 안 '해운대구' · 관광정보에 없는 아주 작은 동네·가게 이름은 못 찾을 수 있음 (그때는 시·군 이름으로 다시) */
+function cityOf(addr) { const p = String(addr || '').split(' '); return p.find((t, i) => i > 0 && /[시군]$/.test(t)) || p.find((t, i) => i > 0 && /구$/.test(t)) || ''; }
+function cityStem(t) { return String(t || '').replace(/(특별자치시|특별자치도|광역시|특별시|시|군|구)$/, ''); }
+function midXY(rows) {
+  const xs = rows.map((r) => +r.mapx).filter((v) => v > 124 && v < 132).sort((a, b) => a - b), ys = rows.map((r) => +r.mapy).filter((v) => v > 33 && v < 39.5).sort((a, b) => a - b);
+  return xs.length && ys.length ? { x: xs[Math.floor(xs.length / 2)], y: ys[Math.floor(ys.length / 2)] } : null;
+}
 async function where(env, region) {
   const r = region.replace(/\s+/g, ' ').trim();
   const head = r.split(' ')[0];
@@ -194,19 +205,36 @@ async function where(env, region) {
     const code = areaOf(head);
     if (code) return { label: head, area: code, city: '', x: 0, y: 0 };
   }
-  const kk = String(env.KAKAO_REST_KEY || '').trim();
-  if (!kk) throw httpErr(500, '지역 찾기 설정이 아직 없어요 (KAKAO_REST_KEY)');
-  const res = await fetch('https://dapi.kakao.com/v2/local/search/keyword.json?size=1&query=' + encodeURIComponent(r), { headers: { Authorization: 'KakaoAK ' + kk } });
-  if (!res.ok) throw httpErr(502, '지역을 찾지 못했어요 (카카오 ' + res.status + ')');
-  const d = await res.json().catch(() => ({}));
-  const doc = d && Array.isArray(d.documents) ? d.documents[0] : null;
-  if (!doc) return null;
-  const addr = String(doc.address_name || doc.road_address_name || '');
-  const area = areaOf(addr.split(' ')[0] || '');
-  /* 도시 낱말: "속초" → 주소의 "속초시" (축제 주소 거르기) */
-  const parts = addr.split(' ');
-  const cityTok = parts.find((p, i) => i > 0 && /[시군]$/.test(p)) || parts.find((p, i) => i > 0 && /구$/.test(p)) || '';
-  return { label: r, area, city: cityTok, x: +doc.x || 0, y: +doc.y || 0 };
+  const key = String(env.TOUR_API_KEY || '').trim();
+  if (!key) throw httpErr(500, '관광정보 설정이 아직 없어요 (TOUR_API_KEY)');
+  const toks = r.split(' ').filter(Boolean).slice(0, 4);
+  let area = 0;
+  for (const t of toks) if (SIDO_ONLY.test(t)) area = areaOf(t);
+  const rest = toks.filter((t) => !SIDO_ONLY.test(t));
+  const inArea = (x) => !area || areaOf(String(x.addr1 || '').split(' ')[0]) === area;
+  const kw = (k) => call(env, key, 'searchKeyword2', { keyword: k, numOfRows: '50', pageNo: '1', arrange: 'A' }).then((a) => a.filter(inArea)).catch((e) => { if (e && e.status === 429) throw e; return []; });
+  /* 1) 도시 낱말 (주소의 시·군·구와 같은 낱말) */
+  let city = '', cityTok = '', cityRows = [];
+  for (const t of rest) {
+    const st = cityStem(t); if (st.length < 2) continue;
+    const rows = await kw(st);
+    const hit = rows.filter((x) => cityStem(cityOf(x.addr1)) === st);
+    if (hit.length) { city = cityOf(hit[0].addr1); cityTok = t; cityRows = hit; if (!area) area = areaOf(String(hit[0].addr1 || '').split(' ')[0]); break; }
+  }
+  /* 2) 장소 낱말 (관광정보 이름) */
+  const words = rest.filter((t) => t !== cityTok);
+  if (words.length) {
+    const q = words.join(' '), nq = q.replace(/\s+/g, '');
+    let rows = await kw(q);
+    if (!rows.length && words.length > 1) rows = await kw(words[words.length - 1]);
+    if (city) rows = rows.filter((x) => String(x.addr1 || '').includes(city));
+    const tn = (x) => clean(x.title, 60).replace(/\s+/g, '');
+    const spot = rows.find((x) => tn(x) === nq) || rows.find((x) => tn(x).startsWith(nq)) || rows.find((x) => tn(x).includes(nq)) || rows[0];
+    if (spot && +spot.mapx && +spot.mapy) return { label: r, area: area || areaOf(String(spot.addr1 || '').split(' ')[0]), city: city || cityOf(spot.addr1), x: +spot.mapx, y: +spot.mapy };
+  }
+  if (city) { const c = midXY(cityRows); return { label: r, area, city, x: c ? c.x : 0, y: c ? c.y : 0 }; }
+  if (area) return { label: r, area, city: '', x: 0, y: 0 };
+  return null;
 }
 function areaOf(s) {
   const t = String(s || '').replace(/(특별자치시|특별자치도|특별시|광역시|도)$/, '');
@@ -572,25 +600,33 @@ async function dust(env, geo) {
   const p10 = pick && isFinite(pick.p10) ? pick.p10 : med('p10'), p25 = pick && isFinite(pick.p25) ? pick.p25 : med('p25');
   return { st: pick ? pick.n : sido, avg: !pick, t: (pick || ok[0]).t, p10: isFinite(p10) ? Math.round(p10) : null, p25: isFinite(p25) ? Math.round(p25) : null, g10: isFinite(p10) ? g10(p10) : 0, g25: isFinite(p25) ? g25(p25) : 0, src: '에어코리아' };
 }
-/* v387 휴대폰 위치 → 행정구역 (카카오 좌표→행정구역) · 미세먼지 측정소 고르기·제목용 */
+/* v387 휴대폰 위치 → 행정구역 · 미세먼지 측정소 고르기·제목용
+   v588 카카오 대신 관광공사 위치기반 목록: 가장 가까운 관광정보의 주소(시·도 · 시·군·구 · 동)로 · 없으면 가장 가까운 시청·도청의 시·도 */
 async function revGeo(env, x, y) {
-  const kk = String(env.KAKAO_REST_KEY || '').trim();
-  if (!kk) throw httpErr(500, '지역 찾기 설정이 아직 없어요 (KAKAO_REST_KEY)');
-  let a1 = '', a2 = '', a3 = '';
-  try {
-    const r = await fetch('https://dapi.kakao.com/v2/local/geo/coord2regioncode.json?x=' + x + '&y=' + y, { headers: { Authorization: 'KakaoAK ' + kk } });
-    const d = await r.json().catch(() => ({}));
-    const doc = (d.documents || []).find((o) => o.region_type === 'H') || (d.documents || [])[0];
-    if (doc) { a1 = doc.region_1depth_name || ''; a2 = doc.region_2depth_name || ''; a3 = doc.region_3depth_name || ''; }
-  } catch {}
-  return { label: [a2, a3].filter(Boolean).join(' ') || '내 위치', area: areaOf(a1), city: a2.split(' ')[0] || '', x, y };
+  const key = String(env.TOUR_API_KEY || '').trim();
+  let addr = '';
+  if (key) {
+    for (const rad of ['3000', '20000']) {
+      const rows = await call(env, key, 'locationBasedList2', { mapX: (+x).toFixed(3), mapY: (+y).toFixed(3), radius: rad, arrange: 'E', numOfRows: '5', pageNo: '1' }).catch(() => []);
+      const a = rows.map((o) => String(o.addr1 || '')).find((s) => areaOf(s.split(' ')[0]));
+      if (a) { addr = a; break; }
+    }
+  }
+  if (addr) {
+    const p = addr.split(' '), c = cityOf(addr), i = p.indexOf(c), dong = i > 0 && p[i + 1] && /[동읍면리가]$/.test(p[i + 1]) ? p[i + 1] : '';
+    return { label: [c, dong].filter(Boolean).join(' ') || '내 위치', area: areaOf(p[0]), city: c, x, y };
+  }
+  let best = 0, bd = 1e9;
+  for (const k of Object.keys(SIDO_XY)) { const d = km({ x: +x, y: +y }, { x: SIDO_XY[k][0], y: SIDO_XY[k][1] }); if (d < bd) { bd = d; best = +k; } }
+  return { label: '내 위치', area: best, city: '', x, y };
 }
-/* 시·도 중심 좌표 (시청·도청) · 두 점 거리(km) */
+/* 시·도 중심 좌표 (시청·도청 · 고정 표) · 두 점 거리(km) — v588 카카오 검색 대신 */
+const SIDO_XY = { 1: [126.978, 37.5665], 2: [126.7052, 37.4563], 3: [127.3845, 36.3504], 4: [128.6014, 35.8714], 5: [126.8514, 35.1601], 6: [129.0756, 35.1796], 7: [129.3114, 35.5384], 8: [127.289, 36.48],
+  31: [127.0095, 37.2752], 32: [127.7298, 37.8853], 33: [127.4917, 36.6357], 34: [126.6728, 36.6588], 35: [128.5056, 36.576], 36: [128.6925, 35.2383], 37: [127.1088, 35.8203], 38: [126.4629, 34.8161], 39: [126.4983, 33.489] };
 async function center(env, geo) {
   if (geo.x && geo.y) return { x: geo.x, y: geo.y };
-  const nm = (AREA.find((x) => x[1] === geo.area) || [''])[0];
-  const g2 = nm ? await where(env, nm + (geo.area <= 8 ? '시청' : '도청')).catch(() => null) : null;
-  return g2 && g2.x && g2.y ? { x: g2.x, y: g2.y } : null;
+  const c = SIDO_XY[geo.area];
+  return c ? { x: c[0], y: c[1] } : null;
 }
 function km(a, b) {
   const r = Math.PI / 180, dLat = (b.y - a.y) * r, dLon = (b.x - a.x) * r;
