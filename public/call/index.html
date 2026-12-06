@@ -19,7 +19,12 @@
          - 👥 여러 곳 비교(물어보기·견적, 최대 5곳): 한 곳씩 걸고, 한 곳이 끝날 때마다 결과를 보여 주고 다음 곳은 내가 정함 (자동으로 이어 걸지 않음)
          - ☎ 번호로 걸기: 가게·회사·기관의 공개 대표 번호만 (확인 체크) · 112·119 같은 긴급·특수 번호는 막음
          - 안전: 밤 9시~아침 8시 안 걸기 · 같은 번호 하루 3번 · "AI 전화 받지 않겠다"면 그 번호는 다시 안 걸기 · 개인정보는 말하지 않음 · 본인확인·ARS는 나에게 넘김
-         - 카카오 장소 이름은 통화 서버(AI)로 보내지 않음 (전화번호만) · 결과는 이 화면에만 (저장 안 함) -->
+         - 카카오 장소 이름은 통화 서버(AI)로 보내지 않음 (전화번호만) · 결과는 이 화면에만 (저장 안 함)
+     · v591 (통화 서버 podolang-realtime v7.6)
+         - 🚫 AI가 걸지 않는 번호: 거절한 번호 목록(서버) · 번호 주인이 다시 받겠다고 한 경우 체크하고 [🔓 다시 걸 수 있게]
+         - 🎙 목적 자동 고르기: 종류를 안 누르고 말하면 문장으로 예약·변경·물어보기·견적·고객센터·기관을 고름 · ?kind= · ?shop=…&ask=문장
+         - 🎧 ARS·대기 대신 + 상담원 받으면 나 연결 (고객센터·기관): 메뉴 번호 누르기 · 대기 최대 1분 · 내 휴대폰 확인(확인 전화 숫자 2자리) · 연결 뒤 1분 8크레딧
+         - 🌏 외국어 전화: +81 일본 · +1 미국 · +66 태국 · +84 베트남 · +86 중국 — 그 나라 말로 통화, 자막·결과는 한국어, 나라별 크레딧/분 -->
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
@@ -402,6 +407,8 @@ dl.sum input{border:1px solid var(--ln);border-radius:10px;padding:6px 8px;width
     <div><b>밤에는 걸지 않기</b>밤 9시~아침 8시에는 걸지 않고, 같은 번호에는 하루 3번까지만 걸어요.</div>
     <div><b>거절하면 다시 안 걸기</b>상대가 AI 전화를 받지 않겠다고 하면 그 번호에는 다시 걸지 않아요. 112·119 같은 긴급 번호에는 걸지 않아요.</div>
     <div><b>내가 정하기</b>여러 곳에 물어볼 때도 한 곳이 끝날 때마다 결과를 보여 드리고, 다음 곳에 걸지는 내가 정해요.</div>
+    <div><b>ARS 번호는 메뉴만</b>자동 안내에서는 메뉴 번호(1~2자리)만 눌러요. 주민번호·카드·생년월일 같은 숫자는 누르지 않아요. 상담원 연결은 확인된 내 휴대폰으로만 걸어요.</div>
+    <div><b>외국 전화</b>일본·미국·태국·베트남·중국의 가게·업체 번호만, 그 나라 밤 9시~아침 8시에는 걸지 않아요.</div>
   </div>
   <p class="mu sm" style="margin:10px 0 0;line-height:1.6">예약 기록은 이 기기에만 저장돼요. 통화할 때만 가게 번호·예약 조건·이름을 통화 서버로 보내요(저장 안 함). 가게 찾기는 카카오 장소 검색을 써요.</p>
 </section>
@@ -739,14 +746,14 @@ function setRun(on){
 }
 function startCall(){
   var o=cur(); if(!o){ toast("가게를 먼저 골라 주세요"); go(0); return; }
-  if(night()){ toast(NIGHT_MSG); $("cTtl").textContent="지금은 걸지 않는 시간이에요"; $("cSt").textContent=NIGHT_MSG; return; }   /* v590 */
+  if(night()){ toast(nightMsg()); $("cTtl").textContent="지금은 걸지 않는 시간이에요"; $("cSt").textContent=nightMsg(); return; }   /* v590 · v591 외국은 그 나라 시각 */
   stopCall(true);
   aiRes=null; nLines=0; sec=0; room=""; END.n++; hoAutoOff();
   $("lines").innerHTML=""; $("pvEnd").hidden=true; $("hoBox").hidden=true; $("cTm").textContent="00:00"; $("cPg").style.width="6%";
   $("cTtl").textContent="포도야가 전화 거는 중..."; $("cSt").textContent="연결 준비 중…";
   setRun(true);
   ticket().then(function(tk){
-    return fetch(RT+"/api/ai/start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(callBody(tk,o))}).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok||!j.ok) throw new Error(j.error||("오류 "+r.status)); return j; }); });
+    return fetch(RT+"/api/ai/start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(callBody(tk,o))}).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok||!j.ok){ var er=new Error(j.error||("오류 "+r.status)); er.j=j; throw er; } return j; }); });
   }).then(function(j){
     if(!running) { fetch(RT+"/api/rt/end",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({room:j.room})}).catch(function(){}); return; }
     room=j.room; $("cSt").textContent="전화 거는 중… (최대 "+j["최대통화분"]+"분)";
@@ -757,6 +764,8 @@ function startCall(){
     setRun(false);
     $("cTtl").textContent="전화를 걸지 못했어요"; $("cSt").textContent=String(e.message||e).slice(0,120);
     toast(String(e.message||e).slice(0,80));
+    if(e&&e.j&&e.j.optout) setTimeout(function(){ ooOpen(e.j.to); },1600);   /* v591 🚫 */
+    if(e&&e.j&&e.j.needMe){ ME.loaded=false; ME.tel=""; setTimeout(function(){ go(0); drawCond(); },1600); }   /* v591 🎧 */
   });
 }
 function onMsg(d){
@@ -1223,7 +1232,7 @@ drawP1=(function(orig){ return function(){
 }; })(drawP1);
 $("p1body").addEventListener("input",function(e){ if(e.target.id==="kWho"){ store.who=String(e.target.value||"").trim().slice(0,12); save(store); } });
 $("aiGo").onclick=(function(orig){ return function(){
-  if(night()){ toast(NIGHT_MSG); return; }
+  if(night()){ toast(nightMsg()); return; }
   if(isBook()) return orig();
   if((S.kind==="change"||S.kind==="cs")&&!who()){ toast("내 이름을 적어 주세요"); var w=$("kWho"); if(w) w.focus(); return; }
   var m=kValid(); if(m){ toast(m); go(0); return; }
@@ -1326,7 +1335,7 @@ function resText(){
 }
 $("p3res").addEventListener("click",function(e){
   var b=e.target.closest("button"); if(!b) return;
-  if(b.id==="rNext"){ if(night()){ toast(NIGHT_MSG); return; } var n=nextPending(); if(n<0) return; S.sel=n; drawShops(); go(2); startCall(); return; }
+  if(b.id==="rNext"){ if(night()){ toast(nightMsg()); return; } var n=nextPending(); if(n<0) return; S.sel=n; drawShops(); go(2); startCall(); return; }
   if(b.id==="rStop"){ S.multi=S.multi.filter(function(i){ return S.res.some(function(x){ return x.i===i; }); }); drawRes(); toast("여기서 멈췄어요. 더 걸지 않아요"); return; }
   if(b.id==="rNew"){ S.res=[]; S.cmp=false; S.multi=[]; S.qs=[]; S.detail=""; S.want=""; S.ref=""; S.from=""; S.to=""; S.cancelOk=false; $("chat").innerHTML=""; $("shops").innerHTML=""; $("kcard").hidden=true; $("cond").hidden=true; $("go1").hidden=true; $("go1n").hidden=true; drawKinds(); go(0); return; }
   if(b.id==="rShare"){ var tx=resText(); if(navigator.share){ navigator.share({title:"AI 전화 결과",text:tx}).catch(function(){}); return; }
@@ -1364,6 +1373,174 @@ drawP2=(function(orig){ return function(){
 }; })(drawP2);
 drawKinds();
 
+/* ════════ v591 📞 AI 전화 넓히기 2 — 🚫 다시 걸지 않는 번호(다시 걸 수 있게) · 🎙 목적 자동 고르기 · 🎧 ARS·대기 대신 + 나 연결 · 🌏 외국어 전화 ════════
+   · 통화 서버 podolang-realtime v7.6 (/api/ai/optout · /api/ai/me · task + bridge · 외국 번호)
+   · 거절 목록·내 번호는 서버에만 (이 기기에 저장 안 함) · 카카오 장소 이름은 서버로 보내지 않음 */
+var IX=[{cc:"86",f:"🇨🇳",n:"중국",l:"중국어",tz:["Asia/Shanghai"],cd:12},{cc:"84",f:"🇻🇳",n:"베트남",l:"베트남어",tz:["Asia/Ho_Chi_Minh"],cd:13},
+  {cc:"81",f:"🇯🇵",n:"일본",l:"일본어",tz:["Asia/Tokyo"],cd:7,mob:/^\+81[789]0/,cdMob:12},{cc:"66",f:"🇹🇭",n:"태국",l:"태국어",tz:["Asia/Bangkok"],cd:8},
+  {cc:"1",f:"🇺🇸",n:"미국",l:"영어",tz:["America/New_York","America/Los_Angeles"],cd:6}];
+function ixNorm(v){ var s=String(v||"").trim().replace(/[^\d+]/g,""); if(s.indexOf("00")===0) s="+"+s.slice(2); return s; }
+function ixOf(ph){ var s=ixNorm(ph); if(s.charAt(0)!=="+"||s.indexOf("+82")===0) return null; for(var i=0;i<IX.length;i++) if(s.indexOf("+"+IX[i].cc)===0) return IX[i]; return null; }
+function ixRate(ph){ var x=ixOf(ph); if(!x) return 6; return x.mob&&x.mob.test(ixNorm(ph))?x.cdMob:x.cd; }
+function hourIn(z){ try{ return parseInt(new Intl.DateTimeFormat("en-US",{timeZone:z,hour:"numeric",hourCycle:"h23"}).format(new Date()),10); }catch(e){ return 12; } }
+night=function(){ var o=cur(), x=o&&ixOf(o.phone); if(x) return x.tz.some(function(z){ var h=hourIn(z); return h>=21||h<8; }); var h=new Date().getHours(); return h>=21||h<8; };
+function nightMsg(){ var o=cur(), x=o&&ixOf(o.phone); return x?"지금 "+x.n+"은(는) 밤 9시~아침 8시라 AI가 전화하지 않아요. 그 나라 낮 시간에 걸어 주세요.":NIGHT_MSG; }
+telHref=function(o){ return o&&o.phone?"tel:"+String(o.phone).replace(/[^0-9+]/g,""):"#"; };
+
+/* ── 🎙 목적 자동 고르기 (소리·홈에서 문장으로 열거나, 종류를 안 누르고 말했을 때) ── */
+S.kindPicked=false;
+function detectKind(t){
+  t=String(t||"");
+  if(/고객\s*센터|콜\s*센터|환불|교환|반품|배송|택배|해지|접수\s*번호|주문\s*번호|A\/S|AS\s*센터/.test(t)) return "cs";
+  if(/구청|시청|군청|주민\s*센터|행정\s*복지\s*센터|세무서|출입국|공단|보건소|우체국|민원/.test(t)) return "public";
+  if(/견적|시공비|수리비|이사\s*비용|얼마\s*(나와|들어|해)/.test(t)) return "quote";
+  if(/예약.{0,12}(변경|바꿔|바꾸|미뤄|당겨|옮겨|취소)|(변경|취소)\s*해\s*줘/.test(t)) return "change";
+  if(/물어\s*봐|알아\s*봐|되는지|되나요|있는지|있나요|가능한지|몇\s*시까지|영업\s*시간|주차|재고|문의/.test(t)) return "ask";
+  return "book";
+}
+$("kinds").addEventListener("click",function(e){ if(e.target.closest("button[data-k]")) S.kindPicked=true; },true);
+ask=(function(orig){ return function(text){
+  text=String(text||"").trim(); if(!text) return;
+  if(!S.kindPicked){ var k=detectKind(text); if(k!==S.kind){ S.kind=k; S.cmp=false; S.multi=[]; drawKinds(); setTimeout(function(){ say("ai","말씀하신 내용으로 <b>"+kName()[1]+" "+esc(kName()[2])+"</b> 전화로 골랐어요. 다르면 위에서 바꿔 주세요."); },0); } }
+  return orig(text);
+}; })(ask);
+/* 문장에서 할 일만 채우기 (가게는 이미 정해졌을 때) */
+function kApply(t){
+  t=String(t||"").replace(/포도야[,\s]*/g," ").replace(/\s+/g," ").trim(); var k=S.kind;
+  if(k==="change"){ var r=parse(t); if(r.date) S.date=r.date; var tm=t.match(/(\d{1,2})\s*시(\s*반|\s*\d{1,2}\s*분)?\s*(으로|로)/); if(/취소/.test(t)) S.cancelOk=true; if(tm) S.to=tm[0].replace(/\s*(으로|로)$/,""); if(r.time) S.from=(r.date?dateLabel(r.date).split(" · ")[0]+" ":"")+timeLabel(r.time); return; }
+  if(k==="cs"){ S.detail=t.slice(0,200); return; }
+  var q=[]; QMAP.forEach(function(x){ if(x[0].test(t)&&q.indexOf(x[1])<0) q.push(x[1]); });
+  if(!q.length&&k!=="quote") q.push(t.slice(0,60)+(/[?요]$/.test(t)?"":"?"));
+  if(k==="quote"){ S.detail=t.slice(0,200); if(!q.length) q=[KQ.quote[0],KQ.quote[1]]; }
+  q.forEach(function(x){ if(S.qs.indexOf(x)<0) S.qs.push(x); }); S.qs=S.qs.slice(0,6);
+}
+(function(){ try{
+  var Q=new URLSearchParams(location.search), k=Q.get("kind"), a=String(Q.get("ask")||"").trim();
+  if(k&&KT[k]){ S.kind=k; S.kindPicked=true; drawKinds(); }
+  if(Q.get("shop")&&a){   /* 소리: 목록의 가게에 "주차 되는지 물어봐 줘" → 그 가게로, 목적은 문장에서 */
+    setTimeout(function(){
+      if(!S.kindPicked){ S.kind=detectKind(a); drawKinds(); }
+      if(isBook()) return;
+      kApply(a); drawShops(); drawCond(); $("go1").hidden=false; $("go1n").hidden=false;
+      var m=kValid(); if(m){ go(0); toast(m); } else go(1);
+    },0);
+  }
+}catch(e){} })();
+
+/* ── ☎ 번호로 걸기: 한국 + 🌏 외국(일본·미국·태국·베트남·중국) ── */
+$("manNo").placeholder="1588-0000 · 02-123-4567 · 외국은 +81 3-1234-5678";
+$("manNo").maxLength=22;
+$("manGo").onclick=function(){
+  var nm=String($("manName").value||"").trim().slice(0,30), raw=String($("manNo").value||"").trim(), n=raw.replace(/[^0-9]/g,""), ph="";
+  var intl=/^\s*(\+|00)/.test(raw);
+  if(intl){
+    var x=ixOf(raw); if(!x){ toast("외국은 일본(+81)·미국(+1)·태국(+66)·베트남(+84)·중국(+86) 번호만 걸 수 있어요"); return; }
+    var s=ixNorm(raw), rest=s.slice(1+x.cc.length); if(x.cc!=="1"&&rest.charAt(0)==="0") rest=rest.slice(1);
+    if(x.cc==="1"?!/^[2-9]\d{9}$/.test(rest):!/^\d{7,12}$/.test(rest)){ toast(x.n+" 번호 자리 수가 맞지 않아요"); return; }
+    ph="+"+x.cc+rest;
+  } else {
+    if(/^(1\d\d|0\d{0,2})$/.test(n)||n.length<8){ toast("112·119 같은 긴급·특수 번호는 직접 걸어 주세요. 대표번호(1588…)나 지역번호까지 넣어 주세요"); return; }
+    if(!/^(0\d{8,10}|1[5-8]\d{6})$/.test(n)){ toast("한국 번호는 0이나 15~18로 시작해요. 외국 번호는 +나라번호로 넣어 주세요"); return; }
+    ph=n.length===8?n.replace(/^(\d{4})(\d{4})$/,"$1-$2"):n.replace(/^(02)(\d{3,4})(\d{4})$/,"$1-$2-$3").replace(/^(0\d{2})(\d{3,4})(\d{4})$/,"$1-$2-$3");
+  }
+  if(!$("manBiz").checked){ toast("가게·회사·기관의 공개된 대표 번호인지 확인해 주세요"); return; }
+  S.shops=[{ id:"man", name:nm||(intl?ixOf(ph).f+" "+ph:"직접 넣은 번호"), cat:intl?ixOf(ph).n+" · "+ixOf(ph).l:"직접 입력", phone:ph, addr:"", dist:null, url:"", x:null, y:null, src:"manual" }];
+  S.sel=0; S.cmp=false; S.multi=[]; S.tried=[]; if(!S.q) S.q=nm||"직접 입력";
+  drawShops(); drawCond(); $("go1").hidden=false; $("go1n").hidden=false; drawKinds();
+  toast(intl?ixOf(ph).f+" "+ixOf(ph).n+" 번호 — 포도야가 "+ixOf(ph).l+"로 통화하고 자막은 한국어로 보여 드려요":(nm||ph)+" 번호로 정했어요");
+};
+
+/* ── 🎧 ARS·대기 대신 + 상담원 받으면 나 연결 (고객센터·기관 · 한국 번호) ── */
+S.bridge=false; var ME={tel:"",loaded:false,busy:false,sent:false};
+function bridgeOk(){ var o=cur(); return (S.kind==="cs"||S.kind==="public")&&!(o&&ixOf(o.phone)); }
+function krDisp(t){ var s=String(t||""); if(s.indexOf("+82")!==0) return s; var r=s.slice(3); if(/^1[5-8]\d{6}$/.test(r)) return r.replace(/^(\d{4})(\d{4})$/,"$1-$2"); r="0"+r; return r.replace(/^(02)(\d{3,4})(\d{4})$/,"$1-$2-$3").replace(/^(0\d{2})(\d{3,4})(\d{4})$/,"$1-$2-$3"); }
+function meMask(t){ return krDisp(t); }
+function e164(ph){ if(ixOf(ph)) return ixNorm(ph); var d=String(ph||"").replace(/\D/g,""); return /^1[5-8]\d{6}$/.test(d)?"+82"+d:"+82"+d.slice(1); }
+function meApi(op,extra){
+  return ticket().then(function(tk){ return fetch(RT+"/api/ai/me",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({uid:tk,op:op},extra||{}))}); })
+    .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok||!j.ok) throw new Error(j.error||("오류 "+r.status)); return j; }); });
+}
+function meLoad(){ if(ME.loaded||ME.busy) return; ME.busy=true; meApi("get").then(function(j){ ME.tel=j.me||""; ME.loaded=true; ME.busy=false; drawK(); },function(){ ME.busy=false; }); }
+function bridgeHtml(){
+  if(!bridgeOk()) return "";
+  var h='<div style="margin-top:12px;border-top:1px dashed var(--ln);padding-top:12px"><label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="brOn" '+(S.bridge?"checked":"")+' style="width:20px;height:20px;flex:none;margin:1px 0 0"><span><b style="font-size:14px">🎧 ARS·대기는 포도야가 · 상담원이 받으면 내 휴대폰으로 연결</b><br><span class="mu sm" style="line-height:1.6">포도야가 자동 안내를 듣고 메뉴 번호를 눌러요 (주민번호·카드·생년월일 같은 숫자는 누르지 않아요). 대기는 <b>최대 1분</b>. 상담원이 받으면 내 휴대폰으로 전화가 가고, 받으면 바로 이어져요. 요금: 1분 6크레딧 · <b>연결된 뒤 1분 8크레딧</b> (최대 30분)</span></span></label>';
+  if(S.bridge){
+    if(!ME.loaded) { h+='<p class="mu sm" style="margin:8px 0 0"><span class="spin"></span> 확인된 내 번호를 불러오는 중…</p>'; meLoad(); }
+    else if(ME.tel) h+='<p style="margin:8px 0 0;font-size:13px">📱 연결할 내 번호: <b>'+esc(meMask(ME.tel))+'</b> ✓ <button type="button" class="chip" id="meChg" style="margin-left:6px">바꾸기</button></p>';
+    else h+='<div style="margin-top:8px;background:var(--sf2);border-radius:12px;padding:10px"><p class="h" style="margin:0 0 4px;font-size:13px">📱 내 휴대폰 번호 확인 (처음 한 번)</p><p class="mu sm" style="margin:0 0 6px;line-height:1.6">남의 번호를 잇지 못하게, 포도야가 이 번호로 전화해 숫자 2자리를 불러 드려요. 들은 숫자를 넣으면 확인돼요 (하루 3번까지 · 무료).</p>'
+      +'<div class="share"><input id="meNo" type="tel" inputmode="tel" maxlength="13" placeholder="010-0000-0000"><button type="button" id="meCall">'+(ME.sent?"다시 걸기":"확인 전화 받기")+'</button></div>'
+      +(ME.sent?'<div class="share" style="margin-top:6px"><input id="meCode" inputmode="numeric" maxlength="2" placeholder="들은 숫자 2자리"><button type="button" id="meChk">확인</button></div>':'')+'</div>';
+  }
+  return h+'</div>';
+}
+drawK=(function(orig){ return function(){ orig(); var c=$("kcard"); if(c&&!c.hidden) c.insertAdjacentHTML("beforeend",bridgeHtml()); }; })(drawK);
+$("kcard").addEventListener("change",function(e){ if(e.target.id==="brOn"){ S.bridge=e.target.checked; drawK(); } });
+$("kcard").addEventListener("click",function(e){
+  var b=e.target.closest("button"); if(!b) return;
+  if(b.id==="meChg"){ ME.tel=""; ME.sent=false; drawK(); return; }
+  if(b.id==="meCall"){ var v=String($("meNo").value||"").replace(/[^0-9]/g,""); if(!/^010\d{8}$/.test(v)){ toast("010으로 시작하는 내 휴대폰 번호를 넣어 주세요"); return; }
+    b.disabled=true; meApi("call",{me:v}).then(function(){ ME.sent=true; drawK(); toast("곧 전화가 와요 — 숫자 2자리를 듣고 넣어 주세요"); },function(er){ b.disabled=false; toast(er.message); }); return; }
+  if(b.id==="meChk"){ var cd=String($("meCode").value||"").replace(/\D/g,""); if(cd.length!==2){ toast("숫자 2자리를 넣어 주세요"); return; }
+    b.disabled=true; meApi("check",{code:cd}).then(function(j){ ME.tel=j.me||""; ME.sent=false; drawK(); toast("내 번호를 확인했어요"); },function(er){ b.disabled=false; toast(er.message); }); return; }
+});
+kValid=(function(orig){ return function(){ var m=orig(); if(m) return m; if(S.bridge&&bridgeOk()&&!ME.tel) return "상담원 연결을 쓰려면 내 휴대폰 번호를 먼저 확인해 주세요"; return ""; }; })(kValid);
+callBody=(function(orig){ return function(tk,o){ var b=orig(tk,o); if(S.bridge&&bridgeOk()) b.bridge=true; return b; }; })(callBody);
+
+/* ── ② 확인: 외국어 · 상담원 연결 안내와 요금 ── */
+drawP1=(function(orig){ return function(){
+  orig();
+  var o=cur(), x=o&&ixOf(o.phone), el=$("ixNote");
+  if(!el){ $("nightNote").insertAdjacentHTML("beforebegin",'<div class="note v" id="ixNote" hidden></div>'); el=$("ixNote"); }
+  var h="";
+  if(x) h='<b>'+x.f+' '+x.n+' 번호 — 포도야가 '+x.l+'로 통화해요</b>첫마디는 '+x.l+'로 "AI 비서가 손님 대신 전화했다"고 밝히고, 용건은 다음 말부터 말해요. 화면 자막과 결과는 한국어로 보여 드려요. 요금: <b>1분 '+ixRate(o.phone)+'크레딧</b> (그 나라 회선 요금 때문에 달라요) · 그 나라 밤 9시~아침 8시에는 걸지 않아요.';
+  else if(S.bridge&&bridgeOk()) h='<b>🎧 포도야가 자동 안내부터 들어요</b>메뉴 번호를 골라 누르고, 대기는 최대 1분 기다려요. 상담원이 받으면 "손님을 연결해 드릴게요"라고 하고 <b>'+esc(meMask(ME.tel))+'</b>으로 전화를 걸어요. 발신 번호는 해외 번호(+1)로 보일 수 있어요. 연결된 뒤 요금 1분 8크레딧.';
+  el.innerHTML=h; el.hidden=!h;
+  if(x&&!isBook()) { var k=$("kSum").querySelector("p.mu.sm:last-child"); if(k) k.textContent='“'+AI_GREET[x.l]+'” (뜻: 안녕하세요, coverfo AI 비서 포도야예요. 손님 대신 전화드렸어요.)'; }
+  if(S.bridge&&bridgeOk()&&!isBook()){ var k2=$("kSum").querySelector("p.mu.sm:last-child"); if(k2) k2.textContent="(인사 없이 먼저 자동 안내를 들어요 · 상담원이 받으면) “안녕하세요, 저는 AI 비서 포도야입니다. 문의하실 손님을 바로 연결해 드릴게요.”"; }
+  $("nightNote").hidden=!night();
+  if(night()) $("nightNote").innerHTML="<b>지금은 AI가 전화하지 않는 시간이에요</b>"+esc(nightMsg());
+}; })(drawP1);
+var AI_GREET={"중국어":"您好，我是coverfo的AI助理Podoya，代表一位客人打电话来咨询。","베트남어":"Xin chào, tôi là Podoya, trợ lý AI của coverfo, gọi thay cho một khách hàng.","일본어":"お忙しいところ失礼します。coverfoのAIアシスタント、ポドヤと申します。お客様の代わりにお電話しました。","태국어":"สวัสดีค่ะ ดิฉันคือโพโดยา ผู้ช่วย AI ของ coverfo โทรมาแทนลูกค้าค่ะ","영어":"Hello, this is Podoya, an AI assistant from coverfo, calling on behalf of a customer."};
+
+/* ── ③ 통화 중: 한국어 자막 · ARS 진행 ── */
+onMsg=(function(orig){ return function(d){
+  if(d.type==="ai"&&d.ko){ orig(d); koLine(d.ko); return; }
+  if(d.type==="ko"){ koLine(d.text||""); return; }
+  if(d.type==="ars"){ $("cSt").textContent=d.text||""; $("lines").insertAdjacentHTML("beforeend",'<div class="ln" style="margin:6px auto;background:#EEF2FF;font-size:12.5px;text-align:center;max-width:90%">'+(d.state==="digits"?"🔢 ":d.state==="hold"?"⏳ ":"👂 ")+esc(d.text||"")+'</div>'); return; }
+  return orig(d);
+}; })(onMsg);
+function koLine(t){ if(!t) return; var L=$("lines").lastElementChild; if(L) L.insertAdjacentHTML("beforeend",'<div style="margin-top:4px;padding-top:4px;border-top:1px dashed rgba(0,0,0,.12);font-size:12.5px;opacity:.85">🇰🇷 '+esc(t)+'</div>'); }
+RES_TXT.bridge=["📲","상담원 연결 — 내 휴대폰을 받아 주세요"];
+
+/* ── 🚫 AI가 걸지 않는 번호 (거절한 곳) — 번호 주인이 다시 받겠다고 하면 다시 걸 수 있게 ── */
+$("manCard").insertAdjacentHTML("afterend",'<div class="card" id="ooCard" style="margin-top:8px"><p class="h" style="margin:0">🚫 AI가 걸지 않는 번호 <button type="button" class="chip" id="ooTg" style="margin-left:auto">보기</button></p><div id="ooBody" hidden></div></div>');
+var OO={items:[],open:false,hl:""};
+function ooApi(op,extra){
+  return ticket().then(function(tk){ return fetch(RT+"/api/ai/optout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({uid:tk,op:op},extra||{}))}); })
+    .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok||!j.ok) throw new Error(j.error||("오류 "+r.status)); return j; }); });
+}
+function ooDraw(){
+  var b=$("ooBody"); b.hidden=!OO.open; $("ooTg").textContent=OO.open?"닫기":"보기"; if(!OO.open) return;
+  var h='<p class="mu sm" style="margin:8px 0;line-height:1.6">통화 중 상대가 "AI 전화는 받지 않겠다"고 한 번호예요. 포도야는 1년 동안 다시 걸지 않아요. 번호 주인이 <b>다시 받겠다고 한 경우에만</b> 풀어 주세요.</p>';
+  if(!OO.items.length) h+='<p class="mu sm" style="margin:0">없어요.</p>';
+  h+=OO.items.map(function(it){ var x=ixOf(it.to); return '<div class="mb" data-to="'+esc(it.to)+'" style="'+(OO.hl===it.to?"outline:2px solid var(--bad);":"")+'background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.06)"><b>'+(x?x.f+" ":"☎ ")+esc(x?it.to:krDisp(it.to))+'</b> <span class="mu sm">'+esc(String(it.at||"").slice(0,10))+' 거절</span>'
+    +'<label style="display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:12.5px;line-height:1.5"><input type="checkbox" class="ooAg" style="width:18px;height:18px;flex:none;margin:1px 0 0"><span>번호 주인이 AI 전화를 <b>다시 받겠다고 했어요</b></span></label>'
+    +'<button type="button" class="chip ooClr" style="margin-top:6px">🔓 다시 걸 수 있게</button></div>'; }).join("");
+  b.innerHTML=h;
+}
+function ooLoad(){ $("ooBody").hidden=false; $("ooBody").innerHTML='<p class="mu sm" style="margin:8px 0 0"><span class="spin"></span> 불러오는 중…</p>';
+  ooApi("list").then(function(j){ OO.items=j.items||[]; ooDraw(); },function(er){ $("ooBody").innerHTML='<p class="mu sm" style="margin:8px 0 0">'+esc(er.message)+'</p>'; }); }
+function ooOpen(to){ OO.open=true; OO.hl=to||""; go(0); ooLoad(); setTimeout(function(){ try{ $("ooCard").scrollIntoView({block:"center",behavior:"smooth"}); }catch(e){} },300); }
+$("ooTg").onclick=function(){ OO.open=!OO.open; if(OO.open) ooLoad(); else ooDraw(); };
+$("ooBody").addEventListener("click",function(e){
+  var b=e.target.closest(".ooClr"); if(!b) return; var row=b.closest("[data-to]"), to=row.getAttribute("data-to");
+  if(!row.querySelector(".ooAg").checked){ toast("번호 주인이 다시 받겠다고 했는지 먼저 체크해 주세요"); return; }
+  b.disabled=true; ooApi("clear",{to:to,agree:true}).then(function(){ OO.items=OO.items.filter(function(x){ return x.to!==to; }); OO.hl=""; ooDraw(); toast("다시 걸 수 있게 풀었어요"); },function(er){ b.disabled=false; toast(er.message); });
+});
+/* 거절된 번호로 걸려고 하면 / 통화 중 거절하면 → 목록 열기 */
+$("p3res").addEventListener("click",function(e){ var b=e.target.closest("[data-oo]"); if(b) ooOpen(b.getAttribute("data-oo")); });
+resHtml=(function(orig){ return function(x,full){ var h=orig(x,full); if(x.optout&&full){ var s=S.shops[x.i]||{}; h=h.replace(/<\/div>$/,'<div class="chips" style="margin-top:6px"><button type="button" class="chip" data-oo="'+esc(s.phone?e164(s.phone):"")+'">🚫 걸지 않는 번호 목록 보기</button></div></div>'); } return h; }; })(resHtml);
+
 S.date=ymd(today());
 /* v556 ?ask=문장 (소리 "끝까지 맡겨" · 홈) → 그 문장으로 바로 찾기 · &auto=1 → 끝까지 맡기기 켜기 */
 (function(){ try{ var Q=new URLSearchParams(location.search), a=String(Q.get("ask")||"").trim().slice(0,120); if(Q.get("auto")==="1") END.on=true; if(a&&!Q.get("shop")) setTimeout(function(){ ask(a); },200); }catch(e){} })();
@@ -1371,7 +1548,7 @@ S.date=ymd(today());
    ?shop=가게&phone=번호&addr=주소&cat=분류&date=YYYY-MM-DD&time=HH:MM&ppl=인원 → 그 가게·조건으로 ② 가게 확인 화면부터 */
 (function(){
   try{
-    var Q=new URLSearchParams(location.search), nm=String(Q.get("shop")||"").trim(), ph=String(Q.get("phone")||"").replace(/[^0-9\-]/g,"");
+    var Q=new URLSearchParams(location.search), nm=String(Q.get("shop")||"").trim(), ph=String(Q.get("phone")||"").replace(/[^0-9\-+]/g,"");   /* v591 🌏 +나라번호 */
     if(!nm||ph.replace(/[^0-9]/g,"").length<7) return;
     S.q=nm; S.tried=[];
     S.shops=[{ id:"rv", name:nm.slice(0,40), cat:String(Q.get("cat")||"").slice(0,20), phone:ph.slice(0,20), addr:String(Q.get("addr")||"").slice(0,80), dist:null, url:"", x:null, y:null }];

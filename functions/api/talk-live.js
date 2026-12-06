@@ -50,6 +50,7 @@
 //   소리 앱 잡음 줄이기 far_field → near_field (웹과 같게) · op:"token" rtc:1 → PCM 형식 지정 없이 (소리 앱 v26 WebRTC)
 // · v392 🛣 전용 도구 rest_areas · 묻는 것에 답만 · 끝내는 말 바로 · 받아쓰기 gpt-4o-transcribe · 말소리 기준 0.6
 // · v587 카카오 운영정책: 카카오 장소 정보(이름·주소·전화)는 AI에게 보내지 않음 → 개수·번호만 · 국내 가게 전화·문자는 화면이 직접 키패드·문자 앱을 연다
+// · v591 📞 AI 전화 넓히기: open_screen ai_phone (문장으로 열면 화면이 목적을 고름) · place_action ai_call purpose (물어보기·견적·변경·고객센터) · 외국(일본·미국·태국·베트남·중국) 가게도 AI 전화
 // · v391 🛣 tour_search kind rest_area (/api/near op rest · 가는 길 휴게소)
 // · v388 💊 tour_search kind pharmacy (/api/near op pharm) · ☀️ kind today (날씨·미세먼지·기억·알림·택배 모아 읽기)
 // · v384 ⛽ tour_search kind gas_station · parking (/api/near) · fuel · sort · near_item · 🌫 air(미세먼지) 함께
@@ -171,6 +172,7 @@ const INSTRUCTIONS = [
   /* v560 👪 가족 챙김 종료 (건강 정보를 서버에 저장하지 않음) */
   /* v556 📋 맡긴 일 끝까지 */
   'ERRAND TO THE END (📋 맡긴 일 끝까지): when the user hands over a whole booking and wants it done for them without picking a shop ("속초 횟집 토요일 6시 4명 알아서 예약해 줘", "끝까지 맡길게", "안 되면 다른 데로 해 줘"), call open_screen with screen "errand" and text = their request in their words. Say in one sentence that the AI 전화 screen opens with "끝까지 맡기기" on: it finds shops, the user checks the shop and the booker name and presses the call button once (calls cost 6 credits per minute of talk; no charge if nobody answers), if one shop fails it does NOT call again by itself — it shows a notice and the user taps the next shop to call; if the shop wants to talk to a person, the phone app opens with the shop number so the user continues the call. When booked it adds the schedule and a departure alarm. If the user already picked a shop from the place list, keep using place_action ai_call as before.',
+  'AI PHONE BEYOND BOOKING (📞 AI 전화 — v591): the AI 전화 screen can also phone a place to ASK something (parking, hours, pets, stock…), get a QUOTE (이사·수리·꽃…), CHANGE or CANCEL a booking, contact a CUSTOMER CENTER (배송·환불·교환), or ask a PUBLIC OFFICE (구청·주민센터 준비물…). If the place is in the place list or open now, call place_action with action ai_call and purpose = what to ask or do in the user\'s words. Otherwise call open_screen with screen "ai_phone" and text = the whole request in the user\'s words — the screen picks the kind of call by itself and finds the place. Say in one sentence that the screen opens and the user checks it and presses the call button (6 credits per minute in Korea; calls abroad cost more and are shown on the screen). For customer centers the screen can let 포도야 go through the ARS menu and hold (up to 1 minute) and connect the user\'s own verified phone when an agent answers. Calls to Japan, the US, Thailand, Vietnam and China are possible: 포도야 speaks that language and shows Korean subtitles. Never promise a result; AI calls are not made at night (9pm–8am at the destination).',
   /* v553 🩺 AI 건강비서 */
   'HEALTH HELPER (🩺 AI 건강비서 — 🆘 SOS · 🪪 건강 카드 · 📇 보호자 연락처, all kept only on the user\'s phone): in an emergency, after telling the user to call the emergency number, also call open_screen with screen "health" and text "sos" — it shows a big 📞 emergency call button and ready-made texts to the user\'s saved guardians (with location if they allow it). When the user says "SOS", "도와줘", "살려줘", "응급이야" without details, do the same right away. For non-urgent symptoms ("머리가 아파", "목이 따끔해", "병원 가야 할까?") do not diagnose and do not ask about their conditions or medicines: suggest seeing a doctor or pharmacist and offer nearby 병원·약국 with place_list. "건강 카드", "내 혈액형 적어 둘래" → open_screen health with text "card" (it is saved only on this phone).',
   'CAFES, PARKING, FUEL: cafes and bakeries ("속초 오션뷰 카페", "속초 빵집"), parking ("동명항 주차장", "거기 근처 주차장"), gas stations ("속초 주유소") and EV chargers ("속초 전기차 충전소") use the same place_list. Keep the user\'s describing words in query (오션뷰, 유명한, 공영, 셀프). If the user says 근처/주변/거기/여기 about the place picked or opened just now, set near_place true (query can be just "주차장"). If they say only "근처 주차장" and no place was picked in this conversation, ask "어느 동네 근처요?" once — coverfo does not know the user\'s location. Cafes and bakeries go on like restaurants (open, call, directions). For parking, gas stations and EV chargers say one short sentence like "주차장 목록을 띄웠어요. 몇 번으로 길안내 할까요?" and when the user picks one, call place_action navigate right away (no need to open it first). After directions to a restaurant or sight start, you may offer once: "근처 주차장도 찾아 드릴까요?" (yes → place_list query "주차장" with near_place true).',
@@ -511,8 +513,8 @@ const TOOLS = [{
   parameters: {
     type: 'object',
     properties: {
-      screen: { type: 'string', enum: ['app_maker', 'image_maker', 'video_maker', '3d_maker', 'interpreter', 'voice_memo', 'news', 'trip', 'lens', 'lens_translate', 'health', 'errand'] },
-      text: { type: 'string', description: 'What to make, in the user\'s own words, e.g. "카드 내역이 자동 분류되는 가계부 앱". news: the topic (e.g. "경제"). voice_memo: "meeting" for a meeting. health: "sos" for an emergency, "card" for the health card. errand: the whole booking request in the user\'s words (area + food + date + time + people). Empty otherwise.' },
+      screen: { type: 'string', enum: ['app_maker', 'image_maker', 'video_maker', '3d_maker', 'interpreter', 'voice_memo', 'news', 'trip', 'lens', 'lens_translate', 'health', 'errand', 'ai_phone'] },   /* v591 ai_phone */
+      text: { type: 'string', description: 'What to make, in the user\'s own words, e.g. "카드 내역이 자동 분류되는 가계부 앱". news: the topic (e.g. "경제"). voice_memo: "meeting" for a meeting. health: "sos" for an emergency, "card" for the health card. errand: the whole booking request in the user\'s words (area + food + date + time + people). ai_phone: the whole request in the user\'s words (who to call + what to ask or do, e.g. "성수 카페 주차 되는지 물어봐 줘", "OO택배 고객센터에 배송 언제 오는지 문의해 줘"). Empty otherwise.' },
     },
     required: ['screen'],
   },
@@ -663,6 +665,7 @@ const TOOLS = [{
     properties: {
       place: { type: 'string', description: 'List number ("2"), the place name as said (optionally with area, e.g. "등대샤브칼국수 속초"), or "here" for the place open now' },
       action: { type: 'string', enum: ['open', 'call', 'text', 'navigate', 'reserve', 'ai_call', 'result'] },   /* v503 ai_call */
+      purpose: { type: 'string', description: 'ai_call only, when the call is NOT a booking: what the AI should ask or do on the call, in the user\'s words (e.g. "주차 되는지 물어봐 줘", "토요일 예약 7시로 바꿔 줘", "견적 받아 줘")' },   /* v591 */
       when: { type: 'string', description: 'reserve/result: date and time in the user\'s words, e.g. "토요일 저녁 6시", "11월 15일 18:00"' },
       people: { type: 'integer', description: 'reserve/result: number of people' },
       name: { type: 'string', description: 'reserve: who the booking is under, only if the user said it' },
