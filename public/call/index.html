@@ -29,7 +29,8 @@
      · v593 (통화 서버 podolang-realtime v7.7) 📩 다시 걸려 온 전화(내 휴대폰 연결·전할 말) · 🕘 최근 결과(이 기기 · 가게 이름·번호 없이)
          · 👥 비교 결과 가격 싼 순·빠른 날짜 순 · 🔊 결과 듣기(소리가 켜져 있으면 소리가 말함) · 한 사람 하루 20통
      · v594 (통화 서버 v7.8) ⏰ 나중에 걸기(11시간 안 · 밤 제외 · 밤에 막히면 아침 8시 30분 예약 단추) · 결과는 📩 받은 결과
-         · 🧾 해지·환불 끝까지: 접수번호·처리 예정일 기록(이 기기) → 예정일 알림 → [📞 진행 확인 전화] · ✍️ 요청 글(/api/claim) -->
+         · 🧾 해지·환불 챙기기: 접수번호·처리 예정일 기록(이 기기) → 예정일 알림 → [📞 진행 확인 전화] · ✍️ 요청 글(/api/claim)
+     · v598 '해지·환불 끝까지' → '해지·환불 챙기기' · 📒 활동 기록 한눈에(/activity/) 칸 -->
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
@@ -1526,7 +1527,8 @@ function koLine(t){ if(!t) return; var L=$("lines").lastElementChild; if(L) L.in
 RES_TXT.bridge=["📲","상담원 연결 — 내 휴대폰을 받아 주세요"];
 
 /* ── 🚫 AI가 걸지 않는 번호 (거절한 곳) — 번호 주인이 다시 받겠다고 하면 다시 걸 수 있게 ── */
-$("manCard").insertAdjacentHTML("afterend",'<div class="card" id="ooCard" style="margin-top:8px"><p class="h" style="margin:0">🚫 AI가 걸지 않는 번호 <button type="button" class="chip" id="ooTg" style="margin-left:auto">보기</button></p><div id="ooBody" hidden></div></div>');
+$("manCard").insertAdjacentHTML("afterend",'<a class="card" id="actCard" href="/activity/" style="margin-top:8px;display:flex;align-items:center;gap:8px;text-decoration:none;color:inherit;background:linear-gradient(90deg,#F3EEFF,#fff)"><span style="font-size:22px">📒</span><span style="flex:1"><b style="font-size:14.5px">활동 기록 한눈에</b><br><span class="mu sm">AI 전화 · 걸려 온 전화 · AI 대화 · 크레딧 사용을 한곳에서</span></span><span class="mu">›</span></a>');   /* v598 📒 */
+$("actCard").insertAdjacentHTML("afterend",'<div class="card" id="ooCard" style="margin-top:8px"><p class="h" style="margin:0">🚫 AI가 걸지 않는 번호 <button type="button" class="chip" id="ooTg" style="margin-left:auto">보기</button></p><div id="ooBody" hidden></div></div>');
 var OO={items:[],open:false,hl:""};
 function ooApi(op,extra){
   return ticket().then(function(tk){ return fetch(RT+"/api/ai/optout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({uid:tk,op:op},extra||{}))}); })
@@ -1663,7 +1665,7 @@ function speakText(t){
   try{ speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(String(t).slice(0,600)); u.lang="ko-KR"; u.rate=1; speechSynthesis.speak(u); }catch(e){ toast("소리로 읽지 못했어요"); }
 }
 
-/* ════════ v594 ⏰ 정해진 시간에 걸기 · 🧾 해지·환불 끝까지 ════════
+/* ════════ v594 ⏰ 정해진 시간에 걸기 · 🧾 해지·환불 챙기기 ════════
    · 통화 서버 podolang-realtime v7.8 (/api/ai/schedule) — 지금부터 11시간 안, 밤 9시~아침 8시(외국은 그 나라 시각) 제외, 대기 5개까지
    · 예약 전화 결과는 📩 받은 결과함에 남음 (화면을 안 보고 있어도)
    · 해지·환불 진행 기록은 이 기기에만 (내가 말한 말·접수번호·예정일 · 카카오 장소 이름·번호는 저장 안 함, 직접 넣은 번호만) */
@@ -1764,14 +1766,14 @@ ibDraw=(function(orig){ return function(){
   });
 }; })(ibDraw);
 
-/* ── 🧾 해지·환불 끝까지 (고객센터) ── */
+/* ── 🧾 해지·환불 챙기기 (고객센터) ── */
 store.cases=Array.isArray(store.cases)?store.cases:[];
 S.chase=false; S.caseId="";
 function chaseWant(){ return /환불|해지|취소|교환/.test(S.want||"")||/환불|해지|반품|교환/.test(S.detail||""); }
 drawK=(function(orig){ return function(){
   orig(); if(S.kind!=="cs") return;
   if(chaseWant()&&!S._chaseSet){ S.chase=true; S._chaseSet=true; }
-  var c=$("kcard"); c.insertAdjacentHTML("beforeend",'<div style="margin-top:12px;border-top:1px dashed var(--ln);padding-top:12px"><label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="chOn" '+(S.chase?"checked":"")+' style="width:20px;height:20px;flex:none;margin:1px 0 0"><span><b style="font-size:14px">🧾 해지·환불 끝까지 챙기기</b><br><span class="mu sm" style="line-height:1.6">통화에서 <b>접수번호·처리 예정일</b>을 받아 이 휴대폰에 기록하고, 예정일에 알림 → 안 됐으면 <b>[📞 진행 확인 전화]</b>로 이어서 물어봐요. 기록으로 남길 요청 글(메일·채팅용)도 만들 수 있어요.</span></span></label>'
+  var c=$("kcard"); c.insertAdjacentHTML("beforeend",'<div style="margin-top:12px;border-top:1px dashed var(--ln);padding-top:12px"><label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="chOn" '+(S.chase?"checked":"")+' style="width:20px;height:20px;flex:none;margin:1px 0 0"><span><b style="font-size:14px">🧾 해지·환불 챙기기</b><br><span class="mu sm" style="line-height:1.6">통화에서 <b>접수번호·처리 예정일</b>을 받아 이 휴대폰에 기록하고, 예정일에 알림 → 안 됐으면 <b>[📞 진행 확인 전화]</b>로 이어서 물어봐요. 기록으로 남길 요청 글(메일·채팅용)도 만들 수 있어요.</span></span></label>'
     +(S.caseId?'<p class="mu sm" style="margin:8px 0 0">📁 이어서 확인하는 건이에요 (진행 기록에 붙여요)</p>':'')
     +'<button type="button" class="chip" id="clGo" style="margin-top:8px">✍️ 요청 글 만들기 (0.1크레딧)</button><div id="clOut"></div></div>');
 }; })(drawK);
@@ -1805,13 +1807,13 @@ kFinish=(function(orig){ return function(raw){
   store.cases=store.cases.slice(0,20); save(store); csDraw();
   toast("🧾 해지·환불 진행 기록에 남겼어요"+(cs.due?" — 예정일: "+cs.due:""));
 }; })(kFinish);
-$("scCard").insertAdjacentHTML("beforebegin",'<div class="card" id="csCard" style="margin-top:8px"><p class="h" style="margin:0">🧾 해지·환불 끝까지 <span id="csN" class="mu sm"></span><button type="button" class="chip" id="csTg" style="margin-left:auto">보기</button></p><div id="csBody" hidden></div></div>');
+$("scCard").insertAdjacentHTML("beforebegin",'<div class="card" id="csCard" style="margin-top:8px"><p class="h" style="margin:0">🧾 해지·환불 챙기기 <span id="csN" class="mu sm"></span><button type="button" class="chip" id="csTg" style="margin-left:auto">보기</button></p><div id="csBody" hidden></div></div>');
 var CS={open:false};
 function csDraw(){
   var L=store.cases||[], open=L.filter(function(c){ return c.status!=="done"; }).length;
   $("csN").textContent=L.length?"(진행 중 "+open+")":""; $("csTg").textContent=CS.open?"닫기":"보기";
   var b=$("csBody"); b.hidden=!CS.open; if(!CS.open) return;
-  if(!L.length){ b.innerHTML='<p class="mu sm" style="margin:8px 0 0">없어요. 🎧 고객센터 전화에서 [🧾 해지·환불 끝까지 챙기기]를 켜면 여기에 남아요.</p>'; return; }
+  if(!L.length){ b.innerHTML='<p class="mu sm" style="margin:8px 0 0">없어요. 🎧 고객센터 전화에서 [🧾 해지·환불 챙기기]를 켜면 여기에 남아요.</p>'; return; }
   b.innerHTML='<p class="mu sm" style="margin:8px 0">이 휴대폰에만 남아요 (최대 20건).</p>'+L.map(function(c){
     var last=c.log[c.log.length-1]||{}, t=RES_TXT[last.result]||RES_TXT.unknown, done=c.status==="done";
     return '<div class="mb" data-cs="'+esc(c.id)+'" style="background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.06)'+(done?";opacity:.6":"")+'"><b>'+(done?"✅ ":"🧾 ")+esc(c.label)+(c.want?' · '+esc(c.want):'')+'</b>'

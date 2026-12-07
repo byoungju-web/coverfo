@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<!-- coverfo 📒 활동 기록 — public/activity/index.html (v598)
+     © 2026 coverfo All Rights Reserved
+     · AI 전화 · 다시 걸려 온 전화·받은 결과 · 예약해 둔 전화 · 🤝 AI 대화 · 💳 크레딧 사용을 한 줄로 모아 본다 (Pickle 의 Activity log 처럼)
+     · 가져오는 곳: 이 기기의 AI 전화 기록(cf-call-v1 · 최근 결과·예약 기록·해지·환불 챙기기)
+                   · 포도랑 통화 서버(podolang-realtime /api/ai/inbox · /api/ai/schedule — coverfo 통화 표로)
+                   · /api/pal (AI 대화) · /api/activity (크레딧 잔액·사용 내역, 읽기만)
+     · 읽기만 하는 화면 · 결제·충전 코드는 건드리지 않음 · 📞 AI 전화 화면 위 [📒 활동 기록]·🤝 AI 대화 화면에서 열림 -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f3efff">
+<title>📒 활동 기록 · coverfo</title>
+<style>
+:root{--pr:#7c3aed;--ink:#1d1730;--mu:#6b6585;--ln:#e7e1f7;--bg:#f3efff;--sf2:#f6f3ff;--bad:#dc2626;--ok:#16a34a}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif}
+.wrap{max-width:560px;margin:0 auto;padding:12px 14px 60px}
+.top{display:flex;align-items:center;gap:10px;position:sticky;top:0;background:var(--bg);padding:8px 0 10px;z-index:5}
+.top .x{width:44px;height:44px;border:0;border-radius:14px;background:#fff;font-size:22px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.top b{font-size:19px}.top small{display:block;color:var(--mu);font-size:12.5px;margin-top:2px}
+.card{background:#fff;border-radius:18px;padding:14px;margin-top:10px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.mu{color:var(--mu)}.sm{font-size:12.5px}
+.bal{display:flex;gap:10px}.bal div{flex:1;background:var(--sf2);border-radius:14px;padding:10px;text-align:center}.bal b{display:block;font-size:20px;margin-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{border:1px solid var(--ln);background:#fff;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:700;color:var(--pr);cursor:pointer}
+.chip.on{background:var(--pr);color:#fff;border-color:var(--pr)}
+.day{font-size:12.5px;font-weight:800;color:var(--mu);margin:16px 4px 4px}
+.it{display:flex;gap:10px;align-items:flex-start;background:#fff;border-radius:14px;padding:10px 12px;margin-top:6px;box-shadow:0 1px 2px rgba(0,0,0,.04);text-decoration:none;color:inherit}
+.it .ic{font-size:20px;width:28px;text-align:center;flex:none}
+.it .bd{flex:1;min-width:0}.it .bd b{display:block;font-size:14px;line-height:1.4}
+.it .bd span{display:block;font-size:12.5px;color:var(--mu);line-height:1.5;margin-top:2px;word-break:keep-all}
+.it .rt{font-size:12px;color:var(--mu);white-space:nowrap;text-align:right}
+.it .rt .cost{display:block;font-weight:800;color:var(--bad);font-size:13px}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid #c4b5fd;border-top-color:transparent;border-radius:50%;animation:sp 1s linear infinite;vertical-align:-2px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.warn{font-size:12px;color:var(--mu);margin:6px 4px 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><button class="x" id="close" aria-label="닫기">✕</button><div><b>📒 활동 기록</b><small>AI 전화 · 걸려 온 전화 · AI 대화 · 크레딧을 한곳에서</small></div></div>
+  <div class="card" id="login" hidden><b>🔑 로그인이 필요해요</b><p class="sm mu" style="line-height:1.6">coverfo에 로그인한 뒤 다시 열어 주세요. 이 기기에 남은 AI 전화 기록만 아래에 보여요.</p></div>
+  <div class="card" id="balCard" hidden><div class="bal"><div><span class="sm mu">충전 크레딧</span><b id="bPaid">-</b></div><div><span class="sm mu">무료 크레딧</span><b id="bFree">-</b></div></div><p class="sm mu" style="margin:8px 2px 0">크레딧 충전·환불은 사이드바 → 설정에서 해요.</p></div>
+  <div class="chips" id="flt"></div>
+  <p class="warn" id="st"><span class="spin"></span> 불러오는 중…</p>
+  <div id="list"></div>
+  <p class="warn">AI 전화 결과·예약 기록은 <b>이 기기</b>에 남은 것만 보여요. 받은 결과·걸려 온 전화는 7일, AI 대화는 30일, 크레딧 내역은 최근 60건이에요.</p>
+</div>
+<script>
+(function(){ "use strict";
+var $=function(id){ return document.getElementById(id); };
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); }
+var RT="https://podolang-realtime.hasin7jk.workers.dev";
+var KIND={book:["🗓️","예약"],change:["🔁","변경·취소"],ask:["❓","물어보기"],quote:["💰","견적"],cs:["🎧","고객센터"],public:["🏛️","기관 문의"]};
+var RES={confirmed:"✅ 됐어요",done:"✅ 답을 들었어요",failed:"❌ 안 됐어요",handoff:"🙋 내가 이어서",busy:"📵 통화 중",noanswer:"📵 안 받음",nocall:"📵 연결 안 됨",unknown:"❔ 결과 못 정함",bridge:"📲 상담원 연결"};
+var F=[["all","전체"],["call","📞 AI 전화"],["in","📩 걸려 온 전화·받은 결과"],["pal","🤝 AI 대화"],["cr","💳 크레딧"]], cur="all", ITEMS=[];
+$("close").onclick=function(){
+  try{ if(document.referrer&&new URL(document.referrer).origin===location.origin&&history.length>1){ history.back(); return; } }catch(e){}   /* AI 전화·AI 대화 화면에서 왔으면 그 화면으로 */
+  try{ if(window.parent!==window && window.parent.cfPageClose){ window.parent.cfPageClose(); return; } }catch(e){}
+  try{ if(window.opener){ window.close(); } }catch(e){}
+  setTimeout(function(){ if(history.length>1) history.back(); else location.href="/"; },150);
+};
+function token(){
+  try{ var P=window.parent, c=P&&P!==window&&P.__cfSbClient; if(c&&c.auth&&c.auth.getSession) return c.auth.getSession().then(function(r){ var s=r&&r.data&&r.data.session; return s?s.access_token:null; }); }catch(e){}
+  try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var t=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)); if(t) return Promise.resolve(t); } } }catch(e){}
+  return Promise.resolve(null);
+}
+function jget(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok||j.ok===false||j.error) throw new Error(j.error||("오류 "+r.status)); return j; }); }
+function krDisp(t){ var s=String(t||""); if(s.indexOf("+82")!==0) return s; var r=s.slice(3); if(/^1[5-8]\d{6}$/.test(r)) return r.replace(/^(\d{4})(\d{4})$/,"$1-$2"); r="0"+r; return r.replace(/^(02)(\d{3,4})(\d{4})$/,"$1-$2-$3").replace(/^(0\d{2})(\d{3,4})(\d{4})$/,"$1-$2-$3"); }
+function add(t,type,ic,title,sub,href,cost){ var n=+new Date(t); if(!isFinite(n)) return; ITEMS.push({t:n,type:type,ic:ic,title:title,sub:sub||"",href:href||"",cost:cost}); }
+
+/* ① 이 기기의 AI 전화 기록 */
+function local(){
+  var st={}; try{ st=JSON.parse(localStorage.getItem("cf-call-v1")||"{}")||{}; }catch(e){}
+  (st.hist||[]).forEach(function(x){ var k=KIND[x.kind]||KIND.ask;
+    add(x.at,"call",k[0],k[1]+" · "+(x.label||""),(RES[x.result]||"")+((x.answers||[]).length?" · "+x.answers.map(function(a){ return a.q+" → "+(a.a||"-"); }).join(" / "):"")+(x.note?" · "+x.note:""),"/call/"); });
+  (st.list||[]).forEach(function(b){ if(!b.at) return;
+    add(b.at,"call","🗓️","예약 기록 · "+[b.date,b.time,b.ppl?b.ppl+"명":""].filter(Boolean).join(" "),(b.note||"")+(b.tries?" · 통화 "+b.tries+"번":""),"/call/"); });
+  (st.cases||[]).forEach(function(c){ (c.log||[]).forEach(function(l){
+    add(l.at,"call","🧾","해지·환불 챙기기 · "+(c.label||"")+(c.want?" · "+c.want:""),(RES[l.result]||"")+(l.note?" · "+l.note:"")+(c.ref?" · 접수 "+c.ref:""),"/call/"); }); });
+}
+/* ② 통화 서버: 받은 결과·다시 걸려 온 전화 · 예약해 둔 전화 */
+function server(tk){
+  function post(path,body){ return fetch(RT+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({uid:tk},body))}).then(jget); }
+  return Promise.all([
+    post("/api/ai/inbox",{op:"list"}).then(function(j){ (j.items||[]).forEach(function(x){
+      if(x.type==="sched"){ var k=KIND[x.kind]||KIND.book; add(x.at,"in","⏰","예약 전화 결과 · "+(x.label||k[1]),(RES[x.result]||"")+(x.note?" · "+x.note:""),"/call/"); }
+      else add(x.at,"in",x.connected?"📲":"📩","다시 걸려 온 전화 · "+(x.label||krDisp(x.from)),(x.connected?"내 휴대폰으로 연결됐어요":(x.note||""))+" · ☎ "+(/^\+82/.test(x.from)?krDisp(x.from):x.from),"/call/");
+    }); }).catch(function(){}),
+    post("/api/ai/schedule",{op:"list"}).then(function(j){ (j.items||[]).forEach(function(x){ var k=KIND[x.kind]||KIND.book, d=new Date(x.at);
+      add(Date.now(),"call","⏰","예약해 둔 전화 · "+(x.label||k[1]),(d.getMonth()+1)+"/"+d.getDate()+" "+(d.getHours()<12?"오전 ":"오후 ")+((d.getHours()%12)||12)+"시"+(d.getMinutes()?" "+d.getMinutes()+"분":"")+"에 걸어요","/call/"); }); }).catch(function(){})
+  ]);
+}
+/* ③ AI 대화 · ④ 크레딧 */
+function coverfo(t){
+  var H={"Authorization":"Bearer "+t};
+  return Promise.all([
+    fetch("/api/pal",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},H),body:JSON.stringify({op:"me"})}).then(jget).then(function(j){
+      var F={}; (j.friends||[]).forEach(function(f){ F[f.pid]=f; });
+      (j.talks||[]).forEach(function(x){ var f=F[x.pid]||{name:"친구 포도야"};
+        add(x.at,"pal",x.mode==="plan"?"📅":"💬",(x.result&&x.result.title||"AI 대화")+" · "+f.name,(x.side==="a"?"내가 시작":"친구 포도야가 말을 걸었어요")+(x.status==="agreed"?" · 🎉 확정":"")+(x.result&&x.result.sum?" · "+x.result.sum:""),"/pal/"); });
+    }).catch(function(){}),
+    fetch("/api/activity",{headers:H}).then(jget).then(function(j){
+      $("balCard").hidden=false; $("bPaid").textContent=(j.balance.paid||0).toLocaleString(); $("bFree").textContent=(j.balance.free||0).toLocaleString();
+      (j.jobs||[]).forEach(function(x){ add(x.at,"cr","💳",crName(x),x.label||"",null,x.cost); });
+    }).catch(function(){})
+  ]);
+}
+function crName(x){ var k=x.kind, l=x.label||"";
+  if(/전화|phone|podolang|call/i.test(k)||/전화/.test(l)) return "📞 전화";
+  if(k==="image") return "🖼️ 이미지 만들기"; if(k==="video") return "🎬 영상 만들기";
+  var m=l.match(/^\[([^\]]{1,20})\]/); if(m) return m[1];
+  return k==="chat"||k==="relay"?"AI 사용":"크레딧 사용"; }
+
+function draw(){
+  $("flt").innerHTML=F.map(function(f){ var n=f[0]==="all"?ITEMS.length:ITEMS.filter(function(x){ return x.type===f[0]; }).length; return '<button type="button" class="chip'+(cur===f[0]?" on":"")+'" data-f="'+f[0]+'">'+f[1]+(n?" "+n:"")+'</button>'; }).join("");
+  var L=ITEMS.filter(function(x){ return cur==="all"||x.type===cur; }).sort(function(a,b){ return b.t-a.t; }), h="", last="";
+  if(!L.length) h='<div class="card sm mu">아직 기록이 없어요.</div>';
+  L.forEach(function(x){
+    var d=new Date(x.t), dk=d.getFullYear()+"-"+d.getMonth()+"-"+d.getDate(), t0=new Date(); t0.setHours(0,0,0,0);
+    var diff=Math.round((new Date(d).setHours(0,0,0,0)-t0)/864e5);
+    if(dk!==last){ last=dk; h+='<div class="day">'+(diff===0?"오늘":diff===-1?"어제":(d.getMonth()+1)+"월 "+d.getDate()+"일")+'</div>'; }
+    var tm=(d.getHours()<12?"오전 ":"오후 ")+((d.getHours()%12)||12)+":"+("0"+d.getMinutes()).slice(-2);
+    var inner='<span class="ic">'+x.ic+'</span><div class="bd"><b>'+esc(x.title)+'</b>'+(x.sub?'<span>'+esc(x.sub)+'</span>':'')+'</div><div class="rt">'+(x.cost!=null?'<span class="cost">-'+esc(x.cost)+'</span>':'')+tm+'</div>';
+    h+=x.href?'<a class="it" target="_self" href="'+x.href+'">'+inner+'</a>':'<div class="it">'+inner+'</div>';
+  });
+  $("list").innerHTML=h;
+}
+$("flt").onclick=function(e){ var b=e.target.closest("[data-f]"); if(!b) return; cur=b.getAttribute("data-f"); draw(); };
+
+local(); draw();
+token().then(function(t){
+  if(!t){ $("login").hidden=false; $("st").hidden=true; return; }
+  var tk=fetch("/api/trans",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify({op:"call_ticket"})}).then(jget).then(function(j){ return j.ticket; });
+  return Promise.all([coverfo(t), tk.then(server).catch(function(){})]).then(function(){ $("st").hidden=true; draw(); });
+}).catch(function(){ $("st").hidden=true; });
+})();
+</script>
+</body>
+</html>

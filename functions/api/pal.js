@@ -3,7 +3,9 @@
 //
 // POST /api/pal   (Authorization: Bearer coverfo 로그인키)
 //   { op:'me' }                                   → { profile, friends:[{pid,name,owner,chr,tone}], talks:[…], unseen }
-//   { op:'save', chr, name, owner, tone, share:{times,area,likes,about} }   → 내 포도야 저장 (캐릭터 1~8 · 소리 큐브 그림)
+//   { op:'save', chr, name, owner, tone, share:{times,area,likes,about}, voice, sync }   → 내 포도야 저장 (캐릭터 1~8 · 소리 큐브 그림)
+//        v598 sync(기본 켬): 이름·목소리·말투를 🎙 소리에도 — cf_me(포도야 🧠 내 기억과 같은 표)의 aname·avoice·aspeak·avstyle 만 바꿈
+//        (AI 전화 목소리·소리 캐릭터는 화면이 이 기기에 저장)
 //   { op:'invite' }                               → { code, url }  초대 링크 (7일 · 한 번 쓰면 끝)
 //   { op:'accept', code }                         → 친구 맺기 (양쪽)
 //   { op:'unfriend', pid }                        → 친구 끊기 (양쪽)
@@ -22,6 +24,10 @@ const TURNS = 8;       // 포도야끼리 주고받는 최대 마디
 const DAY_MAX = 20;
 const TONES = { warm: '다정하고 따뜻하게', bright: '씩씩하고 밝게', calm: '차분하고 담백하게', fun: '유쾌하고 장난스럽게' };
 const SITE = 'https://coverfo.com';
+/* v598 목소리 한 벌 = 소리(OpenAI 실시간 음성) + AI 전화(구글 Chirp3) */
+const VOICE = { f1: ['coral', 'Kore'], f2: ['shimmer', 'Aoede'], f3: ['sage', 'Leda'], f4: ['marin', 'Zephyr'], m1: ['cedar', 'Charon'], m2: ['ash', 'Fenrir'], m3: ['echo', 'Orus'], m4: ['verse', 'Puck'] };
+/* 말투 → 소리의 말씨(aspeak) · 말하는 스타일(avstyle) */
+const TONE_SORI = { warm: ['friendly', 'calm'], bright: ['friendly', 'bright'], calm: ['polite', 'calm'], fun: ['casual', 'quick'] };
 
 export async function onRequestPost(context) {
   const env = context.env || {};
@@ -102,7 +108,9 @@ async function me(c, uid) {
     return { id: t.id, side, pid: pidOf[other] || '', mode: t.mode, ask: side === 'a' ? t.ask : '', msgs: t.msgs, result: { title: t.result.title || '', sum: side === 'a' ? t.result.sum_a : t.result.sum_b, options: t.result.options || [] },
              picks: t.picks || {}, status: t.status, seen: side === 'a' || t.seen_b, at: t.created_at };
   });
-  return { ok: true, profile: p ? Object.assign(pub(p), { share: p.share || {}, saved: true }) : { pid: '', chr: 5, name: '포도야', owner: '', tone: 'warm', share: {}, saved: false }, friends, talks, unseen };
+  const sv = await meData(c, uid).then((d) => d.avoice || '').catch(() => '');
+  const voice = Object.keys(VOICE).find((k) => VOICE[k][0] === sv) || 'f1';
+  return { ok: true, profile: p ? Object.assign(pub(p), { share: p.share || {}, saved: true, voice }) : { pid: '', chr: 5, name: '포도야', owner: '', tone: 'warm', share: {}, saved: false, voice }, friends, talks, unseen };
 }
 async function save(c, uid, b) {
   const sh = b.share || {}, share = {};
@@ -117,7 +125,23 @@ async function save(c, uid, b) {
   const p = await prof(c, uid);
   if (p) await patch(c, 'cf_pal_profile?user_id=eq.' + uid, row);
   else await ins(c, 'cf_pal_profile', Object.assign({ pid: rid(10) }, row));
-  return { ok: true };
+  /* v598 🎙 소리에도 같은 이름·목소리·말투 (다른 기억 내용은 그대로 두고 네 값만) */
+  let sori = false;
+  if (b.sync !== false) {
+    try {
+      const d = await meData(c, uid), v = VOICE[b.voice] || VOICE.f1, t = TONE_SORI[row.tone] || TONE_SORI.warm;
+      d.aname = name; d.avoice = v[0]; d.aspeak = t[0]; d.avstyle = t[1];
+      const r = await fetch(c.url + '/rest/v1/cf_me', { method: 'POST', headers: hdr(c, { Prefer: 'resolution=merge-duplicates,return=minimal' }), body: JSON.stringify({ user_id: uid, data: d, updated_at: new Date().toISOString() }) });
+      sori = r.ok;
+    } catch {}
+  }
+  return { ok: true, sori, call: (VOICE[b.voice] || VOICE.f1)[1] };
+}
+async function meData(c, uid) {
+  const r = await fetch(c.url + '/rest/v1/cf_me?select=data&user_id=eq.' + uid + '&limit=1', { headers: hdr(c) });
+  if (!r.ok) return {};
+  const row = (await r.json())[0];
+  return row && row.data && typeof row.data === 'object' ? row.data : {};
 }
 async function ensure(c, uid) { if (!(await prof(c, uid))) await ins(c, 'cf_pal_profile', { user_id: uid, pid: rid(10) }); }
 async function prof(c, uid) { const L = await get(c, 'cf_pal_profile?user_id=eq.' + uid + '&select=user_id,pid,chr,name,owner,tone,share'); return L && L[0] || null; }
