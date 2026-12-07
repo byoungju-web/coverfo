@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F7F7F5">
+<title>👕 날씨·옷 비서 · coverfo</title>
+<!-- coverfo 👕 날씨·옷 비서 — public/wear/index.html (v621 · 🤖 포도야 비서 ⑨ · 보내 주신 시안 디자인 기준)
+     © 2026 coverfo All Rights Reserved
+     5단계: ① "소리야, 오늘 뭐 입어?" → ② 오늘 날씨 확인 중 (최저~최고 · 오후 비) → ③ 옷 조합 3개 + "어제 입은 옷과 겹치지 않음"
+            → ④ "이걸로 입을게" → ⑤ 고른 옷 + ☂️ 우산 챙기기(비 소식이 있을 때만 · 알림) + 내일 날씨 미리보기
+     · 날씨: 기존 /api/tour op:'wx' (기상청 단기예보 · 에어코리아 미세먼지 · 로그인 필요 · 무료) — 위치는 폰 위치(없으면 접속 지역 대략)
+     · 옷 조합: 흔히 쓰는 '기온별 옷차림' 기준 + 내 옷장(이 폰에서 고른 옷) + 어제 입은 옷 기록으로 이 폰에서 고름 (AI·서버 안 씀)
+       어제 기록이 없으면 "겹치지 않음"을 붙이지 않음
+     · 알림: 기존 /api/hub remind_add (로그인 필요 · 무료) · 이 기기에만 저장: 내 옷장·입은 옷 기록·알림 시각 (localStorage cf-wear-v1) -->
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#F7F7F5;color:#222;font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+svg{display:block}
+.app{max-width:430px;min-height:100dvh;margin:0 auto;background:#fff;box-shadow:0 0 0 1px #ECECEC;padding:20px 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+@media(min-width:640px){.app{min-height:860px;margin:16px auto;border-radius:32px}}
+.hd{display:flex;justify-content:space-between;align-items:center}.hd p{margin:0;font-size:13px;font-weight:700;color:#6D6D6D}
+.x{border:0;border-radius:999px;background:#F2F2F2;padding:6px 12px;font-size:12px;font-weight:800}
+h1{margin:28px 0 0;font-size:clamp(29px,8vw,36px);font-weight:900;line-height:1.15;letter-spacing:-.04em}
+.sub{margin:8px 0 0;font-size:15px;line-height:24px;color:#666}
+.prog{margin-top:24px}.pl{display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:#777}.pl span.on{color:#222}
+.pb{margin-top:8px;height:10px;border-radius:99px;background:#EDEDED;overflow:hidden}.pb i{display:block;height:100%;border-radius:99px;background:#A8D8FF;transition:width .5s}
+.sec{margin-top:24px;flex:1;display:flex;flex-direction:column}.mid{justify-content:center}
+.hello{border-radius:28px;background:#FFF8E8;padding:24px 20px;text-align:center}.hello .ic{margin:0 auto;width:64px;height:64px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:30px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.hello b{display:block;margin-top:16px;font-size:20px;font-weight:900}.hello p{margin:4px 0 0;font-size:14px;line-height:20px;color:#666}
+.big{display:block;width:100%;min-height:72px;margin-top:20px;border:0;border-radius:24px;background:#A8D8FF;font-size:19px;font-weight:900;box-shadow:0 6px 0 #7DBEFF;padding:0 16px}
+.big:active{transform:translateY(4px);box-shadow:none}.big.g{background:#C9F0C4;box-shadow:0 6px 0 #97D98E}.big:disabled{opacity:.6}
+.note{margin:12px 0 0;text-align:center;font-size:12px;line-height:1.6;color:#888}
+.soft{display:block;width:100%;min-height:52px;margin-top:12px;border:0;border-radius:16px;background:#F2F2F2;font-size:15px;font-weight:700}
+.dark{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:56px;margin-top:20px;border:0;border-radius:20px;background:#222;color:#fff;font-size:16px;font-weight:900}
+.closet{margin-top:16px;border:1px solid #EEE;border-radius:20px;padding:12px 14px}.closet summary{font-size:14px;font-weight:800;cursor:pointer;list-style:none}.closet summary::-webkit-details-marker{display:none}
+.closet h4{margin:12px 0 0;font-size:12px;color:#777}.cl{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.cl button{border:1.5px solid #E6E6E6;background:#fff;border-radius:99px;padding:6px 10px;font-size:12.5px;font-weight:700;color:#999}.cl button.on{border-color:#A8D8FF;background:#EAF6FF;color:#1668A8}
+.load{text-align:center;align-items:center}.cloud{position:relative;width:96px;height:96px;border-radius:50%;background:#EAF6FF;display:grid;place-items:center;color:#3E8CCF}.cloud span{position:absolute;right:-4px;top:-4px;width:24px;height:24px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:14px}
+.load h2{margin:24px 0 0;font-size:22px;font-weight:900}.pill{display:inline-flex;align-items:center;gap:8px;margin-top:16px;border-radius:99px;background:#F4F4F4;padding:8px 16px;font-size:15px;font-weight:700}.pill i{font-style:normal;color:#D4D4D4}
+.bar{margin-top:24px;width:128px;height:6px;border-radius:99px;background:#EEE;overflow:hidden}.bar i{display:block;width:50%;height:100%;border-radius:99px;background:#A8D8FF;animation:pu 1s ease-in-out infinite alternate}@keyframes pu{from{opacity:.4;transform:translateX(0)}to{opacity:1;transform:translateX(100%)}}
+.wx{margin-top:12px;font-size:12.5px;color:#777;line-height:1.6}
+.h3{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}.h3 h2{margin:0;font-size:22px;font-weight:900;line-height:1.25}.h3 p{margin:4px 0 0;font-size:14px;color:#666}
+.today{flex:none;border-radius:16px;background:#F3F8FF;padding:8px 12px;text-align:center;font-size:12px;font-weight:700;line-height:16px}.today b{display:block;font-size:16px}
+.tip{margin-top:12px;border-radius:16px;background:#F7F7F5;padding:10px 12px;font-size:13px;line-height:1.55;color:#555}
+.combo{display:block;width:100%;text-align:left;border:0;border-radius:24px;padding:16px;margin-top:12px}.combo:active{transform:scale(.98)}
+.combo .t{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.combo b{display:block;font-size:19px;font-weight:900;line-height:1.35;overflow-wrap:anywhere}.combo small{display:block;margin-top:4px;font-size:13px;color:#555}
+.combo .em{font-size:30px;line-height:1;flex:none;letter-spacing:-6px}.combo .m{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+.acc{display:inline-flex;align-items:center;gap:4px;border-radius:99px;padding:4px 10px;font-size:11px;font-weight:700}.combo .m>span:last-child{font-size:12px;color:#666}
+.c0{background:#EAF6FF}.c0 .acc{background:#BFE3FF;color:#1668A8}.c1{background:#FFF3E6}.c1 .acc{background:#FFDDBB;color:#9A5513}.c2{background:#EEF7E8}.c2 .acc{background:#D5EBC7;color:#386D22}
+.acc.gray{background:#EEE!important;color:#777!important}
+.pick{margin-top:12px;border-radius:28px;padding:24px;text-align:center}.pick .em{font-size:44px;letter-spacing:-6px}.pick h2{margin:16px 0 0;font-size:26px;font-weight:900;overflow-wrap:anywhere}.pick p{margin:4px 0 0;font-size:14px;color:#555}
+.pick .acc{margin-top:16px;background:#fff!important;color:#222!important;padding:6px 12px;font-size:12px}
+.done{border-radius:28px;background:#EAF7E8;padding:20px;text-align:center}.done .ck{margin:0 auto;width:56px;height:56px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:24px}.done h2{margin:12px 0 0;font-size:24px;font-weight:900}.done b{display:block;margin-top:8px;font-size:17px}.done p{margin:0;font-size:14px;color:#555}
+.um{display:flex;gap:12px;align-items:flex-start;margin-top:12px;border-radius:22px;background:#EAF6FF;padding:16px}.um>svg{flex:none;color:#2C78B8;margin-top:2px}.um b{display:block;font-weight:900}.um p{margin:2px 0 0;font-size:14px;line-height:20px;color:#444}
+.um .row{display:flex;gap:6px;align-items:center;margin-top:10px}.um input{border:0;border-radius:10px;padding:7px 8px;font-size:14px;background:#fff;width:110px}.um button{border:0;border-radius:10px;background:#2C78B8;color:#fff;padding:8px 12px;font-size:13px;font-weight:800}.um button:disabled{background:#9BBFDD}
+.um.dry{background:#F4F4F4}.um.dry>svg{color:#999}
+.tm{margin-top:12px;border-radius:22px;background:#FFF6E2;padding:16px}.tm .t{display:flex;justify-content:space-between;align-items:center}.tm .t b{font-weight:900}.tm .t svg{color:#E58A00}.tm p{margin:8px 0 0;font-size:14px;line-height:20px;color:#444}
+.tm .f{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;font-size:12px;font-weight:700;color:#777}
+.morn{margin-top:12px;border:1px solid #EEE;border-radius:20px;padding:12px 14px;display:flex;align-items:center;gap:10px;font-size:14px}.morn span{flex:1;min-width:0}.morn input{border:1px solid #E6E6E6;border-radius:10px;padding:6px;width:100px}
+.sw{flex:none;width:48px;height:28px;border:0;border-radius:99px;background:#D8D8D8;position:relative;padding:3px}.sw i{display:block;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}.sw.on{background:#20C67A}.sw.on i{transform:translateX(20px)}
+footer{margin-top:20px;display:flex;justify-content:space-between;gap:8px;border-top:1px solid #F0F0F0;padding-top:12px;font-size:11px;line-height:16px;color:#999}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#222;color:#fff;border-radius:14px;padding:10px 14px;font-size:13px;max-width:88%;z-index:90;opacity:0;pointer-events:none;transition:opacity .2s}.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<main class="app">
+  <div class="hd"><p>COVERFO · 소리야 날씨·옷 비서</p><button class="x" id="close" aria-label="닫기">✕ 닫기</button></div>
+  <h1>소리야 -<br>날씨 + 옷</h1>
+  <p class="sub">오늘 날씨에 맞는 옷, 소리야가 골라줄게.</p>
+  <div class="prog" id="prog"></div>
+  <section class="sec" id="view"></section>
+  <footer><span id="src">날씨: 기상청 단기예보 · 미세먼지: 에어코리아</span><span>✦ COVERFO</span></footer>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+(function(){
+"use strict";
+var $=function(id){ return document.getElementById(id); };
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+var tt=null; function toast(m){ var t=$("toast"); t.textContent=m; t.classList.add("on"); clearTimeout(tt); tt=setTimeout(function(){ t.classList.remove("on"); },2800); }
+var LBL=["묻기","날씨 확인","조합 고르기","확정하기","완료"];
+try{ var GP=window.parent; if(GP&&GP!==window){ ["__cfSbClient"].forEach(function(k){ if(GP[k]) window[k]=GP[k]; }); } }catch(e){}
+function I(n,s){ s=s||24; var P={
+  rain:'<path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M16 14v6"/><path d="M8 14v6"/><path d="M12 16v6"/>',
+  therm:'<path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/>', check:'<path d="M20 6 9 17l-5-5"/>',
+  umb:'<path d="M22 12a10.06 10.06 1 0 0-20 0Z"/><path d="M12 12v8a2 2 0 0 0 4 0"/><path d="M12 2v1"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-2.93 1.41-1.41m11.32-11.32 1.41-1.41M2 12h2m16 0h2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41"/>',
+  cloudsun:'<path d="M12 2v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="M20 12h2"/><path d="m19.07 4.93-1.41 1.41"/><path d="M15.947 12.65a4 4 0 0 0-5.925-4.128"/><path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z"/>',
+  reset:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>' }[n]||"";
+  return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+P+'</svg>'; }
+
+/* ── 내 옷장 (기온 범위: 흔히 쓰는 '기온별 옷차림' 기준) ── [id, 이름, 이모지, 맞는 최저°, 최고°] ── */
+var CL={
+  outer:[["o0","겉옷 없이","🙌",20,40],["o1","얇은 가디건","🧶",17,23],["o2","바람막이","🧥",12,20],["o3","얇은 재킷","🧥",12,17],["o4","트렌치코트","🧥",9,15],["o5","코트","🧥",4,11],["o6","얇은 패딩","🧥",2,10],["o7","두꺼운 패딩","🧥",-30,5]],
+  top:[["t0","반팔 티","👕",23,40],["t1","긴팔 티","👕",16,23],["t2","셔츠","👔",15,25],["t3","맨투맨","👕",8,19],["t4","후드티","🧢",8,19],["t5","니트","🧶",0,16],["t6","내복+니트","🧶",-30,8]],
+  bottom:[["b0","반바지","🩳",25,40],["b1","면바지","👖",15,27],["b2","청바지","👖",5,22],["b3","슬랙스","👖",8,25],["b4","기모 바지","👖",-30,9]]
+};
+var ALL={}; Object.keys(CL).forEach(function(k){ CL[k].forEach(function(x){ ALL[x[0]]=x; }); });
+
+/* ── 이 기기에 남기는 것: 내 옷장·입은 옷 기록·알림 (날씨는 남기지 않음) ── */
+var KEY="cf-wear-v1", ST={};
+function load(){ try{ ST=JSON.parse(localStorage.getItem(KEY)||"{}")||{}; }catch(e){ ST={}; } if(!ST.off) ST.off=[]; if(!ST.worn) ST.worn={}; if(!ST.morn) ST.morn={on:false,at:"07:30"}; if(!ST.cur) ST.cur={step:1}; }
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){} }
+function C(){ return ST.cur; }
+var MEM={wx:null,label:"",combos:[],sel:-1};
+function ymd(d){ return d.getFullYear()+("0"+(d.getMonth()+1)).slice(-2)+("0"+d.getDate()).slice(-2); }
+function dayKey(off){ var d=new Date(); d.setDate(d.getDate()+(off||0)); return ymd(d); }
+function go(n){ C().step=n; save(); draw(); try{ window.scrollTo(0,0); }catch(e){} }
+
+/* ── 날씨 읽기 (기상청 단기예보) ── */
+function dayOf(off){ var k=dayKey(off), W=MEM.wx; return W&&(W.days||[]).filter(function(x){ return x.d===k; })[0]||null; }
+function hoursOf(off,a,b){ var k=dayKey(off), W=MEM.wx; return (W&&W.hours||[]).filter(function(x){ return x.d===k&&+x.h>=a&&+x.h<=b; }); }
+function wet(h){ return h.some(function(x){ return (x.pty||0)>0||(x.pop||0)>=60; }); }
+function popMax(h){ return h.reduce(function(m,x){ return Math.max(m,x.pop||0); },0); }
+function rainWhen(off){ var am=hoursOf(off,6,11), pm=hoursOf(off,12,18), ev=hoursOf(off,19,23), r=[];
+  if(wet(am)) r.push("오전"); if(wet(pm)) r.push("오후"); if(wet(ev)) r.push("저녁");
+  if(!r.length){ var d=dayOf(off); if(d&&(d.pty>0||d.pop>=60)) r.push(off?"":"오늘"); }
+  return r; }
+function skyTxt(d){ return !d?"":d.pty===3?"눈":d.pty>0?"비":d.sky>=4?"흐림":d.sky>=3?"구름 많음":"맑음"; }
+function feel(d){ return Math.round(d.lo*0.6+d.hi*0.4); }
+function dustTxt(){ var D=MEM.wx&&MEM.wx.dust; if(!D||D.err) return ""; var g=Math.max(D.g10||0,D.g25||0); return ["","좋음","보통","나쁨","매우나쁨"][g]||""; }
+
+/* ── 옷 조합 3개: 오늘 기온에 맞는 옷 중 내 옷장에 있는 것 · 어제 입은 옷은 빼고 ── */
+function fits(x,t){ return ST.off.indexOf(x[0])<0&&t>=x[3]&&t<=x[4]; }
+function makeCombos(){
+  var d=dayOf(0); if(!d) return [];
+  var tO=d.lo+2, tT=feel(d), y=ST.worn[dayKey(-1)]||null, yIds=y?y.ids:[];
+  /* 맞는 옷이 모자라면 기온 범위를 조금씩 넓혀 후보를 늘림 (3°씩, 최대 6°) */
+  function pool(k,t){ for(var w=0;w<=6;w+=3){ var a=CL[k].filter(function(x){ return ST.off.indexOf(x[0])<0&&t>=x[3]-w&&t<=x[4]+w; }); if(a.filter(function(x){ return yIds.indexOf(x[0])<0; }).length>=2||w===6) return a; } return []; }
+  var O=pool("outer",tO), T=pool("top",tT), B=pool("bottom",tT);
+  if(!O.length) O=[CL.outer[tO>=20?0:tO<5?7:5]]; if(!T.length) T=[CL.top[1]]; if(!B.length) B=[CL.bottom[2]];
+  function mid(x,t){ return Math.abs((Math.max(x[3],-5)+Math.min(x[4],35))/2-t); }   /* 기온에 더 잘 맞을수록 작음 */
+  var cand=[];
+  O.forEach(function(o){ T.forEach(function(t){ B.forEach(function(bb){ var ids=[o[0],t[0],bb[0]], same=ids.filter(function(z){ return yIds.indexOf(z)>=0; });
+    cand.push({ids:ids,o:o,t:t,b:bb,clash:y?same:null,score:same.length*100+mid(o,tO)+mid(t,tT)+mid(bb,tT)}); }); }); });
+  cand.sort(function(p,q){ return p.score-q.score; });
+  var out=[];
+  /* 1번은 가장 잘 맞는 것, 2·3번은 겉옷이나 상의가 앞의 것과 다른 것부터 */
+  cand.forEach(function(c){ if(out.length>=3) return; if(out.some(function(z){ return z.o[0]===c.o[0]&&z.t[0]===c.t[0]; })) return; out.push(c); });
+  cand.forEach(function(c){ if(out.length>=3) return; if(out.indexOf(c)<0&&!out.some(function(z){ return z.ids.join()===c.ids.join(); })) out.push(c); });
+  return out;
+}
+function title(c){ return (c.o[0]==="o0"?c.t[1]:c.t[1]+" + "+c.o[1])+(rainWhen(0).length?" + 우산":""); }
+
+function draw(){
+  var n=C().step;
+  $("prog").innerHTML='<div class="pl">'+LBL.map(function(x,i){ return '<span class="'+(n===i+1?"on":"")+'">'+(i+1)+' '+x+'</span>'; }).join("")+'</div><div class="pb"><i style="width:'+(n*20)+'%"></i></div>';
+  $("prog").setAttribute("aria-label","진행 상황 "+n+"단계 / 5단계");
+  var h="", v=$("view"); v.className="sec";
+  if(n===1){
+    v.className="sec mid";
+    var y=ST.worn[dayKey(-1)];
+    h='<div class="hello"><div class="ic" aria-hidden="true">☁️</div><b>오늘은 어떤 하루일까?</b><p>버튼 하나면 날씨 확인부터<br>옷 조합까지 한 번에 끝.</p></div>'
+     +'<button class="big" id="wGo">소리야, 오늘 뭐 입어?</button>'
+     +'<p class="note">'+(y?"어제 입은 옷("+esc(y.ids.map(function(z){ return ALL[z]?ALL[z][1]:""; }).filter(Boolean).join(", "))+")은 피해서 골라줘.":"옷을 정하면 기록해 두고, 내일은 그 옷을 피해서 골라줘.")+'</p>'
+     +'<details class="closet"><summary>👚 내 옷장 고르기 <small style="color:#999;font-weight:600">— 없는 옷은 눌러서 빼요</small></summary>'
+     +[["outer","겉옷"],["top","상의"],["bottom","하의"]].map(function(g){ return '<h4>'+g[1]+'</h4><div class="cl">'+CL[g[0]].map(function(x){ var on=ST.off.indexOf(x[0])<0; return '<button type="button" data-cl="'+x[0]+'" class="'+(on?"on":"")+'">'+x[2]+' '+x[1]+'</button>'; }).join("")+'</div>'; }).join("")+'</details>';
+  } else if(n===2){
+    v.className="sec mid load";
+    var d0=dayOf(0), rw=rainWhen(0);
+    h='<div class="cloud">'+I("rain",44)+'<span>💧</span></div><h2>'+(MEM.wx?"오늘 날씨 확인 완료":"오늘 날씨 확인 중...")+'</h2>'
+     +(d0?'<div class="pill">'+I("therm",16)+' '+d0.lo+'~'+d0.hi+'° <i>|</i> '+(rw.length?esc(rw.join("·"))+"에 비":esc(skyTxt(d0)))+'</div>'
+        +'<p class="wx">📍 '+esc(MEM.label||"내 위치")+(dustTxt()?' · 미세먼지 '+dustTxt():'')+(rw.length?' · 강수확률 최대 '+popMax(hoursOf(0,0,23))+'%':'')+'</p>'
+        +'<button class="big" id="wTo3" style="max-width:340px">옷 조합 보기 →</button>'
+       :'<div class="bar"><i></i></div><p class="wx" id="wNow">기상청 예보를 받는 중이에요</p>');
+  } else if(n===3){
+    var d3=dayOf(0), yy=ST.worn[dayKey(-1)];
+    h='<div class="h3"><div><h2>오늘의 옷 조합 3가지</h2><p>마음에 드는 조합을 골라줘.</p></div><div class="today">오늘<b>'+(d3?d3.lo+"~"+d3.hi+"°":"-")+'</b></div></div>'
+     +MEM.combos.map(function(c,i){ return '<button type="button" class="combo c'+i+'" data-cb="'+i+'"><span class="t"><span><b>'+esc(title(c))+'</b><small>'+esc(c.t[1]+" · "+c.b[1]+(c.o[0]==="o0"?"":" · "+c.o[1]))+'</small></span><span class="em" aria-hidden="true">'+c.o[2]+c.t[2]+'</span></span>'
+       +'<span class="m">'+(!yy?'<span class="acc gray">어제 기록 없음</span>':c.clash.length?'<span class="acc gray">어제와 '+esc(c.clash.map(function(z){ return ALL[z][1]; }).join(", "))+' 같음</span>':'<span class="acc">'+I("check",14)+' 어제 입은 옷과 겹치지 않음</span>')
+       +'<span>'+(i===0?"오늘 기온에 가장 잘 맞아요":"다른 느낌으로 한 벌 더")+'</span></span></button>'; }).join("")
+     +'<div class="tip">🌡 아침 '+(d3?d3.lo:"-")+'° · 낮 '+(d3?d3.hi:"-")+'° 기준이에요. 흔히 쓰는 기온별 옷차림을 따랐어요. 추위를 많이 타면 한 겹 더 챙겨요.'+(dustTxt()==="나쁨"||dustTxt()==="매우나쁨"?'<br>😷 미세먼지 '+dustTxt()+' — 마스크를 챙겨요.':'')+'</div>'
+     +'<button class="soft" id="wBack">‹ 처음으로</button>';
+  } else if(n===4){
+    var a=MEM.combos[MEM.sel], y4=ST.worn[dayKey(-1)]; if(!a){ C().step=1; return draw(); }
+    v.className="sec mid";
+    h='<p style="margin:0;text-align:center;font-size:14px;font-weight:700;color:#666">이 조합 어때?</p>'
+     +'<div class="pick c'+MEM.sel+'"><div class="em" aria-hidden="true">'+a.o[2]+a.t[2]+a.b[2]+'</div><h2>'+esc(title(a))+'</h2><p>'+esc(a.t[1]+" · "+a.b[1]+(a.o[0]==="o0"?"":" · "+a.o[1]))+'</p>'
+     +(y4&&!a.clash.length?'<span class="acc">'+I("check",16)+' 어제 입은 옷과 겹치지 않음</span>':'')+'</div>'
+     +'<button class="big g" id="wOk">이걸로 입을게</button><button class="soft" id="wTo3">다른 조합 다시 보기</button>';
+  } else {
+    var a5=MEM.combos[MEM.sel]||null, rw5=rainWhen(0), d1=dayOf(1), rw1=rainWhen(1), h1=hoursOf(1,0,23);
+    v.className="sec mid";
+    h='<div class="done"><div class="ck">✓</div><h2>오늘 옷 결정 완료!</h2>'+(a5?'<b>'+esc(title(a5))+'</b><p>'+esc(a5.t[1]+" · "+a5.b[1]+(a5.o[0]==="o0"?"":" · "+a5.o[1]))+'</p>':'')+'</div>'
+     +(rw5.length?'<div class="um">'+I("umb")+'<div><b>우산 챙기기</b><p>'+esc(rw5.join("·"))+'에 비 소식이 있어요 (강수확률 최대 '+popMax(hoursOf(0,0,23))+'%). 나가기 전에 우산 꼭 챙겨!</p>'
+        +'<div class="row"><input type="time" id="wUt" value="'+esc(ST.um||umDefault())+'" aria-label="우산 알림 시각"><button id="wUm"'+(C().umSet?' disabled':'')+'>'+(C().umSet?"✓ 알림 넣음":"☂️ 알림 넣기")+'</button></div></div></div>'
+       :'<div class="um dry">'+I("umb")+'<div><b>우산은 안 챙겨도 돼요</b><p>오늘 예보에는 비 소식이 없어요.</p></div></div>')
+     +'<div class="tm"><div class="t"><b>내일 날씨 미리보기</b>'+I(d1&&!rw1.length&&d1.sky<3?"sun":"cloudsun")+'</div>'
+     +(d1?'<p>내일은 <b>'+d1.lo+'~'+d1.hi+'°, '+esc(rw1.length?rw1.join("·")+"에 비":skyTxt(d1))+'</b>'+(rw1.length?' (강수확률 최대 '+popMax(h1)+'%)':'')+'. '+esc(tip(d1))+'</p>'
+        +'<div class="f">'+(dayOf(0)?'<span>🌡 오늘보다 낮 최고 '+(d1.hi-dayOf(0).hi>=0?"+":"")+(d1.hi-dayOf(0).hi)+'°</span>':'')+'<span>☂️ '+(rw1.length?"우산 필요":"우산 없어도 돼요")+'</span></div>'
+       :'<p>내일 예보를 받지 못했어요.</p>')+'</div>'
+     +'<div class="morn"><span>⏰ 매일 아침 “오늘 뭐 입지?” 알림</span><input type="time" id="wMt" value="'+esc(ST.morn.at)+'"><button type="button" class="sw'+(ST.morn.on?" on":"")+'" id="wMorn" aria-label="아침 알림 켜기 또는 끄기"><i></i></button></div>'
+     +'<button class="dark" id="wNew">'+I("reset",16)+' 처음부터 다시 하기</button>';
+  }
+  v.innerHTML=h;
+}
+function tip(d){ var t=feel(d); return t>=23?"반팔이면 충분해요.":t>=17?"얇은 겉옷 하나면 충분해요.":t>=12?"가벼운 재킷을 챙겨요.":t>=5?"코트나 얇은 패딩이 좋아요.":"두꺼운 패딩을 입어요."; }
+function umDefault(){ var d=new Date(); d.setMinutes(d.getMinutes()+20); return ("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2); }
+
+/* ── 날씨 받기 (기존 /api/tour wx · 로그인 필요) ── */
+function token(){
+  try{ var c=window.__cfSbClient; if(c&&c.auth&&c.auth.getSession) return c.auth.getSession().then(function(r){ var s=r&&r.data&&r.data.session; return s?s.access_token:null; }); }catch(e){}
+  try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var t=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)); if(t) return Promise.resolve(t); } } }catch(e){}
+  return Promise.resolve(null);
+}
+function post(path,body){
+  return token().then(function(t){ if(!t) throw {login:1};
+    return fetch(path,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify(body)})
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(r.status===401) throw {login:1}; if(!r.ok||j.error) throw {msg:j.error||("오류 "+r.status)}; return j; }); }); });
+}
+function start(){
+  MEM.wx=null; go(2);
+  var where=new Promise(function(ok){ if(!navigator.geolocation){ ok(null); return; } navigator.geolocation.getCurrentPosition(function(p){ ok({x:p.coords.longitude,y:p.coords.latitude}); },function(){ ok(null); },{timeout:8000,maximumAge:600000}); });
+  where.then(function(loc){ return post("/api/tour",loc?{op:"wx",x:loc.x,y:loc.y}:{op:"wx",approx:true}); })
+  .then(function(j){
+    if(!j.ok||!j.wx||!(j.wx.days||[]).length) throw {msg:j.note||"날씨를 받지 못했어요"};
+    MEM.wx=j.wx; MEM.label=j.label||""; if(j.src) $("src").textContent="날씨: "+j.src;
+    if(!dayOf(0)) throw {msg:"오늘 예보를 받지 못했어요"};
+    MEM.combos=makeCombos(); draw();
+  }).catch(function(e){ toast(e&&e.login?"🔑 로그인하면 날씨를 받아 올 수 있어요":(e&&e.msg)||"날씨를 받지 못했어요"); go(1); });
+}
+/* ── 알림 (기존 /api/hub) ── */
+var MTXT="👕 오늘 뭐 입지? 소리야가 날씨 보고 골라 줄게요";
+function umbrella(){
+  var t=String(($("wUt")||{}).value||""), m=/^(\d{2}):(\d{2})$/.exec(t); if(!m){ toast("시각을 골라 주세요"); return; }
+  var d=new Date(); d.setHours(+m[1],+m[2],0,0); if(d<=new Date()){ toast("이미 지난 시각이에요"); return; }
+  ST.um=t; save();
+  post("/api/hub",{op:"remind_add",text:"☂️ 오늘 비 소식 — 우산 챙기기",kind:"once",at:d.toISOString(),off:-new Date().getTimezoneOffset(),hh:+m[1],mm:+m[2]})
+  .then(function(j){ C().umSet=true; save(); draw(); toast("☂️ "+t+"에 알려 줄게요"+(j&&j.subs===0?" (🔔 알림 허용을 켜 주세요)":"")); },
+    function(e){ toast(e&&e.login?"🔑 로그인하면 알림을 넣을 수 있어요":"알림을 넣지 못했어요"); });
+}
+function mornOn(){
+  var m=/^(\d{2}):(\d{2})$/.exec(ST.morn.at)||[0,"07","30"], d=new Date(); d.setDate(d.getDate()+1); d.setHours(+m[1],+m[2],0,0);
+  return mornOff(true).then(function(){ return post("/api/hub",{op:"remind_add",text:MTXT,kind:"daily",at:d.toISOString(),off:-new Date().getTimezoneOffset(),hh:+m[1],mm:+m[2]}); })
+  .then(function(j){ ST.morn.on=true; save(); draw(); toast("⏰ 내일부터 매일 "+ST.morn.at+"에 알려 줄게요"+(j&&j.subs===0?" (🔔 알림 허용을 켜 주세요)":"")); },
+    function(e){ toast(e&&e.login?"🔑 로그인하면 알림을 넣을 수 있어요":"알림을 넣지 못했어요"); });
+}
+function mornOff(quiet){
+  return post("/api/hub",{op:"remind_list"}).then(function(j){
+    var ids=(j.items||[]).filter(function(x){ return x&&x.text===MTXT; }).map(function(x){ return x.id; });
+    return ids.reduce(function(p,id){ return p.then(function(){ return post("/api/hub",{op:"remind_del",id:id}); }); },Promise.resolve());
+  }).then(function(){ if(!quiet){ ST.morn.on=false; save(); draw(); toast("아침 알림을 껐어요"); } },function(e){ if(quiet) throw e; toast("알림을 끄지 못했어요"); });
+}
+
+document.addEventListener("click",function(e){
+  var b=e.target.closest("button"); if(!b) return; var id=b.id;
+  if(id==="wGo") return start();
+  if(b.hasAttribute("data-cl")){ var k=b.getAttribute("data-cl"), i=ST.off.indexOf(k); if(i>=0) ST.off.splice(i,1); else ST.off.push(k); save(); draw(); var dd=document.querySelector(".closet"); if(dd) dd.open=true; return; }
+  if(id==="wTo3") return go(3);
+  if(id==="wBack") return go(1);
+  if(b.hasAttribute("data-cb")){ MEM.sel=+b.getAttribute("data-cb"); return go(4); }
+  if(id==="wOk"){ var a=MEM.combos[MEM.sel]; if(a){ ST.worn[dayKey(0)]={ids:a.ids,at:Date.now()}; var ks=Object.keys(ST.worn).sort(); while(ks.length>30) delete ST.worn[ks.shift()]; } C().umSet=false; return go(5); }
+  if(id==="wUm") return umbrella();
+  if(id==="wMorn") return ST.morn.on?mornOff(false):mornOn();
+  if(id==="wNew"){ MEM.wx=null; MEM.sel=-1; return go(1); }
+});
+document.addEventListener("change",function(e){ if(e.target.id==="wMt"&&/^\d{2}:\d{2}$/.test(e.target.value)){ ST.morn.at=e.target.value; save(); if(ST.morn.on) mornOn(); } });
+$("close").onclick=function(){ try{ if(window.parent!==window&&window.parent.cfPageClose){ window.parent.cfPageClose(); return; } }catch(e){} location.href="/"; };
+
+load();
+C().step=1;   /* 날씨는 저장하지 않으니 열 때마다 처음부터 */
+save(); draw();
+try{ if(new URLSearchParams(location.search).get("q")){ history.replaceState(null,"",location.pathname); start(); } }catch(e){}
+})();
+</script>
+</body>
+</html>
