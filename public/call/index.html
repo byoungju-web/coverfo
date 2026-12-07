@@ -27,7 +27,9 @@
          - 🌏 외국어 전화: +81 일본 · +1 미국 · +66 태국 · +84 베트남 · +86 중국 — 그 나라 말로 통화, 자막·결과는 한국어, 나라별 크레딧/분
      · v592 화면 속 포도(🍇 그림 글자) → 포도랑 포도 모양(podolang.kr 로고 그림) · 문자·공유 글에는 그림을 넣을 수 없어 🍇 그대로
      · v593 (통화 서버 podolang-realtime v7.7) 📩 다시 걸려 온 전화(내 휴대폰 연결·전할 말) · 🕘 최근 결과(이 기기 · 가게 이름·번호 없이)
-         · 👥 비교 결과 가격 싼 순·빠른 날짜 순 · 🔊 결과 듣기(소리가 켜져 있으면 소리가 말함) · 한 사람 하루 20통 -->
+         · 👥 비교 결과 가격 싼 순·빠른 날짜 순 · 🔊 결과 듣기(소리가 켜져 있으면 소리가 말함) · 한 사람 하루 20통
+     · v594 (통화 서버 v7.8) ⏰ 나중에 걸기(11시간 안 · 밤 제외 · 밤에 막히면 아침 8시 30분 예약 단추) · 결과는 📩 받은 결과
+         · 🧾 해지·환불 끝까지: 접수번호·처리 예정일 기록(이 기기) → 예정일 알림 → [📞 진행 확인 전화] · ✍️ 요청 글(/api/claim) -->
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
@@ -419,6 +421,7 @@ dl.sum input{border:1px solid var(--ln);border-radius:10px;padding:6px 8px;width
     <div><b>ARS 번호는 메뉴만</b>자동 안내에서는 메뉴 번호(1~2자리)만 눌러요. 주민번호·카드·생년월일 같은 숫자는 누르지 않아요. 상담원 연결은 확인된 내 휴대폰으로만 걸어요.</div>
     <div><b>외국 전화</b>일본·미국·태국·베트남·중국의 가게·업체 번호만, 그 나라 밤 9시~아침 8시에는 걸지 않아요.</div>
     <div><b>하루 한도</b>한 사람이 하루 20통까지 걸 수 있어요. 다시 걸려 온 전화는 48시간 안, 최대 5분만 받아요.</div>
+    <div><b>예약 전화</b>지금부터 11시간 안, 밤 9시~아침 8시가 아닌 시간에만 걸어요. 여러 곳 비교는 예약하지 않아요 (내가 정해야 해서요).</div>
   </div>
   <p class="mu sm" style="margin:10px 0 0;line-height:1.6">예약 기록은 이 기기에만 저장돼요. 통화할 때만 가게 번호·예약 조건·이름을 통화 서버로 보내요(저장 안 함). 가게 찾기는 카카오 장소 검색을 써요.</p>
 </section>
@@ -1659,6 +1662,197 @@ function speakText(t){
   if(!("speechSynthesis" in window)){ toast("이 휴대폰은 소리로 읽기를 지원하지 않아요"); return; }
   try{ speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(String(t).slice(0,600)); u.lang="ko-KR"; u.rate=1; speechSynthesis.speak(u); }catch(e){ toast("소리로 읽지 못했어요"); }
 }
+
+/* ════════ v594 ⏰ 정해진 시간에 걸기 · 🧾 해지·환불 끝까지 ════════
+   · 통화 서버 podolang-realtime v7.8 (/api/ai/schedule) — 지금부터 11시간 안, 밤 9시~아침 8시(외국은 그 나라 시각) 제외, 대기 5개까지
+   · 예약 전화 결과는 📩 받은 결과함에 남음 (화면을 안 보고 있어도)
+   · 해지·환불 진행 기록은 이 기기에만 (내가 말한 말·접수번호·예정일 · 카카오 장소 이름·번호는 저장 안 함, 직접 넣은 번호만) */
+var SCH_H=11;
+function absDay(s){ var p=String(s||"").split("-"); if(p.length<3) return ""; var d=new Date(+p[0],+p[1]-1,+p[2]); return (d.getMonth()+1)+"월 "+d.getDate()+"일 "+DOW[d.getDay()]+"요일"; }
+function spokenAt(at){ var p=S.date.split("-"), d=new Date(+p[0],+p[1]-1,+p[2]), a=new Date(at); a.setHours(0,0,0,0); var diff=Math.round((d-a)/864e5);
+  return diff===0?"오늘":diff===1?"내일":diff===2?"모레":(d.getMonth()+1)+"월 "+d.getDate()+"일 "+DOW[d.getDay()]+"요일"; }
+function hourAt(z,at){ try{ return parseInt(new Intl.DateTimeFormat("en-US",{timeZone:z,hour:"numeric",hourCycle:"h23"}).format(new Date(at)),10); }catch(e){ return 12; } }
+function schErr(at){
+  var now=Date.now(); if(at<now+120e3) return "2분 뒤부터 예약할 수 있어요";
+  if(at>now+SCH_H*3600e3) return "지금부터 "+SCH_H+"시간 안까지만 예약할 수 있어요";
+  var o=cur(), x=o&&ixOf(o.phone), zs=x?x.tz:["Asia/Seoul"];
+  if(zs.some(function(z){ var h=hourAt(z,at); return h>=21||h<8; })) return x?"그 시간은 "+x.n+"의 밤 9시~아침 8시라 걸 수 없어요":"밤 9시~아침 8시로는 예약할 수 없어요";
+  return "";
+}
+function nextAt(hh,mm){ var d=new Date(); d.setSeconds(0,0); d.setHours(hh,mm); if(d.getTime()<Date.now()+120e3) d.setDate(d.getDate()+1); return d.getTime(); }
+function atLabel(at){ var d=new Date(at), t=new Date(); t.setHours(0,0,0,0); var diff=Math.round((new Date(d).setHours(0,0,0,0)-t)/864e5);
+  return (diff===0?"오늘 ":diff===1?"내일 ":(d.getMonth()+1)+"/"+d.getDate()+" ")+(d.getHours()<12?"오전 ":"오후 ")+((d.getHours()%12)||12)+"시"+(d.getMinutes()?" "+d.getMinutes()+"분":""); }
+/* 지금 걸 때와 같은 검사 (예약 전에) */
+function goCheck(){
+  var o=cur(); if(!o) return "전화할 곳을 먼저 골라 주세요";
+  if(S.cmp) return "여러 곳 비교는 예약할 수 없어요 (한 곳씩 결과를 보고 정해야 해서요)";
+  if(isBook()){ if(!who()) return "예약자 이름을 적어 주세요"; return ""; }
+  if((S.kind==="change"||S.kind==="cs")&&!who()) return "내 이름을 적어 주세요";
+  return kValid();
+}
+$("aiGo").insertAdjacentHTML("afterend",'<button class="btn wh" id="schTg" type="button">⏰ 나중에 걸기 (예약)</button><div class="card" id="schBox" hidden style="margin-top:8px"></div>');
+function schDraw(pre){
+  var b=$("schBox"), def=pre||nextAt(new Date().getHours()+1,0);
+  var hh=new Date(def).getHours(), mm=new Date(def).getMinutes();
+  b.innerHTML='<p class="h" style="margin:0 0 6px">⏰ 언제 걸까요?</p><div class="chips" id="schQ"><button type="button" class="chip" data-m="30">30분 뒤</button><button type="button" class="chip" data-m="60">1시간 뒤</button><button type="button" class="chip" data-m="180">3시간 뒤</button><button type="button" class="chip" data-hm="8:30">아침 8시 30분</button><button type="button" class="chip" data-hm="10:0">오전 10시</button></div>'
+    +'<div class="share" style="margin-top:8px"><input id="schT" type="time" value="'+pad(hh)+':'+pad(mm)+'"><button type="button" id="schGo">이 시간에 예약</button></div>'
+    +'<p class="mu sm" id="schW" style="margin:6px 0 0;line-height:1.6"></p>'
+    +'<p class="mu sm" style="margin:6px 0 0;line-height:1.6">지금부터 '+SCH_H+'시간 안까지 예약돼요 (밤 9시~아침 8시 제외). 그 시간에 포도야가 걸고, 결과는 <b>📩 받은 결과</b>에 남아요. 요금은 걸 때 지금과 똑같이 빠져요.</p>';
+  schShow();
+}
+function schAt(){ var v=String($("schT").value||"").split(":"); return v.length===2?nextAt(+v[0],+v[1]):0; }
+function schShow(){ var at=schAt(), e=at?schErr(at):"시간을 골라 주세요"; $("schW").innerHTML=e?'<span style="color:var(--bad)">'+esc(e)+'</span>':'👉 <b>'+esc(atLabel(at))+'</b>에 걸어요'; }
+$("schTg").onclick=function(){ var b=$("schBox"); b.hidden=!b.hidden; if(!b.hidden) schDraw(); };
+$("schBox").addEventListener("input",function(e){ if(e.target.id==="schT") schShow(); });
+$("schBox").addEventListener("click",function(e){
+  var b=e.target.closest("button"); if(!b) return;
+  if(b.hasAttribute("data-m")){ var t=Date.now()+(+b.getAttribute("data-m"))*60e3; var d=new Date(t); $("schT").value=pad(d.getHours())+":"+pad(d.getMinutes()); schShow(); return; }
+  if(b.hasAttribute("data-hm")){ var q=b.getAttribute("data-hm").split(":"); $("schT").value=pad(+q[0])+":"+pad(+q[1]); schShow(); return; }
+  if(b.id==="schGo") schAdd(schAt(),b);
+});
+function schAdd(at,btn){
+  var m=goCheck(); if(m){ toast(m); return; }
+  var e=schErr(at); if(e){ toast(e); return; }
+  var o=cur(); if(btn) btn.disabled=true;
+  ticket().then(function(tk){
+    var c=callBody(tk,o);
+    if(c.task&&c.task.kind==="book"){ c.task.date=spokenAt(at); }
+    if(c.booking) c.booking.date=spokenAt(at);
+    if(c.task&&c.task.from&&/^(오늘|내일|모레)/.test(c.task.from)&&S.date) c.task.from=c.task.from.replace(/^(오늘|내일|모레)/,absDay(S.date));
+    return fetch(RT+"/api/ai/schedule",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({uid:tk,op:"add",at:at,call:c})});
+  }).then(function(r){ return r.json().then(function(j){ if(!r.ok||!j.ok) throw new Error(j.error||("오류 "+r.status)); return j; }); })
+  .then(function(){ if(btn) btn.disabled=false; $("schBox").hidden=true; toast("⏰ "+atLabel(at)+"에 포도야가 걸어요 — 결과는 📩 받은 결과에 남아요"); schLoad(); go(0); setTimeout(function(){ try{ $("scCard").scrollIntoView({block:"center",behavior:"smooth"}); }catch(x){} },300); })
+  .catch(function(er){ if(btn) btn.disabled=false; toast(er.message||String(er)); });
+}
+/* 밤이라 막혔을 때: 아침 8시 30분 예약을 바로 */
+drawP1=(function(orig){ return function(){
+  orig();
+  $("schTg").hidden=!!S.cmp; if(S.cmp) $("schBox").hidden=true;
+  if(night()){
+    var at=nextAt(8,30), e=schErr(at);
+    $("nightNote").insertAdjacentHTML("beforeend",e?'<br><span class="mu sm">'+esc(e)+' — 아침 예약은 저녁 9시 30분 이후에 할 수 있어요.</span>':'<br><button type="button" class="btn wh" id="schNight" style="margin-top:8px">⏰ '+esc(atLabel(at))+'에 걸도록 예약</button>');
+    var nb=$("schNight"); if(nb) nb.onclick=function(){ schAdd(at,nb); };
+  }
+}; })(drawP1);
+/* 예약해 둔 전화 목록 */
+$("ibCard").insertAdjacentHTML("beforebegin",'<div class="card" id="scCard" style="margin-top:8px"><p class="h" style="margin:0">⏰ 예약해 둔 전화 <span id="scN" class="mu sm"></span><button type="button" class="chip" id="scTg" style="margin-left:auto">보기</button></p><div id="scBody" hidden></div></div>');
+var SC={items:[],open:false};
+function scApi(op,extra){ return ticket().then(function(tk){ return fetch(RT+"/api/ai/schedule",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({uid:tk,op:op},extra||{}))}); })
+  .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok||!j.ok) throw new Error(j.error||("오류 "+r.status)); return j; }); }); }
+function scDraw(){ var L=SC.items; $("scN").textContent=L.length?"("+L.length+")":""; $("scTg").textContent=SC.open?"닫기":"보기"; var b=$("scBody"); b.hidden=!SC.open; if(!SC.open) return;
+  b.innerHTML=!L.length?'<p class="mu sm" style="margin:8px 0 0">없어요. 확인 화면에서 [⏰ 나중에 걸기]로 예약해요.</p>':L.map(function(x){ var k=kName(x.kind); return '<div class="mb" style="background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.06)"><b>⏰ '+esc(atLabel(x.at))+'</b> <span class="mu sm">'+k[1]+' '+esc(k[2])+' · '+esc(x.label||"")+'</span><div><button type="button" class="chip" data-sc="'+esc(x.id)+'" style="margin-top:6px">예약 취소</button></div></div>'; }).join(""); }
+function schLoad(){ return scApi("list").then(function(j){ SC.items=j.items||[]; scDraw(); },function(){}); }
+$("scTg").onclick=function(){ SC.open=!SC.open; scDraw(); if(SC.open) schLoad(); };
+$("scBody").addEventListener("click",function(e){ var b=e.target.closest("[data-sc]"); if(!b) return; b.disabled=true;
+  scApi("del",{id:b.getAttribute("data-sc")}).then(function(){ toast("예약을 취소했어요"); schLoad(); },function(er){ b.disabled=false; toast(er.message); }); });
+token().then(function(t){ if(t) schLoad(); },function(){});
+
+/* 📩 받은 결과함: 예약 전화 결과도 같이 */
+$("ibCard").querySelector("p.h").firstChild.textContent="📩 받은 결과·다시 걸려 온 전화 ";
+ibDraw=(function(orig){ return function(){
+  orig(); var b=$("ibBody"); if(!IB.open) return;
+  IB.items.forEach(function(x){
+    if(x.type!=="sched") return;
+    var row=b.querySelector('[data-ib="'+x.id+'"]'); row=row&&row.closest(".mb"); if(!row) return;
+    var t=RES_TXT[x.result]||RES_TXT.unknown, k=kName(x.kind), f=x.facts||{};
+    var F=[["price","💰"],["date","📅"],["time","⏰"],["ref","🧾"],["person","👤"]].filter(function(q){ return f[q[0]]; }).map(function(q){ return q[1]+" "+esc(f[q[0]]); }).join(" · ");
+    var ph=ixOf(x.from)?x.from:krDisp(x.from), d=new Date(x.at);
+    row.innerHTML='<b>⏰ 예약 전화 '+t[0]+' '+esc(x.label||k[2])+'</b> <span class="mu sm">'+k[1]+' '+esc(k[2])+' · '+t[1]+' · '+(d.getMonth()+1)+'/'+d.getDate()+' '+pad(d.getHours())+':'+pad(d.getMinutes())+'</span>'
+      +((x.answers||[]).length?'<div class="sm" style="margin-top:4px;line-height:1.6">'+x.answers.map(function(a){ return esc(a.q)+' → <b>'+esc(a.a||"-")+'</b>'; }).join("<br>")+'</div>':'')
+      +(F?'<div class="sm" style="margin-top:4px">'+F+'</div>':'')+(x.note?'<div class="mu sm" style="margin-top:4px">📝 '+esc(x.note)+'</div>':'')
+      +'<div class="chips" style="margin-top:6px">'+(x.from?'<a class="chip" target="_top" href="tel:'+esc(String(x.from).replace(/^\+82/,"0").replace(/[^0-9+]/g,""))+'">☎ 직접 걸기</a>':'')+'<button type="button" class="chip" data-ib="'+esc(x.id)+'">지우기</button></div>';
+  });
+}; })(ibDraw);
+
+/* ── 🧾 해지·환불 끝까지 (고객센터) ── */
+store.cases=Array.isArray(store.cases)?store.cases:[];
+S.chase=false; S.caseId="";
+function chaseWant(){ return /환불|해지|취소|교환/.test(S.want||"")||/환불|해지|반품|교환/.test(S.detail||""); }
+drawK=(function(orig){ return function(){
+  orig(); if(S.kind!=="cs") return;
+  if(chaseWant()&&!S._chaseSet){ S.chase=true; S._chaseSet=true; }
+  var c=$("kcard"); c.insertAdjacentHTML("beforeend",'<div style="margin-top:12px;border-top:1px dashed var(--ln);padding-top:12px"><label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="chOn" '+(S.chase?"checked":"")+' style="width:20px;height:20px;flex:none;margin:1px 0 0"><span><b style="font-size:14px">🧾 해지·환불 끝까지 챙기기</b><br><span class="mu sm" style="line-height:1.6">통화에서 <b>접수번호·처리 예정일</b>을 받아 이 휴대폰에 기록하고, 예정일에 알림 → 안 됐으면 <b>[📞 진행 확인 전화]</b>로 이어서 물어봐요. 기록으로 남길 요청 글(메일·채팅용)도 만들 수 있어요.</span></span></label>'
+    +(S.caseId?'<p class="mu sm" style="margin:8px 0 0">📁 이어서 확인하는 건이에요 (진행 기록에 붙여요)</p>':'')
+    +'<button type="button" class="chip" id="clGo" style="margin-top:8px">✍️ 요청 글 만들기 (0.1크레딧)</button><div id="clOut"></div></div>');
+}; })(drawK);
+$("kcard").addEventListener("change",function(e){ if(e.target.id==="chOn"){ S.chase=e.target.checked; S._chaseSet=true; } });
+$("kcard").addEventListener("click",function(e){ var b=e.target.closest("#clGo"); if(b) claimDraft(b,{detail:S.detail,ref:S.ref,want:S.want,label:myLabel()},$("clOut")); });
+function claimDraft(btn,cs,out){
+  var facts=String(cs.detail||"").trim(); if(!facts){ toast("문의 내용을 먼저 적어 주세요"); return; }
+  if(cs.ref) facts+=" (주문·접수번호: "+cs.ref+")";
+  var kind=/배송|택배|배달/.test(facts)?"delivery":/항공|비행기|티켓/.test(facts)?"flight":"other";
+  btn.disabled=true; out.innerHTML='<p class="mu sm" style="margin:8px 0 0"><span class="spin"></span> 요청 글을 만드는 중…</p>';
+  token().then(function(t){ if(!t) throw new Error("로그인이 필요해요");
+    return fetch("/api/claim",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+t},body:JSON.stringify({op:"draft",kind:kind,facts:facts.slice(0,500),want:cs.want||"",target:cs.label||""})}); })
+  .then(function(r){ return r.json().then(function(j){ if(!r.ok||!j.ok) throw new Error(j.error||("오류 "+r.status)); return j; }); })
+  .then(function(j){ btn.disabled=false; var D=j.drafts||{}, N={polite:"정중하게",firm:"단호하게",fact:"사실만"};
+    out.innerHTML='<p class="mu sm" style="margin:8px 0 4px">메일·채팅 상담에 붙여 넣어 기록을 남겨요 (보내기는 내가). 사실과 다른 내용은 고쳐 주세요.</p>'+["polite","firm","fact"].filter(function(k){ return D[k]; }).map(function(k){ return '<div class="mb" style="background:#fff"><b class="sm">'+N[k]+'</b><div class="sm" style="white-space:pre-wrap;line-height:1.6;margin-top:4px">'+esc(D[k])+'</div><button type="button" class="chip" data-cp="'+k+'" style="margin-top:6px">복사</button></div>'; }).join("");
+    out._d=D; })
+  .catch(function(er){ btn.disabled=false; out.innerHTML=""; toast(er.message||String(er)); });
+}
+document.addEventListener("click",function(e){ var b=e.target.closest("[data-cp]"); if(!b) return; var box=b.closest("#clOut,.csOut"), D=box&&box._d; if(!D) return;
+  var t=D[b.getAttribute("data-cp")]||""; if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function(){ toast("복사했어요"); },function(){ toast("복사하지 못했어요"); }); });
+/* 통화가 끝나면 진행 기록에 */
+kFinish=(function(orig){ return function(raw){
+  orig(raw);
+  if(S.kind!=="cs"||!S.chase) return;
+  var x=S.res[S.res.length-1]; if(!x||x._case) return; x._case=1;
+  var f=x.facts||{}, o=cur(), cs=null;
+  if(S.caseId) cs=store.cases.filter(function(c){ return c.id===S.caseId; })[0];
+  if(!cs){ cs={ id:String(Date.now()), at:Date.now(), label:myLabel()||"고객센터", want:S.want||"", detail:String(S.detail||"").slice(0,200), ref:S.ref||"", due:"", tel:o&&o.src==="manual"?o.phone:"", status:"open", log:[] }; store.cases.unshift(cs); }
+  if(f.ref) cs.ref=String(f.ref).slice(0,40); if(f.date) cs.due=String(f.date).slice(0,40);
+  cs.log.push({ at:Date.now(), result:x.result, note:String(x.note||"").slice(0,120) }); cs.log=cs.log.slice(-10);
+  store.cases=store.cases.slice(0,20); save(store); csDraw();
+  toast("🧾 해지·환불 진행 기록에 남겼어요"+(cs.due?" — 예정일: "+cs.due:""));
+}; })(kFinish);
+$("scCard").insertAdjacentHTML("beforebegin",'<div class="card" id="csCard" style="margin-top:8px"><p class="h" style="margin:0">🧾 해지·환불 끝까지 <span id="csN" class="mu sm"></span><button type="button" class="chip" id="csTg" style="margin-left:auto">보기</button></p><div id="csBody" hidden></div></div>');
+var CS={open:false};
+function csDraw(){
+  var L=store.cases||[], open=L.filter(function(c){ return c.status!=="done"; }).length;
+  $("csN").textContent=L.length?"(진행 중 "+open+")":""; $("csTg").textContent=CS.open?"닫기":"보기";
+  var b=$("csBody"); b.hidden=!CS.open; if(!CS.open) return;
+  if(!L.length){ b.innerHTML='<p class="mu sm" style="margin:8px 0 0">없어요. 🎧 고객센터 전화에서 [🧾 해지·환불 끝까지 챙기기]를 켜면 여기에 남아요.</p>'; return; }
+  b.innerHTML='<p class="mu sm" style="margin:8px 0">이 휴대폰에만 남아요 (최대 20건).</p>'+L.map(function(c){
+    var last=c.log[c.log.length-1]||{}, t=RES_TXT[last.result]||RES_TXT.unknown, done=c.status==="done";
+    return '<div class="mb" data-cs="'+esc(c.id)+'" style="background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.06)'+(done?";opacity:.6":"")+'"><b>'+(done?"✅ ":"🧾 ")+esc(c.label)+(c.want?' · '+esc(c.want):'')+'</b>'
+      +'<div class="sm" style="margin-top:4px;line-height:1.6">'+(c.ref?'접수번호 <b>'+esc(c.ref)+'</b> · ':'')+(c.due?'처리 예정 <b>'+esc(c.due)+'</b> · ':'')+'통화 '+c.log.length+'번 · 마지막: '+t[0]+' '+esc(last.note||t[1])+'</div>'
+      +'<div class="chips" style="margin-top:6px">'+(done?'':'<button type="button" class="chip" data-ca="call">📞 진행 확인 전화</button>'+(c.due?'<button type="button" class="chip" data-ca="rem">⏰ 예정일 알림</button>':'')+'<button type="button" class="chip" data-ca="claim">✍️ 요청 글</button><button type="button" class="chip" data-ca="done">✅ 해결됐어요</button>')+'<button type="button" class="chip" data-ca="del">지우기</button></div><div class="csOut"></div></div>';
+  }).join("");
+}
+$("csTg").onclick=function(){ CS.open=!CS.open; csDraw(); };
+$("csBody").addEventListener("click",function(e){
+  var b=e.target.closest("[data-ca]"); if(!b) return; var row=b.closest("[data-cs]"), id=row.getAttribute("data-cs"), c=store.cases.filter(function(x){ return x.id===id; })[0]; if(!c) return;
+  var a=b.getAttribute("data-ca");
+  if(a==="done"){ c.status="done"; save(store); csDraw(); toast("해결된 건으로 표시했어요"); return; }
+  if(a==="del"){ store.cases=store.cases.filter(function(x){ return x.id!==id; }); save(store); csDraw(); return; }
+  if(a==="claim"){ claimDraft(b,{detail:c.detail+(c.due?" / 처리 예정일 "+c.due+"이 지났는데 아직 처리되지 않았습니다":""),ref:c.ref,want:c.want,label:c.label},row.querySelector(".csOut")); return; }
+  if(a==="rem"){ var d=dateOfText(c.due); if(!d){ toast("날짜를 알아보지 못했어요: "+c.due); return; } remindAt(d,"🧾 환불·해지 확인"+(c.ref?" · "+c.ref:"")); return; }
+  if(a==="call"){
+    S.kind="cs"; S.kindPicked=true; S.cmp=false; S.multi=[]; S.res=[]; S.caseId=c.id; S.chase=true; S._chaseSet=true;
+    S.want=c.want; S.ref=c.ref; S.q=c.label;
+    S.detail=(c.ref?"접수번호 "+c.ref+"로 ":"")+(c.want?"'"+c.want+"' ":"")+"요청드린 건"+(c.due?"인데 처리 예정일("+c.due+")이 지나서":"")+" 진행 상황을 확인하고 싶어요. 원래 문의: "+c.detail;
+    S.detail=S.detail.slice(0,200); drawKinds();
+    if(c.tel){ S.shops=[{ id:"man", name:c.label, cat:"직접 입력", phone:c.tel, addr:"", dist:null, url:"", x:null, y:null, src:"manual" }]; S.sel=0; drawShops(); drawCond(); $("go1").hidden=false; $("go1n").hidden=false; go(1); }
+    else { go(0); $("ask").value=""; find(c.label,null); drawCond(); toast("고객센터를 다시 고르거나 ☎ 번호로 걸기에 번호를 넣어 주세요"); }
+    return;
+  }
+});
+/* 날짜 알림 (홈 시간표 또는 캘린더 파일) */
+function remindAt(d,title){
+  var P=null; try{ P=window.parent!==window&&window.parent.cfTtSave?window.parent:null; }catch(e){}
+  var days=Math.round((d-today())/864e5);
+  if(P){ try{ P.cfTtSave(days,[{time:"10:00",title:title.slice(0,24),kind:"remind",act:"",tel:""}]); toast(dateLabel(ymd(d))+" 오전 10시에 알려 드릴게요"); return; }catch(e){} }
+  var st=ymd(d).replace(/-/g,"")+"T100000", en=ymd(d).replace(/-/g,"")+"T101000";
+  var ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//coverfo//call//KO","BEGIN:VEVENT","UID:rem-"+Date.now()+"@coverfo.com","DTSTAMP:"+new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d+/,""),
+    "DTSTART;TZID=Asia/Seoul:"+st,"DTEND;TZID=Asia/Seoul:"+en,"SUMMARY:"+title.replace(/[\;,]/g," "),"BEGIN:VALARM","TRIGGER:PT0M","ACTION:DISPLAY","DESCRIPTION:다시 확인하기","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n");
+  var a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([ics],{type:"text/calendar"})); a.download="coverfo-다시확인.ics";
+  document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1000);
+  toast("알림 파일을 받았어요 — 열면 캘린더에 들어가요");
+}
+/* 새로 부탁하기를 누르면 이어 확인하던 건은 풀기 */
+$("p3res").addEventListener("click",function(e){ if(e.target.closest("#rNew")){ S.caseId=""; S._chaseSet=false; S.chase=false; } },true);
+$("kinds").addEventListener("click",function(e){ if(e.target.closest("button[data-k]")){ S.caseId=""; S._chaseSet=false; } },true);
+csDraw();
 
 S.date=ymd(today());
 /* v556 ?ask=문장 (소리 "끝까지 맡겨" · 홈) → 그 문장으로 바로 찾기 · &auto=1 → 끝까지 맡기기 켜기 */
