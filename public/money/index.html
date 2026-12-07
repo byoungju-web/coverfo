@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FFF7ED">
+<title>💰 돈 찾아주기 비서 · coverfo</title>
+<!-- coverfo 💰 돈 찾아주기 비서 — public/money/index.html (v611 · 🤖 포도야 비서 8가지 중 ③)
+     © 2026 coverfo All Rights Reserved
+     5단계: ① 말하기("놓친 돈 찾아줘") → ② 찾는 중(돈이 잠자기 쉬운 곳 6곳) → ③ 결과 확인(고르기 · 내 구독 적기)
+            → ④ 신청하기(공식 사이트를 하나씩 열고, 찾은 금액 적기 · 안 쓰는 구독 해지 방법) → ⑤ 완료(합계 · 한 달 뒤 다시 확인 알림)
+     · coverfo는 내 이메일·카드·계좌를 들여다보지 않음. 조회·신청은 정부·협회가 운영하는 공식 사이트에서 본인 인증으로 내가 직접 함
+       (스마트초이스 · 카드포인트 통합조회 · 어카운트인포 · 내보험찾아줌 · 파인 — 2026-12 주소 확인)
+     · 주민번호·계좌번호·카드번호는 이 화면에 적지 않음 (받지도, 저장하지도 않음) · 찾은 금액·구독 목록은 이 폰(localStorage cf-money-v1)에만
+     · 무료 (크레딧 없음 · AI 없음) · 알림: /api/hub remind_add (로그인 필요, 기존 기능) -->
+<style>
+:root{--ink:#241A45;--mu:#61587F;--mu2:#8C82AD;--ln:#EDE6F8;--bg:#FFF7ED;--pk:#FF4D8A;--pu:#8A5CFF;--yl:#FFD23F;--sf:#F3EEFF}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}
+.wrap{max-width:480px;margin:0 auto;padding:10px 14px calc(30px + env(safe-area-inset-bottom))}
+.top{display:flex;gap:10px;align-items:center;padding:6px 0}
+.top .x{flex:none;width:44px;height:44px;border:0;border-radius:14px;background:#fff;font-size:20px;box-shadow:0 1px 3px rgba(0,0,0,.08);cursor:pointer}
+.top b{font-size:18px}.top small{display:block;font-size:12px;color:var(--mu);margin-top:2px}
+.sori{display:flex;gap:10px;align-items:center;background:#fff;border-radius:18px;padding:10px 12px;margin-top:10px;box-shadow:0 8px 24px rgba(64,31,110,.08)}
+.sori img{flex:none;width:40px;height:40px;border-radius:50%;object-fit:cover;background:var(--sf)}
+.sori div{flex:1;min-width:0}.sori b{display:block;font-size:12px}.sori span{display:block;font-size:13px;font-weight:700;color:var(--mu);overflow-wrap:anywhere}
+.sori em{flex:none;font-style:normal;font-size:10px;font-weight:900;background:#FFF0C8;color:#8A5A00;border-radius:999px;padding:3px 8px}
+.prog{margin-top:12px}.prog .hd{display:flex;justify-content:space-between;font-size:11.5px;font-weight:900;color:#6D5EA8}.prog .hd span{color:var(--mu2)}
+.bars{display:flex;gap:6px;margin-top:6px}.bars i{flex:1;height:10px;border-radius:9px;background:#E9E0F5}.bars i.on{background:linear-gradient(90deg,#FF5A8A,#8A5CFF)}
+h1{font-size:26px;font-weight:900;line-height:1.2;margin:16px 0 0;letter-spacing:-.02em;overflow-wrap:anywhere}
+.lead{font-size:14.5px;color:var(--mu);line-height:1.6;margin:8px 0 0}
+.card{background:#fff;border-radius:24px;padding:18px;margin-top:14px;box-shadow:0 16px 40px rgba(64,31,110,.1)}
+.dark{background:var(--ink);color:#fff;border-radius:24px;padding:18px;margin-top:14px}
+.talk{display:flex;flex-direction:column;align-items:center;text-align:center}
+.mic{position:relative;width:112px;height:112px;border-radius:50%;border:0;margin:14px 0 4px;background:linear-gradient(135deg,#FF5A8A,#8A5CFF,#00A8E8);color:#fff;font-size:44px;cursor:pointer;box-shadow:0 16px 30px rgba(138,92,255,.35)}
+.mic:before{content:"";position:absolute;inset:-14px;border-radius:50%;border:2px dashed #C9AFFF}
+.mic.rec{animation:pu 1s infinite}@keyframes pu{50%{transform:scale(.94)}}
+.talk q{display:block;font-size:17px;font-weight:900;margin-top:16px}
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;border:0;border-radius:18px;padding:15px;font-size:16px;font-weight:900;margin-top:14px;cursor:pointer;text-align:center;text-decoration:none}
+.btn.ink{background:var(--ink);color:#fff}.btn.pk{background:var(--pk);color:#fff;box-shadow:0 10px 20px -8px rgba(255,77,138,.6)}.btn.gr{background:linear-gradient(90deg,#FF5A8A,#8A5CFF);color:#fff}
+.btn.wh{background:#fff;color:#4B4270;border:1px solid #D8D0E9;font-size:14px;padding:13px}.btn:disabled{background:#E6DDF5;color:#9A90B5;box-shadow:none;cursor:default}
+.safe{font-size:11.5px;color:var(--mu2);font-weight:700;margin-top:10px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.g3 div{background:rgba(255,255,255,.8);border-radius:16px;padding:10px 4px;text-align:center}.g3 b{display:block;font-size:13px}.g3 small{font-size:11px;color:var(--mu2)}
+.scan .hd{display:flex;justify-content:space-between;font-size:12.5px;font-weight:800;color:#CDBFF8}.scan .hd span{background:rgba(255,255,255,.15);border-radius:999px;padding:2px 8px;color:#fff}
+.scan .now{font-size:22px;font-weight:900;margin-top:12px;min-height:56px;line-height:1.25}
+.scan .bar{height:12px;border-radius:9px;background:rgba(255,255,255,.15);overflow:hidden;margin-top:10px}.scan .bar i{display:block;height:100%;background:linear-gradient(90deg,#FFD23F,#FF5A8A,#00E0B8);transition:width .2s}
+.scan .li{display:flex;gap:8px;align-items:center;border-radius:12px;padding:9px 11px;margin-top:7px;font-size:13px;font-weight:800;background:rgba(255,255,255,.1);color:rgba(255,255,255,.75)}
+.scan .li.on{background:#fff;color:var(--ink)}.scan .li span{flex:1}
+.note{display:flex;gap:8px;background:#FFF0C8;color:#745400;border-radius:16px;padding:11px 13px;font-size:13px;font-weight:800;margin-top:12px;line-height:1.5}
+.it{width:100%;display:flex;gap:12px;align-items:flex-start;text-align:left;background:#fff;border:2px solid transparent;border-radius:22px;padding:14px;margin-top:10px;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.it.on{border-color:var(--ink)}.it:not(.on){opacity:.8}
+.it .ic{flex:none;width:44px;height:44px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:22px}
+.it .t{flex:1;min-width:0}.it .tg{display:inline-block;font-size:10.5px;font-weight:900;border-radius:999px;padding:2px 8px}
+.it b{display:block;font-size:16.5px;font-weight:900;margin-top:5px;overflow-wrap:anywhere}.it small{display:block;font-size:13px;color:var(--mu);line-height:1.5;margin-top:3px;overflow-wrap:anywhere}
+.it .where{font-size:12px;font-weight:900;margin-top:6px}
+.ck{flex:none;width:24px;height:24px;border-radius:7px;border:2px solid #D8D0E9;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;color:transparent}.on .ck{background:var(--ink);border-color:var(--ink);color:#fff}
+.subs{background:#fff;border-radius:22px;padding:14px;margin-top:10px}
+.subs h3{margin:0;font-size:15px}.subs p{margin:4px 0 0;font-size:12.5px;color:var(--mu);line-height:1.5}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.chips button{border:1.5px solid var(--ln);background:#fff;border-radius:999px;padding:7px 11px;font-size:13px;font-weight:800;cursor:pointer}.chips button.on{background:var(--sf);border-color:var(--pu);color:#5B3FE0}
+.sr{display:grid;grid-template-columns:minmax(0,1fr) 96px auto;gap:6px;align-items:center;margin-top:8px}
+.sr b{font-size:14px;overflow-wrap:anywhere}.sr input{width:100%;min-width:0;border:1.5px solid var(--ln);border-radius:10px;padding:8px;font-size:14px;text-align:right}
+.sr button{border:0;border-radius:10px;padding:8px 9px;font-size:12px;font-weight:900;cursor:pointer;background:#F1EDF8;color:var(--mu)}.sr button.un{background:#FFE8EF;color:#D6336C}
+.add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:8px}.add input{width:100%;min-width:0;border:1.5px solid var(--ln);border-radius:10px;padding:9px;font-size:14px}.add button{border:0;border-radius:10px;padding:0 12px;font-weight:900;background:var(--ink);color:#fff;cursor:pointer}
+.sum{display:flex;justify-content:space-between;gap:10px;align-items:center;background:var(--ink);color:#fff;border-radius:16px;padding:12px 14px;margin-top:12px;font-size:13px;font-weight:800}.sum strong{font-size:14.5px;text-align:right}
+.do{background:#fff;border-radius:22px;padding:14px;margin-top:10px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.do.ok{box-shadow:0 0 0 2px #00B386 inset}
+.do .h{display:flex;gap:10px;align-items:center}.do .h .ic{flex:none;width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:19px}
+.do .h b{flex:1;min-width:0;font-size:15px;overflow-wrap:anywhere}.do .h em{flex:none;font-style:normal;font-size:11px;font-weight:900;border-radius:999px;padding:3px 8px;background:#F1EDF8;color:var(--mu)}.do.ok .h em{background:#DFF7EF;color:#00805F}
+.do ol{margin:10px 0 0;padding-left:20px;font-size:13px;color:var(--mu);line-height:1.7}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px}
+.go{display:flex;align-items:center;justify-content:center;border-radius:14px;padding:12px 6px;font-size:13.5px;font-weight:900;text-decoration:none;background:var(--ink);color:#fff;text-align:center}
+.amt{display:flex;gap:6px;align-items:center;border:1.5px solid var(--ln);border-radius:14px;padding:0 10px;background:#fff}.amt input{flex:1;min-width:0;width:100%;border:0;padding:11px 0;font-size:15px;text-align:right;outline:none}.amt span{font-size:13px;font-weight:800;color:var(--mu)}
+.done{width:100%;border:0;border-radius:14px;padding:11px;margin-top:8px;font-size:14px;font-weight:900;cursor:pointer;background:#F1EDF8;color:var(--mu)}.ok .done{background:#00B386;color:#fff}
+.lk{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.lk a{border:1px solid var(--ln);border-radius:999px;padding:6px 10px;font-size:12.5px;font-weight:800;color:var(--ink);text-decoration:none;background:#fff}
+.big{font-size:30px;font-weight:900;line-height:1.2;margin-top:6px;overflow-wrap:anywhere}
+.stars{color:var(--yl);font-size:18px}
+.g3d{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}.g3d div{background:rgba(255,255,255,.1);border-radius:16px;padding:10px 4px;text-align:center}.g3d div.y{background:var(--yl);color:var(--ink)}.g3d b{display:block;font-size:20px}.g3d small{font-size:11px;opacity:.8}
+.ln{display:flex;gap:10px;align-items:center;margin-top:10px}.ln .ic{flex:none;width:34px;height:34px;border-radius:11px;display:flex;align-items:center;justify-content:center}.ln div{flex:1;min-width:0}.ln b{display:block;font-size:14px}.ln small{font-size:12px;color:var(--mu2)}.ln strong{flex:none;font-size:14px}
+.tot{display:flex;justify-content:space-between;border-top:1px dashed #E5DDF5;padding-top:10px;margin-top:12px;font-size:14px}
+.foot{font-size:11.5px;color:var(--mu2);line-height:1.6;margin:14px 4px 0;text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:14px;padding:10px 14px;font-size:13px;max-width:88%;z-index:50;opacity:0;pointer-events:none;transition:opacity .2s}.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><button class="x" id="close" aria-label="닫기">✕</button><div><b>💰 돈 찾아주기 비서</b><small>놓친 환급금·포인트·안 쓰는 구독까지 한 번에</small></div></div>
+  <div class="sori"><img id="me" alt=""><div><b>소리야</b><span id="say">오늘은 내가 다 챙길게</span></div><em>무료</em></div>
+  <div class="prog"><div class="hd"><b id="stN">1 / 5 단계</b><span id="stL">말하기</span></div><div class="bars" id="bars"></div></div>
+  <div id="view"></div>
+  <p class="foot">🔒 coverfo는 내 이메일·카드·계좌를 들여다보지 않아요. 조회·신청은 정부·협회 공식 사이트에서 본인 인증으로 직접 해요.<br>“돈 찾아 줄게요” 하며 수수료나 개인정보를 요구하면 사기예요.</p>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+(function(){
+"use strict";
+var $=function(id){ return document.getElementById(id); };
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+var tt=null; function toast(m){ var t=$("toast"); t.textContent=m; t.classList.add("on"); clearTimeout(tt); tt=setTimeout(function(){ t.classList.remove("on"); },2800); }
+function won(n){ return (Math.round(+n||0)).toLocaleString("ko-KR"); }
+var LBL=["말하기","찾는 중","결과 확인","신청하기","완료"];
+var SAY=["오늘은 내가 다 챙길게","돈이 잠자기 쉬운 곳을 살펴보는 중","놓친 돈이 숨어 있을 곳을 찾았어","하나씩 열어 줄게, 같이 하자","다 챙겼어! 한 달 뒤에 또 볼까?"];
+
+/* ── 돈이 잠자기 쉬운 곳 (정부·협회 공식 사이트 · 2026-12 주소 확인) ── */
+var SPOT=[
+  {id:"tel",ic:"📱",c:"#5B4DFF",s:"#EDEAFF",tag:"통신비",t:"통신비 미환급금",d:"휴대폰·인터넷을 바꾸거나 해지했으면 더 낸 요금·보증금이 남아 있을 수 있어요.",
+   where:"스마트초이스 (한국통신사업자연합회)",url:"https://www.smartchoice.or.kr/smc/service/refund.do",
+   how:["이름·주민번호 입력 → 통신사 전체 선택 → 조회","돈이 있으면 회원가입 후 [환급신청] → 내 이름 계좌로 입금","조회 시간: 오전 9시~오후 8시 (공휴일 쉼)"]},
+  {id:"card",ic:"💳",c:"#009B7A",s:"#DFF7EF",tag:"카드 포인트",t:"잠자는 카드 포인트",d:"여러 카드사에 흩어진 포인트를 한 번에 보고, 현금으로 계좌에 넣을 수 있어요.",
+   where:"카드포인트 통합조회 (여신금융협회)",url:"https://www.cardpoint.or.kr/",
+   how:["[통합조회/계좌입금] 메뉴 → 본인 인증","포인트 확인 → [계좌입금 신청] → 은행·계좌 입력","곧 사라질 포인트부터 먼저 보세요"]},
+  {id:"acct",ic:"🏦",c:"#E67700",s:"#FFF1DC",tag:"잊은 계좌",t:"잊고 있던 계좌·잔액",d:"안 쓰는 은행·증권 계좌에 남은 소액 잔고를 찾아 주계좌로 옮길 수 있어요.",
+   where:"어카운트인포 · 내 계좌 한눈에 (금융결제원)",url:"https://www.payinfo.or.kr/",
+   how:["본인 인증 (간편인증 가능) → 계좌통합조회","비활동성 계좌 확인 → 잔고 이전·해지","걸어 둔 자동이체도 여기서 볼 수 있어요"]},
+  {id:"ins",ic:"🛡️",c:"#1C7ED6",s:"#E3F1FF",tag:"보험금",t:"숨은 보험금",d:"만기·중도보험금처럼 받을 수 있는데 청구 안 한 보험금이 있을 수 있어요.",
+   where:"내보험찾아줌 (생명·손해보험협회)",url:"https://cont.insure.or.kr/",
+   how:["[숨은 보험금 조회] → 본인 인증","결과에서 미청구·휴면보험금 확인","[간편 청구] 또는 표시된 보험사에 청구 (24시간)"]},
+  {id:"fine",ic:"🔎",c:"#7048E8",s:"#F0EBFF",tag:"휴면예금",t:"잠자는 내 돈 (휴면예금 등)",d:"은행·저축은행·상호금융의 휴면예금과 숨은 금융자산을 한곳에서 조회해요.",
+   where:"파인 · 잠자는 내 돈 찾기 (금융감독원)",url:"https://fine.fss.or.kr/",
+   how:["[잠자는 내 돈 찾기] 메뉴","본인 인증 → 금융권별 조회","찾은 곳 안내에 따라 환급 신청"]},
+  {id:"sub",ic:"🔁",c:"#FF5A8A",s:"#FFE8EF",tag:"구독 정리",t:"안 쓰는 구독",d:"매달 빠져나가는데 안 쓰는 구독을 적어 보면, 1년에 얼마 아끼는지 보여 줄게요.",
+   where:"내가 적은 구독 목록 (이 폰에만 저장)",url:"",how:[]}
+];
+var SUBS=["넷플릭스","유튜브 프리미엄","쿠팡 와우","배민클럽","티빙","웨이브","디즈니+","쿠팡플레이","멜론","지니뮤직","네이버플러스","왓챠","밀리의서재","ChatGPT","iCloud+"];
+
+var KEY="cf-money-v1", ST={};
+function load(){ try{ ST=JSON.parse(localStorage.getItem(KEY)||"{}")||{}; }catch(e){ ST={}; } if(!ST.cur) ST.cur=fresh(); if(!Array.isArray(ST.subs)) ST.subs=[]; }
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){} }
+function fresh(){ return {step:1,sel:SPOT.map(function(x){ return x.id; }),res:{},at:Date.now()}; }
+function C(){ return ST.cur; }
+function go(n){ C().step=n; save(); draw(); try{ window.scrollTo(0,0); }catch(e){} }
+function spot(id){ for(var i=0;i<SPOT.length;i++) if(SPOT[i].id===id) return SPOT[i]; return null; }
+function unused(){ return ST.subs.filter(function(s){ return s.un; }); }
+function subYear(){ return unused().reduce(function(a,s){ return a+(+s.p||0)*12; },0); }
+function found(){ var r=C().res||{}, a=0; Object.keys(r).forEach(function(k){ if(k!=="sub"&&r[k]&&r[k].ok) a+=(+r[k].amt||0); }); return a; }
+
+/* ── 내 캐릭터 (소리야 · 내가 고른 것) ── */
+var CUBE=["01_blue","02_green","03_yellow","04_pink","05_purple","06_mint","07_orange","08_galaxy"];
+(function(){ var v=0,pic=""; try{ v=parseInt(localStorage.getItem("cf_sori_char")||"0",10)||0; pic=localStorage.getItem("cf_sori_pic")||""; }catch(e){}
+  $("me").src=(v===9&&/^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+\/]+=*$/.test(pic))?pic:"/sori-char/cube/"+CUBE[(v>=1&&v<=8?v:5)-1]+"_speak.svg"; })();
+
+/* ── 그리기 ── */
+var SCAN=null;
+function draw(){
+  var c=C(), n=c.step;
+  $("stN").textContent=n+" / 5 단계"; $("stL").textContent=LBL[n-1]; $("say").textContent=SAY[n-1];
+  $("bars").innerHTML=LBL.map(function(x,i){ return '<i class="'+(i<n?"on":"")+'"></i>'; }).join("");
+  var h="";
+  if(n===1){
+    h='<h1>소리야에게 맡기기</h1><p class="lead">말만 하면 돼. 통신비·카드 포인트·잊은 계좌·보험금·구독까지, 돈이 잠자기 쉬운 곳을 소리야가 순서대로 챙겨 줄게.</p>'
+     +'<div class="card talk"><button class="mic" id="mMic" aria-label="말하기">🎙</button><b style="font-size:12px;color:var(--pu);margin-top:10px">눌러서 말하기</b><q>“소리야, 놓친 돈 찾아줘”</q>'
+     +'<button class="btn ink" id="mGo">소리야, 놓친 돈 찾아줘 →</button><div class="safe">🛡 주민번호·계좌번호는 여기에 적지 않아요</div></div>'
+     +'<div class="g3"><div><b>통신비</b><small>미환급금</small></div><div><b>포인트</b><small>카드·잊은 계좌</small></div><div><b>구독</b><small>안 쓰는 것</small></div></div>';
+  } else if(n===2){
+    h='<h1>놓친 돈 찾는 중</h1><div class="dark scan"><div class="hd">SORIYA SCAN<span id="pct">0%</span></div><div class="now" id="now">…</div><div class="bar"><i id="bar" style="width:0"></i></div>'
+     +SPOT.map(function(x,i){ return '<div class="li" data-li="'+i+'"><span>'+x.ic+' '+esc(x.t)+'</span><i>…</i></div>'; }).join("")+'</div>'
+     +'<div class="note" id="sNote">✨ 돈이 잠자기 쉬운 곳을 하나씩 살펴보고 있어</div><button class="btn pk" id="mToRes" disabled>찾은 곳 확인하기 →</button>';
+  } else if(n===3){
+    var un=unused(), y=subYear();
+    h='<h1>놓친 돈, 여기 숨어 있을 수 있어</h1><p class="lead">필요한 것만 골라. 고른 곳만 다음 단계에서 하나씩 열어 줄게.</p>'
+     +SPOT.map(function(x){ var on=c.sel.indexOf(x.id)>=0; return '<button type="button" class="it'+(on?" on":"")+'" data-sp="'+x.id+'" aria-pressed="'+on+'"><span class="ic" style="background:'+x.s+';color:'+x.c+'">'+x.ic+'</span><span class="t"><span class="tg" style="background:'+x.s+';color:'+x.c+'">'+esc(x.tag)+'</span><b>'+esc(x.t)+'</b><small>'+esc(x.d)+'</small><div class="where" style="color:'+x.c+'">'+(x.id==="sub"?(un.length?"안 쓰는 구독 "+un.length+"개 · 1년 "+won(y)+"원":"아래에서 내 구독을 적어 줘"):"🏛 "+esc(x.where))+'</div></span><span class="ck">✓</span></button>'; }).join("")
+     +(c.sel.indexOf("sub")>=0?subsBox():"")
+     +'<div class="sum"><span>고른 곳</span><strong>'+c.sel.length+'곳'+(y?' · 구독 1년 '+won(y)+'원':'')+'</strong></div>'
+     +'<button class="btn pk" id="mToDo"'+(c.sel.length?'':' disabled')+'>고른 곳으로 계속하기 →</button>'+(c.sel.length?'':'<p class="safe" style="text-align:center">하나 이상 골라 줘.</p>');
+  } else if(n===4){
+    var L=c.sel.map(spot).filter(Boolean);
+    h='<h1>하나씩 열어서 신청하자</h1><p class="lead">공식 사이트를 열고 본인 인증만 하면 돼. 찾은 금액을 적고 [✓ 했어요]를 누르면 소리야가 합계를 내 줄게.</p>'
+     +L.map(doBox).join("")
+     +'<button class="btn gr" id="mToEnd">다 했어 ✓</button><button class="btn wh" id="mBack">← 고른 곳 다시 고르기</button>';
+  } else {
+    var f=found(), y5=subYear(), L5=c.sel.map(spot).filter(Boolean), okN=L5.filter(function(x){ return x.id==="sub"?unused().some(function(s){ return s.done; }):(c.res[x.id]&&c.res[x.id].ok); }).length;
+    h='<h1>다 챙겼어!</h1><div class="dark"><div class="stars">✦ ✧ ✦</div><div style="font-size:13.5px;font-weight:800;color:#CDBFF8;margin-top:6px">수고했어. 나머지는 소리야가 기억할게.</div>'
+     +'<div class="big">총 '+won(f)+'원 찾았어</div>'+(y5?'<div style="font-size:14.5px;font-weight:800;color:#8FF2D5;margin-top:4px">+ 구독 정리로 1년 '+won(y5)+'원 아껴</div>':'')
+     +'<div class="g3d"><div><b>'+L5.length+'곳</b><small>살펴봄</small></div><div><b>'+okN+'곳</b><small>신청 완료</small></div><div class="y"><b>'+(L5.length?Math.round(okN/L5.length*100):0)+'%</b><small>다 챙김</small></div></div></div>'
+     +'<div class="card" style="padding:16px"><b style="font-size:14px">내역</b>'
+     +L5.map(function(x){ var r=c.res[x.id]||{}, sub=x.id==="sub"; var amt=sub?(y5?"1년 "+won(y5)+"원":"-"):(r.ok&&+r.amt?won(r.amt)+"원":"-");
+        var st=sub?(unused().length?unused().filter(function(s){ return s.done; }).length+"/"+unused().length+"개 해지":"구독 없음"):(r.ok?"신청 완료"+(+r.amt?"":" · 금액 안 적음"):"아직 안 함");
+        return '<div class="ln"><span class="ic" style="background:'+x.s+'">'+x.ic+'</span><div><b>'+esc(x.t)+'</b><small>'+esc(st)+'</small></div><strong style="color:'+x.c+'">'+amt+'</strong></div>'; }).join("")
+     +'<div class="tot"><span style="color:var(--mu);font-weight:800">찾은 돈 합계</span><b>'+won(f)+'원</b></div></div>'
+     +'<button class="btn pk" id="mAlarm">'+(ST.alarmAt&&ST.alarmAt>Date.now()?'🔔 '+md(ST.alarmAt)+'에 다시 알려 줄게요':'🔔 한 달 뒤에 다시 찾아보라고 알려 줘')+'</button>'
+     +'<button class="btn ink" id="mNew">↺ 처음부터 다시 보기</button><p class="safe" style="text-align:center">해지한 지 얼마 안 된 통신 요금은 한 달쯤 뒤에 다시 조회하면 잡힐 수 있어요.</p>';
+  }
+  $("view").innerHTML=h;
+  if(n===2) scan();
+}
+function md(t){ var d=new Date(t); return (d.getMonth()+1)+"월 "+d.getDate()+"일"; }
+function subsBox(){
+  var names=ST.subs.map(function(s){ return s.n; });
+  return '<div class="subs"><h3>🔁 내 구독 적기</h3><p>쓰고 있는 구독을 누르고, 한 달 요금을 적어 줘 (요금은 내 명세서에서 확인). 안 쓰는 건 [안 써요]를 눌러.</p>'
+   +'<div class="chips">'+SUBS.map(function(n){ return '<button type="button" data-sb="'+esc(n)+'" class="'+(names.indexOf(n)>=0?"on":"")+'">'+esc(n)+'</button>'; }).join("")+'</div>'
+   +ST.subs.map(function(s,i){ return '<div class="sr"><b>'+esc(s.n)+'</b><input inputmode="numeric" placeholder="월 요금" data-sp2="'+i+'" value="'+(s.p?won(s.p):"")+'"><button type="button" data-un="'+i+'" class="'+(s.un?"un":"")+'">'+(s.un?"안 써요":"써요")+'</button></div>'; }).join("")
+   +'<div class="add"><input id="sAdd" maxlength="20" placeholder="다른 구독 (예: 헬스장 앱)"><button type="button" id="sAddB">+ 추가</button></div></div>';
+}
+function doBox(x){
+  var c=C(), r=c.res[x.id]||{};
+  if(x.id==="sub"){
+    var L=unused();
+    return '<div class="do'+(L.length&&L.every(function(s){ return s.done; })?" ok":"")+'"><div class="h"><span class="ic" style="background:'+x.s+'">'+x.ic+'</span><b>안 쓰는 구독 해지</b><em>'+(L.length?L.filter(function(s){ return s.done; }).length+"/"+L.length:"없음")+'</em></div>'
+     +(L.length?L.map(function(s){ var i=ST.subs.indexOf(s); return '<div style="margin-top:10px"><b style="font-size:14px">'+esc(s.n)+(s.p?' <span style="color:var(--pk)">월 '+won(s.p)+'원</span>':'')+'</b>'
+       +'<div class="lk"><a href="https://play.google.com/store/account/subscriptions" target="_blank" rel="noopener">▶ 구글 플레이 구독</a><a href="https://apps.apple.com/account/subscriptions" target="_blank" rel="noopener"> 애플 구독</a><a href="https://search.naver.com/search.naver?query='+encodeURIComponent(s.n+" 구독 해지 방법")+'" target="_blank" rel="noopener">🔎 해지 방법</a></div>'
+       +'<button type="button" class="done" data-sd="'+i+'" style="'+(s.done?"background:#00B386;color:#fff":"")+'">'+(s.done?"✓ 해지했어요":"해지했으면 눌러 줘")+'</button></div>'; }).join("")
+     :'<p style="font-size:13px;color:var(--mu);margin:8px 0 0">[안 써요]로 표시한 구독이 없어요. 앞 단계에서 적을 수 있어요.</p>')+'</div>';
+  }
+  return '<div class="do'+(r.ok?" ok":"")+'"><div class="h"><span class="ic" style="background:'+x.s+'">'+x.ic+'</span><b>'+esc(x.t)+'</b><em>'+(r.ok?"완료":"할 일")+'</em></div>'
+   +'<ol>'+x.how.map(function(s){ return '<li>'+esc(s)+'</li>'; }).join("")+'</ol>'
+   +'<div class="row2"><a class="go" href="'+x.url+'" target="_blank" rel="noopener" data-open="'+x.id+'">🏛 공식 사이트 열기</a><label class="amt"><input inputmode="numeric" placeholder="찾은 금액" data-amt="'+x.id+'" value="'+(r.amt?won(r.amt):"")+'"><span>원</span></label></div>'
+   +'<div style="font-size:11.5px;color:var(--mu2);margin-top:6px">'+esc(x.where)+'</div>'
+   +'<button type="button" class="done" data-ok="'+x.id+'">'+(r.ok?"✓ 했어요":"조회·신청했으면 눌러 줘 (0원이어도)")+'</button></div>';
+}
+
+/* ── ② 찾는 중 ── */
+function scan(){
+  clearInterval(SCAN); var p=0, N=SPOT.length;
+  SCAN=setInterval(function(){
+    p=Math.min(100,p+2.5); var k=Math.min(N-1,Math.floor(p/100*N));
+    var e=$("pct"); if(!e){ clearInterval(SCAN); return; }
+    e.textContent=Math.round(p)+"%"; $("bar").style.width=p+"%"; $("now").textContent=SPOT[k].ic+" "+SPOT[k].t+" 살펴보는 중";
+    [].forEach.call(document.querySelectorAll("[data-li]"),function(li){ var i=+li.getAttribute("data-li"); li.classList.toggle("on",i===k&&p<100); li.querySelector("i").textContent=(i<k||p>=100)?"✓":"…"; });
+    if(p>=100){ clearInterval(SCAN); $("now").textContent="놓친 돈이 숨을 곳 "+N+"곳을 찾았어"; $("sNote").textContent="✨ 다 찾았어! 이제 결과를 확인해 봐."; $("mToRes").disabled=false; }
+  },70);
+}
+
+/* ── 말로 하기 ── */
+var REC=null;
+function mic(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ go(2); return; }
+  if(REC){ try{ REC.stop(); }catch(e){} return; }
+  var r=new SR(); REC=r; r.lang="ko-KR"; var b=$("mMic"); if(b) b.classList.add("rec"); $("say").textContent="듣고 있어…";
+  r.onresult=function(ev){ var s=""; for(var i=0;i<ev.results.length;i++) s+=ev.results[i][0].transcript; $("say").textContent="“"+s.slice(0,40)+"”"; };
+  r.onend=function(){ REC=null; go(2); };
+  r.onerror=function(){};
+  try{ r.start(); }catch(e){ REC=null; go(2); }
+}
+
+/* ── 한 달 뒤 다시 알림 (기존 /api/hub remind_add · 로그인 필요) ── */
+function token(){
+  try{ var P=window.parent, c=P&&P!==window&&P.__cfSbClient; if(c&&c.auth&&c.auth.getSession) return c.auth.getSession().then(function(r){ var s=r&&r.data&&r.data.session; return s?s.access_token:null; }); }catch(e){}
+  try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var t=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)); if(t) return Promise.resolve(t); } } }catch(e){}
+  return Promise.resolve(null);
+}
+function alarm(){
+  var L=new Date(); L.setDate(L.getDate()+30); L.setHours(10,0,0,0);
+  var b=$("mAlarm"); if(b) b.disabled=true;
+  token().then(function(t){ if(!t) throw {login:1};
+    return fetch("/api/hub",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+t},body:JSON.stringify({op:"remind_add",text:"💰 놓친 돈 다시 찾아보기 (통신비·카드 포인트·구독)",kind:"once",at:L.toISOString(),off:-new Date().getTimezoneOffset(),hh:10,mm:0})})
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(r.status===401) throw {login:1}; if(!r.ok||j.error) throw {msg:j.error}; return j; }); }); })
+  .then(function(){ ST.alarmAt=L.getTime(); save(); draw(); toast("🔔 "+md(L)+" 오전 10시에 알려 줄게요"); },
+        function(e){ if(b) b.disabled=false; toast(e&&e.login?"🔑 로그인하면 알림을 넣을 수 있어요":"알림을 넣지 못했어요"+(e&&e.msg?": "+e.msg:"")); });
+}
+
+/* ── 이벤트 ── */
+function num(v){ return parseInt(String(v||"").replace(/[^0-9]/g,""),10)||0; }
+document.addEventListener("click",function(e){
+  var a=e.target.closest("a[data-open]"); if(a){ return; }
+  var b=e.target.closest("button"); if(!b) return; var id=b.id, c=C();
+  if(id==="mMic") return mic();
+  if(id==="mGo") return go(2);
+  if(id==="mToRes") return go(3);
+  if(b.hasAttribute("data-sp")){ var k=b.getAttribute("data-sp"), i=c.sel.indexOf(k); if(i>=0) c.sel.splice(i,1); else c.sel=SPOT.map(function(x){ return x.id; }).filter(function(x){ return x===k||c.sel.indexOf(x)>=0; }); save(); draw(); return; }
+  if(b.hasAttribute("data-sb")){ var n=b.getAttribute("data-sb"), j=-1; ST.subs.forEach(function(s,x){ if(s.n===n) j=x; }); if(j>=0) ST.subs.splice(j,1); else ST.subs.push({n:n,p:0,un:false,done:false}); save(); draw(); return; }
+  if(b.hasAttribute("data-un")){ var s=ST.subs[+b.getAttribute("data-un")]; if(s){ s.un=!s.un; if(!s.un) s.done=false; save(); draw(); } return; }
+  if(id==="sAddB"){ var v=String($("sAdd").value||"").trim().replace(/[0-9\-]{6,}/g,"").slice(0,20); if(!v){ toast("구독 이름을 적어 줘"); return; } if(ST.subs.length>=30){ toast("구독은 30개까지 적을 수 있어요"); return; } if(!ST.subs.some(function(x){ return x.n===v; })) ST.subs.push({n:v,p:0,un:false,done:false}); save(); draw(); return; }
+  if(id==="mToDo") return go(4);
+  if(b.hasAttribute("data-ok")){ var k2=b.getAttribute("data-ok"), r=c.res[k2]||(c.res[k2]={}); r.ok=!r.ok; save(); draw(); return; }
+  if(b.hasAttribute("data-sd")){ var s2=ST.subs[+b.getAttribute("data-sd")]; if(s2){ s2.done=!s2.done; save(); draw(); } return; }
+  if(id==="mToEnd") return go(5);
+  if(id==="mBack") return go(3);
+  if(id==="mAlarm") return alarm();
+  if(id==="mNew"){ ST.cur=fresh(); ST.subs.forEach(function(s){ s.done=false; }); save(); draw(); return; }
+});
+document.addEventListener("change",function(e){
+  var t=e.target, c=C();
+  if(t.hasAttribute("data-sp2")){ var s=ST.subs[+t.getAttribute("data-sp2")]; if(s){ s.p=Math.min(num(t.value),10000000); save(); draw(); } }
+  if(t.hasAttribute("data-amt")){ var k=t.getAttribute("data-amt"), r=c.res[k]||(c.res[k]={}); r.amt=Math.min(num(t.value),1000000000); if(r.amt) r.ok=true; save(); draw(); }
+});
+document.addEventListener("keydown",function(e){ if(e.key==="Enter"&&e.target.id==="sAdd"){ e.preventDefault(); $("sAddB").click(); } });
+$("close").onclick=function(){ try{ if(window.parent!==window&&window.parent.cfPageClose){ window.parent.cfPageClose(); return; } }catch(e){} location.href="/"; };
+
+load();
+if(C().step===2) C().step=1;   /* 찾는 중에 닫았으면 처음부터 */
+if(C().step===5&&Date.now()-(C().at||0)>7*864e5){ ST.cur=fresh(); }
+save(); draw();
+})();
+</script>
+</body>
+</html>
