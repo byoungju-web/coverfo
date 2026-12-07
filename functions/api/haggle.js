@@ -8,6 +8,7 @@
 //      → { ok, r:{ type, summary, before, after, saved, accept_msg, counter_msg, stop_msg }, cost }
 //        type: offer(제안) | accept(그대로 수락) | reject(거절) | question(되물음) | info(정보만)
 //        counter_msg 는 countered=false 이고 type=offer 일 때만 (흥정은 1번만)
+//        v614 r.offers:[{ kind: price|ship|gift|other, title, detail, save }] 최대 3개 — 답장에 실제로 나온 조건만 (🎁 결과 카드)
 //
 // · 보내기는 coverfo 가 하지 않는다 — 문장만 만들고, 이용자가 자기 문자·채팅 앱에서 직접 보낸다
 //   (다른 사이트 채팅·DM 자동 전송은 그 사이트 약관에 걸릴 수 있어 하지 않음)
@@ -64,6 +65,11 @@ export async function onRequestPost(context) {
       accept_msg: type === 'reject' ? '' : scrub(clean(o.accept_msg, 300)),
       counter_msg: (!countered && type === 'offer') ? scrub(clean(o.counter_msg, 300)) : '',
       stop_msg: scrub(clean(o.stop_msg, 200)),
+      /* v614 🎁 상대가 준 조건을 카드로 (가격 할인 · 배송비 · 덤 혜택 · 기타) — 최대 3개 · 답장에 있는 것만 */
+      offers: (Array.isArray(o.offers) ? o.offers : []).map((x) => ({
+        kind: ['price', 'ship', 'gift', 'other'].includes(x && x.kind) ? x.kind : 'other',
+        title: clean(x && x.title, 40), detail: clean(x && x.detail, 80), save: /^\s*-/.test(String(x && x.save)) ? 0 : num(x && x.save),
+      })).filter((x) => x.title).slice(0, 3),
     };
     r.saved = r.before && r.after && r.before > r.after ? r.before - r.after : 0;
     return json({ ok: true, r, cost: 0.1 });
@@ -97,8 +103,9 @@ function replySys(countered) {
       ? 'counter_msg: 이미 한 번 더 흥정했으므로 빈 문자열 (흥정은 1번만).'
       : 'counter_msg: type 이 offer 일 때만, 정중하게 조금 더 조정 가능한지 한 번 묻는 짧은 존댓말 (무리한 요구·압박 금지). 아니면 빈 문자열.',
     'stop_msg: 정중히 마무리하는 짧은 존댓말 (예: "답변 감사합니다. 이번에는 어려울 것 같아요.").',
+    'offers: 상대가 답장에서 실제로 해 주겠다고 한 조건만 카드로 나눈다 (최대 3개, 없으면 빈 배열). kind: price(가격 할인) | ship(배송비 무료·할인) | gift(사은품·덤·조식 같은 추가 혜택) | other. title: 반말 한 줄 (예: "2,000원 깎아준대"), detail: 짧은 설명, save: 그 조건으로 아끼는 돈(원, 답장·처음요청에 나온 숫자로만 계산, 모르면 0). 상대가 말하지 않은 조건은 절대 만들지 않는다.',
     '모든 문장은 coverfo AI 비서가 대신 쓴 메시지임이 이미 밝혀진 대화라는 전제로 쓴다.',
-    'JSON 하나로만 답한다: {"type":"…","summary":"…","before":0,"after":0,"accept_msg":"…","counter_msg":"…","stop_msg":"…"}'
+    'JSON 하나로만 답한다: {"type":"…","summary":"…","before":0,"after":0,"accept_msg":"…","counter_msg":"…","stop_msg":"…","offers":[{"kind":"price","title":"…","detail":"…","save":0}]}'
   ].join('\n');
 }
 
