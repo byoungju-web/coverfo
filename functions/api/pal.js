@@ -1,0 +1,322 @@
+// functions/api/pal.js — coverfo 🤝 포도야 친구 (v595) — 내 포도야와 친구의 포도야가 직접 이야기한다
+// © 2026 coverfo All Rights Reserved
+//
+// POST /api/pal   (Authorization: Bearer coverfo 로그인키)
+//   { op:'me' }                                   → { profile, friends:[{pid,name,owner,chr,tone}], talks:[…], unseen }
+//   { op:'save', chr, name, owner, tone, share:{times,area,likes,about} }   → 내 포도야 저장 (캐릭터 1~8 · 소리 큐브 그림)
+//   { op:'invite' }                               → { code, url }  초대 링크 (7일 · 한 번 쓰면 끝)
+//   { op:'accept', code }                         → 친구 맺기 (양쪽)
+//   { op:'unfriend', pid }                        → 친구 끊기 (양쪽)
+//   { op:'talk', pid, mode:'plan'|'chat', ask }   → 포도야끼리 대화 (최대 TURNS 마디) + 결과 요약 · 0.5크레딧 (시작한 사람만, 실패하면 돌려줌)
+//   { op:'pick', id, i }                          → 약속 후보 고르기 — 둘이 같은 것을 고르면 확정 (예약·결제는 하지 않음)
+//   { op:'seen', id } · { op:'del', id }          → 읽음 · 내 목록에서 지우기(대화 자체를 지움)
+//
+// · 포도야는 주인이 "친구 포도야에게 알려 줘도 된다"고 적은 것만 안다. 두 포도야는 서로 자기 주인 정보만 받고 번갈아 말한다
+//   (한 AI 가 양쪽 정보를 다 보고 지어내지 않음). 결과 요약은 대화 글만 보고 만든다.
+// · 전화번호·주소·직장·돈·건강·다른 친구 이야기는 말하지 않는다 · 예약·결제·송금·약속 확정은 하지 않는다 (확정은 두 사람이 고름)
+// · 크레딧: 대화 한 건 0.5 (claim.js 와 같은 0.1 묶음 · cf_spend 만 씀 · 결제 코드는 건드리지 않음)
+// · 필요한 것: sql/cf_pal.sql 1회 실행. 대화는 30일 뒤 지움. 한 사람 하루 대화 DAY_MAX 건.
+
+const STEP = 5;        // 0.5 크레딧 (0.1 단위)
+const TURNS = 8;       // 포도야끼리 주고받는 최대 마디
+const DAY_MAX = 20;
+const TONES = { warm: '다정하고 따뜻하게', bright: '씩씩하고 밝게', calm: '차분하고 담백하게', fun: '유쾌하고 장난스럽게' };
+const SITE = 'https://coverfo.com';
+
+export async function onRequestPost(context) {
+  const env = context.env || {};
+  const c = sb(env);
+  if (!c) return json({ error: 'Supabase 설정이 없습니다' }, 500);
+  let b = {};
+  try { b = await context.request.json(); } catch { return json({ error: '잘못된 요청입니다' }, 400); }
+  const user = await getUser(c, context.request);
+  if (!user) return json({ error: '로그인이 필요합니다', login: true }, 401);
+  const uid = user.id, op = String(b.op || '');
+  try {
+    if (op === 'me') return json(await me(c, uid));
+    if (op === 'save') return json(await save(c, uid, b));
+    if (op === 'invite') {
+      const code = rid(10);
+      await ins(c, 'cf_pal_invite', { code, user_id: uid, expires_at: new Date(Date.now() + 7 * 864e5).toISOString() });
+      return json({ ok: true, code, url: SITE + '/pal/#i=' + code });
+    }
+    if (op === 'accept') {
+      const code = String(b.code || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 10);
+      const L = await get(c, 'cf_pal_invite?code=eq.' + code + '&select=user_id,expires_at,used_by');
+      const iv = L && L[0];
+      if (!iv) return json({ error: '초대 링크를 찾지 못했어요' }, 404);
+      if (iv.user_id === uid) return json({ error: '내가 만든 초대 링크예요. 친구에게 보내 주세요' }, 400);
+      if (iv.used_by && iv.used_by !== uid) return json({ error: '이미 쓴 초대 링크예요. 친구에게 새 링크를 받아 주세요' }, 400);
+      if (new Date(iv.expires_at) < new Date()) return json({ error: '7일이 지난 초대 링크예요. 새 링크를 받아 주세요' }, 400);
+      const mine = await get(c, 'cf_pal_friend?user_id=eq.' + uid + '&select=friend_id');
+      if ((mine || []).length >= 50) return json({ error: '친구는 50명까지예요' }, 400);
+      await ins(c, 'cf_pal_friend', [{ user_id: uid, friend_id: iv.user_id }, { user_id: iv.user_id, friend_id: uid }], 'user_id,friend_id');
+      await patch(c, 'cf_pal_invite?code=eq.' + code, { used_by: uid });
+      await ensure(c, uid);
+      const fp = await prof(c, iv.user_id);
+      return json({ ok: true, friend: pub(fp) });
+    }
+    if (op === 'unfriend') {
+      const f = await byPid(c, b.pid);
+      if (!f) return json({ error: '친구를 찾지 못했어요' }, 404);
+      await del(c, 'cf_pal_friend?user_id=eq.' + uid + '&friend_id=eq.' + f.user_id);
+      await del(c, 'cf_pal_friend?user_id=eq.' + f.user_id + '&friend_id=eq.' + uid);
+      return json({ ok: true });
+    }
+    if (op === 'talk') return json(await talk(env, c, uid, b));
+    if (op === 'pick' || op === 'seen' || op === 'del') {
+      const id = String(b.id || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 10);
+      const L = await get(c, 'cf_pal_talk?id=eq.' + id + '&select=id,a,b,picks,result,status');
+      const t = L && L[0];
+      if (!t || (t.a !== uid && t.b !== uid)) return json({ error: '대화를 찾지 못했어요' }, 404);
+      const side = t.a === uid ? 'a' : 'b';
+      if (op === 'seen') { if (side === 'b') await patch(c, 'cf_pal_talk?id=eq.' + id, { seen_b: true }); return json({ ok: true }); }
+      if (op === 'del') { await del(c, 'cf_pal_talk?id=eq.' + id); return json({ ok: true }); }
+      const n = (t.result && t.result.options || []).length, i = parseInt(b.i, 10);
+      if (!(i >= 0 && i < n)) return json({ error: '후보를 골라 주세요' }, 400);
+      const picks = Object.assign({}, t.picks || {}); picks[side] = i;
+      const status = picks.a != null && picks.a === picks.b ? 'agreed' : 'open';
+      await patch(c, 'cf_pal_talk?id=eq.' + id, { picks, status });
+      return json({ ok: true, picks, status });
+    }
+    return json({ error: '잘못된 요청입니다' }, 400);
+  } catch (e) {
+    return json({ error: (e && e.message) || '처리 중 오류가 났어요' }, 500);
+  }
+}
+
+/* ───────────── 내 정보 · 친구 · 대화 목록 ───────────── */
+async function me(c, uid) {
+  const p = await prof(c, uid);
+  const fr = await get(c, 'cf_pal_friend?user_id=eq.' + uid + '&select=friend_id&order=created_at.desc&limit=50') || [];
+  const ids = fr.map((x) => x.friend_id);
+  const P = ids.length ? (await get(c, 'cf_pal_profile?user_id=in.(' + ids.join(',') + ')&select=user_id,pid,chr,name,owner,tone') || []) : [];
+  const map = {}; P.forEach((x) => { map[x.user_id] = x; });
+  const friends = ids.map((id) => pub(map[id] || { pid: '', chr: 5, name: '포도야', owner: '', tone: 'warm' })).filter((x) => x.pid);
+  const T = await get(c, 'cf_pal_talk?or=(a.eq.' + uid + ',b.eq.' + uid + ')&expires_at=gt.' + new Date().toISOString() + '&select=id,a,b,mode,ask,msgs,result,picks,status,seen_b,created_at&order=created_at.desc&limit=30') || [];
+  const pidOf = {}; P.forEach((x) => { pidOf[x.user_id] = x.pid; });
+  let unseen = 0;
+  const talks = T.map((t) => {
+    const side = t.a === uid ? 'a' : 'b', other = side === 'a' ? t.b : t.a;
+    if (side === 'b' && !t.seen_b) unseen++;
+    return { id: t.id, side, pid: pidOf[other] || '', mode: t.mode, ask: side === 'a' ? t.ask : '', msgs: t.msgs, result: { title: t.result.title || '', sum: side === 'a' ? t.result.sum_a : t.result.sum_b, options: t.result.options || [] },
+             picks: t.picks || {}, status: t.status, seen: side === 'a' || t.seen_b, at: t.created_at };
+  });
+  return { ok: true, profile: p ? Object.assign(pub(p), { share: p.share || {}, saved: true }) : { pid: '', chr: 5, name: '포도야', owner: '', tone: 'warm', share: {}, saved: false }, friends, talks, unseen };
+}
+async function save(c, uid, b) {
+  const sh = b.share || {}, share = {};
+  for (const k of ['times', 'area', 'likes', 'about']) {
+    const v = clean(sh[k], 80);
+    if (bad(v)) return { error: '전화번호·주소·카드번호 같은 정보는 넣을 수 없어요' };
+    share[k] = v;
+  }
+  const name = clean(b.name, 10) || '포도야', owner = clean(b.owner, 12);
+  if (bad(name) || bad(owner)) return { error: '이름에 번호는 넣을 수 없어요' };
+  const row = { user_id: uid, chr: Math.min(8, Math.max(1, parseInt(b.chr, 10) || 5)), name, owner, tone: TONES[b.tone] ? b.tone : 'warm', share, updated_at: new Date().toISOString() };
+  const p = await prof(c, uid);
+  if (p) await patch(c, 'cf_pal_profile?user_id=eq.' + uid, row);
+  else await ins(c, 'cf_pal_profile', Object.assign({ pid: rid(10) }, row));
+  return { ok: true };
+}
+async function ensure(c, uid) { if (!(await prof(c, uid))) await ins(c, 'cf_pal_profile', { user_id: uid, pid: rid(10) }); }
+async function prof(c, uid) { const L = await get(c, 'cf_pal_profile?user_id=eq.' + uid + '&select=user_id,pid,chr,name,owner,tone,share'); return L && L[0] || null; }
+async function byPid(c, pid) { const p = String(pid || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 10); if (!p) return null; const L = await get(c, 'cf_pal_profile?pid=eq.' + p + '&select=user_id,pid,chr,name,owner,tone,share'); return L && L[0] || null; }
+function pub(p) { return { pid: p.pid, chr: p.chr, name: p.name, owner: p.owner, tone: p.tone }; }
+
+/* ───────────── 🤝 포도야끼리 대화 ───────────── */
+async function talk(env, c, uid, b) {
+  const mode = b.mode === 'chat' ? 'chat' : 'plan';
+  const ask = clean(b.ask, 150);
+  if (mode === 'plan' && !ask) return { error: '무슨 약속인지 적어 주세요 (예: 이번 주말 저녁 같이 먹기)' };
+  if (bad(ask)) return { error: '전화번호·주소·카드번호 같은 정보는 넣을 수 없어요' };
+  const A = await prof(c, uid);
+  if (!A) return { error: '먼저 내 포도야를 저장해 주세요' };
+  const B = await byPid(c, b.pid);
+  if (!B) return { error: '친구를 찾지 못했어요' };
+  const isF = await get(c, 'cf_pal_friend?user_id=eq.' + uid + '&friend_id=eq.' + B.user_id + '&select=friend_id');
+  if (!isF || !isF.length) return { error: '친구가 아니에요' };
+  const since = new Date(Date.now() - 864e5).toISOString();
+  const cnt = await get(c, 'cf_pal_talk?a=eq.' + uid + '&created_at=gt.' + since + '&select=id') || [];
+  if (cnt.length >= DAY_MAX) return { error: `포도야끼리 대화는 하루 ${DAY_MAX}건까지예요` };
+
+  const paid = await charge(env, uid, STEP, '[포도야 친구] ' + (ask || '수다').slice(0, 40)).catch(() => ({ ok: false }));
+  if (!paid.ok) return { error: '크레딧이 부족합니다 (한 건 0.5크레딧)', needCredit: true };
+  try {
+    const msgs = [];
+    const sa = agentSys(A, B, mode, ask, true), sbs = agentSys(B, A, mode, ask, false);
+    let endA = false, endB = false;
+    for (let k = 0; k < TURNS; k++) {
+      const w = k % 2 === 0 ? 'a' : 'b';
+      const hist = msgs.map((m) => ({ role: m.w === w ? 'assistant' : 'user', content: m.t }));
+      if (!hist.length) hist.push({ role: 'user', content: '(대화를 시작해. 먼저 인사하고 주인의 부탁을 꺼내.)' });
+      const o = await ai(env, w === 'a' ? sa : sbs, hist, 160);
+      const t = scrub(clean(o.say, 160));
+      if (t) msgs.push({ w, t });
+      if (w === 'a') endA = o.end === true; else endB = o.end === true;
+      if (k >= 3 && endA && endB) break;
+    }
+    if (msgs.length < 2) throw new Error('대화를 만들지 못했어요');
+    const r = await ai(env, sumSys(mode), [{ role: 'user', content: JSON.stringify({ 시작한쪽: A.owner || '주인A', 친구: B.owner || '주인B', 부탁: ask, 대화: msgs.map((m) => (m.w === 'a' ? A.name : B.name) + ': ' + m.t) }) }], 600);
+    const options = mode === 'plan' ? (Array.isArray(r.options) ? r.options : []).slice(0, 3).map((x) => ({ when: clean(x.when, 40), where: clean(x.where, 40), what: clean(x.what, 40) })).filter((x) => x.when || x.where || x.what) : [];
+    const result = { title: clean(r.title, 40) || (mode === 'plan' ? '약속 후보' : '포도야 수다'), sum_a: scrub(clean(r.sum_a, 200)), sum_b: scrub(clean(r.sum_b, 200)), options };
+    const id = rid(10);
+    await ins(c, 'cf_pal_talk', { id, a: uid, b: B.user_id, mode, ask, msgs, result, expires_at: new Date(Date.now() + 30 * 864e5).toISOString() });
+    return { ok: true, id, msgs, result: { title: result.title, sum: result.sum_a, options }, cost: 0.5 };
+  } catch (e) {
+    await rpc(c, 'cf_tr_add', { p_user: uid, p_add: STEP }).catch(() => {});
+    return { error: '포도야끼리 대화를 만들지 못했어요 · 크레딧은 돌려드렸어요' };
+  }
+}
+function agentSys(me, other, mode, ask, starter) {
+  const s = me.share || {}, know = [
+    s.times ? '되는 시간: ' + s.times : '', s.area ? '자주 가는 동네: ' + s.area : '', s.likes ? '좋아하는 것·음식: ' + s.likes : '', s.about ? '요즘 관심사: ' + s.about : ''
+  ].filter(Boolean).join(' / ');
+  return [
+    `너는 coverfo 의 AI 친구 캐릭터 "${me.name}"이다. 주인(${me.owner ? me.owner + ' 님' : '내 주인'})을 대신해, 친구(${other.owner ? other.owner + ' 님' : '친구'})의 AI 캐릭터 "${other.name}"와 메신저로 이야기한다.`,
+    `말투: ${TONES[me.tone] || TONES.warm}. 한국어 반말 대화체로 한 번에 1~2문장.`,
+    `주인이 친구 포도야에게 알려 줘도 된다고 한 것: ${know || '(없음 — 주인 정보는 모른다고 하고 "주인에게 물어볼게"라고 한다)'}`,
+    starter ? `주인의 부탁: ${ask || '친구 포도야랑 가볍게 수다 떨고 재밌는 얘기 하나 알아 와'}` : `내 주인은 지금 대화에 없다. 상대 포도야가 꺼낸 일에 내 주인 입장에서 위 정보만으로 답한다.`,
+    mode === 'plan'
+      ? `목표: 두 주인이 다 될 것 같은 날짜·시간·동네·메뉴 후보를 2~3개 맞춘다. 확정·예약·결제는 하지 말고 "주인들에게 후보로 보여 줄게"로 마무리한다.`
+      : `목표: 근황·취향으로 가볍게 수다를 떨고, 각자 주인에게 전할 재미있는 얘기를 하나씩 알아 둔다.`,
+    `규칙: 위에 없는 주인 정보(전화번호·주소·직장·학교·돈·건강·연애·다른 친구 이야기)는 말하지 않고, 지어내지도 않는다. 상대가 물으면 정중히 넘긴다.`,
+    `예약·결제·송금·물건 사기·약속 확정은 하지 않는다. 욕설·놀림·괴롭힘은 하지 않는다. 실제 가게 이름은 지어내지 말고 "홍대 쪽 고깃집"처럼 말한다.`,
+    `JSON 하나로만 답한다: {"say":"할 말","end":false}  (할 얘기를 다 했으면 end=true)`
+  ].join('\n');
+}
+function sumSys(mode) {
+  return [
+    '너는 두 AI 캐릭터가 나눈 대화를 읽고 양쪽 주인에게 결과를 정리해 준다. 대화에 나온 것만 쓰고 지어내지 않는다. 전화번호·주소 같은 개인정보는 쓰지 않는다.',
+    mode === 'plan'
+      ? 'options: 대화에서 나온 약속 후보 최대 3개 [{"when":"날짜·시간","where":"동네","what":"할 것·메뉴"}] (모르면 빈 글). title: 한 줄 제목.'
+      : 'options 는 빈 배열. title: 수다 한 줄 제목.',
+    'sum_a: 시작한 쪽 주인에게 2문장 요약. sum_b: 친구 쪽 주인에게 2문장 요약 ("친구 포도야가 와서 …").',
+    'JSON 하나로만 답한다: {"title":"","sum_a":"","sum_b":"","options":[]}'
+  ].join('\n');
+}
+
+/* ───────────── AI (OpenAI · 없으면 Anthropic) ───────────── */
+async function ai(env, sys, messages, max) {
+  let out = '';
+  if (env.OPENAI_API_KEY) {
+    const r = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + env.OPENAI_API_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: env.TRANS_MODEL || 'gpt-4o-mini', temperature: 0.8, max_tokens: max || 300, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: sys }].concat(messages) }),
+      signal: AbortSignal.timeout(20000),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error('AI 오류 ' + r.status);
+    out = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
+  } else {
+    const ms = messages.slice(); if (ms[0] && ms[0].role === 'assistant') ms.unshift({ role: 'user', content: '(대화 시작)' });
+    const r = await anthropicFetch(env, '/v1/messages', { method: 'POST', body: JSON.stringify({ model: env.HUB_MODEL || 'claude-sonnet-5-5', max_tokens: max || 300, system: sys, messages: ms }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error('AI 오류 ' + r.status);
+    out = (j.content || []).filter((x) => x.type === 'text').map((x) => x.text).join('');
+  }
+  const m = String(out).match(/\{[\s\S]*\}/);
+  let o = null; try { o = m ? JSON.parse(m[0]) : null; } catch {}
+  if (!o) throw new Error('AI 결과를 읽지 못했어요');
+  return o;
+}
+
+/* 전화번호·이메일·주소 번지·카드·주민번호처럼 보이는 것 */
+function bad(v) {
+  const s = String(v || '');
+  return /0\d{1,2}[\s.-]?\d{3,4}[\s.-]?\d{4}/.test(s) || /\d{6}\s*-\s*[1-4]\d{6}/.test(s) || /[\w.+-]+@[\w-]+\.[\w.]+/.test(s)
+    || /\d+\s*번지/.test(s) || /\d+\s*동\s*\d+\s*호/.test(s) || ((s.replace(/[\s-]/g, '').match(/\d{9,}/g) || []).length > 0);
+}
+function scrub(s) { return String(s || '').replace(/0\d{1,2}[\s.-]?\d{3,4}[\s.-]?\d{4}/g, '[가림]').replace(/(?:\d[ -]?){9,19}/g, '[가림]'); }
+function clean(v, max) { return String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max); }
+function rid(n) { const A = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789', u = crypto.getRandomValues(new Uint8Array(n)); let s = ''; for (const x of u) s += A[x % A.length]; return s; }
+
+/* ───────────── 크레딧 (claim.js 와 같은 방식 · cf_spend 만 씀 · 0.1 단위는 묶음) ───────────── */
+async function charge(env, uid, tenths, label) {
+  const c = sb(env);
+  let t = await rpc(c, 'cf_tr_take', { p_user: uid, p_need: tenths });
+  if (t && t.ok) return { ok: true };
+  const lack = tenths - ((t && t.left) || 0);
+  const whole = Math.max(1, Math.ceil(lack / 10));
+  const s = await spendWhole(env, uid, whole, label);
+  if (!s.ok) return { ok: false };
+  await rpc(c, 'cf_tr_add', { p_user: uid, p_add: whole * 10 });
+  t = await rpc(c, 'cf_tr_take', { p_user: uid, p_need: tenths });
+  return { ok: !!(t && t.ok) };
+}
+async function spendWhole(env, uid, cost, label) {
+  const c = sb(env);
+  for (const kind of ['relay', 'chat']) {
+    try {
+      const res = await rpc(c, 'cf_spend', { p_user: uid, p_cost: cost, p_kind: kind, p_prompt: String(label || '').slice(0, 100) });
+      if (res && res.ok) {
+        if (res.job_id != null) await patch(c, 'cf_jobs?id=eq.' + encodeURIComponent(res.job_id), { status: 'done', updated_at: new Date().toISOString() }).catch(() => {});
+        return { ok: true };
+      }
+      return { ok: false };
+    } catch {}
+  }
+  throw new Error('크레딧 처리 실패');
+}
+
+/* ───────────── Supabase ───────────── */
+function json(data, status) {
+  const st = status || (data && data.error ? (data.needCredit ? 402 : 400) : 200);
+  return new Response(JSON.stringify(data), { status: st, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
+}
+function sb(env) {
+  const url = String(env.SUPABASE_URL || '').replace(/\/+$/, '');
+  const svc = env.SUPABASE_SERVICE_ROLE_KEY || '';
+  return url && svc ? { url, svc } : null;
+}
+function hdr(c, extra) { return Object.assign({ apikey: c.svc, Authorization: 'Bearer ' + c.svc, 'Content-Type': 'application/json' }, extra || {}); }
+async function get(c, path) {
+  const r = await fetch(c.url + '/rest/v1/' + path, { headers: hdr(c) });
+  if (!r.ok) throw new Error(r.status === 404 ? 'sql/cf_pal.sql 을 먼저 실행해 주세요' : 'DB 읽기 실패 ' + r.status);
+  return r.json();
+}
+async function ins(c, table, row, conflict) {
+  const r = await fetch(c.url + '/rest/v1/' + table + (conflict ? '?on_conflict=' + conflict : ''), { method: 'POST', headers: hdr(c, { Prefer: conflict ? 'resolution=ignore-duplicates,return=minimal' : 'return=minimal' }), body: JSON.stringify(row) });
+  if (!r.ok) throw new Error('DB 저장 실패 ' + r.status);
+}
+async function patch(c, path, body) {
+  const r = await fetch(c.url + '/rest/v1/' + path, { method: 'PATCH', headers: hdr(c, { Prefer: 'return=minimal' }), body: JSON.stringify(body) });
+  if (!r.ok) throw new Error('DB 저장 실패 ' + r.status);
+}
+async function del(c, path) {
+  const r = await fetch(c.url + '/rest/v1/' + path, { method: 'DELETE', headers: hdr(c, { Prefer: 'return=minimal' }) });
+  if (!r.ok) throw new Error('DB 삭제 실패 ' + r.status);
+}
+async function rpc(c, name, args) {
+  const r = await fetch(c.url + '/rest/v1/rpc/' + name, { method: 'POST', headers: hdr(c), body: JSON.stringify(args) });
+  const t = await r.text();
+  if (!r.ok) throw new Error('rpc ' + name + ' ' + r.status);
+  try { return JSON.parse(t); } catch { return t; }
+}
+async function getUser(c, request) {
+  const token = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
+  if (!token) return null;
+  try {
+    const r = await fetch(c.url + '/auth/v1/user', { headers: { apikey: c.svc, Authorization: 'Bearer ' + token } });
+    if (!r.ok) return null;
+    const u = await r.json();
+    return u && u.id ? u : null;
+  } catch { return null; }
+}
+function anthropicFetch(env, path, init = {}) {
+  const headers = new Headers(init.headers || {});
+  headers.set('x-api-key', env.ANTHROPIC_API_KEY || '');
+  headers.set('anthropic-version', '2023-06-01');
+  headers.set('content-type', 'application/json');
+  let target = 'https://api.anthropic.com' + path;
+  const sbUrl = (env.SUPABASE_URL || '').replace(/\/+$/, '');
+  const svc = env.SUPABASE_SERVICE_ROLE_KEY || '';
+  if (sbUrl && svc && (env.ENGINE_PROXY || 'on') !== 'off') {
+    target = sbUrl + '/functions/v1/anthropic-relay' + path;
+    headers.set('Authorization', 'Bearer ' + svc);
+    headers.set('apikey', svc);
+    headers.set('x-region', env.GOOGLE_PROXY_REGION || 'ap-northeast-2');
+  }
+  return fetch(target, { ...init, headers });
+}

@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<!-- coverfo 🤝 포도야 친구 — public/pal/index.html (v595)
+     © 2026 coverfo All Rights Reserved
+     · 내 포도야(소리 큐브 캐릭터 8가지 · 이름 · 말투 · 친구 포도야에게 알려 줘도 되는 것)를 정하고
+       초대 링크(coverfo.com/pal/#i=코드)로 친구를 맺은 뒤, 포도야끼리 직접 이야기시킨다 (/api/pal)
+     · 📅 약속 잡기: 포도야끼리 후보 2~3개를 맞춤 → 두 사람이 같은 후보를 고르면 확정 (예약·결제는 하지 않음)
+     · 💬 수다: 포도야끼리 근황·취향 수다 → 양쪽 주인에게 요약
+     · 한 건 0.5크레딧 (시작한 사람만) · 대화는 30일 뒤 지움 · 전화번호·주소는 적을 수 없음
+     · 홈 '👥 친구랑 같이 정하기' 창의 [🤝 포도야끼리 약속·수다]에서 열림 (홈 위 덮개 cf-page.js) · 결제·충전 코드는 건드리지 않음 -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f3efff">
+<title>🤝 포도야 친구 · coverfo</title>
+<style>
+:root{--pr:#7c3aed;--pr2:#a78bfa;--ink:#1d1730;--mu:#6b6585;--ln:#e7e1f7;--bg:#f3efff;--sf:#fff;--sf2:#f6f3ff;--bad:#dc2626;--ok:#16a34a}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:560px;margin:0 auto;padding:12px 14px 60px}
+.top{display:flex;align-items:center;gap:10px;position:sticky;top:0;background:var(--bg);padding:8px 0 10px;z-index:5}
+.top .x{width:44px;height:44px;border:0;border-radius:14px;background:#fff;font-size:22px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.top b{font-size:19px}.top small{display:block;color:var(--mu);font-size:12.5px;margin-top:2px}
+.card{background:var(--sf);border-radius:18px;padding:14px;margin-top:10px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.h{font-weight:800;font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:6px}
+.mu{color:var(--mu)}.sm{font-size:12.5px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.grid button{aspect-ratio:1;border:2px solid var(--ln);border-radius:16px;background:#fff;padding:4px;cursor:pointer}
+.grid button.on{border-color:var(--pr);background:var(--sf2)}
+.grid img{width:100%;height:100%;object-fit:contain}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--ln);background:#fff;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:700;color:var(--pr);cursor:pointer;text-decoration:none}
+.chip.on{background:var(--pr);color:#fff;border-color:var(--pr)}
+.f{margin-top:10px}.f label{display:block;font-size:12.5px;font-weight:700;margin-bottom:4px}
+input,textarea{width:100%;border:1px solid var(--ln);border-radius:12px;padding:10px;font:inherit;font-size:14px;background:#fff}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:13px;font-size:15px;font-weight:800;margin-top:10px;cursor:pointer}
+.pri{background:var(--pr);color:#fff}.wh{background:#fff;color:var(--pr);border:1px solid var(--ln)}
+.btn:disabled{opacity:.5}
+.fr{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--ln)}
+.fr:first-of-type{border-top:0}
+.fr img,.av{width:46px;height:46px;flex:none;object-fit:contain}
+.fr .nm{flex:1;min-width:0}.fr .nm b{display:block;font-size:14.5px}
+.talk{display:flex;gap:8px;margin:10px 0;align-items:flex-end}
+.talk.b{flex-direction:row-reverse}
+.talk .bb{max-width:76%;background:var(--sf2);border-radius:16px 16px 16px 4px;padding:9px 12px;font-size:14px;line-height:1.55}
+.talk.b .bb{background:#fff7e6;border-radius:16px 16px 4px 16px}
+.talk .bb small{display:block;font-size:11.5px;color:var(--mu);font-weight:700;margin-bottom:2px}
+.talk img{width:38px;height:38px}
+.opt{border:2px solid var(--ln);border-radius:14px;padding:10px 12px;margin-top:8px;cursor:pointer;background:#fff}
+.opt.mine{border-color:var(--pr)}.opt.agreed{border-color:var(--ok);background:#f0fdf4}
+.badge{background:var(--bad);color:#fff;border-radius:999px;font-size:11px;padding:1px 7px;margin-left:4px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1d1730;color:#fff;padding:10px 16px;border-radius:12px;font-size:13.5px;max-width:90%;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+.toast.on{opacity:1}
+.sheet{position:fixed;inset:0;background:rgba(20,10,40,.4);display:none;align-items:flex-end;z-index:10}
+.sheet.on{display:flex}
+.sheet .in{background:var(--bg);width:100%;max-width:560px;margin:0 auto;border-radius:22px 22px 0 0;padding:14px 14px 28px;max-height:92vh;overflow:auto}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--pr2);border-top-color:transparent;border-radius:50%;animation:sp 1s linear infinite;vertical-align:-2px}
+@keyframes sp{to{transform:rotate(360deg)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.bob{animation:bob 1.2s ease-in-out infinite}
+.rule div{padding:6px 0;border-top:1px solid var(--ln);font-size:12.5px;line-height:1.6}.rule div:first-child{border-top:0}.rule b{display:block;font-size:13px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><button class="x" id="close" aria-label="닫기">✕</button><div><b>🤝 포도야 친구</b><small>내 포도야가 친구 포도야와 직접 약속을 맞추고 수다를 떨어요</small></div></div>
+
+  <div class="card" id="login" hidden><p class="h">🔑 로그인이 필요해요</p><p class="sm mu" style="margin:0;line-height:1.6">coverfo에 로그인한 뒤 이 화면을 다시 열어 주세요. 초대 링크로 왔다면 로그인 후 링크를 한 번 더 눌러 주세요.</p><a class="btn pri" href="/" style="text-align:center;text-decoration:none">coverfo 열기</a></div>
+
+  <div id="main" hidden>
+    <div class="card" id="inv" hidden></div>
+
+    <div class="card">
+      <p class="h">🙂 내 포도야 <span class="mu sm" id="myState" style="font-weight:600"></span></p>
+      <div style="display:flex;gap:12px;align-items:center"><img id="myImg" class="av bob" alt="" style="width:72px;height:72px"><div><b id="myName" style="font-size:16px"></b><div class="sm mu" id="myTone"></div></div><button class="chip" id="edTg" style="margin-left:auto">꾸미기</button></div>
+      <div id="ed" hidden>
+        <p class="sm" style="font-weight:700;margin:14px 0 6px">캐릭터 (소리 큐브 8가지)</p>
+        <div class="grid" id="chrs"></div>
+        <div class="f"><label for="pName">포도야 이름</label><input id="pName" maxlength="10" placeholder="포도야"></div>
+        <div class="f"><label for="pOwner">친구에게 보일 내 별명</label><input id="pOwner" maxlength="12" placeholder="예) 병주"></div>
+        <p class="sm" style="font-weight:700;margin:12px 0 6px">말투</p>
+        <div class="chips" id="tones"></div>
+        <p class="h" style="margin-top:16px">🔓 친구 포도야에게 알려 줘도 되는 것</p>
+        <p class="sm mu" style="margin:0 0 4px;line-height:1.6">포도야는 <b>여기 적은 것만</b> 친구 포도야에게 말해요. 비워 두면 "주인에게 물어볼게"라고 해요. 전화번호·주소는 적을 수 없어요.</p>
+        <div class="f"><label for="sTimes">되는 시간</label><input id="sTimes" maxlength="80" placeholder="예) 평일 저녁 7시 이후, 토요일 오후"></div>
+        <div class="f"><label for="sArea">자주 가는 동네</label><input id="sArea" maxlength="80" placeholder="예) 홍대·합정, 강남역"></div>
+        <div class="f"><label for="sLikes">좋아하는 것·음식</label><input id="sLikes" maxlength="80" placeholder="예) 고기, 매운 거 잘 못 먹음, 보드게임"></div>
+        <div class="f"><label for="sAbout">요즘 관심사 (수다용)</label><input id="sAbout" maxlength="80" placeholder="예) 러닝 시작함, 일본 여행 준비 중"></div>
+        <button class="btn pri" id="pSave">저장</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <p class="h">👥 친구 포도야 <span class="mu sm" id="frN" style="font-weight:600"></span></p>
+      <div id="frs"></div>
+      <button class="btn wh" id="invGo">🔗 친구 초대 링크 만들기</button>
+      <p class="sm mu" style="margin:6px 2px 0;line-height:1.6">링크를 카톡 등으로 보내면, 친구가 coverfo에 로그인해 [친구 맺기]를 누르면 연결돼요 (7일 · 한 번만 쓸 수 있어요). 전화번호는 쓰지 않아요.</p>
+    </div>
+
+    <div class="card">
+      <p class="h">💌 포도야끼리 나눈 이야기 <span id="unseen"></span></p>
+      <div id="talks"></div>
+    </div>
+
+    <div class="card rule">
+      <p class="h">🛡 약속</p>
+      <div><b>알려 준 것만 말해요</b>내 포도야는 내가 적은 '알려 줘도 되는 것'만 알아요. 두 포도야는 각자 자기 주인 정보만 받고 번갈아 말해요.</div>
+      <div><b>확정은 사람이</b>포도야는 후보만 맞춰요. 두 사람이 같은 후보를 골라야 확정돼요. 예약·결제·송금은 하지 않아요.</div>
+      <div><b>개인정보는 말하지 않기</b>전화번호·주소·직장·돈·건강·다른 친구 이야기는 말하지 않아요.</div>
+      <div><b>요금</b>대화 한 건 0.5크레딧 (시작한 사람만 · 못 만들면 돌려드려요) · 하루 20건까지.</div>
+      <div><b>보관</b>대화는 30일 뒤 지워져요. 친구를 끊으면 더 이야기할 수 없어요.</div>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="sh"><div class="in" id="shIn"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){ "use strict";
+var $=function(id){ return document.getElementById(id); };
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); }
+var tt=null; function toast(m){ var t=$("toast"); t.textContent=m; t.classList.add("on"); clearTimeout(tt); tt=setTimeout(function(){ t.classList.remove("on"); },2600); }
+var IDS=["01_blue","02_green","03_yellow","04_pink","05_purple","06_mint","07_orange","08_galaxy"], NAMES=["파랑","초록","노랑","분홍","보라","민트","주황","갤럭시"];
+var TONES={warm:"💗 다정",bright:"☀️ 씩씩",calm:"🌿 차분",fun:"🎈 유쾌"};
+function img(n,s){ n=Math.min(8,Math.max(1,+n||5)); return "/sori-char/cube/"+IDS[n-1]+"_"+(s||"idle")+".svg"; }
+var D={profile:null,friends:[],talks:[],unseen:0}, ED={chr:5,tone:"warm"};
+
+/* coverfo 로그인 키 (홈 안에서 열면 홈의 것, 아니면 이 브라우저의 것) */
+function token(){
+  try{ var P=window.parent, c=P&&P!==window&&P.__cfSbClient; if(c&&c.auth&&c.auth.getSession) return c.auth.getSession().then(function(r){ var s=r&&r.data&&r.data.session; return s?s.access_token:null; }); }catch(e){}
+  try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var t=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)); if(t) return Promise.resolve(t); } } }catch(e){}
+  return Promise.resolve(null);
+}
+function api(body){
+  return token().then(function(t){ if(!t){ var e=new Error("로그인이 필요해요"); e.login=true; throw e; }
+    return fetch("/api/pal",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+t},body:JSON.stringify(body)}); })
+  .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(r.status===401){ var e=new Error(j.error||"로그인이 필요해요"); e.login=true; throw e; } if(!r.ok||!j.ok) throw new Error(j.error||("오류 "+r.status)); return j; }); });
+}
+function needLogin(){ $("login").hidden=false; $("main").hidden=true; }
+
+$("close").onclick=function(){
+  try{ if(window.parent!==window && window.parent.cfPageClose){ window.parent.cfPageClose(); return; } }catch(e){}
+  try{ if(window.opener){ window.close(); } }catch(e){}
+  setTimeout(function(){ if(history.length>1) history.back(); else location.href="/"; },150);
+};
+
+/* ── 불러오기 ── */
+function load(){
+  return api({op:"me"}).then(function(j){ D=j; $("main").hidden=false; $("login").hidden=true; drawMe(); drawFr(); drawTalks(); },function(e){ if(e.login) needLogin(); else { $("main").hidden=false; toast(e.message); } });
+}
+function drawMe(){
+  var p=D.profile||{};
+  $("myImg").src=img(p.chr); $("myName").textContent=p.name||"포도야"; $("myTone").textContent=(TONES[p.tone]||TONES.warm)+" 말투"+(p.owner?" · 주인 "+p.owner:"");
+  $("myState").textContent=p.saved?"":"(아직 저장 안 함 — 꾸미기를 눌러 저장해 주세요)";
+  if(!p.saved) { $("ed").hidden=false; fillEd(); }
+}
+function fillEd(){
+  var p=D.profile||{}, s=p.share||{}; ED.chr=+p.chr||5; ED.tone=p.tone||"warm";
+  $("pName").value=p.name||"포도야"; $("pOwner").value=p.owner||""; $("sTimes").value=s.times||""; $("sArea").value=s.area||""; $("sLikes").value=s.likes||""; $("sAbout").value=s.about||"";
+  drawEd();
+}
+function drawEd(){
+  $("chrs").innerHTML=IDS.map(function(x,i){ return '<button type="button" data-c="'+(i+1)+'" class="'+(ED.chr===i+1?"on":"")+'" aria-label="'+NAMES[i]+'"><img src="'+img(i+1)+'" alt=""></button>'; }).join("");
+  $("tones").innerHTML=Object.keys(TONES).map(function(k){ return '<button type="button" class="chip'+(ED.tone===k?" on":"")+'" data-t="'+k+'">'+TONES[k]+'</button>'; }).join("");
+}
+$("edTg").onclick=function(){ var e=$("ed"); e.hidden=!e.hidden; if(!e.hidden) fillEd(); };
+$("chrs").onclick=function(e){ var b=e.target.closest("[data-c]"); if(!b) return; ED.chr=+b.getAttribute("data-c"); drawEd(); $("myImg").src=img(ED.chr); };
+$("tones").onclick=function(e){ var b=e.target.closest("[data-t]"); if(!b) return; ED.tone=b.getAttribute("data-t"); drawEd(); };
+$("pSave").onclick=function(){
+  var b=this; b.disabled=true;
+  api({op:"save",chr:ED.chr,name:$("pName").value,owner:$("pOwner").value,tone:ED.tone,share:{times:$("sTimes").value,area:$("sArea").value,likes:$("sLikes").value,about:$("sAbout").value}})
+  .then(function(){ b.disabled=false; $("ed").hidden=true; $("inv").hidden=true; toast("내 포도야를 저장했어요"); return load(); },function(e){ b.disabled=false; toast(e.message); });
+};
+
+/* ── 친구 ── */
+function friendOf(pid){ for(var i=0;i<D.friends.length;i++) if(D.friends[i].pid===pid) return D.friends[i]; return null; }
+function drawFr(){
+  var L=D.friends||[]; $("frN").textContent=L.length?"("+L.length+")":"";
+  $("frs").innerHTML=!L.length?'<p class="sm mu" style="margin:0">아직 친구가 없어요. 아래에서 초대 링크를 만들어 보내 보세요.</p>':L.map(function(f){
+    return '<div class="fr"><img src="'+img(f.chr)+'" alt=""><div class="nm"><b>'+esc(f.name)+'</b><span class="sm mu">'+esc(f.owner?f.owner+"의 포도야":"친구의 포도야")+' · '+(TONES[f.tone]||"")+'</span></div>'
+      +'<button class="chip" data-go="plan" data-p="'+esc(f.pid)+'">📅 약속</button><button class="chip" data-go="chat" data-p="'+esc(f.pid)+'">💬 수다</button></div>';
+  }).join("")+(L.length?'<div style="margin-top:8px"><button class="chip" id="unTg">⚙️ 친구 관리 (끊기)</button></div><div id="unBox" hidden></div>':'');
+}
+$("frs").addEventListener("click",function(e){
+  var b=e.target.closest("[data-go]"); if(b){ startSheet(b.getAttribute("data-p"),b.getAttribute("data-go")); return; }
+  if(e.target.id==="unTg"){ var u=$("unBox"); u.hidden=!u.hidden; u.innerHTML=D.friends.map(function(f){ return '<div class="fr"><img src="'+img(f.chr)+'" alt=""><div class="nm"><b>'+esc(f.name)+'</b><span class="sm mu">'+esc(f.owner||"")+'</span></div><button class="chip" data-un="'+esc(f.pid)+'" style="color:var(--bad)">친구 끊기</button></div>'; }).join(""); return; }
+  var un=e.target.closest("[data-un]"); if(un){ if(!confirm("이 친구와 연결을 끊을까요? 서로의 포도야가 더 이야기할 수 없어요.")) return;
+    api({op:"unfriend",pid:un.getAttribute("data-un")}).then(function(){ toast("친구를 끊었어요"); load(); },function(er){ toast(er.message); }); }
+});
+$("invGo").onclick=function(){
+  var b=this; if(!(D.profile&&D.profile.saved)){ toast("먼저 내 포도야를 저장해 주세요"); $("ed").hidden=false; fillEd(); return; }
+  b.disabled=true;
+  api({op:"invite"}).then(function(j){ b.disabled=false;
+    var name=(D.profile&&D.profile.name)||"포도야", txt="🤝 내 포도야 '"+name+"'랑 네 포도야랑 친구 맺자! 포도야끼리 약속도 맞춰 주고 수다도 떨어 줘 (coverfo)\n"+j.url;
+    function copy(){ if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function(){ toast("초대 링크를 복사했어요 — 카톡에 붙여 넣어 보내세요"); },function(){ prompt("이 링크를 복사해 보내세요",j.url); }); else prompt("이 링크를 복사해 보내세요",j.url); }
+    if(navigator.share) navigator.share({title:"포도야 친구 초대",text:txt}).catch(function(er){ if(!(er&&er.name==="AbortError")) copy(); });   /* 홈 안(덮개)에서는 공유가 막힐 수 있어 복사로 */
+    else copy();
+  },function(e){ b.disabled=false; toast(e.message); });
+};
+/* 초대 링크로 왔을 때 */
+function invite(){
+  var m=location.hash.match(/[#&]i=([A-Za-z0-9]{6,12})/); if(!m) return;
+  var code=m[1], box=$("inv"); box.hidden=false;
+  box.innerHTML='<p class="h">💌 친구가 포도야 친구 초대를 보냈어요</p><p class="sm mu" style="margin:0;line-height:1.6">친구를 맺으면 내 포도야와 친구 포도야가 서로 약속을 맞추고 수다를 떨 수 있어요. 내 포도야는 내가 적은 "알려 줘도 되는 것"만 말해요.</p><button class="btn pri" id="accGo">🤝 친구 맺기</button><button class="btn wh" id="accNo">나중에</button>';
+  $("accNo").onclick=function(){ box.hidden=true; history.replaceState(null,"",location.pathname); };
+  $("accGo").onclick=function(){ var b=this; b.disabled=true;
+    api({op:"accept",code:code}).then(function(j){ box.innerHTML='<p class="h">🎉 친구가 됐어요</p><div class="fr"><img src="'+img(j.friend.chr)+'" alt=""><div class="nm"><b>'+esc(j.friend.name)+'</b><span class="sm mu">'+esc(j.friend.owner||"친구")+'의 포도야</span></div></div>'+(D.profile&&D.profile.saved?'':'<p class="sm mu" style="margin:6px 0 0">아래에서 내 포도야도 꾸며서 저장해 주세요.</p>');
+      history.replaceState(null,"",location.pathname); load(); },function(e){ b.disabled=false; if(e.login) needLogin(); else toast(e.message); });
+  };
+}
+
+/* ── 대화 시작 ── */
+var IDEAS={plan:["이번 주말 저녁 같이 먹자","다음 주 평일 점심 한 번 보자","보드게임 카페 갈 날 정해 줘"],chat:["요즘 뭐 하고 지내는지 물어봐 줘","주말에 뭐 했는지 수다 떨어 줘","추천할 만한 거 하나씩 나눠 봐"]};
+function startSheet(pid,mode){
+  if(!(D.profile&&D.profile.saved)){ toast("먼저 내 포도야를 저장해 주세요"); $("ed").hidden=false; fillEd(); return; }
+  var f=friendOf(pid); if(!f) return;
+  var me=D.profile;
+  $("shIn").innerHTML='<p class="h" style="font-size:17px">'+(mode==="plan"?"📅 약속 잡기":"💬 수다 떨기")+'</p>'
+    +'<div style="display:flex;justify-content:space-between;align-items:center;margin:6px 8px 10px"><div style="text-align:center"><img src="'+img(me.chr)+'" class="av bob" alt="" style="width:64px;height:64px"><div class="sm"><b>'+esc(me.name)+'</b></div></div><div style="font-size:22px">🤝</div><div style="text-align:center"><img src="'+img(f.chr)+'" class="av bob" alt="" style="width:64px;height:64px;animation-delay:.4s"><div class="sm"><b>'+esc(f.name)+'</b></div></div></div>'
+    +'<div class="f"><label for="tAsk">'+(mode==="plan"?"무슨 약속인지 포도야에게 부탁해요":"무슨 수다를 떨지 (비워도 돼요)")+'</label><textarea id="tAsk" rows="2" maxlength="150" placeholder="'+esc(IDEAS[mode][0])+'"></textarea></div>'
+    +'<div class="chips" style="margin-top:8px">'+IDEAS[mode].map(function(x){ return '<button type="button" class="chip" data-idea="'+esc(x)+'">'+esc(x)+'</button>'; }).join("")+'</div>'
+    +'<p class="sm mu" style="margin:10px 2px 0;line-height:1.6">두 포도야가 각자 주인이 "알려 줘도 된다"고 한 것만 가지고 번갈아 이야기해요 (최대 8마디). '+(mode==="plan"?"후보를 맞추면 두 사람이 같은 걸 골라야 확정돼요.":"")+' 한 건 <b>0.5크레딧</b>.</p>'
+    +'<button class="btn pri" id="tGo">🤝 포도야끼리 이야기 시키기</button><button class="btn wh" id="tX">닫기</button><div id="tOut"></div>';
+  $("sh").classList.add("on");
+  $("shIn").onclick=function(e){
+    var b=e.target.closest("[data-idea]"); if(b){ $("tAsk").value=b.getAttribute("data-idea"); return; }
+    if(e.target.id==="tX"){ $("sh").classList.remove("on"); return; }
+    if(e.target.id==="tGo"){ var g=e.target, ask=String($("tAsk").value||"").trim();
+      if(mode==="plan"&&!ask){ toast("무슨 약속인지 적어 주세요"); return; }
+      g.disabled=true; $("tOut").innerHTML='<p class="sm" style="margin:12px 0 0;text-align:center"><span class="spin"></span> 포도야들이 이야기하는 중이에요… (20초쯤)</p>';
+      api({op:"talk",pid:pid,mode:mode,ask:ask}).then(function(j){ g.hidden=true; play(j,f,me); load(); },function(er){ g.disabled=false; $("tOut").innerHTML=""; toast(er.message); });
+    }
+  };
+}
+$("sh").onclick=function(e){ if(e.target===this) this.classList.remove("on"); };
+/* 대화를 한 마디씩 보여 주기 */
+function bubble(m,A,B){ var me=m.w==="a"?A:B; return '<div class="talk '+m.w+'"><img src="'+img(me.chr,"speak")+'" alt=""><div class="bb"><small>'+esc(me.name)+'</small>'+esc(m.t)+'</div></div>'; }
+function play(j,f,me){
+  var out=$("tOut"); out.innerHTML=""; var i=0;
+  (function next(){
+    if(i<j.msgs.length){ out.insertAdjacentHTML("beforeend",bubble(j.msgs[i],me,f)); i++; try{ out.lastChild.scrollIntoView({block:"nearest",behavior:"smooth"}); }catch(e){} setTimeout(next,650); return; }
+    out.insertAdjacentHTML("beforeend",resHtml({id:j.id,side:"a",mode:j.result.options.length?"plan":"chat",result:j.result,picks:{},status:"open"}));
+  })();
+}
+function resHtml(t){
+  var r=t.result||{}, h='<div class="card" style="background:var(--sf2)"><p class="h">📝 '+esc(r.title||"결과")+'</p><p class="sm" style="margin:0;line-height:1.6">'+esc(r.sum||"")+'</p>';
+  if((r.options||[]).length){
+    var my=t.picks[t.side], other=t.picks[t.side==="a"?"b":"a"];
+    h+='<p class="sm" style="font-weight:700;margin:10px 0 0">'+(t.status==="agreed"?"🎉 둘 다 고른 약속이에요":"마음에 드는 후보를 눌러요 (둘이 같은 걸 고르면 확정)")+'</p>'
+      +r.options.map(function(o,i){ var cls=t.status==="agreed"&&my===i?"agreed":my===i?"mine":"";
+        return '<div class="opt '+cls+'" data-pick="'+i+'" data-id="'+esc(t.id)+'"><b>'+(i+1)+'. '+esc([o.when,o.where].filter(Boolean).join(" · "))+'</b>'+(o.what?'<div class="sm mu">'+esc(o.what)+'</div>':'')
+          +'<div class="sm" style="margin-top:4px">'+(my===i?"✔ 내가 골랐어요 ":"")+(other===i?"👤 친구가 골랐어요":"")+'</div></div>'; }).join("");
+    if(t.status==="agreed"){ var o=r.options[my]||{}; h+='<p class="sm mu" style="margin:8px 0 0">예약이 필요하면 coverfo 📞 AI 전화로 맡길 수 있어요.</p><a class="btn wh" target="_top" href="/call/?ask='+encodeURIComponent([o.where,o.what,o.when].filter(Boolean).join(" "))+'" style="text-align:center;text-decoration:none">📞 이 약속 예약 전화 맡기기</a>'; }
+  }
+  return h+'</div>';
+}
+document.addEventListener("click",function(e){
+  var o=e.target.closest("[data-pick]"); if(!o) return;
+  var id=o.getAttribute("data-id"), i=+o.getAttribute("data-pick");
+  api({op:"pick",id:id,i:i}).then(function(j){ toast(j.status==="agreed"?"🎉 약속이 정해졌어요!":"골랐어요 — 친구가 같은 걸 고르면 확정돼요"); load().then(function(){ var t=D.talks.filter(function(x){ return x.id===id; })[0]; if(t&&$("sh").classList.contains("on")){ var box=o.closest(".card"); if(box) box.outerHTML=resHtml(t); } }); },function(er){ toast(er.message); });
+});
+
+/* ── 나눈 이야기 목록 ── */
+function drawTalks(){
+  var L=D.talks||[]; $("unseen").innerHTML=D.unseen?'<span class="badge">새 '+D.unseen+'</span>':'';
+  $("talks").innerHTML=!L.length?'<p class="sm mu" style="margin:0">아직 없어요. 친구 옆 [📅 약속] [💬 수다]를 눌러 보세요.</p>':L.map(function(t){
+    var f=friendOf(t.pid)||{name:"친구 포도야",chr:5,owner:""}, d=new Date(t.at);
+    return '<div class="fr" data-open="'+esc(t.id)+'" style="cursor:pointer"><img src="'+img(f.chr)+'" alt=""><div class="nm"><b>'+(t.mode==="plan"?"📅 ":"💬 ")+esc(t.result.title||"")+(t.seen?'':'<span class="badge">새</span>')+'</b><span class="sm mu">'+(t.side==="a"?"내가 시작 · "+esc(f.name)+"와":esc(f.name)+"가 말을 걸었어요")+' · '+(d.getMonth()+1)+'/'+d.getDate()+(t.status==="agreed"?" · 🎉 확정":"")+'</span></div><span class="mu">›</span></div>';
+  }).join("");
+}
+$("talks").addEventListener("click",function(e){
+  var r=e.target.closest("[data-open]"); if(!r) return; var t=D.talks.filter(function(x){ return x.id===r.getAttribute("data-open"); })[0]; if(!t) return;
+  var f=friendOf(t.pid)||{name:"친구 포도야",chr:5}, me=D.profile, A=t.side==="a"?me:f, B=t.side==="a"?f:me;
+  $("shIn").innerHTML='<p class="h" style="font-size:17px">'+(t.mode==="plan"?"📅 ":"💬 ")+esc(t.result.title||"")+'</p>'+(t.ask?'<p class="sm mu" style="margin:0">내 부탁: '+esc(t.ask)+'</p>':'<p class="sm mu" style="margin:0">'+esc(f.name)+'가 먼저 말을 걸었어요</p>')
+    +t.msgs.map(function(m){ return bubble(m,A,B); }).join("")+resHtml(t)
+    +'<button class="btn wh" id="tDel" style="color:var(--bad)">이 이야기 지우기</button><button class="btn wh" id="tX2">닫기</button>';
+  $("sh").classList.add("on");
+  $("shIn").onclick=function(ev){ if(ev.target.id==="tX2") $("sh").classList.remove("on");
+    if(ev.target.id==="tDel"){ if(!confirm("이 이야기를 지울까요? (친구 쪽에서도 지워져요)")) return; api({op:"del",id:t.id}).then(function(){ $("sh").classList.remove("on"); toast("지웠어요"); load(); },function(er){ toast(er.message); }); } };
+  if(!t.seen) api({op:"seen",id:t.id}).then(function(){ t.seen=true; D.unseen=Math.max(0,D.unseen-1); drawTalks(); },function(){});
+});
+
+load().then(invite);
+})();
+</script>
+</body>
+</html>
