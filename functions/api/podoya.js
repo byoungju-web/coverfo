@@ -19,6 +19,7 @@
 //   ── v301 · 🧩 포도야 기능 도구형 ── { op:'tool', kind, … } 1번 1크레딧 (실패하면 돌려줌)
 //   kind: naming(target,styles,kw) · fortune(mode,q) · quiz(count,type,level,topic) · travel(mode,dest,days,styles,budget,purpose)
 //         study(subject,q,img?) · fridge(type,ing,img?) · card(img) · receipt(img,biz) · ledger(summary,biz) · ppt(topic,slides,who)
+//         v616 fix(device,brand,symptom,sounds[],img?) → fix{ causes[], diy[], danger, need_pro, part, cost{part,visit: {min,max,title,url}|null}, code } 🔧 차·집수리
 //         v615 meet(text,goal,slides,mins) → brief{ title, lines[3], decisions, todos, chart|null, sources, slides[{title,bullets,note}] } 📚 업무 비서
 //   img = 폰에서 줄인 JPEG data URL (3MB 이하). 사진·결과는 서버에 저장하지 않는다. 가계부·명함 목록은 폰에만.
 //   ── v302 ──
@@ -448,6 +449,45 @@ const TOOLS = {
       return { brief: { title: str(d.title, 80) || x.topic, lines, decisions: (Array.isArray(d.decisions) ? d.decisions : []).map((v) => str(v, 120)).filter(Boolean).slice(0, 6),
         todos: (Array.isArray(d.todos) ? d.todos : []).map((t) => ({ who: str(t && t.who, 20), what: str(t && t.what, 100), when: str(t && t.when, 30) })).filter((t) => t.what).slice(0, 8),
         chart, sources: { email: n(src.email), doc: n(src.doc), minutes: n(src.minutes) }, slides } };
+    } },
+  /* v616 🔧 차·집수리 비서 — 증상(말·소리 모양 고르기) + 표시창 사진(오류 코드 읽기) → 가능성 있는 원인 · 먼저 해볼 안전한 점검 · 위험 신호 · 참고 비용(웹 검색에 실제로 나온 숫자만, 출처 함께)
+     소리 녹음을 '분석'하지 않는다(말한 내용·고른 소리 모양으로 추정). 진단이 아니라 '가능성' · 사진·글은 저장하지 않는다 · 1크레딧 */
+  fix: { name: '차·집수리', check: (b) => {
+      const DEV = ['세탁기', '냉장고', '에어컨', '건조기', '식기세척기', '보일러', '수도·배관', '자동차', '기타 가전'];
+      const device = pick(String(b.device), DEV, '기타 가전'), symptom = txt(b.symptom, 300), img = imgOk(b.img);
+      if (!symptom && !img) throw httpErr(400, '어떤 증상인지 말하거나 표시창 사진을 올려 주세요');
+      return { device, brand: pick(String(b.brand), ['삼성', 'LG', '기타', '모름'], '모름'), symptom, sounds: pickMany(b.sounds, ['덜컹덜컹', '삐— 소리', '웅웅 울림', '끼익 마찰음', '딱딱 튀는 소리', '물이 안 빠짐', '물이 샘', '냄새', '전원 안 켜짐', '오류 코드']), img, topic: device + ' ' + (symptom || '사진').slice(0, 30) };
+    },
+    run: async (env, x) => {
+      let code = '';
+      if (x.img) code = str(await aiVision(env, '너는 가전·자동차 표시창 판독기야. 사진에 보이는 오류 코드·경고등·표시 글자만 그대로 적어. 추측하지 말고, 안 보이면 "없음" 이라고만 답해.', '표시창에 보이는 코드나 글자', x.img, 120).catch(() => ''), 80).replace(/^없음\.?$/, '');
+      const brandQ = x.brand === '삼성' || x.brand === 'LG' ? x.brand + ' ' : '';
+      let found = [];
+      if (env.BRAVE_API_KEY) {
+        const q = brandQ + x.device + ' ' + (code ? code + ' ' : '') + (x.sounds.slice(0, 2).join(' ') || x.symptom.slice(0, 30)) + ' 수리 비용 출장비';
+        found = await brave(env, q, 6).catch(() => []);
+      }
+      const d = await aiJson(env, '너는 가전·집수리·자동차 고장 상담 도우미야. 사용자 설명으로 "가능성 있는 원인"을 알려 주되 단정하지 마라(진단이 아니라 추정). JSON만 출력.\n' +
+        '{"causes":[{"name":"원인 이름(짧게)","why":"그렇게 보는 이유 한 줄","level":"높음|보통|낮음"}],"diy":["사용자가 안전하게 먼저 해볼 점검 (전원 끄기 등 안전 조치 포함, 분해·전기·가스 작업 금지)"],' +
+        '"danger":"즉시 사용을 멈추고 전문가·119 를 불러야 하는 위험 신호가 있으면 한 줄, 없으면 빈 문자열","need_pro":true,"part":"교체가 필요할 수 있는 부품 이름(모르면 빈 문자열)",' +
+        '"cost":{"part":{"min":0,"max":0,"src":0},"visit":{"min":0,"max":0,"src":0}},"tip":"기사 부르기 전 준비할 것 한 줄(모델명 사진 등)"}\n' +
+        '규칙: causes 는 1~3개. 가스 냄새·타는 냄새·연기·불꽃·누전·물이 전기 부품으로 샘·자동차 브레이크/조향 이상은 danger 에 반드시 쓴다. ' +
+        'cost 의 숫자는 아래 [검색 결과] 글에 실제로 적힌 금액(원)만 쓰고 src 는 그 결과 번호(1부터)다. 검색 결과에 금액이 없으면 그 항목은 null. 금액을 지어내지 마라.',
+        '기기: ' + x.device + (x.brand !== '모름' ? ' (' + x.brand + ')' : '') + '\n증상: ' + (x.symptom || '-') + '\n소리·상태: ' + (x.sounds.join(', ') || '-') + '\n표시창: ' + (code || '-') +
+        '\n\n[검색 결과]\n' + (found.length ? found.map((r, i) => (i + 1) + '. ' + r.title + ' — ' + r.desc).join('\n') : '없음'), 1400);
+      if (!d) throw new Error('증상을 정리하지 못했어요');
+      const causes = (Array.isArray(d.causes) ? d.causes : []).map((c) => ({ name: str(c && c.name, 40), why: str(c && c.why, 120), level: ['높음', '보통', '낮음'].includes(c && c.level) ? c.level : '보통' })).filter((c) => c.name).slice(0, 3);
+      if (!causes.length) throw new Error('증상을 정리하지 못했어요');
+      /* 비용 숫자는 검색 결과 글에 그 숫자가 정말 있을 때만 남긴다 (출처 주소와 함께) */
+      const digits = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      const inSrc = (n, r) => { if (!r || !(n > 0)) return false; const t = (r.title + ' ' + r.desc).replace(/\s/g, ''); return t.includes(digits(n)) || t.includes(String(Math.round(n))) || (n % 10000 === 0 && t.includes((n / 10000) + '만')) || (n % 1000 === 0 && n % 10000 && t.includes((n / 10000).toFixed(1).replace(/\.0$/, '') + '만')); };
+      const costOf = (o) => { if (!o) return null; const r = found[(parseInt(o.src, 10) || 0) - 1]; const mn = Number(o.min) || 0, mx = Number(o.max) || 0;
+        const okMin = inSrc(mn, r), okMax = inSrc(mx, r); if (!okMin && !okMax) return null;
+        return { min: okMin ? Math.round(mn) : Math.round(mx), max: okMax ? Math.round(mx) : Math.round(mn), title: str(r.title, 80), url: r.url }; };
+      const cost = d.cost || {};
+      return { fix: { device: x.device, brand: x.brand, code, causes, diy: (Array.isArray(d.diy) ? d.diy : []).map((v) => str(v, 120)).filter(Boolean).slice(0, 4),
+        danger: str(d.danger, 160), need_pro: d.need_pro !== false, part: str(d.part, 40), tip: str(d.tip, 120),
+        cost: { part: costOf(cost.part), visit: costOf(cost.visit) }, searched: found.length } };
     } },
 };
 function toolCheck(b) {

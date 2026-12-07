@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FFF7E9">
+<title>🔧 차·집수리 비서 · coverfo</title>
+<!-- coverfo 🔧 차·집수리 비서 — public/fix/index.html (v616 · 🤖 포도야 비서 8가지 중 ⑦)
+     © 2026 coverfo All Rights Reserved
+     5단계: ① 말하기("세탁기에서 소리 나") → ② 분석(기기·언제·어떤 소리 · 표시창 사진 선택) → 원인 찾는 중
+            → ③ 가능성 높은 원인 · 부품비 · 출장비 (비용은 인터넷 글에 실제로 적힌 숫자만, 출처 링크와 함께 · 없으면 "전화로 확인")
+            → ④ "기사 불러줘" (삼성·LG 공식 대표번호/홈페이지 · 근처 수리점에 AI 전화로 출장비·수리비·가장 빠른 방문 시각을 묻고 예약 부탁)
+            → ⑤ "내일 오후 2시 방문" 완료 + 가게가 말한 금액 + 방문 1시간 전 알림
+     · 원인은 진단이 아니라 추정. 소리 녹음을 분석하지 않음(말한 내용·고른 소리 모양으로 짚음). 가스·연기·누전·브레이크 같은 말은 119·안전 안내 먼저
+     · 원인 찾기: /api/podoya op:'tool' kind:'fix' (v616 · 1크레딧 · 실패하면 돌려줌 · 글·사진은 서버에 남기지 않음)
+     · 수리점 찾기: 기존 /api/call-find (카카오) — 이름·번호·주소는 화면 메모리에만. 이 기기에는 증상·고른 답·원인·전화 결과 숫자·방문 시각만 (localStorage cf-fix-v1)
+     · 알림: 기존 /api/hub remind_add (once · 로그인 필요 · 무료) · AI 전화는 기존 AI 전화 요금 그대로 -->
+<style>
+:root{--ink:#211C33;--mu:#6E6A81;--co:#FF7A1A;--te:#00A99D;--ye:#FFC93C;--pu:#7C5CFF;--pa:#FFF7E9;--ln:#EADFCD}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--pa);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}
+.wrap{max-width:480px;margin:0 auto;padding:10px 14px calc(30px + env(safe-area-inset-bottom))}
+.top{display:flex;gap:10px;align-items:center;padding:6px 0}
+.top .x{flex:none;width:44px;height:44px;border:0;border-radius:14px;background:#fff;font-size:20px;box-shadow:0 1px 3px rgba(0,0,0,.08);cursor:pointer}
+.top div{flex:1;min-width:0}.top b{font-size:18px}.top small{display:block;font-size:12px;color:var(--mu);margin-top:2px}
+.top em{flex:none;font-style:normal;background:var(--ink);color:#fff;border-radius:999px;padding:5px 9px;font-size:11px;font-weight:800}
+.sori{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--ln);border-radius:16px;padding:9px 11px;margin-top:8px;box-shadow:0 5px 0 var(--ln)}
+.sori img{flex:none;width:38px;height:38px;border-radius:50%;object-fit:cover;background:#FFEBDC}
+.sori div{flex:1;min-width:0}.sori b{display:block;font-size:14px}.sori span{display:block;font-size:11.5px;color:var(--mu);overflow-wrap:anywhere}
+.prog{margin-top:16px}.track{height:7px;border-radius:9px;background:var(--ln);overflow:hidden}.track i{display:block;height:100%;background:linear-gradient(90deg,#FF7A1A,#FFC93C,#00A99D);transition:width .4s}
+.lbl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:8px}.lbl span{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:#AAA3B6;text-align:center}
+.lbl b{width:22px;height:22px;border-radius:50%;background:#E8E0D3;display:flex;align-items:center;justify-content:center;font-size:11px}
+.lbl .on{color:var(--ink);font-weight:800}.lbl .on b{background:var(--co);color:#fff;box-shadow:0 0 0 4px #FFE6D2}.lbl .dn{color:var(--te)}.lbl .dn b{background:var(--te);color:#fff}
+.eye{font-size:11px;font-weight:900;color:var(--co);letter-spacing:.05em;margin-top:18px}
+h1{font-size:30px;font-weight:900;line-height:1.15;margin:8px 0;letter-spacing:-.02em;overflow-wrap:anywhere}h1 em{color:var(--co);font-style:normal}
+.lead{color:var(--mu);font-size:14px;line-height:1.6;margin:0 0 14px}
+.hd{display:flex;gap:11px;align-items:center;margin-top:18px}.hd .no{flex:none;width:43px;height:43px;border-radius:14px;background:#FFE6D2;color:var(--co);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900}
+.hd .no.te{background:#DFF8F2;color:var(--te)}.hd .no.pu{background:#EEEAFF;color:var(--pu)}.hd p{margin:0;color:var(--co);font-size:11.5px;font-weight:900}.hd h1{font-size:25px;margin:1px 0 0}
+.wave{height:64px;display:flex;align-items:center;justify-content:center;gap:7px}.wave i{width:9px;height:22px;border-radius:9px;background:#DED7C8}.wave i:nth-child(2),.wave i:nth-child(4){background:var(--ye);height:36px}.wave i:nth-child(3){background:var(--co);height:52px}
+.wave.on i{animation:wv .7s ease-in-out infinite alternate}.wave.on i:nth-child(2){animation-delay:.12s}.wave.on i:nth-child(3){animation-delay:.2s}.wave.on i:nth-child(4){animation-delay:.28s}@keyframes wv{from{transform:scaleY(.55)}to{transform:scaleY(1.25)}}
+.say{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:6px}.say input{width:100%;min-width:0;border:1.5px solid var(--ln);border-radius:14px;padding:13px;font-size:16px;background:#fff}
+.say button{border:0;border-radius:14px;background:var(--ink);color:#fff;font-weight:900;padding:0 14px;cursor:pointer}
+.big{width:100%;border:0;border-radius:18px;min-height:62px;background:var(--co);color:#fff;font-size:19px;font-weight:900;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 7px 0 #C24E00;cursor:pointer;margin-top:10px}
+.big:active{transform:translateY(4px);box-shadow:0 3px 0 #C24E00}.big.rec{background:#7a2e00;box-shadow:0 7px 0 #4a1c00}
+.note{text-align:center;color:var(--mu);font-size:12px;margin:10px 0 0;min-height:18px}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin-top:12px}.chips button{border:1px solid var(--ln);background:#fff;border-radius:999px;padding:7px 11px;font-size:12.5px;font-weight:800;cursor:pointer}
+.q{margin-top:16px;background:#fff;border:1px solid var(--ln);border-radius:18px;padding:15px}.q.warm{background:#FFF4D7}
+.q h2{margin:0;font-size:16px}.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.opts button{border:1px solid var(--ln);background:#FFFDF8;border-radius:12px;min-height:44px;padding:8px;font-size:13px;font-weight:800;cursor:pointer;overflow-wrap:anywhere}
+.opts button:last-child{grid-column:1/-1}.opts button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.sum{display:flex;justify-content:space-between;gap:8px;margin:14px 2px 0;font-size:12.5px}.sum span{color:var(--mu);text-align:right;overflow-wrap:anywhere}
+.btn{width:100%;min-height:54px;border:0;border-radius:15px;background:var(--ink);color:#fff;font-size:16px;font-weight:900;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;cursor:pointer;box-shadow:0 5px 0 #BDB6C9;text-decoration:none;text-align:center;padding:0 12px}
+.btn.co{background:var(--co);box-shadow:0 5px 0 #C24E00}.btn.wh{background:#fff;color:var(--ink);border:1.5px solid var(--ln);box-shadow:none;font-size:14.5px;min-height:48px}
+.btn:disabled{opacity:.6}
+.back{width:100%;border:0;background:none;color:var(--mu);font-size:13px;font-weight:800;margin-top:10px;cursor:pointer;padding:8px}
+.where{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:10px}.where input{width:100%;min-width:0;border:1.5px solid var(--ln);border-radius:12px;padding:11px;font-size:15px;background:#fff}.where button{border:0;border-radius:12px;background:#DFF8F2;color:#00756C;font-weight:900;padding:0 12px;cursor:pointer}
+.scan{display:flex;gap:12px;align-items:center;margin-top:14px;background:#E9F9F5;padding:12px;border-radius:13px;font-size:12.5px;line-height:1.5}
+.radar{flex:none;width:22px;height:22px;border-radius:50%;border:3px solid #CCEFE9;border-top-color:var(--te);animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.sos{background:#FFE3E3;border:2px solid #FA5252;border-radius:18px;padding:14px;margin-top:14px;color:#9B1C1C;font-size:13.5px;line-height:1.6}
+.sos b{display:block;font-size:16px;color:#C92A2A}.sos a{display:inline-block;margin-top:8px;background:#E03131;color:#fff;border-radius:12px;padding:10px 14px;font-weight:900;text-decoration:none}
+.tip{background:#fff;border:1px dashed var(--ln);border-radius:14px;padding:10px 12px;margin-top:12px;font-size:12.5px;color:var(--mu);line-height:1.55}
+.hc{width:100%;text-align:left;background:#fff;border:2px solid var(--ln);border-radius:18px;padding:13px;margin-top:10px;cursor:pointer;display:block}
+.hc.on{border-color:var(--co);box-shadow:0 0 0 3px #FFE6D2}
+.hc .t{display:flex;justify-content:space-between;align-items:center;gap:8px}.hc .tg{font-size:11px;font-weight:900;border-radius:999px;padding:4px 8px}
+.hc .pk{color:var(--co);font-size:11.5px;font-weight:900}.hc h2{font-size:17px;margin:8px 0 2px;overflow-wrap:anywhere}.hc p{margin:0;color:var(--mu);font-size:12px;overflow-wrap:anywhere}
+.hc .m{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:12.5px;font-weight:800}
+.hc .av{display:flex;align-items:center;gap:6px;margin-top:10px;padding-top:9px;border-top:1px dashed var(--ln);font-size:12px;font-weight:800}
+.hc .av i{flex:none;width:8px;height:8px;border-radius:50%;background:#FFC93C;box-shadow:0 0 0 4px #FFF3CF}.hc .av i.g{background:#20C67A;box-shadow:0 0 0 4px #DFF9EA}.hc .av i.r{background:#FA5252;box-shadow:0 0 0 4px #FFE3E3}
+.hc .av b{margin-left:auto;color:var(--te)}
+.cc{margin-top:16px;background:var(--ink);color:#fff;border-radius:22px;padding:18px}
+.cc .ic{width:50px;height:50px;border-radius:16px;background:var(--ye);color:var(--ink);display:flex;align-items:center;justify-content:center;font-size:26px}
+.cc small{display:block;font-size:11px;color:#C9C3D9;margin-top:14px}.cc h2{font-size:18px;margin:3px 0;overflow-wrap:anywhere}.cc > span{font-size:12px;color:#C9C3D9}
+.cg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:#4B4462;border-radius:13px;overflow:hidden;margin-top:16px}
+.cg div{background:#2F2945;padding:11px;min-width:0}.cg small{margin:0 0 3px;font-size:10.5px;color:#B9B2CB}.cg b{font-size:12.5px;line-height:1.35;display:block;overflow-wrap:anywhere}
+.nm{margin-top:14px;background:#fff;border:1px solid var(--ln);border-radius:16px;padding:12px}.nm label{font-size:12.5px;font-weight:900}.nm input{width:100%;border:1.5px solid var(--ln);border-radius:11px;padding:10px;font-size:15px;margin-top:6px}
+.nm small{display:block;font-size:11.5px;color:var(--mu);margin-top:5px;line-height:1.5}
+.badge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:8px 12px;font-size:13px;font-weight:900;margin-top:18px}
+.badge.ok{background:#D9F9E8;color:#087A45}.badge.wait{background:#FFF3CF;color:#8A5A00}.badge.no{background:#FFE3E3;color:#C92A2A}
+.dc{background:#fff;border:1px solid var(--ln);border-radius:20px;padding:16px;margin-top:12px}
+.dr{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.dr small{color:var(--mu);font-size:11px}.dr h2{font-size:17px;margin:2px 0;overflow-wrap:anywhere}.dr p{margin:2px 0 0;color:var(--mu);font-size:12px}
+.dr .td{flex:none;background:var(--ye);border-radius:999px;padding:6px 9px;font-size:11px;font-weight:900}
+.route{margin-top:12px;background:#EEF1FF;border-radius:14px;padding:12px}.route .h{display:flex;align-items:center;gap:6px;color:var(--pu);font-weight:900;font-size:14px}.route .h span{margin-left:auto;color:var(--ink);font-size:12px}
+.route ol{margin:8px 0 0;padding-left:18px;font-size:12.5px;line-height:1.8;color:#4F4A63}
+.route .lk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.route .lk a{display:flex;align-items:center;justify-content:center;border-radius:12px;padding:10px 4px;font-size:13px;font-weight:900;text-decoration:none;background:#fff;color:var(--ink);border:1px solid #D9DDF5}
+.med{background:#fff;border:1px solid var(--ln);border-radius:20px;padding:15px;margin-top:12px}
+.mh{display:flex;align-items:center;gap:10px}.mh .pi{flex:none;width:42px;height:42px;border-radius:50%;background:#FFE6D2;display:flex;align-items:center;justify-content:center;font-size:20px}
+.mh div{flex:1;min-width:0}.mh small{color:var(--mu);font-size:11px}.mh h2{margin:0;font-size:17px}
+.sw{flex:none;width:48px;height:28px;border:0;border-radius:99px;background:#D8D1C5;position:relative;padding:3px;cursor:pointer}.sw span{display:block;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}.sw.on{background:#20C67A}.sw.on span{transform:translateX(20px)}
+.tms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}.tms label{background:#FFF5D6;border-radius:12px;padding:8px 10px;font-size:12px;font-weight:800;color:#8A6A00}
+.tms input{display:block;width:100%;border:0;background:none;font-size:17px;font-weight:900;color:var(--ink);margin-top:2px;padding:0}
+.al{display:flex;align-items:center;gap:7px;margin-top:10px;background:#FFF5D6;padding:10px 11px;border-radius:11px;font-size:13px}.al span{margin-left:auto;font-size:11.5px;color:#8A6A00;font-weight:800}
+.med > p{margin:10px 0 0;color:var(--mu);font-size:11.5px;line-height:1.55}
+.foot{font-size:11px;color:var(--mu);text-align:center;line-height:1.6;margin:16px 6px 0}
+#ov{position:fixed;inset:0;z-index:80;border:0;width:100%;height:100%;background:#fff}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:14px;padding:10px 14px;font-size:13px;max-width:88%;z-index:90;opacity:0;pointer-events:none;transition:opacity .2s}.toast.on{opacity:1}
+.dev{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:12px}.dev button{border:1.5px solid var(--ln);background:#fff;border-radius:13px;min-height:46px;padding:6px 4px;font-size:12.5px;font-weight:800;cursor:pointer;overflow-wrap:anywhere}.dev button.on{border-color:var(--co);background:#FFF1E6;color:#B04A00}
+.chk{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}.chk button{border:1px solid var(--ln);background:#FFFDF8;border-radius:999px;padding:8px 11px;font-size:12.5px;font-weight:800;cursor:pointer}.chk button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.pic{display:flex;gap:10px;align-items:center;margin-top:10px}.pic img{width:58px;height:58px;border-radius:12px;object-fit:cover;background:#eee}.pic label{flex:1;min-width:0;border:1.5px dashed var(--ln);border-radius:13px;padding:11px;font-size:12.5px;font-weight:800;text-align:center;cursor:pointer;background:#fff}.pic input{display:none}
+.rc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:14px}.rc div{background:#fff;border:1px solid var(--ln);border-radius:16px;padding:11px 8px;text-align:center;min-width:0}.rc div:first-child{background:var(--ink);color:#fff;border-color:var(--ink)}
+.rc small{display:block;font-size:10.5px;color:var(--mu)}.rc div:first-child small{color:#C9C3D9}.rc b{display:block;font-size:15px;margin-top:4px;overflow-wrap:anywhere;line-height:1.25}.rc a,.rc span{display:block;font-size:10px;color:var(--mu);margin-top:4px;overflow-wrap:anywhere}
+.cs{background:#fff;border:1px solid var(--ln);border-radius:16px;padding:12px;margin-top:10px}.cs .t{display:flex;align-items:center;gap:8px}.cs b{font-size:15px}.cs i{font-style:normal;font-size:10.5px;font-weight:900;border-radius:999px;padding:3px 8px;margin-left:auto;flex:none}.cs p{margin:5px 0 0;color:var(--mu);font-size:12.5px;line-height:1.5}
+.lv1{background:#FFE6D2;color:#B04A00}.lv2{background:#FFF3CF;color:#8A5A00}.lv3{background:#EEE;color:#666}
+.diy{background:#E9F9F5;border-radius:16px;padding:12px 14px;margin-top:12px;font-size:12.8px;line-height:1.6}.diy b{color:#00756C}.diy ol{margin:6px 0 0;padding-left:18px}
+.of{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--ln);border-radius:16px;padding:12px;margin-top:10px}.of .ic{flex:none;width:40px;height:40px;border-radius:12px;background:#EEF1FF;display:flex;align-items:center;justify-content:center;font-size:19px}.of div{flex:1;min-width:0}.of b{display:block;font-size:14.5px}.of small{display:block;color:var(--mu);font-size:11.5px;margin-top:2px}
+.of .bt{display:flex;gap:6px;flex:none;flex-direction:column}.of .bt a{border-radius:10px;padding:7px 9px;font-size:12px;font-weight:900;text-decoration:none;background:var(--ink);color:#fff;text-align:center}.of .bt a.w{background:#fff;color:var(--ink);border:1px solid var(--ln)}
+.vt{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin-top:10px}.vt input{width:100%;min-width:0;border:1.5px solid var(--ln);border-radius:12px;padding:11px;font-size:15px;background:#fff}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><button class="x" id="close" aria-label="닫기">✕</button><div><b>🔧 차·집수리 비서</b><small>말만 해요. 원인 짚고, 물어보고, 기사님까지.</small></div><em>차 / 집</em></div>
+  <div class="sori"><img id="me" alt=""><div><b id="say">어디서 소리 나요?</b><span>고치는 건 기사님이 — 소리야는 짚어 보고 물어보고 챙겨요</span></div></div>
+  <div class="prog"><div class="track"><i id="bar"></i></div><div class="lbl" id="lbl"></div></div>
+  <div id="view"></div>
+  <p class="foot">⚠️ 소리야의 원인은 <b>추정</b>이에요. 정확한 고장과 비용은 기사님이 직접 보고 정해요.<br>가스 냄새·연기·타는 냄새·불꽃이 나면 바로 쓰지 말고 <b>119</b>에 전화하세요.<br>수리점 이름·번호는 이 화면을 닫으면 지워져요.</p>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+(function(){
+"use strict";
+var $=function(id){ return document.getElementById(id); };
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+var tt=null; function toast(m){ var t=$("toast"); t.textContent=m; t.classList.add("on"); clearTimeout(tt); tt=setTimeout(function(){ t.classList.remove("on"); },2800); }
+var LBL=["말하기","분석","원인·비용","기사 부르기","완료"];
+var SAY=["어디서 소리 나요?","조금만 더 알려 줘요","이럴 가능성이 커요","기사님 불러 볼까요?","다 챙겼어요"];
+
+/* 홈 화면 안에서 열렸으면 로그인을 그대로 빌려 씀 (AI 전화가 이 화면 위에 겹쳐 열릴 때도) */
+try{ var GP=window.parent; if(GP&&GP!==window){ ["__cfSbClient"].forEach(function(k){ if(GP[k]) window[k]=GP[k]; }); } }catch(e){}
+
+/* ── 이 기기에 남기는 것: 내가 말한 증상·고른 답·원인 정리·전화 결과 숫자·방문 시각 (수리점 이름·번호·주소, 사진은 남기지 않음) ── */
+var KEY="cf-fix-v1", ST={};
+function load(){ try{ ST=JSON.parse(localStorage.getItem(KEY)||"{}")||{}; }catch(e){ ST={}; } if(!ST.cur) ST.cur=fresh(); if(!ST.res) ST.res={}; }
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){} }
+function fresh(){ return {step:1,text:"",device:"",brand:"모름",when:"",sounds:[],fix:null,fx:"",visit:"",remind:false,at:Date.now()}; }
+function C(){ return ST.cur; }
+var MEM={list:[],sel:0,area:"",img:""};   /* 카카오 결과·사진은 메모리에만 */
+
+/* ── 기기 ── */
+var DEV=[["세탁기","🫧"],["냉장고","🧊"],["에어컨","❄️"],["건조기","🌀"],["식기세척기","🍽"],["보일러","🔥"],["수도·배관","🚰"],["자동차","🚗"],["기타 가전","🔌"]];
+var APPL=/세탁기|냉장고|에어컨|건조기|식기세척기|기타 가전/;
+function guessDev(t){ t=String(t||"");
+  var R=[[/건조기/,"건조기"],[/세탁기|빨래|탈수|헹굼/,"세탁기"],[/냉장고|냉동실|김치\s*냉장고/,"냉장고"],[/에어컨|실외기|냉방/,"에어컨"],[/식세기|식기\s*세척/,"식기세척기"],[/보일러|온수|난방/,"보일러"],[/자동차|내\s*차|차에서|차가\s|엔진|브레이크|타이어|시동|핸들|변속/,"자동차"],[/수도|배관|변기|싱크대|하수구|누수|수전/,"수도·배관"]];
+  for(var i=0;i<R.length;i++) if(R[i][0].test(t)) return R[i][1]; return ""; }
+var SOUNDS=["덜컹덜컹","삐— 소리","웅웅 울림","끼익 마찰음","딱딱 튀는 소리","물이 안 빠짐","물이 샘","냄새","전원 안 켜짐","오류 코드"];
+function whenOpts(d){ return d==="자동차"?["시동 걸 때","달릴 때","브레이크 밟을 때","핸들 돌릴 때"]:d==="세탁기"?["물 받을 때","빨래할 때","탈수할 때","배수할 때"]:d==="보일러"?["켤 때","온수 쓸 때","난방 중 계속","꺼질 때"]:["켤 때","작동 중 계속","가끔씩","끌 때"]; }
+/* 바로 멈춰야 하는 신호 — 이 말이 있으면 119·안전 안내를 먼저 */
+var SOS=/가스\s*(냄새|샘|새)|타는\s*냄새|탄\s*냄새|연기|불꽃|스파크|불이\s*(나|붙)|감전|찌릿|누전|합선|브레이크\s*(가)?\s*(안|밀|이상)|핸들\s*(이)?\s*(안|이상|무거)/;
+function sosCard(){ return '<div class="sos"><b>🚨 지금은 쓰지 말고 안전부터</b>전원을 끄고(가스는 밸브를 잠그고) 창문을 열어 주세요. 불·연기·가스 냄새가 계속되면 바로 119에 전화하세요. 차는 안전한 곳에 세우고 비상등을 켜요.<br><a href="tel:119" target="_top">📞 119 전화하기</a></div>'; }
+
+/* ── 제조사 공식 서비스 (대표번호·홈페이지는 각 회사 공식 안내 기준) ── */
+var OFF={"삼성":{n:"삼성전자서비스",tel:"1588-3366",url:"https://www.samsungsvc.co.kr"},"LG":{n:"LG전자 서비스",tel:"1544-7777",url:"https://www.lge.co.kr/support"}};
+
+/* ── 내 캐릭터 ── */
+var CUBE=["01_blue","02_green","03_yellow","04_pink","05_purple","06_mint","07_orange","08_galaxy"];
+(function(){ var v=0,pic=""; try{ v=parseInt(localStorage.getItem("cf_sori_char")||"0",10)||0; pic=localStorage.getItem("cf_sori_pic")||""; }catch(e){}
+  $("me").src=(v===9&&/^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+\/]+=*$/.test(pic))?pic:"/sori-char/cube/"+CUBE[(v>=1&&v<=8?v:4)-1]+"_speak.svg"; })();
+
+function go(n){ C().step=n; save(); draw(); try{ window.scrollTo(0,0); }catch(e){} }
+function dist(m){ return !m?"":m<1000?m+"m":(m/1000).toFixed(1)+"km"; }
+function won(n){ return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,",")+"원"; }
+function range(o){ return o.min===o.max?won(o.min):won(o.min)+"~"+won(o.max).replace(/원$/,"")+"원"; }
+function res(){ var c=C(); return c.fx&&ST.res[c.fx]||null; }
+function host(u){ try{ return new URL(u).hostname.replace(/^www\./,""); }catch(e){ return ""; } }
+
+/* ── 그리기 ── */
+function draw(){
+  var c=C(), n=c.step;
+  $("say").textContent=SAY[n-1]; $("bar").style.width=((n-1)/4*100)+"%";
+  $("lbl").innerHTML=LBL.map(function(x,i){ return '<span class="'+(i+1===n?"on":i+1<n?"dn":"")+'"><b>'+(i+1<n?"✓":i+1)+'</b>'+x+'</span>'; }).join("");
+  var h="";
+  if(n===1){
+    h='<div class="eye">STEP 01 · 말로 시작해요</div><h1>고장 났을 땐,<br><em>말만 하면 돼요.</em></h1><p class="lead">버튼을 누르고 어디서 어떤 소리가 나는지 소리야에게 알려 주세요.</p>'
+     +'<div class="wave" id="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>'
+     +'<button class="big" id="fMic">🎙 세탁기에서 소리 나</button>'
+     +'<div class="say"><input id="fTxt" maxlength="80" placeholder="또는 적어 주세요 (예: 탈수할 때 덜컹거려)" value="'+esc(c.text)+'"><button id="fGo">다음</button></div>'
+     +'<p class="note" id="fNote">누르면 말할 수 있어요 · 말한 내용은 이 폰에만</p>'
+     +'<div class="chips">'+["세탁기에서 소리 나","냉장고가 안 시원해","에어컨 물이 떨어져","보일러 온수가 안 나와","차에서 끼익 소리 나","변기 물이 안 내려가"].map(function(x){ return '<button type="button" data-ch="'+x+'">'+x+'</button>'; }).join("")+'</div>';
+  } else if(n===2){
+    var sos=SOS.test(c.text+" "+c.sounds.join(" ")), W=whenOpts(c.device);
+    h='<div class="hd"><span class="no">02</span><div><p>분석 · “'+esc(c.text)+'”</p><h1>조금만 더 알려 줘요</h1></div></div>'+(sos?sosCard():'')
+     +'<div class="q"><h2>🔧 어떤 거예요?</h2><div class="dev">'+DEV.map(function(d){ return '<button type="button" data-dev="'+d[0]+'" class="'+(c.device===d[0]?"on":"")+'">'+d[1]+' '+d[0]+'</button>'; }).join("")+'</div>'
+     +(APPL.test(c.device)?'<div class="opts" style="grid-template-columns:repeat(4,minmax(0,1fr))">'+["삼성","LG","기타","모름"].map(function(x){ return '<button type="button" data-brand="'+x+'" class="'+(c.brand===x?"on":"")+'" style="grid-column:auto">'+x+'</button>'; }).join("")+'</div>':'')+'</div>'
+     +'<div class="q warm"><h2>⏱ 언제 그래요?</h2><div class="opts">'+W.map(function(x){ return '<button type="button" data-when="'+x+'" class="'+(c.when===x?"on":"")+'" style="grid-column:auto">'+x+'</button>'; }).join("")+'</div></div>'
+     +'<div class="q"><h2>👂 어떤 소리·상태예요? <small style="font-weight:600;color:var(--mu)">(여러 개)</small></h2><div class="chk">'+SOUNDS.map(function(x){ var on=c.sounds.indexOf(x)>=0; return '<button type="button" data-snd="'+x+'" class="'+(on?"on":"")+'">'+x+(on?" ✓":"")+'</button>'; }).join("")+'</div>'
+     +'<div class="pic">'+(MEM.img?'<img src="'+MEM.img+'" alt="">':'')+'<label>📷 표시창·오류 코드 사진 '+(MEM.img?"바꾸기":"(선택)")+'<input type="file" id="fPic" accept="image/*"></label></div>'
+     +'<p class="note" style="text-align:left">사진은 원인 찾는 데만 쓰고 저장하지 않아요. 소리 자체를 녹음해 분석하지는 않아요 — 고른 내용으로 짚어 봐요.</p></div>'
+     +'<button class="btn co" id="fRun">원인 찾기 →</button><p class="note">원인 찾기 1크레딧 · 약 15초 · 못 찾으면 돌려드려요</p><div id="fScan"></div>'
+     +'<button class="back" id="fBack1">‹ 다시 말하기</button>';
+  } else if(n===3){
+    var F=c.fix||{causes:[]}, top=F.causes[0]||{name:"-"}, cp=F.cost&&F.cost.part, cv=F.cost&&F.cost.visit;
+    h='<div class="hd"><span class="no te">03</span><div><p>'+esc(F.device||c.device)+(F.code?' · 표시창 '+esc(F.code):'')+' · 추정 · 참고용</p><h1>이럴 가능성이 커요</h1></div></div>'
+     +(F.danger?'<div class="sos"><b>🚨 '+esc(F.danger)+'</b><a href="tel:119" target="_top">📞 119 전화하기</a></div>':'')
+     +'<div class="rc"><div><small>가능성 높은 원인</small><b>'+esc(top.name)+'</b></div>'
+     +'<div><small>'+(F.part?esc(F.part)+" 부품":"부품비")+'</small><b>'+(cp?range(cp):"전화로 확인")+'</b>'+(cp?'<a href="'+esc(cp.url)+'" target="_blank" rel="noopener">출처 '+esc(host(cp.url))+'</a>':'<span>인터넷에 금액이 없었어요</span>')+'</div>'
+     +'<div><small>'+(c.device==="자동차"?"점검비":"출장비")+'</small><b>'+(cv?range(cv):"전화로 확인")+'</b>'+(cv?'<a href="'+esc(cv.url)+'" target="_blank" rel="noopener">출처 '+esc(host(cv.url))+'</a>':'<span>인터넷에 금액이 없었어요</span>')+'</div></div>'
+     +'<p class="note" style="text-align:left">💡 금액은 인터넷에 올라온 글에 실제로 적힌 숫자만 보여 줘요. 실제 비용은 기사님이 보고 정하고, 보증기간 안이면 무상일 수도 있어요.</p>'
+     +F.causes.map(function(x){ var lv=x.level==="높음"?1:x.level==="보통"?2:3; return '<div class="cs"><div class="t"><b>'+esc(x.name)+'</b><i class="lv'+lv+'">가능성 '+esc(x.level)+'</i></div><p>'+esc(x.why)+'</p></div>'; }).join("")
+     +(F.diy&&F.diy.length?'<div class="diy"><b>🧰 기사님 부르기 전에 해 볼 것 (안전한 것만)</b><ol>'+F.diy.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join("")+'</ol></div>':'')
+     +(F.tip?'<div class="tip">📝 '+esc(F.tip)+'</div>':'')
+     +'<button class="btn co" id="fTo4">🙋 기사 불러줘 →</button><button class="back" id="fBack2">‹ 다시 고르기</button>';
+  } else if(n===4){
+    var off=APPL.test(c.device)&&OFF[c.brand], L=MEM.list, x=L[MEM.sel]||{};
+    h='<div class="hd"><span class="no pu">04</span><div><p>기사 부르기</p><h1>누구를 부를까요?</h1></div></div>'
+     +(off?'<div class="of"><span class="ic">🏢</span><div><b>'+off.n+' (공식)</b><small>대표번호 '+off.tel+' · 출장 예약은 공식 홈페이지·전화로</small></div><span class="bt"><a href="tel:'+off.tel.replace(/-/g,"")+'" target="_top">☎️ 걸기</a><a class="w" href="'+off.url+'" target="_blank" rel="noopener">예약 ↗</a></span></div>'
+       +'<p class="note" style="text-align:left">공식 센터는 자동응답(ARS)이 길어서 소리야 AI 전화 대신 직접 걸거나 홈페이지로 예약하는 게 빨라요. 보증기간이면 여기가 먼저예요.</p>':'')
+     +'<div class="tip" style="margin-top:12px">📍 <b>근처 수리점</b>은 지금 위치로 찾아요. 위치를 쓰기 싫으면 동네를 적어 주세요.<div class="where"><input id="fArea" maxlength="20" placeholder="예) 강남역, 수원 영통" value="'+esc(MEM.area)+'"><button type="button" id="fFind">찾기</button></div></div><div id="fScan"></div>'
+     +L.map(function(y,i){ return '<button type="button" class="hc'+(i===MEM.sel?" on":"")+'" data-hc="'+i+'"><span class="t"><span class="tg" style="background:#FFEBDC;color:#B04A00">'+esc(y.cat||"수리")+'</span>'+(i===MEM.sel?'<span class="pk">✓ 선택됨</span>':'')+'</span><h2>'+esc(y.name)+'</h2><p>'+esc(y.addr||"")+'</p><span class="m"><span>📍 '+(dist(y.dist)||"거리 정보 없음")+'</span></span>'
+       +'<span class="av"><i></i>출장비·빠른 방문 시각: 📞 물어보면 알려줘요<b>'+(y.phone?"전화 가능":"번호 없음")+'</b></span></button>'; }).join("")
+     +(L.length?'<div class="nm"><label for="fName">예약할 이름 (선택)</label><input id="fName" maxlength="10" placeholder="예) 홍길동" value="'+esc(ST.name||"")+'"><small>적으면 “이 이름으로 예약해 주세요”까지 부탁해요. 주소는 예약이 되면 수리점에 직접 알려 주세요.</small></div>'
+       +'<button class="btn co" id="fCall"'+(x.phone?'':' disabled')+'>📞 응, 소리야가 물어봐 줘</button>'
+       +(x.phone?'<a class="btn wh" href="tel:'+esc(String(x.phone).replace(/[^0-9+]/g,""))+'" target="_top">☎️ 내가 직접 걸기 (무료)</a>':'')
+       +'<p class="note">📞 소리야가 출장비·수리비·가장 빠른 방문 시각을 묻고, 되면 예약을 부탁해요 · AI 전화 요금 그대로</p>':'')
+     +'<button class="back" id="fSelf">직접 예약했어요 · 시간만 적을게요 →</button><button class="back" id="fBack3" style="margin-top:0">‹ 원인 다시 보기</button>';
+  } else {
+    var r=res(), y2=MEM.list[MEM.sel]||null, b="", t5="", vd=c.visit?new Date(c.visit):null;
+    if(r&&r.booked==="yes"&&r.when){ b='<span class="badge ok">✅ 방문 예약 완료</span>'; t5='“'+esc(r.when)+' 방문”'; }
+    else if(r&&r.when){ b='<span class="badge wait">⏳ 가장 빠른 방문</span>'; t5='“'+esc(r.when)+'”<br><small style="font-size:15px;color:var(--mu)">예약은 아직이에요 — 직접 확정해 주세요</small>'; }
+    else if(r&&r.can==="no"){ b='<span class="badge no">🚫 출장이 어렵대요</span>'; t5="다른 곳에<br>물어볼까요?"; }
+    else if(r&&r.ok){ b='<span class="badge wait">📞 통화 결과</span>'; t5="통화 내용을<br>확인해 주세요"; }
+    else if(r){ b='<span class="badge no">📵 연결이 안 됐어요</span>'; t5="다른 곳에<br>물어볼까요?"; }
+    else { b='<span class="badge wait">📝 직접 예약</span>'; t5=vd?"방문 시간을<br>챙겨 둘게요":"방문 시간을<br>적어 주세요"; }
+    h=b+'<h1 style="margin-top:10px">'+t5+'</h1>'
+     +'<div class="dc"><div class="dr"><div><small>'+(y2?esc(y2.name):r?"수리점 (이름은 화면을 닫아서 지웠어요)":"수리")+'</small><h2>'+esc((c.fix&&c.fix.causes[0]&&c.fix.causes[0].name)||c.device||"수리")+'</h2><p>'+esc(c.device)+(c.text?" · "+esc(c.text):"")+'</p></div>'+(vd?'<span class="td">'+esc(dayLbl(vd))+'</span>':'')+'</div>'
+     +(r&&(r.visit!=null||r.repair!=null)?'<div class="rc" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><small>'+(c.device==="자동차"?"점검비":"출장비")+' (가게 말)</small><b>'+(r.visit!=null?won(r.visit):"-")+'</b></div><div style="background:#fff;color:var(--ink);border-color:var(--ln)"><small>수리비 (가게 말)</small><b>'+(r.repair!=null?won(r.repair):"-")+'</b></div></div><p class="note" style="text-align:left">전화로 들은 대략 금액이에요. 최종 금액은 기사님이 보고 정해요.</p>':'')
+     +(r&&/[가-힣]/.test(r.result||"")?'<div class="tip">📞 '+esc(String(r.result).slice(0,300))+'</div>':'')
+     +'<div class="vt"><label style="font-size:12.5px;font-weight:900">🗓 방문 시각 '+(c.visit?"(맞는지 확인해 주세요)":"")+'</label><input type="datetime-local" id="fVisit" value="'+esc(c.visit?localIso(new Date(c.visit)):"")+'"></div>'
+     +'<div class="al">🔔 <b>'+(vd?esc(dayLbl(vd))+" 방문 1시간 전 알림":"방문 시각을 적으면 1시간 전에 알려 줘요")+'</b><span>'+(c.remind?"알림 켜짐":"")+'</span></div>'
+     +(vd?'<button class="btn" id="fRem"'+(c.remind?' disabled':'')+'>'+(c.remind?"✓ 알림 넣었어요":"🔔 1시간 전 알림 넣기")+'</button>':'')
+     +'<div class="diy"><b>🧾 기사님 오기 전에</b><ol><li>제품 옆·뒤 스티커의 모델명을 사진으로 찍어 두기</li><li>쓰지 말고 전원 플러그를 빼 두기'+(c.device==="보일러"?" (가스 밸브는 기사님 안내대로)":"")+'</li><li>수리 전에 비용을 먼저 물어보고, 끝나면 영수증 받기</li></ol></div>'
+     +(r&&r.can==="no"||r&&!r.ok?'<button class="btn" id="fRe">↺ 다른 수리점 물어보기</button>':'')
+     +'<button class="btn wh" id="fNew">↺ 처음부터 다시 하기</button>';
+  }
+  $("view").innerHTML=h;
+}
+function pad(n){ return (n<10?"0":"")+n; }
+function localIso(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes()); }
+function dayLbl(d){ var t=new Date(); t.setHours(0,0,0,0); var x=new Date(d); x.setHours(0,0,0,0); var k=Math.round((x-t)/864e5);
+  var H=d.getHours(), hm=(H<12?"오전 ":"오후 ")+((H%12)||12)+"시"+(d.getMinutes()?" "+d.getMinutes()+"분":"");
+  return (k===0?"오늘":k===1?"내일":k===2?"모레":(d.getMonth()+1)+"/"+d.getDate())+" "+hm; }
+/* 전화 결과 글("내일 오후 2시") → 날짜. 못 읽으면 null (사용자가 칸에서 직접 고침) */
+function parseWhen(s,base){
+  s=String(s||""); var d=new Date(base||Date.now()), m;
+  if(/모레/.test(s)) d.setDate(d.getDate()+2); else if(/내일/.test(s)) d.setDate(d.getDate()+1);
+  else if((m=/(\d{1,2})\s*월\s*(\d{1,2})\s*일/.exec(s))){ d.setMonth(+m[1]-1,+m[2]); if(d<new Date(base||Date.now())-864e5) d.setFullYear(d.getFullYear()+1); }
+  else if((m=/(\d{1,2})\s*일/.exec(s))){ d.setDate(+m[1]); if(d<new Date(base||Date.now())-864e5) d.setMonth(d.getMonth()+1,+m[1]); }
+  else if((m=/([월화수목금토일])요일/.exec(s))){ var w="일월화수목금토".indexOf(m[1]), k=(w-d.getDay()+7)%7||7; d.setDate(d.getDate()+k); }
+  m=/(오전|오후|아침|저녁|낮)?\s*(\d{1,2})\s*시(\s*반|\s*(\d{1,2})\s*분)?/.exec(s); if(!m) return null;
+  var H=+m[2]; if(H>23) return null; if(/오후|저녁|낮/.test(m[1]||"")&&H<12) H+=12; else if(!m[1]&&H>=1&&H<=7) H+=12;
+  d.setHours(H,m[3]&&/반/.test(m[3])?30:m[4]?+m[4]:0,0,0); return d; }
+
+/* ── ① 말하기 ── */
+var REC=null;
+function mic(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ toast("이 화면에서는 말하기가 안 돼요 — 아래 칸에 적어 주세요"); $("fTxt").focus(); return; }
+  if(REC){ try{ REC.stop(); }catch(e){} return; }
+  var r=new SR(); REC=r; r.lang="ko-KR"; r.interimResults=true; $("fMic").classList.add("rec"); $("wave").classList.add("on"); $("fNote").textContent="듣고 있어요… 어디서 어떤 소리가 나는지 말해 주세요";
+  r.onresult=function(ev){ var s=""; for(var i=0;i<ev.results.length;i++) s+=ev.results[i][0].transcript; $("fTxt").value=clean(s); };
+  r.onerror=function(){ toast("잘 못 들었어요 — 다시 눌러 말하거나 적어 주세요"); };
+  r.onend=function(){ REC=null; var b=$("fMic"); if(b){ b.classList.remove("rec"); $("wave").classList.remove("on"); } if(String(($("fTxt")||{}).value||"").trim().length>=2) next1(); };
+  try{ r.start(); }catch(e){ REC=null; }
+}
+function clean(s){ return String(s||"").replace(/소리야|포도야/g," ").replace(/[,.!?]/g," ").replace(/\s+/g," ").trim().slice(0,80); }
+function next1(){ var t=clean(($("fTxt")||{}).value); if(t.length<2){ toast("어디서 어떤 소리가 나는지 말하거나 적어 주세요"); return; }
+  var c=C(); c.text=t; c.device=guessDev(t)||c.device||""; c.fix=null; c.fx="";
+  /* 말한 내용에 있는 소리·상태는 미리 골라 둠 */
+  var pre=[[/덜컹|쿵쾅|쾅/,"덜컹덜컹"],[/삐/,"삐— 소리"],[/웅웅|윙|울림/,"웅웅 울림"],[/끼익|끽|마찰/,"끼익 마찰음"],[/딱딱|탁탁|튀/,"딱딱 튀는 소리"],[/안\s*빠|배수/,"물이 안 빠짐"],[/새|샌|떨어져|누수/,"물이 샘"],[/냄새/,"냄새"],[/안\s*켜|전원/,"전원 안 켜짐"],[/에러|오류|코드/,"오류 코드"]];
+  c.sounds=pre.filter(function(p){ return p[0].test(t); }).map(function(p){ return p[1]; });
+  go(2); }
+
+/* ── ② 사진 (표시창 오류 코드) — 줄여서 메모리에만 ── */
+function pic(file){
+  if(!file||!/^image\//.test(file.type)){ toast("사진 파일을 골라 주세요"); return; }
+  var fr=new FileReader(); fr.onload=function(){ var im=new Image(); im.onload=function(){ var k=Math.min(1,1024/Math.max(im.width,im.height)), cv=document.createElement("canvas"); cv.width=Math.round(im.width*k); cv.height=Math.round(im.height*k); cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height); MEM.img=cv.toDataURL("image/jpeg",.82); draw(); }; im.onerror=function(){ toast("사진을 열지 못했어요"); }; im.src=fr.result; }; fr.readAsDataURL(file);
+}
+
+/* ── ② → ③ 원인 찾기 (/api/podoya tool:fix · 1크레딧 · 실패하면 돌려줌) ── */
+var SCAN=null;
+function run(){
+  var c=C(); if(!c.device){ toast("어떤 건지 골라 주세요"); return; }
+  var b=$("fRun"); if(b) b.disabled=true;
+  var L=["👂 말한 증상 정리 중","🔎 "+c.device+" 비슷한 고장 찾는 중","💰 인터넷에 올라온 비용 확인 중","🧰 해 볼 점검 고르는 중"]; if(MEM.img) L.splice(1,0,"📷 표시창 읽는 중");
+  $("fScan").innerHTML='<div class="scan"><span class="radar"></span><span id="fNow">'+esc(L[0])+'</span></div>';
+  var k=0; clearInterval(SCAN); SCAN=setInterval(function(){ var e=$("fNow"); if(!e){ clearInterval(SCAN); return; } k=Math.min(L.length-1,k+1); e.textContent=L[k]; },2600);
+  var sym=[c.text,c.when].filter(Boolean).join(" · ");
+  token().then(function(t){ if(!t) throw new Error("🔑 로그인하면 원인을 찾아 드려요");
+    return fetch("/api/podoya",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify({op:"tool",kind:"fix",device:c.device,brand:APPL.test(c.device)?c.brand:"모름",symptom:sym,sounds:c.sounds,img:MEM.img||undefined})})
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok||!j.ok||!j.fix) throw new Error(j.error||("오류 "+r.status)); return j; }); }); })
+  .then(function(j){ clearInterval(SCAN); C().fix=j.fix; go(3); })
+  .catch(function(e){ clearInterval(SCAN); var s=$("fScan"); if(s) s.innerHTML=""; var bb=$("fRun"); if(bb) bb.disabled=false; toast(e.message); });
+}
+
+/* ── ④ 근처 수리점 (카카오 장소 · 거리순 · 결과는 메모리에만) ── */
+function shopQ(d){ return d==="자동차"?"자동차정비":d==="보일러"?"보일러수리":d==="에어컨"?"에어컨수리":d==="수도·배관"?"배관설비":d==="냉장고"?"냉장고수리":d==="세탁기"||d==="건조기"?"세탁기수리":"가전제품수리"; }
+function findNear(){
+  var c=C(), area=String(($("fArea")||{}).value||"").trim().slice(0,20); MEM.area=area;
+  var b=$("fFind"); if(b) b.disabled=true;
+  $("fScan").innerHTML='<div class="scan"><span class="radar"></span><span>가까운 곳부터 찾고 있어요.<br>'+(area?esc(area)+" 근처":"📍 지금 위치")+' '+esc(shopQ(c.device))+'</span></div>';
+  var where=area?Promise.resolve(null):new Promise(function(ok){
+    if(!navigator.geolocation){ ok(null); return; }
+    navigator.geolocation.getCurrentPosition(function(p){ ok({x:p.coords.longitude,y:p.coords.latitude}); },function(){ ok(null); },{timeout:8000,maximumAge:300000});
+  });
+  where.then(function(loc){
+    if(!area&&!loc) throw {msg:"위치를 쓸 수 없어요. 동네 이름을 적고 [찾기]를 눌러 주세요"};
+    var u="/api/call-find?q="+encodeURIComponent((area?area+" ":"")+shopQ(c.device))+(loc?"&x="+loc.x+"&y="+loc.y:"");
+    return fetch(u).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok||!j.ok) throw {msg:j.error||("수리점을 찾지 못했어요 ("+r.status+")")}; return j; }); });
+  }).then(function(j){
+    var it=(j.items||[]).filter(function(x){ return x&&x.name; }); it.sort(function(a,b){ return (a.dist||9e9)-(b.dist||9e9); });
+    MEM.list=it.slice(0,3).map(function(x){ return {name:String(x.name).slice(0,40),cat:String(x.cat||"").split(/>|·/).pop().trim().slice(0,16),phone:String(x.phone||"").slice(0,20),addr:String(x.addr||"").slice(0,60),dist:+x.dist||0}; });
+    MEM.sel=0; toast(MEM.list.length?"가까운 수리점 "+MEM.list.length+"곳을 찾았어요":"근처에서 찾지 못했어요 — 동네를 바꿔 보세요"); draw();
+  }).catch(function(e){ var bb=$("fFind"); if(bb) bb.disabled=false; var s=$("fScan"); if(s) s.innerHTML=""; toast((e&&e.msg)||"수리점을 찾지 못했어요"); });
+}
+
+/* ── ④ AI 전화 — 이 화면 위에 겹쳐 열기 (돌아와도 고른 수리점이 메모리에 남음) ── */
+function callNow(){
+  var x=MEM.list[MEM.sel]; if(!x||!x.phone){ toast("수리점 전화번호가 없어요"); return; }
+  var nm=String(($("fName")||{}).value||"").replace(/[0-9]/g,"").trim().slice(0,10); ST.name=nm;
+  var c=C(), top=c.fix&&c.fix.causes[0]; c.fx=Math.random().toString(36).slice(2,10); c.visit=""; c.remind=false; save();
+  var sym=(top?top.name+" 의심 · ":"")+c.text;
+  var ask=c.device==="자동차"?"점검비·수리비가 대략 얼마인지, 가장 빠른 입고 날짜·시간이 언제인지 묻고 되면 예약 부탁해 줘":"출장비·수리비가 대략 얼마인지, 가장 빠른 방문 날짜·시간이 언제인지 묻고 되면 방문 예약 부탁해 줘";
+  var u="/call/?kind=ask&fx="+c.fx+"&dev="+encodeURIComponent(c.device)+"&sym="+encodeURIComponent(sym.slice(0,40))+"&shop="+encodeURIComponent(x.name)+"&phone="+encodeURIComponent(x.phone)+"&addr="+encodeURIComponent(x.addr)+"&cat="+encodeURIComponent(x.cat||"수리")+(nm?"&nm="+encodeURIComponent(nm):"")+"&ask="+encodeURIComponent(ask);
+  var f=document.createElement("iframe"); f.id="ov"; f.src=u; f.setAttribute("allow","microphone; autoplay; clipboard-write"); document.body.appendChild(f);
+}
+/* AI 전화 화면이 닫기·결과 띠를 누르면 부름 */
+window.cfPageClose=function(){ var f=$("ov"); if(f) f.remove(); load(); var r=res(), c=C(); if(r){ if(r.when&&!c.visit){ var d=parseWhen(r.when,r.at); if(d) c.visit=d.toISOString(); } save(); go(5); } };
+window.cfFxDone=function(){ load(); };
+
+/* ── ⑤ 방문 1시간 전 알림 (기존 /api/hub remind_add · 한 번 · 로그인 필요 · 무료) ── */
+function token(){
+  try{ var c=window.__cfSbClient; if(c&&c.auth&&c.auth.getSession) return c.auth.getSession().then(function(r){ var s=r&&r.data&&r.data.session; return s?s.access_token:null; }); }catch(e){}
+  try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var t=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)); if(t) return Promise.resolve(t); } } }catch(e){}
+  return Promise.resolve(null);
+}
+function hub(body){
+  return token().then(function(t){ if(!t) throw {login:1};
+    return fetch("/api/hub",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+t},body:JSON.stringify(body)})
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(r.status===401) throw {login:1}; if(!r.ok||j.error) throw {msg:j.error}; return j; }); }); });
+}
+function remind(){
+  var c=C(), v=c.visit?new Date(c.visit):null; if(!v){ toast("방문 시각을 먼저 적어 주세요"); return; }
+  var a=new Date(v.getTime()-36e5); if(a<=new Date()){ toast("방문 1시간 전이 이미 지났어요"); return; }
+  var b=$("fRem"); if(b) b.disabled=true;
+  hub({op:"remind_add",text:"🔧 "+(c.device||"수리")+" 기사님 방문 1시간 전 ("+dayLbl(v)+")",kind:"once",at:a.toISOString(),off:-new Date().getTimezoneOffset(),hh:a.getHours(),mm:a.getMinutes()})
+  .then(function(j){ c.remind=true; save(); draw(); toast("🔔 "+dayLbl(a)+"에 알려 줄게요"+(j&&j.subs===0?" (🔔 알림 허용을 켜 주세요)":"")); },
+    function(e){ var bb=$("fRem"); if(bb) bb.disabled=false; toast(e&&e.login?"🔑 로그인하면 알림을 넣을 수 있어요":"알림을 넣지 못했어요"+(e&&e.msg?": "+e.msg:"")); });
+}
+
+/* ── 이벤트 ── */
+document.addEventListener("click",function(e){
+  var b=e.target.closest("button,a"); if(!b) return; var id=b.id, c=C();
+  if(id==="fMic") return mic();
+  if(id==="fGo") return next1();
+  if(b.hasAttribute("data-ch")){ $("fTxt").value=b.getAttribute("data-ch"); return next1(); }
+  if(b.hasAttribute("data-dev")){ c.device=b.getAttribute("data-dev"); if(whenOpts(c.device).indexOf(c.when)<0) c.when=""; save(); draw(); return; }
+  if(b.hasAttribute("data-brand")){ c.brand=b.getAttribute("data-brand"); save(); draw(); return; }
+  if(b.hasAttribute("data-when")){ c.when=b.getAttribute("data-when"); save(); draw(); return; }
+  if(b.hasAttribute("data-snd")){ var s=b.getAttribute("data-snd"), i=c.sounds.indexOf(s); if(i>=0) c.sounds.splice(i,1); else c.sounds.push(s); save(); draw(); return; }
+  if(id==="fRun") return run();
+  if(id==="fBack1") return go(1);
+  if(id==="fTo4") return go(4);
+  if(id==="fBack2") return go(2);
+  if(id==="fFind") return findNear();
+  if(b.hasAttribute("data-hc")){ MEM.sel=+b.getAttribute("data-hc"); draw(); return; }
+  if(id==="fCall") return callNow();
+  if(id==="fSelf"){ c.fx=""; save(); return go(5); }
+  if(id==="fBack3") return go(3);
+  if(id==="fRem") return remind();
+  if(id==="fRe"){ c.fx=""; c.visit=""; c.remind=false; save(); return go(4); }
+  if(id==="fNew"){ ST.cur=fresh(); MEM.list=[]; MEM.img=""; save(); draw(); return; }
+});
+document.addEventListener("change",function(e){
+  var t=e.target;
+  if(t.id==="fPic") return pic(t.files&&t.files[0]);
+  if(t.id==="fVisit"){ var d=t.value?new Date(t.value):null; C().visit=d&&!isNaN(d)?d.toISOString():""; C().remind=false; save(); draw(); }
+});
+document.addEventListener("keydown",function(e){ if(e.key==="Enter"&&e.target.id==="fTxt"){ e.preventDefault(); next1(); } if(e.key==="Enter"&&e.target.id==="fArea"){ e.preventDefault(); findNear(); } });
+$("close").onclick=function(){ try{ if(window.parent!==window&&window.parent.cfPageClose){ window.parent.cfPageClose(); return; } }catch(e){} location.href="/"; };
+
+load();
+if(C().step===5&&Date.now()-(C().at||0)>7*864e5) ST.cur=fresh();
+/* ?q= (홈·소리에서 문장으로) */
+try{ var Q=new URLSearchParams(location.search).get("q"); if(Q){ history.replaceState(null,"",location.pathname); ST.cur=fresh(); var t=clean(Q).replace(/(고쳐|봐|수리해|알아봐)\s*(줘|주세요)?$/,"").trim(); if(t.length>=2){ save(); $("view").innerHTML='<input id="fTxt" value="'+esc(t)+'">'; next1(); } } }catch(e){}
+save(); draw();
+})();
+</script>
+</body>
+</html>
