@@ -31,6 +31,7 @@
      · v594 (통화 서버 v7.8) ⏰ 나중에 걸기(11시간 안 · 밤 제외 · 밤에 막히면 아침 8시 30분 예약 단추) · 결과는 📩 받은 결과
          · 🧾 해지·환불 챙기기: 접수번호·처리 예정일 기록(이 기기) → 예정일 알림 → [📞 진행 확인 전화] · ✍️ 요청 글(/api/claim)
      · v598 '해지·환불 끝까지' → '해지·환불 챙기기' · 📒 활동 기록 한눈에(/activity/) 칸
+     · v604 ?pal=대화ID — 🤝 AI 대화 약속으로 연 예약 전화의 결과(됐는지·날짜·시각·인원)를 두 사람 포도야 대화에 알림 · 가게 이름·번호는 안 보냄
      · v599 ?go=1 — 🤝 AI 대화 4단계 '최종 승인'으로 열면: 가게를 찾으면 확인 화면에서 5초 뒤 자동으로 전화 (취소 가능 · 예약자 이름이 없으면 멈춤) · 규칙 아래 🛡 보안 원칙 링크 -->
 <html lang="ko">
 <head>
@@ -1874,6 +1875,34 @@ csDraw();
       var t=setInterval(function(){ if(stop){ clearInterval(t); return; } k--; var g=$("goN"); if(g) g.textContent=k; if(k<=0){ clearInterval(t); var c=$("goCd"); if(c) c.remove(); if(step===1) $("aiGo").click(); } },1000);
     },500);
   },500);
+})();
+
+/* ════════ v604 📞 🤝 AI 대화에서 정한 약속(?pal=대화ID)으로 연 예약 전화 → 결과를 두 사람 포도야 대화에 알림 ════════
+   · 보내는 것: 됐는지(ok) · 날짜 · 시각 · 인원(내가 정한 조건)뿐 — 가게 이름·번호·주소(카카오 장소 정보)는 보내지 않는다
+   · 가게 이름 등은 내가 직접 적은 한마디로만 (60자 · 번호는 서버가 막음) */
+(function(){
+  var pid=""; try{ pid=String(new URLSearchParams(location.search).get("pal")||"").replace(/[^A-Za-z0-9]/g,"").slice(0,10); }catch(e){} if(!pid) return;
+  function tok(){
+    try{ var P=window.parent, c=P&&P!==window&&P.__cfSbClient; if(c&&c.auth&&c.auth.getSession) return c.auth.getSession().then(function(r){ var x=r&&r.data&&r.data.session; return x?x.access_token:null; }); }catch(e){}
+    try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var t=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)); if(t) return Promise.resolve(t); } } }catch(e){}
+    return Promise.resolve(null);
+  }
+  function post(b){ b.op="booked"; b.id=pid;
+    return tok().then(function(t){ if(!t) throw new Error("로그인이 필요해요");
+      return fetch("/api/pal",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+t},body:JSON.stringify(b)}).then(function(r){ return r.json().catch(function(){ return {}; }); }); })
+      .then(function(j){ if(!j||!j.ok) throw new Error((j&&j.error)||"알리지 못했어요"); return j; }); }
+  var okSent=false;
+  function card(){ var old=$("palBk"); if(old) old.remove(); var sb=$("shareBtn"); if(!sb) return;
+    sb.insertAdjacentHTML("beforebegin",'<div class="card" id="palBk"><p class="h">🤝 친구 포도야에게도 알렸어요</p><p class="mu sm" style="margin:0 0 8px;line-height:1.6">약속한 친구의 AI 대화에 <b>예약 완료 · 날짜·시각·인원</b>이 떴어요. 가게 이름은 보내지 않아요 — 알려 주고 싶으면 한마디로 적어 주세요.</p><div class="share"><input id="palMemo" maxlength="60" placeholder="예) 가게 이름, 2층 창가 자리"><button id="palMemoGo">보내기</button></div></div>');
+    $("palMemoGo").onclick=function(){ var b=this, m=String($("palMemo").value||"").trim(); if(!m){ toast("보낼 한마디를 적어 주세요"); return; } b.disabled=true;
+      post({memo:m}).then(function(){ b.disabled=false; toast("친구 포도야 대화에 한마디를 보냈어요"); },function(e){ b.disabled=false; toast(e.message); }); };
+  }
+  var _cb=confirmBooking;
+  confirmBooking=function(){ var r=_cb.apply(this,arguments);
+    if(S.booking&&!okSent){ okSent=true; post({ok:true,date:S.booking.date,time:S.booking.time,ppl:S.booking.ppl}).then(card,function(e){ okSent=false; toast("친구에게 예약 결과를 알리지 못했어요 · "+e.message); }); }
+    return r; };
+  var _fl=failed;
+  failed=function(){ var r=_fl.apply(this,arguments); if(!okSent) post({ok:false,date:S.date,time:S.time,ppl:S.ppl}).catch(function(){}); return r; };
 })();
 
 S.date=ymd(today());

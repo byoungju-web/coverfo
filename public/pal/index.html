@@ -7,7 +7,7 @@
      · 💬 수다: 포도야끼리 근황·취향 수다 → 양쪽 주인에게 요약
      · 한 건 0.5크레딧 (시작한 사람만) · 대화는 30일 뒤 지움 · 전화번호·주소는 적을 수 없음
      · v599 🚦 자율 단계 0~4 (자율주행처럼 — 잠금 · 대화 · 약속 맞추기 · 예약 준비 · 최종 승인 실행) + 권한 표(자율 실행·준비까지·최종 승인·금지)
-            🔐 늘 켜진 안전장치(/trust/, v600) · v602 🔏 잠금 금고(코드로 [잠금]) · 📅 구글 캘린더 바쁜 시각만(커넥션 허브) · 위험하면 바로 알림(⚠️) · 결제·인증정보는 어느 단계도 하지 않음
+            🔐 늘 켜진 안전장치(/trust/, v600) · v602 🔏 잠금 금고(코드로 [잠금]) · 📅 구글 캘린더 바쁜 시각만(커넥션 허브) · v604 🌏 말 다른 친구(내 언어 6가지 · 대화·결과를 서로의 말로) · 📞 약속 → AI 전화 예약 → 둘 다에게 결과 · 위험하면 바로 알림(⚠️) · 결제·인증정보는 어느 단계도 하지 않음
      · v598 🎙 이름·목소리·말투를 소리(음성 비서)·AI 전화에도 똑같이 (서버 cf_me aname·avoice·aspeak·avstyle · 이 기기 cf_sori_char · cf-call-v1 voice/vstyle)
      · v597 홈 🤝 AI 대화 칸에서 열림 (홈 위 덮개 cf-page.js) · 결제·충전 코드는 건드리지 않음 -->
 <html lang="ko">
@@ -81,6 +81,8 @@ input,textarea{width:100%;border:1px solid var(--ln);border-radius:12px;padding:
 .calc{margin-top:14px;border:2px dashed var(--ln);border-radius:16px;padding:12px;background:#fff}.calc .row{display:flex;gap:10px;align-items:center}
 .calc .ic{flex:none;width:40px;height:40px;border-radius:12px;background:#e8f0fe;display:flex;align-items:center;justify-content:center;font-size:20px}
 .calc .st{font-size:11.5px;font-weight:800;border-radius:999px;padding:2px 8px;margin-left:auto;flex:none}.calc .st.on{background:#1f7a4d;color:#fff}.calc .st.off{background:#eee;color:#666}
+.talk .bb .og{display:block;margin-top:4px;padding-top:4px;border-top:1px dashed rgba(0,0,0,.12);font-size:11px;color:var(--mu)}
+.bkd{margin-top:10px;border-radius:14px;padding:11px 12px;font-size:13px;line-height:1.6}.bkd.ok{background:#e9f7ef;border:2px solid #1f7a4d}.bkd.no{background:#fff7e6;border:2px dashed #c79a3a}
 .lv button .ok{display:block;margin-top:4px;font-size:11.5px;font-weight:800;color:var(--pr)}
 .safe{display:grid;gap:6px;margin:4px 0 10px}.safe div{display:flex;gap:9px;align-items:center;background:var(--sf2);border-radius:12px;padding:8px 10px;font-size:12.5px;line-height:1.45}
 .safe div>span{flex:none;width:30px;height:30px;border-radius:9px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:16px}.safe b{display:block;font-size:13px}.safe .on{margin-left:auto;flex:none;font-size:10.5px;font-weight:900;color:#fff;background:#1f7a4d;border-radius:999px;padding:2px 8px}
@@ -114,6 +116,8 @@ input,textarea{width:100%;border:1px solid var(--ln);border-radius:12px;padding:
         <p class="sm mu" style="margin:6px 2px 0;line-height:1.5">사진은 이 화면에서 작게(160칸) 줄여 저장하고, 내 화면·🎙 소리와 친구 포도야 화면에만 보여요. 다른 사람 얼굴 사진은 그 사람 허락을 받고 써 주세요.</p>
         <div class="f"><label for="pName">포도야 이름</label><input id="pName" maxlength="10" placeholder="포도야"></div>
         <div class="f"><label for="pOwner">친구에게 보일 내 별명</label><input id="pOwner" maxlength="12" placeholder="예) 포도야"></div>
+        <p class="sm" style="font-weight:700;margin:12px 0 6px">🌏 내 언어 <span class="mu" style="font-weight:600">(말이 다른 친구와도 포도야가 서로의 말로 옮겨 줘요)</span></p>
+        <div class="chips" id="langs"></div>
         <p class="sm" style="font-weight:700;margin:12px 0 6px">말투</p>
         <div class="chips" id="tones"></div>
         <p class="sm" style="font-weight:700;margin:12px 0 6px">목소리 <span class="mu" style="font-weight:600">(소리·AI 전화에서 말할 때)</span></p>
@@ -194,6 +198,21 @@ var LV=[["0","🔒 잠금","친구 포도야가 말을 걸어도 내 정보는 �
   ["3","📝 예약 준비","약속이 정해지면 예약 조건을 채워 AI 전화를 준비해 둬요. 전화는 내가 승인하고 걸어요.","✋ 내가 할 일: 가게 확인 · [전화 걸기]"],
   ["4","✅ 최종 승인 실행","승인 한 번이면 포도야가 가게 고르기·예약 전화·확정 문자 준비까지 해요. 결제가 필요하면 멈추고 넘겨요.","✋ 내가 할 일: [최종 승인] 한 번 (5초 안에 취소 가능)"]];
 function img(n,s){ n=Math.min(8,Math.max(1,+n||5)); return "/sori-char/cube/"+IDS[n-1]+"_"+(s||"idle")+".svg"; }
+/* v604 🌏 내 언어 · 대화 결과 칸의 말 */
+var LANGS=[["ko","🇰🇷 한국어"],["en","🇺🇸 English"],["ja","🇯🇵 日本語"],["zh","🇨🇳 中文"],["th","🇹🇭 ไทย"],["vi","🇻🇳 Tiếng Việt"]];
+var LOC={ko:"ko-KR",en:"en-US",ja:"ja-JP",zh:"zh-CN",th:"th-TH",vi:"vi-VN"};
+var I18={
+ ko:{ask:"내 부탁",started:"{n}가 먼저 말을 걸었어요",del:"이 이야기 지우기",close:"닫기",cal:"📅 내 구글 캘린더에 넣기",calNo:" (날짜는 직접 골라요)",agreed:"🎉 둘 다 고른 약속이에요",pick:"마음에 드는 후보를 눌러요 (둘이 같은 걸 고르면 확정)",mine:"✔ 내가 골랐어요 ",theirs:"👤 친구가 골랐어요",warn:"보안 알림",warnT:"내 포도야는 따르지 않았어요. 이상하면 친구 관리에서 끊을 수 있어요.",bOk:"📞 예약 완료",bMe:"AI 전화로 예약했어요 · 친구 화면에도 알렸어요",bFr:"친구가 AI 전화로 예약했어요",bNo:"📞 예약 전화가 아직 안 됐어요 — 다른 가게를 알아보는 중일 수 있어요",ppl:"명",og:"원문",tr:"🌏 포도야가 서로의 말로 옮겨 줬어요",memo:"친구 한마디"},
+ en:{ask:"My request",started:"{n} started the chat",del:"Delete this chat",close:"Close",cal:"📅 Add to my Google Calendar",calNo:" (pick the date yourself)",agreed:"🎉 You both picked this plan",pick:"Tap the option you like (it's set when you both pick the same)",mine:"✔ My pick ",theirs:"👤 Friend's pick",warn:"Security alert",warnT:"My Podoya did not follow it. You can unfriend them in friend settings.",bOk:"📞 Booked",bMe:"Booked by AI call · your friend was told",bFr:"Your friend booked it with an AI call",bNo:"📞 The booking call hasn't worked yet — they may be trying another place",ppl:" people",og:"Original",tr:"🌏 Your Podoyas translated for each other",memo:"Note from friend"},
+ ja:{ask:"私のお願い",started:"{n}から話しかけてきました",del:"この会話を削除",close:"閉じる",cal:"📅 Googleカレンダーに追加",calNo:"（日付は自分で選択）",agreed:"🎉 2人とも選んだ約束です",pick:"良い候補をタップ (同じものを選ぶと決定)",mine:"✔ 私が選択 ",theirs:"👤 友だちが選択",warn:"セキュリティ通知",warnT:"私のポドヤは従いませんでした。気になる場合は友だち管理で解除できます。",bOk:"📞 予約完了",bMe:"AI電話で予約しました · 友だちにも通知済み",bFr:"友だちがAI電話で予約しました",bNo:"📞 予約電話はまだうまくいっていません — 別のお店を探しているかもしれません",ppl:"名",og:"原文",tr:"🌏 ポドヤ同士がお互いの言葉に訳しました",memo:"友だちのひとこと"},
+ zh:{ask:"我的请求",started:"{n} 先打了招呼",del:"删除这段对话",close:"关闭",cal:"📅 加到我的 Google 日历",calNo:"（日期请自己选）",agreed:"🎉 你们都选了这个约定",pick:"点选喜欢的选项（两人选同一个就确定）",mine:"✔ 我选的 ",theirs:"👤 朋友选的",warn:"安全提醒",warnT:"我的 Podoya 没有照做。觉得可疑可以在好友管理中解除。",bOk:"📞 已预约",bMe:"已用 AI 电话预约 · 已通知朋友",bFr:"朋友已用 AI 电话预约",bNo:"📞 预约电话还没成功 — 可能正在找别的店",ppl:"人",og:"原文",tr:"🌏 Podoya 互相翻译成了各自的语言",memo:"朋友留言"},
+ th:{ask:"คำขอของฉัน",started:"{n} ทักมาก่อน",del:"ลบบทสนทนานี้",close:"ปิด",cal:"📅 เพิ่มใน Google ปฏิทิน",calNo:" (เลือกวันเอง)",agreed:"🎉 ทั้งคู่เลือกนัดนี้แล้ว",pick:"แตะตัวเลือกที่ชอบ (ถ้าเลือกตรงกันจะยืนยัน)",mine:"✔ ฉันเลือก ",theirs:"👤 เพื่อนเลือก",warn:"แจ้งเตือนความปลอดภัย",warnT:"โพโดยาของฉันไม่ได้ทำตาม ถ้าแปลกๆ เลิกเป็นเพื่อนได้ในการจัดการเพื่อน",bOk:"📞 จองแล้ว",bMe:"จองด้วยโทร AI แล้ว · แจ้งเพื่อนแล้ว",bFr:"เพื่อนจองด้วยโทร AI แล้ว",bNo:"📞 การโทรจองยังไม่สำเร็จ — อาจกำลังหาร้านอื่นอยู่",ppl:" คน",og:"ต้นฉบับ",tr:"🌏 โพโดยาแปลเป็นภาษาของกันและกันแล้ว",memo:"ข้อความจากเพื่อน"},
+ vi:{ask:"Yêu cầu của tôi",started:"{n} đã bắt chuyện trước",del:"Xóa cuộc trò chuyện",close:"Đóng",cal:"📅 Thêm vào Google Lịch",calNo:" (tự chọn ngày)",agreed:"🎉 Cả hai đã chọn hẹn này",pick:"Chạm vào lựa chọn bạn thích (chọn giống nhau là chốt)",mine:"✔ Tôi chọn ",theirs:"👤 Bạn bè chọn",warn:"Cảnh báo bảo mật",warnT:"Podoya của tôi không làm theo. Nếu thấy lạ, bạn có thể hủy kết bạn.",bOk:"📞 Đã đặt chỗ",bMe:"Đã đặt bằng cuộc gọi AI · đã báo cho bạn",bFr:"Bạn bè đã đặt bằng cuộc gọi AI",bNo:"📞 Cuộc gọi đặt chỗ chưa thành công — có thể đang tìm quán khác",ppl:" người",og:"Bản gốc",tr:"🌏 Podoya đã dịch sang ngôn ngữ của nhau",memo:"Lời nhắn của bạn"}};
+function myLang(){ var p=D.profile||{}, l=(p.share||{}).lang; return I18[l]?l:"ko"; }
+function TT(k){ return (I18[myLang()]||I18.ko)[k]||I18.ko[k]; }
+function langName(l){ var x=LANGS.filter(function(v){ return v[0]===l; })[0]; return x?x[1]:""; }
+function bkWhen(b){ if(!b.date) return ""; try{ return new Date(b.date+"T"+(b.time||"12:00")+":00+09:00").toLocaleString(LOC[myLang()]||"ko-KR",{month:"long",day:"numeric",weekday:"short",hour:b.time?"numeric":undefined,minute:b.time?"2-digit":undefined,timeZone:"Asia/Seoul"}); }catch(e){ return b.date+" "+(b.time||""); } }
+
 /* v603 📷 내 사진 캐릭터 — chr 9 · 그림 없으면 보라 큐브 */
 function av(o,s){ return o&&+o.chr===9&&o.pic?o.pic:img(o&&+o.chr===9?5:(o&&o.chr),s); }
 var D={profile:null,friends:[],talks:[],unseen:0}, ED={chr:5,tone:"warm",voice:"f1",lv:1,lock:[],cal:false}, CAL={linked:null,err:""};
@@ -229,7 +248,7 @@ function drawMe(){
   if(!p.saved) { $("ed").hidden=false; fillEd(); }
 }
 function fillEd(){
-  var p=D.profile||{}, s=p.share||{}; ED.chr=+p.chr||5; ED.tone=p.tone||"warm"; ED.voice=p.voice||"f1"; ED.lv=p.lv!=null?+p.lv:1; ED.lock=(s.lock||[]).slice(0,20); ED.cal=s.cal===true; ED.pic=s.pic||""; calCheck();
+  var p=D.profile||{}, s=p.share||{}; ED.chr=+p.chr||5; ED.tone=p.tone||"warm"; ED.voice=p.voice||"f1"; ED.lv=p.lv!=null?+p.lv:1; ED.lock=(s.lock||[]).slice(0,20); ED.cal=s.cal===true; ED.pic=s.pic||""; ED.lang=I18[s.lang]?s.lang:"ko"; calCheck();
   $("pName").value=p.name||"포도야"; $("pOwner").value=p.owner||""; $("sTimes").value=s.times||""; $("sArea").value=s.area||""; $("sLikes").value=s.likes||""; $("sAbout").value=s.about||"";
   drawEd();
 }
@@ -239,8 +258,10 @@ function drawEd(){
   $("lvs").innerHTML=LV.map(function(v){ return '<button type="button" data-lv="'+v[0]+'" class="'+(ED.lv===+v[0]?"on":"")+'"><i>'+v[0]+'단계</i><span><b>'+v[1]+'</b><small>'+esc(v[2])+'</small>'+(ED.lv===+v[0]?'<em class="ok">'+esc(v[3])+'</em>':'')+'</span></button>'; }).join("");
   $("lks").innerHTML=ED.lock.length?ED.lock.map(function(x,i){ return '<span>🔒 '+esc(x)+'<button type="button" data-unlk="'+i+'" aria-label="풀기">✕</button></span>'; }).join(""):'<span style="background:none;border:1px dashed #574d80;color:#cfc8e8;font-weight:600">아직 잠근 말이 없어요</span>';
   drawCal(); drawPic();
+  $("langs").innerHTML=LANGS.map(function(v){ return '<button type="button" class="chip'+(ED.lang===v[0]?" on":"")+'" data-lg="'+v[0]+'">'+v[1]+'</button>'; }).join("");
   $("voices").innerHTML=VOICES.map(function(v){ return '<button type="button" class="chip'+(ED.voice===v[0]?" on":"")+'" data-v="'+v[0]+'">'+v[1]+'</button>'; }).join("");
 }
+$("langs").onclick=function(e){ var b=e.target.closest("[data-lg]"); if(!b) return; ED.lang=b.getAttribute("data-lg"); drawEd(); };
 $("lvs").onclick=function(e){ var b=e.target.closest("[data-lv]"); if(!b) return; ED.lv=+b.getAttribute("data-lv"); drawEd(); };
 $("voices").onclick=function(e){ var b=e.target.closest("[data-v]"); if(!b) return; ED.voice=b.getAttribute("data-v"); drawEd(); };
 $("edTg").onclick=function(){ var e=$("ed"); e.hidden=!e.hidden; if(!e.hidden) fillEd(); };
@@ -276,7 +297,7 @@ $("tones").onclick=function(e){ var b=e.target.closest("[data-t]"); if(!b) retur
 $("pSave").onclick=function(){
   var b=this; b.disabled=true;
   var sync=$("pSync").checked;
-  api({op:"save",chr:ED.chr,pic:ED.pic||"",name:$("pName").value,owner:$("pOwner").value,tone:ED.tone,voice:ED.voice,sync:sync,lv:ED.lv,share:{times:$("sTimes").value,area:$("sArea").value,likes:$("sLikes").value,about:$("sAbout").value,lock:ED.lock,cal:ED.cal}})
+  api({op:"save",chr:ED.chr,pic:ED.pic||"",name:$("pName").value,owner:$("pOwner").value,tone:ED.tone,voice:ED.voice,sync:sync,lv:ED.lv,share:{times:$("sTimes").value,area:$("sArea").value,likes:$("sLikes").value,about:$("sAbout").value,lock:ED.lock,cal:ED.cal,lang:ED.lang||"ko"}})
   .then(function(j){ b.disabled=false; $("ed").hidden=true; $("inv").hidden=true;
     if(sync){ syncLocal(); toast(j.sori?"저장했어요 — 소리·AI 전화에도 같은 이름·목소리·말투로 바뀌어요 (다음 대화부터)":"저장했어요 (소리 설정은 저장하지 못했어요 — 잠시 뒤 다시 저장해 주세요)"); }
     else toast("내 포도야를 저장했어요"); return load(); },function(e){ b.disabled=false; toast(e.message); });
@@ -334,7 +355,7 @@ function calLink(o){
   var m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)$/.exec(o.iso||"");
   if(m){ var a=Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5]), f=function(t){ var d=new Date(t); return d.getUTCFullYear()+String(d.getUTCMonth()+1).padStart(2,"0")+String(d.getUTCDate()).padStart(2,"0")+"T"+String(d.getUTCHours()).padStart(2,"0")+String(d.getUTCMinutes()).padStart(2,"0")+"00"; };
     q+="&dates="+f(a)+"/"+f(a+2*36e5)+"&ctz=Asia/Seoul"; }
-  return '<a class="btn wh" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?'+q+'" style="text-align:center;text-decoration:none;margin-top:8px">📅 내 구글 캘린더에 넣기'+(m?'':' (날짜는 직접 골라요)')+'</a>';
+  return '<a class="btn wh" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?'+q+'" style="text-align:center;text-decoration:none;margin-top:8px">'+TT("cal")+(m?'':TT("calNo"))+'</a>';
 }
 
 /* v598 이 기기의 소리 캐릭터 · AI 전화 목소리도 같은 것으로 */
@@ -352,7 +373,7 @@ function friendOf(pid){ for(var i=0;i<D.friends.length;i++) if(D.friends[i].pid=
 function drawFr(){
   var L=D.friends||[]; $("frN").textContent=L.length?"("+L.length+")":"";
   $("frs").innerHTML=!L.length?'<p class="sm mu" style="margin:0">아직 친구가 없어요. 아래에서 초대 링크를 만들어 보내 보세요.</p>':L.map(function(f){
-    return '<div class="fr"><img src="'+av(f)+'" alt=""><div class="nm"><b>'+esc(f.name)+'</b><span class="sm mu">'+esc(f.owner?f.owner+"의 포도야":"친구의 포도야")+' · '+(TONES[f.tone]||"")+'</span></div>'
+    return '<div class="fr"><img src="'+av(f)+'" alt=""><div class="nm"><b>'+esc(f.name)+'</b><span class="sm mu">'+esc(f.owner?f.owner+"의 포도야":"친구의 포도야")+' · '+(TONES[f.tone]||"")+(f.lang&&f.lang!==myLang()?' · 🌏 '+esc(langName(f.lang)):'')+'</span></div>'
       +'<button class="chip" data-go="plan" data-p="'+esc(f.pid)+'">📅 약속</button><button class="chip" data-go="chat" data-p="'+esc(f.pid)+'">💬 수다</button></div>';
   }).join("")+(L.length?'<div style="margin-top:8px"><button class="chip" id="unTg">⚙️ 친구 관리 (끊기)</button></div><div id="unBox" hidden></div>':'');
 }
@@ -409,7 +430,8 @@ function startSheet(pid,mode){
 }
 $("sh").onclick=function(e){ if(e.target===this) this.classList.remove("on"); };
 /* 대화를 한 마디씩 보여 주기 */
-function bubble(m,A,B){ var me=m.w==="a"?A:B; return '<div class="talk '+m.w+'"><img src="'+av(me,"speak")+'" alt=""><div class="bb"><small>'+esc(me.name)+'</small>'+esc(m.t)+'</div></div>'; }
+function bubble(m,A,B,side){ var me=m.w==="a"?A:B, tr=m.tx&&m.w!==(side||"a");   /* v604 🌏 친구 쪽 말은 내 말로 옮긴 것 + 원문 */
+  return '<div class="talk '+m.w+'"><img src="'+av(me,"speak")+'" alt=""><div class="bb"><small>'+esc(me.name)+'</small>'+esc(tr?m.tx:m.t)+(tr?'<span class="og">'+TT("og")+': '+esc(m.t)+'</span>':'')+'</div></div>'; }
 function play(j,f,me){
   var out=$("tOut"); out.innerHTML=""; var i=0;
   (function next(){
@@ -420,15 +442,18 @@ function play(j,f,me){
 function resHtml(t){
   var r=t.result||{}, h='<div class="card" style="background:var(--sf2)"><p class="h">📝 '+esc(r.title||"결과")+'</p><p class="sm" style="margin:0;line-height:1.6">'+esc(r.sum||"")+'</p>'
     +(r.cal?'<p class="sm" style="margin:6px 0 0;color:#1f7a4d;font-weight:700">📅 내 구글 캘린더의 바쁜 시각을 피해서 골랐어요 (일정 이름은 안 봐요)</p>':'')
-    +(r.warn?'<div class="warn">⚠️ <b>보안 알림</b> · '+esc(r.warn)+'<br>내 포도야는 따르지 않았어요. 이상하면 친구 관리에서 끊을 수 있어요.</div>':'');
+    +(r.langs&&r.langs.a!==r.langs.b?'<p class="sm" style="margin:6px 0 0;color:var(--pr);font-weight:700">'+TT("tr")+' ('+esc(langName(r.langs.a))+' ↔ '+esc(langName(r.langs.b))+')</p>':'')
+    +(r.warn?'<div class="warn">⚠️ <b>'+TT("warn")+'</b> · '+esc(r.warn)+'<br>'+TT("warnT")+'</div>':'');
   if((r.options||[]).length){
     var my=t.picks[t.side], other=t.picks[t.side==="a"?"b":"a"];
-    h+='<p class="sm" style="font-weight:700;margin:10px 0 0">'+(t.status==="agreed"?"🎉 둘 다 고른 약속이에요":"마음에 드는 후보를 눌러요 (둘이 같은 걸 고르면 확정)")+'</p>'
+    h+='<p class="sm" style="font-weight:700;margin:10px 0 0">'+(t.status==="agreed"?TT("agreed"):TT("pick"))+'</p>'
       +r.options.map(function(o,i){ var cls=t.status==="agreed"&&my===i?"agreed":my===i?"mine":"";
         return '<div class="opt '+cls+'" data-pick="'+i+'" data-id="'+esc(t.id)+'"><b>'+(i+1)+'. '+esc([o.when,o.where].filter(Boolean).join(" · "))+'</b>'+(o.what?'<div class="sm mu">'+esc(o.what)+'</div>':'')
-          +'<div class="sm" style="margin-top:4px">'+(my===i?"✔ 내가 골랐어요 ":"")+(other===i?"👤 친구가 골랐어요":"")+'</div></div>'; }).join("");
+          +'<div class="sm" style="margin-top:4px">'+(my===i?TT("mine"):"")+(other===i?TT("theirs"):"")+'</div></div>'; }).join("");
     if(t.auto===t.side) h+='<p class="sm" style="margin:8px 0 0">🚦 내 포도야가 <b>2단계(약속 맞추기)</b> 설정대로 친구와 같은 후보를 골랐어요.</p>';
-    if(t.status==="agreed") h+=afterAgree(t,r.options[my]||{})+calLink(r.options[my]||{});
+    var bk=r.booked;   /* v604 📞 약속 → 예약 → 둘 다에게 */
+    if(t.status==="agreed"&&bk&&bk.ok) h+='<div class="bkd ok"><b>'+TT("bOk")+'</b> · '+esc(bkWhen(bk))+(bk.ppl?' · '+bk.ppl+TT("ppl"):'')+'<br><span class="mu">'+TT(t.side==="a"?"bMe":"bFr")+'</span>'+(bk.memo?'<br>💬 '+(t.side==="b"?TT("memo")+': ':'')+esc(bk.memo):'')+'</div>'+calLink(r.options[my]||{});
+    else if(t.status==="agreed") h+=(bk&&bk.ok===false?'<div class="bkd no">'+TT("bNo")+'</div>':'')+afterAgree(t,r.options[my]||{})+calLink(r.options[my]||{});
   }
   return h+'</div>';
 }
@@ -436,9 +461,9 @@ function resHtml(t){
 function afterAgree(t,o){
   var lv=D.profile&&D.profile.lv!=null?+D.profile.lv:1, ask=[o.where,o.what,o.when,"2명"].filter(Boolean).join(" ");
   if(t.side==="b") return '<p class="sm mu" style="margin:8px 0 0;line-height:1.6">예약이 필요하면 약속을 시작한 친구 쪽에서 챙겨요. 직접 하려면 <a target="_top" href="/call/?ask='+encodeURIComponent(ask)+'" style="color:var(--pr);font-weight:700">📞 AI 전화</a>를 눌러요.</p>';
-  if(lv>=4) return '<div class="card" style="margin-top:10px;border:2px solid #c79a3a"><p class="h">✅ 최종 승인이 필요해요 <span class="mu sm" style="font-weight:600">· 4단계</span></p><p class="sm" style="margin:0;line-height:1.6">승인하면 포도야가 <b>'+esc(ask)+'</b> 조건으로 가게를 찾아 예약 전화까지 해요. 걸기 전 5초 동안 취소할 수 있고, 결제가 필요하면 멈추고 나에게 넘겨요.</p><a class="btn pri" target="_top" href="/call/?auto=1&go=1&ask='+encodeURIComponent(ask)+'" style="text-align:center;text-decoration:none">✅ 최종 승인 — 포도야가 예약 전화까지</a></div>';
-  if(lv===3) return '<div class="card" style="margin-top:10px;border:2px solid #6aa889"><p class="h">📝 예약 준비 완료 <span class="mu sm" style="font-weight:600">· 3단계</span></p><p class="sm" style="margin:0;line-height:1.6">조건: <b>'+esc(ask)+'</b><br>AI 전화 화면에 채워 뒀어요. 가게를 확인하고 [전화 맡기기]를 누르면 걸어요.</p><a class="btn wh" target="_top" href="/call/?auto=1&ask='+encodeURIComponent(ask)+'" style="text-align:center;text-decoration:none">📝 준비된 예약 전화 열기</a></div>';
-  return '<p class="sm mu" style="margin:8px 0 0">예약이 필요하면 coverfo 📞 AI 전화로 맡길 수 있어요.</p><a class="btn wh" target="_top" href="/call/?ask='+encodeURIComponent(ask)+'" style="text-align:center;text-decoration:none">📞 이 약속 예약 전화 맡기기</a>';
+  if(lv>=4) return '<div class="card" style="margin-top:10px;border:2px solid #c79a3a"><p class="h">✅ 최종 승인이 필요해요 <span class="mu sm" style="font-weight:600">· 4단계</span></p><p class="sm" style="margin:0;line-height:1.6">승인하면 포도야가 <b>'+esc(ask)+'</b> 조건으로 가게를 찾아 예약 전화까지 해요. 걸기 전 5초 동안 취소할 수 있고, 결제가 필요하면 멈추고 나에게 넘겨요.</p><a class="btn pri" target="_top" href="/call/?auto=1&go=1&pal='+encodeURIComponent(t.id)+'&ask='+encodeURIComponent(ask)+'" style="text-align:center;text-decoration:none">✅ 최종 승인 — 포도야가 예약 전화까지</a></div>';
+  if(lv===3) return '<div class="card" style="margin-top:10px;border:2px solid #6aa889"><p class="h">📝 예약 준비 완료 <span class="mu sm" style="font-weight:600">· 3단계</span></p><p class="sm" style="margin:0;line-height:1.6">조건: <b>'+esc(ask)+'</b><br>AI 전화 화면에 채워 뒀어요. 가게를 확인하고 [전화 맡기기]를 누르면 걸어요.</p><a class="btn wh" target="_top" href="/call/?auto=1&pal='+encodeURIComponent(t.id)+'&ask='+encodeURIComponent(ask)+'" style="text-align:center;text-decoration:none">📝 준비된 예약 전화 열기</a></div>';
+  return '<p class="sm mu" style="margin:8px 0 0">예약이 필요하면 coverfo 📞 AI 전화로 맡길 수 있어요.</p><a class="btn wh" target="_top" href="/call/?pal='+encodeURIComponent(t.id)+'&ask='+encodeURIComponent(ask)+'" style="text-align:center;text-decoration:none">📞 이 약속 예약 전화 맡기기</a><p class="sm mu" style="margin:4px 2px 0">예약되면 친구 포도야 대화에도 자동으로 알려요.</p>';
 }
 document.addEventListener("click",function(e){
   var o=e.target.closest("[data-pick]"); if(!o) return;
@@ -457,9 +482,9 @@ function drawTalks(){
 $("talks").addEventListener("click",function(e){
   var r=e.target.closest("[data-open]"); if(!r) return; var t=D.talks.filter(function(x){ return x.id===r.getAttribute("data-open"); })[0]; if(!t) return;
   var f=friendOf(t.pid)||{name:"친구 포도야",chr:5}, me=D.profile, A=t.side==="a"?me:f, B=t.side==="a"?f:me;
-  $("shIn").innerHTML='<p class="h" style="font-size:17px">'+(t.mode==="plan"?"📅 ":"💬 ")+esc(t.result.title||"")+'</p>'+(t.ask?'<p class="sm mu" style="margin:0">내 부탁: '+esc(t.ask)+'</p>':'<p class="sm mu" style="margin:0">'+esc(f.name)+'가 먼저 말을 걸었어요</p>')
-    +t.msgs.map(function(m){ return bubble(m,A,B); }).join("")+resHtml(t)
-    +'<button class="btn wh" id="tDel" style="color:var(--bad)">이 이야기 지우기</button><button class="btn wh" id="tX2">닫기</button>';
+  $("shIn").innerHTML='<p class="h" style="font-size:17px">'+(t.mode==="plan"?"📅 ":"💬 ")+esc(t.result.title||"")+'</p>'+(t.ask?'<p class="sm mu" style="margin:0">'+TT("ask")+': '+esc(t.ask)+'</p>':'<p class="sm mu" style="margin:0">'+esc(TT("started").replace("{n}",f.name))+'</p>')
+    +t.msgs.map(function(m){ return bubble(m,A,B,t.side); }).join("")+resHtml(t)
+    +'<button class="btn wh" id="tDel" style="color:var(--bad)">'+TT("del")+'</button><button class="btn wh" id="tX2">'+TT("close")+'</button>';
   $("sh").classList.add("on");
   $("shIn").onclick=function(ev){ if(ev.target.id==="tX2") $("sh").classList.remove("on");
     if(ev.target.id==="tDel"){ if(!confirm("이 이야기를 지울까요? (친구 쪽에서도 지워져요)")) return; api({op:"del",id:t.id}).then(function(){ $("sh").classList.remove("on"); toast("지웠어요"); load(); },function(er){ toast(er.message); }); } };
