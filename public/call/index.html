@@ -30,7 +30,8 @@
          · 👥 비교 결과 가격 싼 순·빠른 날짜 순 · 🔊 결과 듣기(소리가 켜져 있으면 소리가 말함) · 한 사람 하루 20통
      · v594 (통화 서버 v7.8) ⏰ 나중에 걸기(11시간 안 · 밤 제외 · 밤에 막히면 아침 8시 30분 예약 단추) · 결과는 📩 받은 결과
          · 🧾 해지·환불 챙기기: 접수번호·처리 예정일 기록(이 기기) → 예정일 알림 → [📞 진행 확인 전화] · ✍️ 요청 글(/api/claim)
-     · v598 '해지·환불 끝까지' → '해지·환불 챙기기' · 📒 활동 기록 한눈에(/activity/) 칸 -->
+     · v598 '해지·환불 끝까지' → '해지·환불 챙기기' · 📒 활동 기록 한눈에(/activity/) 칸
+     · v599 ?go=1 — 🤝 AI 대화 4단계 '최종 승인'으로 열면: 가게를 찾으면 확인 화면에서 5초 뒤 자동으로 전화 (취소 가능 · 예약자 이름이 없으면 멈춤) · 규칙 아래 🛡 보안 원칙 링크 -->
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
@@ -423,6 +424,7 @@ dl.sum input{border:1px solid var(--ln);border-radius:10px;padding:6px 8px;width
     <div><b>외국 전화</b>일본·미국·태국·베트남·중국의 가게·업체 번호만, 그 나라 밤 9시~아침 8시에는 걸지 않아요.</div>
     <div><b>하루 한도</b>한 사람이 하루 20통까지 걸 수 있어요. 다시 걸려 온 전화는 48시간 안, 최대 5분만 받아요.</div>
     <div><b>예약 전화</b>지금부터 11시간 안, 밤 9시~아침 8시가 아닌 시간에만 걸어요. 여러 곳 비교는 예약하지 않아요 (내가 정해야 해서요).</div>
+    <div><a href="/trust/" style="color:#7c3aed;font-weight:800;text-decoration:none">🛡 보안 원칙 9가지 · 🚦 자율 단계 자세히 보기 ›</a></div>
   </div>
   <p class="mu sm" style="margin:10px 0 0;line-height:1.6">예약 기록은 이 기기에만 저장돼요. 통화할 때만 가게 번호·예약 조건·이름을 통화 서버로 보내요(저장 안 함). 가게 찾기는 카카오 장소 검색을 써요.</p>
 </section>
@@ -1855,6 +1857,24 @@ function remindAt(d,title){
 $("p3res").addEventListener("click",function(e){ if(e.target.closest("#rNew")){ S.caseId=""; S._chaseSet=false; S.chase=false; } },true);
 $("kinds").addEventListener("click",function(e){ if(e.target.closest("button[data-k]")){ S.caseId=""; S._chaseSet=false; } },true);
 csDraw();
+
+/* ════════ v599 ✅ 최종 승인으로 연 예약 전화 (?go=1) — 가게를 찾으면 확인 화면에서 5초 세고 자동으로 걸기 (취소 가능) ════════ */
+(function(){
+  var Q=new URLSearchParams(location.search); if(Q.get("go")!=="1") return;
+  var n=0, iv=setInterval(function(){
+    n++; if(n>40){ clearInterval(iv); toast("가게를 찾지 못했어요 — 직접 골라 주세요"); return; }
+    if(!isBook()||!S.shops.length||S.sel<0) return;
+    clearInterval(iv); $("go1").click();
+    setTimeout(function(){
+      if(step!==1) return;
+      if(!who()){ toast("예약자 이름을 적고 [📞 포도야에게 전화 맡기기]를 눌러 주세요"); try{ $("sWho").focus(); }catch(e){} return; }
+      var o=cur(), k=5, stop=false;
+      $("aiGo").insertAdjacentHTML("beforebegin",'<div class="note v" id="goCd"><b>✅ 최종 승인한 예약 전화예요</b><span id="goN">5</span>초 뒤 포도야가 <b>'+esc(o.name)+'</b>에 전화해요. 가게·조건이 다르면 취소해 주세요. <button type="button" class="chip" id="goX" style="margin-top:6px">취소</button></div>');
+      $("goX").onclick=function(){ stop=true; var c=$("goCd"); if(c) c.remove(); toast("자동 전화를 취소했어요 — 확인하고 직접 눌러 주세요"); };
+      var t=setInterval(function(){ if(stop){ clearInterval(t); return; } k--; var g=$("goN"); if(g) g.textContent=k; if(k<=0){ clearInterval(t); var c=$("goCd"); if(c) c.remove(); if(step===1) $("aiGo").click(); } },1000);
+    },500);
+  },500);
+})();
 
 S.date=ymd(today());
 /* v556 ?ask=문장 (소리 "끝까지 맡겨" · 홈) → 그 문장으로 바로 찾기 · &auto=1 → 끝까지 맡기기 켜기 */

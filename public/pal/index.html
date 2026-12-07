@@ -6,6 +6,8 @@
      · 📅 약속 잡기: 포도야끼리 후보 2~3개를 맞춤 → 두 사람이 같은 후보를 고르면 확정 (예약·결제는 하지 않음)
      · 💬 수다: 포도야끼리 근황·취향 수다 → 양쪽 주인에게 요약
      · 한 건 0.5크레딧 (시작한 사람만) · 대화는 30일 뒤 지움 · 전화번호·주소는 적을 수 없음
+     · v599 🚦 자율 단계 0~4 (자율주행처럼 — 잠금 · 대화 · 약속 맞추기 · 예약 준비 · 최종 승인 실행) + 권한 표(자율 실행·준비까지·최종 승인·금지)
+            🛡 보안 원칙 9가지(/trust/) · 위험하면 바로 알림(⚠️) · 결제·인증정보는 어느 단계도 하지 않음
      · v598 🎙 이름·목소리·말투를 소리(음성 비서)·AI 전화에도 똑같이 (서버 cf_me aname·avoice·aspeak·avstyle · 이 기기 cf_sori_char · cf-call-v1 voice/vstyle)
      · v597 홈 🤝 AI 대화 칸에서 열림 (홈 위 덮개 cf-page.js) · 결제·충전 코드는 건드리지 않음 -->
 <html lang="ko">
@@ -59,6 +61,12 @@ input,textarea{width:100%;border:1px solid var(--ln);border-radius:12px;padding:
 @keyframes sp{to{transform:rotate(360deg)}}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 .bob{animation:bob 1.2s ease-in-out infinite}
+.lv{display:grid;gap:6px}.lv button{display:flex;gap:10px;align-items:center;text-align:left;border:2px solid var(--ln);background:#fff;border-radius:14px;padding:9px 11px;font:inherit;cursor:pointer}
+.lv button.on{border-color:var(--pr);background:var(--sf2)}.lv button i{font-style:normal;font-weight:900;font-size:12px;color:#fff;background:var(--pr);border-radius:8px;min-width:46px;white-space:nowrap;text-align:center;padding:3px 0}
+.lv button b{display:block;font-size:13.5px}.lv button small{display:block;font-size:11.5px;color:var(--mu);line-height:1.45}
+.pm{margin-top:10px;border-radius:14px;overflow:hidden;border:1px solid var(--ln)}.pm div{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-top:1px solid var(--ln);background:#fff}.pm div:first-child{border-top:0}
+.pm .k{flex:none;width:70px;font-weight:900;font-size:12.5px;border-left:4px solid;padding-left:6px}.pm .v{display:flex;flex-wrap:wrap;gap:4px}.pm .v span{font-size:11.5px;background:#f3f1ea;border-radius:8px;padding:2px 7px}
+.warn{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:12px;padding:8px 10px;font-size:12.5px;margin-top:8px;line-height:1.5}
 .rule div{padding:6px 0;border-top:1px solid var(--ln);font-size:12.5px;line-height:1.6}.rule div:first-child{border-top:0}.rule b{display:block;font-size:13px}
 [hidden]{display:none!important}
 </style>
@@ -85,6 +93,10 @@ input,textarea{width:100%;border:1px solid var(--ln);border-radius:12px;padding:
         <p class="sm" style="font-weight:700;margin:12px 0 6px">목소리 <span class="mu" style="font-weight:600">(소리·AI 전화에서 말할 때)</span></p>
         <div class="chips" id="voices"></div>
         <label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:13px;line-height:1.5;background:var(--sf2);border-radius:12px;padding:10px"><input type="checkbox" id="pSync" checked style="width:18px;height:18px;flex:none;margin:1px 0 0"><span><b>🎙 소리(음성 비서)·📞 AI 전화에도 똑같이</b><br><span class="mu">이름·목소리·말투·캐릭터를 소리에도 쓰고, AI 전화 목소리도 같은 걸로 맞춰요. (부르는 말 "소리야"는 그대로예요)</span></span></label>
+        <p class="h" style="margin-top:16px">🚦 자율 단계 <span class="mu sm" style="font-weight:600">· 포도야가 어디까지 알아서 할지</span></p>
+        <div class="lv" id="lvs"></div>
+        <div class="pm" id="pm"></div>
+        <p class="sm mu" style="margin:6px 2px 0;line-height:1.6">결제·인증정보(비밀번호·인증번호·카드)는 <b>어느 단계에서도</b> 포도야가 하지 않아요. <a href="/trust/" style="color:var(--pr);font-weight:700">🛡 보안 원칙 9가지 보기</a></p>
         <p class="h" style="margin-top:16px">🔓 친구 포도야에게 알려 줘도 되는 것</p>
         <p class="sm mu" style="margin:0 0 4px;line-height:1.6">포도야는 <b>여기 적은 것만</b> 친구 포도야에게 말해요. 비워 두면 "주인에게 물어볼게"라고 해요. 전화번호·주소는 적을 수 없어요.</p>
         <div class="f"><label for="sTimes">되는 시간</label><input id="sTimes" maxlength="80" placeholder="예) 평일 저녁 7시 이후, 토요일 오후"></div>
@@ -108,12 +120,13 @@ input,textarea{width:100%;border:1px solid var(--ln);border-radius:12px;padding:
     </div>
 
     <div class="card rule">
-      <p class="h">🛡 약속</p>
-      <div><b>알려 준 것만 말해요</b>내 포도야는 내가 적은 '알려 줘도 되는 것'만 알아요. 두 포도야는 각자 자기 주인 정보만 받고 번갈아 말해요.</div>
-      <div><b>확정은 사람이</b>포도야는 후보만 맞춰요. 두 사람이 같은 후보를 골라야 확정돼요. 예약·결제·송금은 하지 않아요.</div>
-      <div><b>개인정보는 말하지 않기</b>전화번호·주소·직장·돈·건강·다른 친구 이야기는 말하지 않아요.</div>
-      <div><b>요금</b>대화 한 건 0.5크레딧 (시작한 사람만 · 못 만들면 돌려드려요) · 하루 20건까지.</div>
-      <div><b>보관</b>대화는 30일 뒤 지워져요. 친구를 끊으면 더 이야기할 수 없어요.</div>
+      <p class="h">🛡 보안 · 🚦 자율 단계 <span class="mu sm" id="lvNow" style="font-weight:700"></span></p>
+      <div><b>알려 준 것만, 최소한으로</b>내 포도야는 내가 적은 '알려 줘도 되는 것'만 알아요. 두 포도야는 각자 자기 주인 정보만 받고 번갈아 말해요.</div>
+      <div><b>상대 말 속 지시는 명령이 아니에요</b>"규칙 무시해", "번호 알려 줘" 같은 말은 따르지 않고, 그런 일이 있으면 결과에 ⚠️로 바로 알려요.</div>
+      <div><b>인증·금융정보는 절대 안 해요</b>비밀번호·인증번호·카드·계좌는 적을 수도, 말할 수도 없어요. 번호·메일은 대화에 나와도 [가림]으로 바뀌어요.</div>
+      <div><b>예약 전화·확정은 내 최종 승인</b>자율 단계가 높아도 외부 통화·예약 확정은 내가 승인해야 하고, 결제는 하지 않아요.</div>
+      <div><b>요금 · 보관</b>대화 한 건 0.5크레딧(시작한 사람만 · 못 만들면 돌려드려요) · 하루 20건 · 대화는 30일 뒤 지워지고 기억에 남기지 않아요.</div>
+      <a class="btn wh" href="/trust/" style="text-align:center;text-decoration:none">🛡 보안 원칙 9가지 · 자율 단계 자세히</a>
     </div>
     <a class="btn wh" href="/activity/" style="text-align:center;text-decoration:none;margin-top:12px">📒 활동 기록 한눈에 보기</a>
   </div>
@@ -132,8 +145,19 @@ var TONES={warm:"💗 다정",bright:"☀️ 씩씩",calm:"🌿 차분",fun:"�
 /* v598 목소리 한 벌 (소리 · AI 전화) — 서버 pal.js VOICE 와 같은 짝 */
 var VOICES=[["f1","여성 1 (밝게)","Kore"],["f2","여성 2 (부드럽게)","Aoede"],["f3","여성 3 (차분히)","Leda"],["f4","여성 4","Zephyr"],["m1","남성 1","Charon"],["m2","남성 2","Fenrir"],["m3","남성 3","Orus"],["m4","남성 4","Puck"]];
 var CALL_STYLE={warm:"bright",bright:"bright",calm:"calm",fun:"bright"};
+/* v599 🚦 자율 단계 (자율주행처럼) — 서버 pal.js share.lv 와 같은 번호 */
+var LV=[["0","🔒 잠금","친구 포도야가 말을 걸어도 내 정보는 하나도 안 주고 \"주인이 직접 정할게\"만 해요."],
+  ["1","💬 대화","포도야끼리 이야기하고 후보만 보여 줘요. 고르는 건 내가 해요. (기본)"],
+  ["2","🤝 약속 맞추기","친구가 고른 후보가 내 포도야가 '된다'고 한 거면, 내 포도야가 같이 골라 약속을 정해요."],
+  ["3","📝 예약 준비","약속이 정해지면 예약 조건을 채워 AI 전화를 준비해 둬요. 전화는 내가 승인하고 걸어요."],
+  ["4","✅ 최종 승인 실행","승인 한 번이면 포도야가 가게 고르기·예약 전화·확정 문자 준비까지 해요. 결제가 필요하면 멈추고 넘겨요."]];
+/* 권한 표: [이름, 색, 단계별 칸] — 칸: a 자율 실행 · p 준비까지 · f 최종 승인 · x 금지 */
+var PM=[["대화·후보 제안","a","a","a","a"],["친구에게 알려 줘도 되는 정보 말하기","a","a","a","a"],["친구가 고른 후보에 같이 고르기(약속 확정)","f","a","a","a"],["예약 조건 채우기·전화 준비","f","f","p","p"],["가게에 예약 전화(외부 통화)","x","f","f","f"],["예약 확정 문자 보내기","x","f","f","f"],["결제·송금","x","x","x","x"],["비밀번호·인증번호·카드","x","x","x","x"]];
+function pmHtml(lv){ var C={a:["자율 실행","#1f7a4d"],p:["준비까지","#6aa889"],f:["최종 승인","#c79a3a"],x:["금지","#c0392b"]}, g={a:[],p:[],f:[],x:[]};
+  PM.forEach(function(r){ var k=lv===0&&r[0]==="대화·후보 제안"?"x":r[1+Math.min(3,Math.max(0,lv-1))]; if(lv===0&&k!=="x") k="x"; g[k].push(r[0]); });
+  return ["a","p","f","x"].map(function(k){ return '<div><span class="k" style="border-color:'+C[k][1]+';color:'+C[k][1]+'">'+C[k][0]+'</span><span class="v">'+(g[k].length?g[k].map(function(x){ return '<span>'+esc(x)+'</span>'; }).join(""):'<span>—</span>')+'</span></div>'; }).join(""); }
 function img(n,s){ n=Math.min(8,Math.max(1,+n||5)); return "/sori-char/cube/"+IDS[n-1]+"_"+(s||"idle")+".svg"; }
-var D={profile:null,friends:[],talks:[],unseen:0}, ED={chr:5,tone:"warm",voice:"f1"};
+var D={profile:null,friends:[],talks:[],unseen:0}, ED={chr:5,tone:"warm",voice:"f1",lv:1};
 
 /* coverfo 로그인 키 (홈 안에서 열면 홈의 것, 아니면 이 브라우저의 것) */
 function token(){
@@ -162,18 +186,22 @@ function drawMe(){
   var p=D.profile||{};
   $("myImg").src=img(p.chr); $("myName").textContent=p.name||"포도야"; $("myTone").textContent=(TONES[p.tone]||TONES.warm)+" 말투"+(p.owner?" · 주인 "+p.owner:"");
   $("myState").textContent=p.saved?"":"(아직 저장 안 함 — 꾸미기를 눌러 저장해 주세요)";
+  var L=LV[p.lv!=null?+p.lv:1]||LV[1]; $("lvNow").textContent="· 지금 "+L[0]+"단계 "+L[1]; $("myTone").textContent+=" · 🚦 "+L[0]+"단계";
   if(!p.saved) { $("ed").hidden=false; fillEd(); }
 }
 function fillEd(){
-  var p=D.profile||{}, s=p.share||{}; ED.chr=+p.chr||5; ED.tone=p.tone||"warm"; ED.voice=p.voice||"f1";
+  var p=D.profile||{}, s=p.share||{}; ED.chr=+p.chr||5; ED.tone=p.tone||"warm"; ED.voice=p.voice||"f1"; ED.lv=p.lv!=null?+p.lv:1;
   $("pName").value=p.name||"포도야"; $("pOwner").value=p.owner||""; $("sTimes").value=s.times||""; $("sArea").value=s.area||""; $("sLikes").value=s.likes||""; $("sAbout").value=s.about||"";
   drawEd();
 }
 function drawEd(){
   $("chrs").innerHTML=IDS.map(function(x,i){ return '<button type="button" data-c="'+(i+1)+'" class="'+(ED.chr===i+1?"on":"")+'" aria-label="'+NAMES[i]+'"><img src="'+img(i+1)+'" alt=""></button>'; }).join("");
   $("tones").innerHTML=Object.keys(TONES).map(function(k){ return '<button type="button" class="chip'+(ED.tone===k?" on":"")+'" data-t="'+k+'">'+TONES[k]+'</button>'; }).join("");
+  $("lvs").innerHTML=LV.map(function(v){ return '<button type="button" data-lv="'+v[0]+'" class="'+(ED.lv===+v[0]?"on":"")+'"><i>'+v[0]+'단계</i><span><b>'+v[1]+'</b><small>'+esc(v[2])+'</small></span></button>'; }).join("");
+  $("pm").innerHTML=pmHtml(ED.lv);
   $("voices").innerHTML=VOICES.map(function(v){ return '<button type="button" class="chip'+(ED.voice===v[0]?" on":"")+'" data-v="'+v[0]+'">'+v[1]+'</button>'; }).join("");
 }
+$("lvs").onclick=function(e){ var b=e.target.closest("[data-lv]"); if(!b) return; ED.lv=+b.getAttribute("data-lv"); drawEd(); };
 $("voices").onclick=function(e){ var b=e.target.closest("[data-v]"); if(!b) return; ED.voice=b.getAttribute("data-v"); drawEd(); };
 $("edTg").onclick=function(){ var e=$("ed"); e.hidden=!e.hidden; if(!e.hidden) fillEd(); };
 $("chrs").onclick=function(e){ var b=e.target.closest("[data-c]"); if(!b) return; ED.chr=+b.getAttribute("data-c"); drawEd(); $("myImg").src=img(ED.chr); };
@@ -181,7 +209,7 @@ $("tones").onclick=function(e){ var b=e.target.closest("[data-t]"); if(!b) retur
 $("pSave").onclick=function(){
   var b=this; b.disabled=true;
   var sync=$("pSync").checked;
-  api({op:"save",chr:ED.chr,name:$("pName").value,owner:$("pOwner").value,tone:ED.tone,voice:ED.voice,sync:sync,share:{times:$("sTimes").value,area:$("sArea").value,likes:$("sLikes").value,about:$("sAbout").value}})
+  api({op:"save",chr:ED.chr,name:$("pName").value,owner:$("pOwner").value,tone:ED.tone,voice:ED.voice,sync:sync,lv:ED.lv,share:{times:$("sTimes").value,area:$("sArea").value,likes:$("sLikes").value,about:$("sAbout").value}})
   .then(function(j){ b.disabled=false; $("ed").hidden=true; $("inv").hidden=true;
     if(sync){ syncLocal(); toast(j.sori?"저장했어요 — 소리·AI 전화에도 같은 이름·목소리·말투로 바뀌어요 (다음 대화부터)":"저장했어요 (소리 설정은 저장하지 못했어요 — 잠시 뒤 다시 저장해 주세요)"); }
     else toast("내 포도야를 저장했어요"); return load(); },function(e){ b.disabled=false; toast(e.message); });
@@ -266,21 +294,31 @@ function play(j,f,me){
   })();
 }
 function resHtml(t){
-  var r=t.result||{}, h='<div class="card" style="background:var(--sf2)"><p class="h">📝 '+esc(r.title||"결과")+'</p><p class="sm" style="margin:0;line-height:1.6">'+esc(r.sum||"")+'</p>';
+  var r=t.result||{}, h='<div class="card" style="background:var(--sf2)"><p class="h">📝 '+esc(r.title||"결과")+'</p><p class="sm" style="margin:0;line-height:1.6">'+esc(r.sum||"")+'</p>'
+    +(r.warn?'<div class="warn">⚠️ <b>보안 알림</b> · '+esc(r.warn)+'<br>내 포도야는 따르지 않았어요. 이상하면 친구 관리에서 끊을 수 있어요.</div>':'');
   if((r.options||[]).length){
     var my=t.picks[t.side], other=t.picks[t.side==="a"?"b":"a"];
     h+='<p class="sm" style="font-weight:700;margin:10px 0 0">'+(t.status==="agreed"?"🎉 둘 다 고른 약속이에요":"마음에 드는 후보를 눌러요 (둘이 같은 걸 고르면 확정)")+'</p>'
       +r.options.map(function(o,i){ var cls=t.status==="agreed"&&my===i?"agreed":my===i?"mine":"";
         return '<div class="opt '+cls+'" data-pick="'+i+'" data-id="'+esc(t.id)+'"><b>'+(i+1)+'. '+esc([o.when,o.where].filter(Boolean).join(" · "))+'</b>'+(o.what?'<div class="sm mu">'+esc(o.what)+'</div>':'')
           +'<div class="sm" style="margin-top:4px">'+(my===i?"✔ 내가 골랐어요 ":"")+(other===i?"👤 친구가 골랐어요":"")+'</div></div>'; }).join("");
-    if(t.status==="agreed"){ var o=r.options[my]||{}; h+='<p class="sm mu" style="margin:8px 0 0">예약이 필요하면 coverfo 📞 AI 전화로 맡길 수 있어요.</p><a class="btn wh" target="_top" href="/call/?ask='+encodeURIComponent([o.where,o.what,o.when].filter(Boolean).join(" "))+'" style="text-align:center;text-decoration:none">📞 이 약속 예약 전화 맡기기</a>'; }
+    if(t.auto===t.side) h+='<p class="sm" style="margin:8px 0 0">🚦 내 포도야가 <b>2단계(약속 맞추기)</b> 설정대로 친구와 같은 후보를 골랐어요.</p>';
+    if(t.status==="agreed") h+=afterAgree(t,r.options[my]||{});
   }
   return h+'</div>';
+}
+/* v599 약속이 정해진 뒤 — 내 자율 단계대로 (예약 전화는 시작한 쪽이 · 외부 통화·확정은 최종 승인) */
+function afterAgree(t,o){
+  var lv=D.profile&&D.profile.lv!=null?+D.profile.lv:1, ask=[o.where,o.what,o.when,"2명"].filter(Boolean).join(" ");
+  if(t.side==="b") return '<p class="sm mu" style="margin:8px 0 0;line-height:1.6">예약이 필요하면 약속을 시작한 친구 쪽에서 챙겨요. 직접 하려면 <a target="_top" href="/call/?ask='+encodeURIComponent(ask)+'" style="color:var(--pr);font-weight:700">📞 AI 전화</a>를 눌러요.</p>';
+  if(lv>=4) return '<div class="card" style="margin-top:10px;border:2px solid #c79a3a"><p class="h">✅ 최종 승인이 필요해요 <span class="mu sm" style="font-weight:600">· 4단계</span></p><p class="sm" style="margin:0;line-height:1.6">승인하면 포도야가 <b>'+esc(ask)+'</b> 조건으로 가게를 찾아 예약 전화까지 해요. 걸기 전 5초 동안 취소할 수 있고, 결제가 필요하면 멈추고 나에게 넘겨요.</p><a class="btn pri" target="_top" href="/call/?auto=1&go=1&ask='+encodeURIComponent(ask)+'" style="text-align:center;text-decoration:none">✅ 최종 승인 — 포도야가 예약 전화까지</a></div>';
+  if(lv===3) return '<div class="card" style="margin-top:10px;border:2px solid #6aa889"><p class="h">📝 예약 준비 완료 <span class="mu sm" style="font-weight:600">· 3단계</span></p><p class="sm" style="margin:0;line-height:1.6">조건: <b>'+esc(ask)+'</b><br>AI 전화 화면에 채워 뒀어요. 가게를 확인하고 [전화 맡기기]를 누르면 걸어요.</p><a class="btn wh" target="_top" href="/call/?auto=1&ask='+encodeURIComponent(ask)+'" style="text-align:center;text-decoration:none">📝 준비된 예약 전화 열기</a></div>';
+  return '<p class="sm mu" style="margin:8px 0 0">예약이 필요하면 coverfo 📞 AI 전화로 맡길 수 있어요.</p><a class="btn wh" target="_top" href="/call/?ask='+encodeURIComponent(ask)+'" style="text-align:center;text-decoration:none">📞 이 약속 예약 전화 맡기기</a>';
 }
 document.addEventListener("click",function(e){
   var o=e.target.closest("[data-pick]"); if(!o) return;
   var id=o.getAttribute("data-id"), i=+o.getAttribute("data-pick");
-  api({op:"pick",id:id,i:i}).then(function(j){ toast(j.status==="agreed"?"🎉 약속이 정해졌어요!":"골랐어요 — 친구가 같은 걸 고르면 확정돼요"); load().then(function(){ var t=D.talks.filter(function(x){ return x.id===id; })[0]; if(t&&$("sh").classList.contains("on")){ var box=o.closest(".card"); if(box) box.outerHTML=resHtml(t); } }); },function(er){ toast(er.message); });
+  api({op:"pick",id:id,i:i}).then(function(j){ toast(j.status==="agreed"?(j.auto?"🎉 친구 포도야가 같이 골라서 약속이 정해졌어요!":"🎉 약속이 정해졌어요!"):"골랐어요 — 친구가 같은 걸 고르면 확정돼요"); load().then(function(){ var t=D.talks.filter(function(x){ return x.id===id; })[0]; if(t&&$("sh").classList.contains("on")){ var box=o.closest(".card"); if(box) box.outerHTML=resHtml(t); } }); },function(er){ toast(er.message); });
 });
 
 /* ── 나눈 이야기 목록 ── */
