@@ -6,13 +6,13 @@
      · 📅 약속 잡기: 포도야끼리 후보 2~3개를 맞춤 → 두 사람이 같은 후보를 고르면 확정 (예약·결제는 하지 않음)
      · 💬 수다: 포도야끼리 근황·취향 수다 → 양쪽 주인에게 요약
      · 한 건 0.5크레딧 (시작한 사람만) · 대화는 30일 뒤 지움 · 전화번호·주소는 적을 수 없음
-     · 홈 '👥 친구랑 같이 정하기' 창의 [🤝 포도야끼리 약속·수다]에서 열림 (홈 위 덮개 cf-page.js) · 결제·충전 코드는 건드리지 않음 -->
+     · v597 홈 🤝 AI 대화 칸에서 열림 (홈 위 덮개 cf-page.js) · 결제·충전 코드는 건드리지 않음 -->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f3efff">
-<title>🤝 포도야 친구 · coverfo</title>
+<title>🤝 AI 대화 · coverfo</title>
 <style>
 :root{--pr:#7c3aed;--pr2:#a78bfa;--ink:#1d1730;--mu:#6b6585;--ln:#e7e1f7;--bg:#f3efff;--sf:#fff;--sf2:#f6f3ff;--bad:#dc2626;--ok:#16a34a}
 *{box-sizing:border-box}
@@ -64,7 +64,7 @@ input,textarea{width:100%;border:1px solid var(--ln);border-radius:12px;padding:
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><button class="x" id="close" aria-label="닫기">✕</button><div><b>🤝 포도야 친구</b><small>내 포도야가 친구 포도야와 직접 약속을 맞추고 수다를 떨어요</small></div></div>
+  <div class="top"><button class="x" id="close" aria-label="닫기">✕</button><div><b>🤝 AI 대화</b><small>내 포도야가 친구 포도야와 직접 약속을 맞추고 수다를 떨어요</small></div></div>
 
   <div class="card" id="login" hidden><p class="h">🔑 로그인이 필요해요</p><p class="sm mu" style="margin:0;line-height:1.6">coverfo에 로그인한 뒤 이 화면을 다시 열어 주세요. 초대 링크로 왔다면 로그인 후 링크를 한 번 더 눌러 주세요.</p><a class="btn pri" href="/" style="text-align:center;text-decoration:none">coverfo 열기</a></div>
 
@@ -78,7 +78,7 @@ input,textarea{width:100%;border:1px solid var(--ln);border-radius:12px;padding:
         <p class="sm" style="font-weight:700;margin:14px 0 6px">캐릭터 (소리 큐브 8가지)</p>
         <div class="grid" id="chrs"></div>
         <div class="f"><label for="pName">포도야 이름</label><input id="pName" maxlength="10" placeholder="포도야"></div>
-        <div class="f"><label for="pOwner">친구에게 보일 내 별명</label><input id="pOwner" maxlength="12" placeholder="예) 병주"></div>
+        <div class="f"><label for="pOwner">친구에게 보일 내 별명</label><input id="pOwner" maxlength="12" placeholder="예) 포도야"></div>
         <p class="sm" style="font-weight:700;margin:12px 0 6px">말투</p>
         <div class="chips" id="tones"></div>
         <p class="h" style="margin-top:16px">🔓 친구 포도야에게 알려 줘도 되는 것</p>
