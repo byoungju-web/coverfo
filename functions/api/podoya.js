@@ -19,6 +19,7 @@
 //   ── v301 · 🧩 포도야 기능 도구형 ── { op:'tool', kind, … } 1번 1크레딧 (실패하면 돌려줌)
 //   kind: naming(target,styles,kw) · fortune(mode,q) · quiz(count,type,level,topic) · travel(mode,dest,days,styles,budget,purpose)
 //         study(subject,q,img?) · fridge(type,ing,img?) · card(img) · receipt(img,biz) · ledger(summary,biz) · ppt(topic,slides,who)
+//         v617 lang(to,lines[1~3],place?) → lang{ to, name, items[{ko,tr,pron,roman}] } 🌍 외국어
 //         v616 fix(device,brand,symptom,sounds[],img?) → fix{ causes[], diy[], danger, need_pro, part, cost{part,visit: {min,max,title,url}|null}, code } 🔧 차·집수리
 //         v615 meet(text,goal,slides,mins) → brief{ title, lines[3], decisions, todos, chart|null, sources, slides[{title,bullets,note}] } 📚 업무 비서
 //   img = 폰에서 줄인 JPEG data URL (3MB 이하). 사진·결과는 서버에 저장하지 않는다. 가계부·명함 목록은 폰에만.
@@ -488,6 +489,24 @@ const TOOLS = {
       return { fix: { device: x.device, brand: x.brand, code, causes, diy: (Array.isArray(d.diy) ? d.diy : []).map((v) => str(v, 120)).filter(Boolean).slice(0, 4),
         danger: str(d.danger, 160), need_pro: d.need_pro !== false, part: str(d.part, 40), tip: str(d.tip, 120),
         cost: { part: costOf(cost.part), visit: costOf(cost.visit) }, searched: found.length } };
+    } },
+  /* v617 🌍 외국어 비서 — 하고 싶은 말(한국어 1~3개) → 그 나라 말 + 한글로 읽는 법 + 로마자 · 1크레딧 · 넣은 글은 저장하지 않음
+     기계 번역이라 틀릴 수 있음 → 화면에서 알림 · 알레르기 같은 말은 직원이 알아들었는지 확인하라고 안내 */
+  lang: { name: '외국어', check: (b) => {
+      const LN = { EN: '영어', JA: '일본어', ZH: '중국어(간체)', TH: '태국어', VI: '베트남어', ID: '인도네시아어', TL: '필리핀어', ES: '스페인어', FR: '프랑스어', DE: '독일어', IT: '이탈리아어', RU: '러시아어', PT: '포르투갈어', AR: '아랍어', TR: '터키어', MN: '몽골어', KM: '캄보디아어', MY: '미얀마어', NE: '네팔어', HI: '힌디어', UZ: '우즈베크어', NL: '네덜란드어', UK: '우크라이나어' };
+      const to = pick(String(b.to), Object.keys(LN), '');
+      if (!to) throw httpErr(400, '어느 나라 말로 바꿀지 골라 주세요');
+      const lines = (Array.isArray(b.lines) ? b.lines : []).map((v) => txt(v, 80)).filter(Boolean).slice(0, 3);
+      if (!lines.length) throw httpErr(400, '하고 싶은 말을 1개 이상 적어 주세요');
+      return { to, tname: LN[to], lines, place: txt(b.place, 20), topic: LN[to] + ' ' + lines[0].slice(0, 20) };
+    },
+    run: async (env, x) => {
+      const d = await aiJson(env, '너는 여행자를 돕는 통역사야. 한국어 문장을 ' + x.tname + '로 정중하고 자연스럽게, 현지 사람이 바로 알아듣게 번역해. 뜻을 바꾸거나 덧붙이지 마. JSON만 출력.\n' +
+        '{"items":[{"ko":"원문 그대로","tr":"번역문","pron":"번역문을 한글로 소리 나는 대로 적은 것","roman":"로마자 읽기(라틴 문자 언어면 빈 문자열)"}]}\n규칙: items 는 입력 문장 수와 순서 그대로.',
+        (x.place ? '[장소] ' + x.place + '\n' : '') + x.lines.map((l, i) => (i + 1) + '. ' + l).join('\n'), 900);
+      const it = (d && Array.isArray(d.items) ? d.items : []).slice(0, x.lines.length).map((o, i) => ({ ko: x.lines[i], tr: str(o && o.tr, 300).trim(), pron: str(o && o.pron, 300).trim(), roman: str(o && o.roman, 300).trim() })).filter((o) => o.tr);
+      if (!it.length) throw new Error('번역하지 못했어요');
+      return { lang: { to: x.to, name: x.tname, items: it } };
     } },
 };
 function toolCheck(b) {
