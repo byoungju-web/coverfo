@@ -204,6 +204,18 @@ dl.sum input{border:1px solid var(--ln);border-radius:10px;padding:6px 8px;width
   .rules{border-color:#403768}.rules div:nth-child(even){background:#2A2350}
   .call{background:#0d0a1c}
 }
+/* v612 📶 통화 중 떠 있는 줄 — 신호 표시 + 바로 끊기 (모든 AI 전화) */
+#cfLive{all:initial;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;box-sizing:border-box;position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);width:calc(100% - 24px);max-width:456px;z-index:60;display:none;align-items:center;gap:10px;background:#171327;color:#fff;border-radius:20px;padding:10px 10px 10px 14px;box-shadow:0 14px 30px rgba(23,19,39,.35)}
+#cfLive.on{display:flex}
+#cfLive .cl-sig{flex:none;display:flex;align-items:flex-end;gap:3px;height:22px}
+#cfLive .cl-sig i{width:5px;border-radius:2px;background:rgba(255,255,255,.25)}
+#cfLive .cl-sig i:nth-child(1){height:6px}#cfLive .cl-sig i:nth-child(2){height:11px}#cfLive .cl-sig i:nth-child(3){height:16px}#cfLive .cl-sig i:nth-child(4){height:22px}
+#cfLive.cl-ring .cl-sig i{animation:cfSig 1.2s infinite}#cfLive.cl-ring .cl-sig i:nth-child(2){animation-delay:.15s}#cfLive.cl-ring .cl-sig i:nth-child(3){animation-delay:.3s}#cfLive.cl-ring .cl-sig i:nth-child(4){animation-delay:.45s}
+#cfLive.cl-talk .cl-sig i{background:#34D399}
+@keyframes cfSig{0%,100%{background:rgba(255,255,255,.25)}40%{background:#FFD23F}}
+#cfLive .cl-tx{flex:1;min-width:0}#cfLive .cl-tx b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#cfLive .cl-tx small{display:block;font-size:12px;color:#C3BBE8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cfLive .cl-end{flex:none;border:0;border-radius:14px;background:#E11D48;color:#fff;font-size:15px;font-weight:900;padding:12px 14px;cursor:pointer}
+body.cf-live{padding-bottom:84px}
 </style>
 </head>
 <body>
@@ -1941,6 +1953,40 @@ csDraw();
   };
 })();
 
+/* v612 📶 통화 중 떠 있는 줄 — 어느 화면에 있어도 [신호 표시 · 상태 · 시간 · ⏹ 끊기] (웨이팅·예약·문의 등 모든 AI 전화)
+   · 끊기 = 기존 [통화 끊기]와 같음 (stopCall → /api/rt/end · 연결 닫기) → 백업 화면 */
+(function(){
+  var bar=document.createElement("div"); bar.id="cfLive"; bar.setAttribute("role","status");
+  bar.innerHTML='<span class="cl-sig" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="cl-tx"><b id="cfLiveT">📞 연결 준비 중…</b><small id="cfLiveS">포도야가 전화를 걸고 있어요</small></span><button type="button" class="cl-end" id="cfLiveEnd">⏹ 끊기</button>';
+  document.body.appendChild(bar);
+  var ph="prep", tk=null;
+  function name(){ try{ var o=cur(); return o&&o.name?String(o.name):""; }catch(e){ return ""; } }
+  function paint(){
+    var t=$("cfLiveT"), s=$("cfLiveS"); if(!t) return;
+    bar.classList.toggle("cl-ring",ph!=="talk"); bar.classList.toggle("cl-talk",ph==="talk");
+    var n=name();
+    if(ph==="talk"){ t.textContent="🟢 통화 중 · "+fmt(sec); s.textContent=(n?n+" · ":"")+"포도야가 이야기하고 있어요"; }
+    else if(ph==="ring"){ t.textContent="📶 신호 가는 중…"; s.textContent=(n?n+"에 ":"")+"전화가 울리고 있어요"; }
+    else { t.textContent="📞 연결 준비 중…"; s.textContent="포도야가 전화를 걸고 있어요"; }
+  }
+  function show(on){
+    bar.classList.toggle("on",on); document.body.classList.toggle("cf-live",on);
+    clearInterval(tk); tk=null;
+    if(on){ ph="prep"; paint(); tk=setInterval(paint,1000); }
+  }
+  var _setRun=setRun; setRun=function(on){ _setRun(on); show(!!on); };
+  var _onMsg=onMsg; onMsg=function(d){
+    if(d&&d.type==="callstatus"&&running){
+      var r=String(d.raw||"");
+      if(r==="in-progress"||r==="answered") ph="talk";
+      else if(/^(queued|initiated|ringing)$/.test(r)&&ph!=="talk") ph="ring";
+      paint();
+    }
+    if(d&&d.type==="ai"&&running&&ph!=="talk"){ ph="talk"; paint(); }
+    return _onMsg(d);
+  };
+  $("cfLiveEnd").onclick=function(){ if(!running){ show(false); return; } $("hang").onclick(); };
+})();
 S.date=ymd(today());
 /* v556 ?ask=문장 (소리 "끝까지 맡겨" · 홈) → 그 문장으로 바로 찾기 · &auto=1 → 끝까지 맡기기 켜기 */
 (function(){ try{ var Q=new URLSearchParams(location.search), a=String(Q.get("ask")||"").trim().slice(0,120); if(Q.get("auto")==="1") END.on=true; if(a&&!Q.get("shop")) setTimeout(function(){ ask(a); },200); }catch(e){} })();
