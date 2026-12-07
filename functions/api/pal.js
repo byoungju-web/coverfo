@@ -21,7 +21,7 @@
 //   (한 AI 가 양쪽 정보를 다 보고 지어내지 않음). 결과 요약은 대화 글만 보고 만든다.
 // · 전화번호·주소·직장·돈·건강·다른 친구 이야기는 말하지 않는다 · 예약·결제·송금·약속 확정은 하지 않는다 (확정은 두 사람이 고름)
 // · 크레딧: 대화 한 건 0.5 (claim.js 와 같은 0.1 묶음 · cf_spend 만 씀 · 결제 코드는 건드리지 않음)
-// · 필요한 것: sql/cf_pal.sql 1회 실행. 대화는 30일 뒤 지움. 한 사람 하루 대화 DAY_MAX 건.
+// · 필요한 것: sql/cf_pal.sql 1회 실행. 대화는 30일 뒤 지움(v600: 화면을 열 때 지난 것을 실제로 DELETE). 한 사람 하루 대화 DAY_MAX 건.
 
 const STEP = 5;        // 0.5 크레딧 (0.1 단위)
 const TURNS = 8;       // 포도야끼리 주고받는 최대 마디
@@ -110,6 +110,8 @@ async function me(c, uid) {
   const P = ids.length ? (await get(c, 'cf_pal_profile?user_id=in.(' + ids.join(',') + ')&select=user_id,pid,chr,name,owner,tone') || []) : [];
   const map = {}; P.forEach((x) => { map[x.user_id] = x; });
   const friends = ids.map((id) => pub(map[id] || { pid: '', chr: 5, name: '포도야', owner: '', tone: 'warm' })).filter((x) => x.pid);
+  /* v600 🧹 30일 지난 포도야끼리 대화는 목록에서 숨기기만 하지 않고 실제로 지운다 (누가 열든 한 번에 · 실패해도 목록은 그대로) */
+  try { await del(c, 'cf_pal_talk?expires_at=lt.' + new Date().toISOString()); } catch (_) {}
   const T = await get(c, 'cf_pal_talk?or=(a.eq.' + uid + ',b.eq.' + uid + ')&expires_at=gt.' + new Date().toISOString() + '&select=id,a,b,mode,ask,msgs,result,picks,status,seen_b,created_at&order=created_at.desc&limit=30') || [];
   const pidOf = {}; P.forEach((x) => { pidOf[x.user_id] = x.pid; });
   let unseen = 0;
