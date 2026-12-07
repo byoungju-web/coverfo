@@ -19,6 +19,7 @@
 //   ── v301 · 🧩 포도야 기능 도구형 ── { op:'tool', kind, … } 1번 1크레딧 (실패하면 돌려줌)
 //   kind: naming(target,styles,kw) · fortune(mode,q) · quiz(count,type,level,topic) · travel(mode,dest,days,styles,budget,purpose)
 //         study(subject,q,img?) · fridge(type,ing,img?) · card(img) · receipt(img,biz) · ledger(summary,biz) · ppt(topic,slides,who)
+//         v615 meet(text,goal,slides,mins) → brief{ title, lines[3], decisions, todos, chart|null, sources, slides[{title,bullets,note}] } 📚 업무 비서
 //   img = 폰에서 줄인 JPEG data URL (3MB 이하). 사진·결과는 서버에 저장하지 않는다. 가계부·명함 목록은 폰에만.
 //   ── v302 ──
 //   🏠 집안 기기 (삼성 SmartThings · 토큰은 폰에만 두고 요청마다 보냄 · 서버는 저장하지 않고 대신 전해 주기만):
@@ -420,6 +421,33 @@ const TOOLS = {
       const slides = (d && Array.isArray(d.slides) ? d.slides : []).slice(0, 12).map((s) => ({ title: str(s.title, 80), bullets: (Array.isArray(s.bullets) ? s.bullets : []).slice(0, 6).map((b) => str(b, 120)), note: str(s.note, 600) })).filter((s) => s.title);
       if (!slides.length) throw new Error('개요를 만들지 못했어요');
       return { deck: { title: str(d.title, 80) || x.topic.slice(0, 40), subtitle: str(d.subtitle, 120), slides } };
+    } },
+  /* v615 📚 업무 비서 — 회의 자료(이메일·문서·회의록을 붙여 넣은 글) → 핵심 3줄 · 결정 · 할 일 · 그래프 숫자(자료에 있는 것만) · 장표+대본 한 번에 (1크레딧)
+     장표는 폰에서 PptxGenJS 로 .pptx 파일을 만든다 (대본 = 장표 메모). 넣은 글·결과는 저장하지 않는다 */
+  meet: { name: '업무 정리', check: (b) => { const text = txt(b.text, MAX_IN); if (text.length < 20) throw httpErr(400, '정리할 자료(이메일·문서·회의록)를 붙여 넣어 주세요'); return { text, topic: txt(b.goal, 40) || '회의 자료', useMe: true, goal: txt(b.goal, 200), slides: pick(String(b.slides), ['5', '8', '10'], '5'), mins: pick(String(b.mins), ['3', '5', '10'], '5') }; },
+    run: async (env, x) => {
+      const d = await aiJson(env, '너는 회의·업무 자료 정리 비서야. 아래 자료(이메일·문서·회의록 묶음)를 읽고 한국어로 정리해. JSON만 출력(설명·코드펜스 금지).\n' + (x.me || '') +
+        '{"title":"자료 제목","lines":["핵심 1줄","핵심 2줄","핵심 3줄"],"decisions":["결정된 것"],"todos":[{"who":"담당(자료에 있으면)","what":"할 일","when":"기한(자료에 있으면)"}],' +
+        '"chart":{"title":"그래프 제목","unit":"단위","items":[{"label":"항목","value":0}]},"sources":{"email":0,"doc":0,"minutes":0},' +
+        '"slides":[{"title":"장표 제목","bullets":["핵심 문장 3~4개, 각 40자 이내"],"note":"발표자가 그대로 읽을 대본 2~4문장 (존댓말)"}]}\n' +
+        '규칙: 자료에 있는 사실만 쓴다. 숫자·날짜·이름을 지어내지 마라(없으면 비움). lines 는 정확히 3개. ' +
+        'chart 는 자료에 실제로 나온 숫자끼리 비교할 수 있을 때만(2~6개 항목, 같은 단위), 아니면 null. ' +
+        'sources 는 자료에서 구분되는 이메일·문서·회의록 개수(모르면 0). ' +
+        'slides 는 ' + x.slides + '장: 첫 장 표지(제목·한 줄 요약), 마지막 장 결정·다음 할 일. 전체 대본은 약 ' + x.mins + '분 분량.',
+        (x.goal ? '목적: ' + x.goal + '\n\n' : '') + '자료:\n' + x.text, 3200);
+      if (!d) throw new Error('자료를 정리하지 못했어요');
+      const lines = (Array.isArray(d.lines) ? d.lines : []).map((v) => str(v, 120)).filter(Boolean).slice(0, 3);
+      const slides = (Array.isArray(d.slides) ? d.slides : []).slice(0, 12).map((s) => ({ title: str(s && s.title, 80), bullets: (Array.isArray(s && s.bullets) ? s.bullets : []).slice(0, 6).map((v) => str(v, 120)), note: str(s && s.note, 700) })).filter((s) => s.title);
+      if (!lines.length || !slides.length) throw new Error('자료를 정리하지 못했어요');
+      let chart = null;
+      if (d.chart && Array.isArray(d.chart.items)) {
+        const items = d.chart.items.map((i) => ({ label: str(i && i.label, 24), value: Number(i && i.value) })).filter((i) => i.label && isFinite(i.value)).slice(0, 6);
+        if (items.length >= 2) chart = { title: str(d.chart.title, 60), unit: str(d.chart.unit, 12), items };
+      }
+      const src = d.sources || {}, n = (v) => Math.max(0, Math.min(99, parseInt(v, 10) || 0));
+      return { brief: { title: str(d.title, 80) || x.topic, lines, decisions: (Array.isArray(d.decisions) ? d.decisions : []).map((v) => str(v, 120)).filter(Boolean).slice(0, 6),
+        todos: (Array.isArray(d.todos) ? d.todos : []).map((t) => ({ who: str(t && t.who, 20), what: str(t && t.what, 100), when: str(t && t.when, 30) })).filter((t) => t.what).slice(0, 8),
+        chart, sources: { email: n(src.email), doc: n(src.doc), minutes: n(src.minutes) }, slides } };
     } },
 };
 function toolCheck(b) {
