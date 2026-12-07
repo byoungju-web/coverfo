@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f8f3f1">
+<title>🍳 냉장고·요리 비서 · coverfo</title>
+<!-- coverfo 🍳 냉장고·요리 비서 — public/fridge/index.html (v619 · v620 디자인 시안 기준으로 다시 그림 · 🤖 포도야 비서 ⑩)
+     © 2026 coverfo All Rights Reserved
+     5단계: ① "소리야, 냉장고 사진 찍었어"(사진 · 또는 말·적기) → ② 재료 확인 중 → 찾은 재료(틀린 건 빼기 · 포장 날짜 넣기)
+            → ③ 있는 재료로 딱 3가지 + "두부 오늘까지!"(내가 넣은 날짜·사진에서 읽은 날짜로만) → ④ "김치찌개 레시피 보여줘"
+            → ⑤ 레시피 3단계 + 💰 아낀 저녁 비용(내가 적은 금액으로만 계산) + 🛒 장 볼 것(쿠팡 검색 · 파트너스 안내)
+     · 재료·요리: /api/podoya op:'tool' kind:'pantry' (1크레딧 · 실패하면 돌려줌 · 사진·글은 서버에 남기지 않음)
+       재료는 사진에 보이는 것만, 날짜는 포장에 보일 때만 — 지어내지 않음 · 기존 kind:'fridge'(포도야 도구)는 그대로
+     · coverfo는 장바구니에 대신 담거나 주문하지 않음 · 이 기기에만 저장: 적은 재료·재료 이름·날짜·추천 요리·아낀 돈 기록 (localStorage cf-fridge-v1) -->
+<style>
+:root{--paper:#f8f3f1;--ink:#2b211e;--muted:#81706a;--line:#eee4e0;--coral:#ff6b5b;--mint:#a8e6c5}
+*{box-sizing:border-box}
+html{background:var(--paper)}
+body{margin:0;color:var(--ink);font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}
+svg{display:block}
+.app{max-width:480px;min-height:100dvh;margin:0 auto;background:#fff;box-shadow:0 0 0 1px var(--line);padding:0 20px calc(32px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+header{padding-top:20px;position:relative}
+.brand{margin:0;font-size:11px;font-weight:800;letter-spacing:.22em;color:var(--muted)}
+h1{margin:8px 0 0;font-size:clamp(27px,7vw,34px);font-weight:900;line-height:1.12;letter-spacing:-.03em;padding-right:44px}
+.sub{margin:8px 0 0;font-size:15px;line-height:1.6;color:var(--muted)}
+.x{position:absolute;right:0;top:16px;width:40px;height:40px;border:0;border-radius:12px;background:#f4ece9;font-size:17px;font-weight:900;cursor:pointer}
+.prog{margin-top:24px}.prog .t{display:flex;justify-content:space-between;align-items:flex-end}.prog .t p{margin:0;font-size:14px;font-weight:800}.prog .t p span{color:var(--coral)}.prog .t small{font-size:12px;font-weight:700;color:var(--muted)}
+.bars{display:flex;gap:6px;margin-top:8px}.bars i{flex:1;height:10px;border-radius:99px;background:#f1e8e4}.bars i.on{background:var(--coral)}
+.bl{display:flex;justify-content:space-between;margin-top:8px;font-size:10px;font-weight:700;color:var(--muted)}
+.sec{flex:1;padding:28px 0}.sec.mid{display:flex;flex-direction:column;justify-content:center}
+.hero{position:relative;overflow:hidden;border-radius:28px;background:#fff3ed;padding:32px 24px}.hero:before{content:"";position:absolute;right:-32px;top:-32px;width:128px;height:128px;border-radius:50%;background:#ffd9c7}
+.hero>*{position:relative}.hero h2{margin:16px 0 0;font-size:26px;font-weight:900;line-height:1.38}.hero p{margin:12px 0 0;font-size:15px;line-height:1.6;color:#6f5a52}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}.tags span{border-radius:99px;background:#fff;padding:6px 12px;font-size:12px;font-weight:800;color:#7a5a4f}
+.photo{display:block;width:100%;max-height:200px;object-fit:cover;border-radius:20px;margin-top:14px}
+.cta{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:64px;margin-top:20px;border:0;border-radius:16px;background:var(--coral);color:#fff;font-size:18px;font-weight:900;cursor:pointer;box-shadow:0 10px 24px rgba(255,107,91,.28);text-align:center;padding:0 16px}
+.cta:active{transform:translateY(2px)}.cta.mint{background:var(--mint);color:#174a3d;box-shadow:none}.cta:disabled{opacity:.55}
+.note{margin:12px 0 0;text-align:center;font-size:12px;line-height:1.6;color:var(--muted)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:16px}.row input{width:100%;min-width:0;border:1.5px solid var(--line);border-radius:14px;padding:13px;font-size:15px;background:#fff}.row button{border:0;border-radius:14px;background:#f3ebe8;padding:0 14px;font-size:18px;cursor:pointer}.row button.on{background:var(--coral);color:#fff}
+.ppl{display:flex;align-items:center;gap:6px;margin-top:12px;font-size:13px;font-weight:800;color:var(--muted)}.ppl button{border:0;border-radius:99px;background:#f4ece9;padding:7px 12px;font-size:12.5px;font-weight:800;cursor:pointer}.ppl button.on{background:var(--ink);color:#fff}
+.spin{margin:0 auto;width:80px;height:80px;border-radius:50%;background:#fff0ec;display:flex;align-items:center;justify-content:center}.spin i{width:40px;height:40px;border-radius:50%;border:4px solid #ffd0c5;border-top-color:var(--coral);animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.center{text-align:center}.center h2{margin:24px 0 0;font-size:24px;font-weight:900}
+.bubble{margin:16px auto 0;max-width:330px;border-radius:16px;background:#fff7f2;padding:16px 20px;font-size:16px;font-weight:700;line-height:1.6}
+.h2r{display:flex;align-items:center;gap:8px;color:var(--coral)}.h2r h2{margin:0;font-size:22px;font-weight:900;color:inherit}.lead{margin:8px 0 0;font-size:14px;line-height:1.6;color:var(--muted)}
+.ing{display:flex;align-items:center;gap:8px;border:2px solid #f1e8e4;border-radius:16px;padding:9px 10px;margin-top:8px;background:#fff}.ing b{flex:1;min-width:0;font-size:15px;overflow-wrap:anywhere}.ing b small{font-weight:600;color:var(--muted);margin-left:4px}
+.ing input{flex:none;width:126px;border:1.5px solid var(--line);border-radius:10px;padding:6px;font-size:12.5px;background:#fff8f5}.ing .rm{flex:none;border:0;background:#f4ece9;border-radius:10px;width:32px;height:32px;font-weight:900;cursor:pointer}
+.ing.hot{border-color:var(--coral);background:#fff8f5}.ing.old{border-color:#2b211e}
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:99px;padding:5px 10px;font-size:12px;font-weight:800;background:#fff0e9;color:#a43d2a;white-space:nowrap}.chip.dk{background:#2b211e;color:#fff}.chip.y{background:#fff3cf;color:#8a5a00}
+.warn{border-radius:18px;background:#2b211e;color:#fff;padding:14px 16px;margin-top:14px;font-size:13.5px;line-height:1.6}.warn b{display:block;font-size:15px}
+.card{border-radius:22px;border:2px solid #f1e8e4;background:#fff;padding:16px;margin-top:12px}.card.on{border-color:var(--coral);background:#fff8f5}
+.card .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.card .tg{display:inline-flex;border-radius:99px;background:#ffe8df;padding:4px 10px;font-size:11px;font-weight:800;color:#9a4a38}
+.card h3{margin:8px 0 0;font-size:20px;font-weight:900}.card .d{margin:4px 0 0;font-size:14px;color:var(--muted);line-height:1.5}.card .tm{flex:none;border-radius:99px;background:#f3ebe8;padding:6px 10px;font-size:12px;font-weight:800}
+.card .meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}.card .meta small{font-size:12px;font-weight:700;color:var(--muted)}.card .bad{margin:8px 0 0;font-size:12.5px;font-weight:800;color:#c92a2a}
+.card .pick{display:block;width:100%;min-height:44px;margin-top:14px;border:0;border-radius:12px;background:#f4ece9;color:#6f514a;font-size:14px;font-weight:800;cursor:pointer}.card.on .pick{background:var(--coral);color:#fff}
+.green{border-radius:24px;background:#eef9f1;padding:24px}.green h2{margin:16px 0 0;font-size:24px;font-weight:900;line-height:1.38}.green p{margin:8px 0 0;font-size:14px;line-height:1.6;color:#466158}
+.need{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.need button{border:0;border-radius:99px;background:#fff;padding:8px 12px;font-size:13px;font-weight:800;cursor:pointer;color:#174a3d}.need button.on{background:#207854;color:#fff}
+.ok{display:flex;align-items:center;gap:8px}.ok span{flex:none;width:36px;height:36px;border-radius:50%;background:#e4f6e8;display:flex;align-items:center;justify-content:center;color:#207854}.ok h2{margin:0;font-size:22px;font-weight:900}
+.rs{list-style:none;padding:0;margin:20px 0 0}.rs li{border-radius:20px;background:#fff8f4;padding:16px;margin-top:12px}.rs li:first-child{margin-top:0}.rs h3{margin:0;font-size:16px;font-weight:900}.rs p{margin:4px 0 0;font-size:14px;line-height:1.6;color:#69544e}
+.tip{border-radius:16px;border:1.5px dashed #f1e8e4;padding:10px 12px;margin-top:12px;font-size:13px;line-height:1.55;color:#6f5a52}
+.save{display:flex;gap:16px;align-items:flex-start;border-radius:22px;background:#fff2e9;padding:16px;margin-top:20px}.save>svg{flex:none;color:var(--coral)}.save div{flex:1;min-width:0}
+.save .k{margin:0;font-size:12px;font-weight:800;color:#9a5340}.save .v{margin:4px 0 0;font-size:24px;font-weight:900;line-height:1.1}.save .s{margin:6px 0 0;font-size:12px;line-height:1.6;color:#7a5a4f}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:10px}.two label{font-size:11px;font-weight:800;color:#9a5340}.two input{width:100%;min-width:0;border:0;border-radius:10px;padding:9px;font-size:15px;margin-top:3px;background:#fff}
+.sbtn{width:100%;margin-top:8px;border:0;border-radius:10px;background:#fff;padding:9px;font-size:13px;font-weight:900;cursor:pointer;color:#9a5340}
+.cart{border-radius:16px;background:#eef9f1;padding:14px 16px;margin-top:20px}.cart h3{margin:0;font-size:16px;font-weight:900;color:#207854}.cr{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px dashed #cfe9d8;font-size:14.5px;font-weight:700}.cr:last-of-type{border-bottom:0}.cr span{flex:1;min-width:0}
+.cr button{flex:none;border:0;border-radius:10px;padding:7px 10px;font-size:12.5px;font-weight:900;cursor:pointer;background:#207854;color:#fff}.cr button.w{background:#fff;color:#207854}.cart p{margin:8px 0 0;font-size:11.5px;line-height:1.55;color:#466158}
+.ghost{display:block;width:100%;min-height:48px;margin-top:12px;border:0;border-radius:16px;background:#f4ece9;color:#6f514a;font-size:14px;font-weight:800;cursor:pointer}
+footer{margin-top:auto;border-top:1px solid #f1e8e4;padding-top:12px;text-align:center;font-size:11px;line-height:1.6;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:14px;padding:10px 14px;font-size:13px;max-width:88%;z-index:90;opacity:0;pointer-events:none;transition:opacity .2s}.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div class="app">
+  <header><p class="brand">COVERFO</p><h1>소리야 - 냉장고 + 요리</h1><p class="sub">냉장고 사진 한 장이면, 오늘 저녁이 정해져요.</p><button class="x" id="close" aria-label="닫기">✕</button></header>
+  <section class="prog" id="prog"></section>
+  <div id="view" style="flex:1;display:flex;flex-direction:column"></div>
+  <footer>재료는 사진에 보이는 것만 AI가 찾아요. 틀리면 고쳐 주세요. 날짜가 지났거나 상한 것 같은 재료는 먹지 마세요.<br>사진은 저장하지 않아요.</footer>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+(function(){
+"use strict";
+var $=function(id){ return document.getElementById(id); };
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+var tt=null; function toast(m){ var t=$("toast"); t.textContent=m; t.classList.add("on"); clearTimeout(tt); tt=setTimeout(function(){ t.classList.remove("on"); },2800); }
+var LBL=["사진 찍기","재료 확인","메뉴 추천","레시피 보기","요리 완료"], SHORT=["사진","재료","메뉴","레시피","완료"];
+try{ var GP=window.parent; if(GP&&GP!==window){ ["__cfSbClient"].forEach(function(k){ if(GP[k]) window[k]=GP[k]; }); } }catch(e){}
+
+/* 아이콘 (선 그림) */
+function I(n,s){ s=s||24; var P={
+  fridge:'<path d="M5 6a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6Z"/><path d="M5 10h14"/><path d="M15 7v6"/>',
+  camera:'<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',
+  spark:'<path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z"/>',
+  utensils:'<path d="M3 2v7c0 1.1.9 2 2 2h2a2 2 0 0 0 2-2V2"/><path d="M6 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
+  leaf:'<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>',
+  check:'<path d="M20 6 9 17l-5-5"/>', clock:'<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16.5 12"/>',
+  piggy:'<path d="M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20h4v-2h3v2h4v-4c1-.5 1.7-1 2-2h2v-4h-2c0-1-.5-1.5-1-2V5z"/><path d="M2 9v1c0 1.1.9 2 2 2h1"/><path d="M16 11h.01"/>',
+  basket:'<path d="m15 11-1 9"/><path d="m19 11-4-7"/><path d="M2 11h20"/><path d="m3.5 11 1.6 7.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6l1.7-7.4"/><path d="m5 11 4-7"/><path d="m9 11 1 9"/>',
+  right:'<path d="m9 18 6-6-6-6"/>' }[n]||"";
+  return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+P+'</svg>'; }
+
+/* ── 이 기기에 남기는 것: 적은 재료·찾은 재료 이름·날짜·추천 요리·아낀 돈 기록 (사진은 남기지 않음) ── */
+var KEY="cf-fridge-v1", ST={};
+function load(){ try{ ST=JSON.parse(localStorage.getItem(KEY)||"{}")||{}; }catch(e){ ST={}; } if(!ST.cur) ST.cur=fresh(); if(!ST.dates) ST.dates={}; if(!ST.saved) ST.saved=[]; }
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){} }
+function fresh(){ return {step:1,text:"",people:2,res:null,gone:[],sel:0,have:[],cart:false,busy:false,at:Date.now()}; }
+function C(){ return ST.cur; }
+var MEM={img:""};
+function go(n){ C().step=n; save(); draw(); try{ window.scrollTo(0,0); }catch(e){} }
+function won(n){ return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,",")+"원"; }
+
+/* ── 날짜 (포장에 적힌 소비기한·유통기한) → 남은 날 ── */
+function today(){ var d=new Date(); d.setHours(0,0,0,0); return d; }
+function left(ds){ var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(ds||""); if(!m) return null; return Math.round((new Date(+m[1],+m[2]-1,+m[3])-today())/864e5); }
+function items(){ var c=C(), R=c.res||{items:[]}; return R.items.filter(function(x){ return c.gone.indexOf(x.name)<0; }); }
+function dateOf(x){ return ST.dates[x.name]||x.date||""; }
+function urgent(){ return items().map(function(x){ return {name:x.name,d:left(dateOf(x))}; }).filter(function(x){ return x.d!=null&&x.d<=1; }).sort(function(a,b){ return a.d-b.d; }); }
+function dlChip(d){ return d==null?"":d<0?'<span class="chip dk">날짜 지남</span>':d===0?'<span class="chip">'+I("clock",14)+' 오늘까지!</span>':d===1?'<span class="chip y">내일까지</span>':d<=3?'<span class="chip y">'+d+'일 남음</span>':''; }
+function has(arr,u){ return arr.some(function(n){ return u.indexOf(n)>=0||n.indexOf(u)>=0; }); }
+function monthSaved(){ var d=new Date(), k=d.getFullYear()+"-"+(d.getMonth()+1); return ST.saved.filter(function(s){ return s.m===k; }).reduce(function(a,s){ return a+s.won; },0); }
+
+function draw(){
+  var c=C(), n=c.step, R=c.res;
+  $("prog").innerHTML='<div class="t"><p><span>'+n+'단계</span> / 5단계</p><small>'+LBL[n-1]+'</small></div><div class="bars" aria-hidden="true">'+LBL.map(function(x,i){ return '<i class="'+(i<n?"on":"")+'"></i>'; }).join("")+'</div><div class="bl">'+SHORT.map(function(x){ return '<span>'+x+'</span>'; }).join("")+'</div>';
+  $("prog").setAttribute("aria-label","진행 상황 "+n+"단계 / 5단계");
+  var h="";
+  if(n===1){
+    h='<section class="sec mid"><div class="hero"><span style="color:var(--coral)">'+I("fridge",48)+'</span><h2>냉장고 문만<br>열어 보여주세요.</h2><p>사진을 찍으면 있는 재료로 만들 수 있는 저녁을 찾아줄게요. 사진 대신 재료를 적어도 돼요.</p>'
+     +'<div class="tags">'+["계란","김치","돼지고기","두부"].map(function(x){ return '<span>#'+x+'</span>'; }).join("")+'</div></div>'
+     +(MEM.img?'<img class="photo" src="'+MEM.img+'" alt="냉장고 사진">':'')
+     +'<label class="cta" for="fPic">'+I("camera")+' '+(MEM.img?"사진 다시 찍기":"소리야, 냉장고 사진 찍었어")+'</label><input type="file" id="fPic" accept="image/*" capture="environment" hidden>'
+     +'<div class="row"><input id="fTxt" maxlength="300" placeholder="또는 재료 적기 (예: 계란 2개, 김치, 두부)" value="'+esc(c.text)+'"><button id="fMic" aria-label="말하기">🎙</button></div>'
+     +'<div class="ppl">🍚 몇 명?'+[1,2,3,4].map(function(k){ return '<button type="button" data-ppl="'+k+'" class="'+(c.people===k?"on":"")+'">'+k+(k===4?"명+":"명")+'</button>'; }).join("")+'</div>'
+     +'<button class="cta mint" id="fRun"'+(MEM.img||c.text?'':' disabled')+'>'+I("spark")+' 재료 확인하기</button>'
+     +'<p class="note">재료 찾기 + 메뉴 추천 1크레딧 · 약 20초 · 못 찾으면 돌려드려요<br>사진은 재료를 찾는 데만 쓰고 저장하지 않아요.</p></section>';
+  } else if(n===2&&c.busy){
+    h='<section class="sec mid center"><div class="spin"><i></i></div><h2>재료 확인 중...</h2><p class="bubble" id="fNow">'+(MEM.img?"냉장고 안을 살펴보고 있어요":"적은 재료를 정리하고 있어요")+'</p></section>';
+  } else if(n===2){
+    var L=items();
+    h='<section class="sec"><div class="center"><p class="bubble" style="margin-top:0">'+esc(L.map(function(x){ return x.name+(x.qty?" "+x.qty:""); }).join(", "))+(L.length?" 찾았어":"재료를 다 뺐어요")+'</p></div>'
+     +'<p class="lead" style="margin-top:16px">틀린 재료는 ✕로 빼 주세요. 포장에 적힌 <b>날짜(소비기한·유통기한)</b>를 넣으면 먼저 써야 할 걸 알려줘요.</p>'
+     +L.map(function(x){ var d=left(dateOf(x)); return '<div class="ing'+(d!=null&&d<0?" old":d!=null&&d<=1?" hot":"")+'"><b>'+esc(x.name)+(x.qty?'<small>'+esc(x.qty)+'</small>':'')+'</b>'+dlChip(d)+'<input type="date" data-dt="'+esc(x.name)+'" value="'+esc(dateOf(x))+'" aria-label="'+esc(x.name)+' 날짜"><button type="button" class="rm" data-gone="'+esc(x.name)+'" aria-label="'+esc(x.name)+' 빼기">✕</button></div>'; }).join("")
+     +(R&&R.items.some(function(x){ return x.date; })?'<p class="note" style="text-align:left">📅 미리 채운 날짜는 사진 속 포장에서 읽은 거예요. 맞는지 확인해 주세요.</p>':'')
+     +(c.gone.length?'<div class="tip">✕로 뺀 재료가 있어요. 메뉴는 처음 찾은 재료로 고른 거라, 뺀 재료가 들어간 메뉴는 건너뛰세요.</div>':'')
+     +'<button class="cta" id="fTo3">결과 보기 '+I("right")+'</button><button class="ghost" id="fBack1">다시 찍기</button></section>';
+  } else if(n===3){
+    var U=urgent(), D=(R&&R.dishes)||[], un=U.filter(function(x){ return x.d>=0; }).map(function(x){ return x.name; }), ex=U.filter(function(x){ return x.d<0; }).map(function(x){ return x.name; });
+    h='<section class="sec"><div class="h2r">'+I("spark",20)+'<h2>있는 재료로 딱 3가지</h2></div><p class="lead">'+(un.length?"오늘 쓸 재료부터 골랐어요.":"있는 재료로 만들 수 있는 메뉴예요.")+'</p>'
+     +(ex.length?'<div class="warn"><b>🚫 '+esc(ex.join(", "))+' — 날짜가 지났어요</b>날짜가 지난 재료는 먹지 말고 버려 주세요.</div>':'')
+     +D.map(function(x,i){ var hot=x.uses.filter(function(u){ return has(un,u); }), bad=x.uses.filter(function(u){ return has(ex,u); }), on=c.sel===i;
+       var tag=bad.length?"새 "+bad[0]+" 필요":hot.length?hot[0]+" 먼저 사용":i===0?"오늘 저녁 추천":x.need.length?"조금만 사면 돼요":"있는 재료로 끝";
+       return '<article class="card'+(on?" on":"")+'"><div class="top"><div><span class="tg">'+esc(tag)+'</span><h3>'+esc(x.name)+'</h3><p class="d">'+esc(x.why)+'</p></div><span class="tm">'+x.mins+'분</span></div>'
+        +'<div class="meta">'+U.filter(function(u){ return u.d>=0&&has(x.uses,u.name); }).map(function(u){ return u.d===0?'<span class="chip">'+I("clock",14)+' '+esc(u.name)+' 오늘까지!</span>':'<span class="chip y">'+esc(u.name)+' 내일까지</span>'; }).join("")
+        +'<small>'+esc(x.uses.join(" · "))+(x.need.length?" + "+esc(x.need.join(" · "))+" 필요":"")+'</small></div>'
+        +(bad.length?'<p class="bad">🚫 날짜 지난 '+esc(bad.join(", "))+'은(는) 쓰지 말고 새 것으로</p>':'')
+        +'<button type="button" class="pick" data-dish="'+i+'">'+(on?"선택했어요":"이 메뉴로 할게요")+'</button></article>'; }).join("")
+     +'<button class="cta mint" id="fTo4">'+I("utensils")+' 이 메뉴로 정했어요</button><button class="ghost" id="fBack2">재료 다시 보기</button></section>';
+  } else if(n===4){
+    var x4=((R&&R.dishes)||[])[c.sel]||{need:[],uses:[],name:""};
+    h='<section class="sec mid"><div class="green"><span style="color:#26875f">'+I("leaf",36)+'</span><h2>'+esc(x4.name)+' 레시피<br>준비됐어요.</h2><p>'+(x4.need.length?"아래 재료가 더 필요해요. 집에 있는 건 눌러서 빼 주세요.":"지금 있는 재료만으로 만들 수 있어요.")+'</p>'
+     +(x4.need.length?'<div class="need">'+x4.need.map(function(u){ var on=c.have.indexOf(u)>=0; return '<button type="button" data-have="'+esc(u)+'" class="'+(on?"on":"")+'">'+(on?"✓ ":"+ ")+esc(u)+(on?" 있어요":"")+'</button>'; }).join("")+'</div>':'')+'</div>'
+     +'<button class="cta" id="fTo5">'+esc(x4.name)+' 레시피 보여줘 '+I("right")+'</button><button class="ghost" id="fBack3">다른 메뉴 고르기</button></section>';
+  } else {
+    var x5=((R&&R.dishes)||[])[c.sel]||{steps:[],need:[],name:""}, buy=x5.need.filter(function(u){ return c.have.indexOf(u)<0; }), U5=urgent().filter(function(u){ return u.d>=0&&has(x5.uses,u.name); }), mon=monthSaved();
+    h='<section class="sec"><div class="ok"><span>'+I("check",20)+'</span><h2>'+esc(x5.name)+' 레시피</h2></div><p class="lead">3단계면 끝이에요.'+(U5.length?" "+esc(U5[0].name)+"부터 먼저 쓰세요.":"")+'</p>'
+     +'<ol class="rs">'+x5.steps.map(function(s,i){ return '<li><h3>'+(i+1)+'단계</h3><p>'+esc(s)+'</p></li>'; }).join("")+'</ol>'
+     +(x5.tip?'<div class="tip">💡 '+esc(x5.tip)+'</div>':'')
+     +'<p class="note" style="text-align:left">AI가 만든 간단 레시피예요. 고기·달걀은 속까지 충분히 익혀 드세요.</p>'
+     +'<div class="save">'+I("piggy",40)+'<div><p class="k">이번 달 집밥으로 아낀 저녁 비용</p><p class="v">'+(mon?won(mon)+" 절약!":"기록해 보세요")+'</p>'
+     +'<div class="two"><label>배달·외식했으면<input type="number" inputmode="numeric" id="fOut" placeholder="25000"></label><label>장 본 돈<input type="number" inputmode="numeric" id="fBuy" placeholder="0"></label></div>'
+     +'<button class="sbtn" id="fSave">오늘 아낀 돈 기록하기</button><p class="s">내가 적은 금액으로만 계산해요 (이 폰에만 저장).</p></div></div>'
+     +(buy.length?(c.cart?'<div class="cart"><h3>🛒 장 볼 거 '+buy.length+'가지</h3>'+buy.map(function(u){ return '<div class="cr"><span>'+esc(u)+'</span><button type="button" data-shop="'+esc(u)+'">쿠팡에서 찾기</button><button type="button" class="w" data-hv="'+esc(u)+'">있어요</button></div>'; }).join("")
+        +'<p>🔒 coverfo는 장바구니에 대신 담거나 주문하지 않아요. 쇼핑몰에서 직접 담아요.<br>쿠팡 링크는 쿠팡 파트너스 활동의 일환으로 일정액의 수수료를 받을 수 있어요.</p></div>'
+       :'<button class="cta mint" id="fCart">'+I("basket")+' 장 볼 거 '+buy.length+'가지 찾아볼까?</button>'):'<div class="cart"><h3>🛒 장 볼 거 없어요</h3><p>있는 재료로 다 돼요 👍</p></div>')
+     +'<button class="ghost" id="fUsed">✅ 다 먹었어요 · 쓴 재료 날짜 지우기</button><button class="ghost" id="fNew">처음부터 다시 해보기</button></section>';
+  }
+  $("view").innerHTML=h;
+}
+
+/* ── ① 사진 · 말하기 ── */
+function pic(file){
+  if(!file||!/^image\//.test(file.type)){ toast("사진 파일을 골라 주세요"); return; }
+  var fr=new FileReader(); fr.onload=function(){ var im=new Image(); im.onload=function(){ var k=Math.min(1,1280/Math.max(im.width,im.height)), cv=document.createElement("canvas"); cv.width=Math.round(im.width*k); cv.height=Math.round(im.height*k); cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height); MEM.img=cv.toDataURL("image/jpeg",.8); C().text=String(($("fTxt")||{}).value||C().text); draw(); toast("📷 사진 좋아요! [재료 확인하기]를 눌러요"); }; im.onerror=function(){ toast("사진을 열지 못했어요"); }; im.src=fr.result; }; fr.readAsDataURL(file);
+}
+var REC=null;
+function mic(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ toast("이 화면에서는 말하기가 안 돼요 — 칸에 적어 주세요"); return; }
+  if(REC){ try{ REC.stop(); }catch(e){} return; }
+  var r=new SR(), b=$("fMic"); REC=r; r.lang="ko-KR"; r.interimResults=true; if(b) b.classList.add("on");
+  r.onresult=function(ev){ var s=""; for(var i=0;i<ev.results.length;i++) s+=ev.results[i][0].transcript; var t=$("fTxt"); if(t) t.value=s.replace(/소리야|포도야/g,"").trim(); var g=$("fRun"); if(g) g.disabled=false; };
+  r.onerror=function(){ toast("잘 못 들었어요 — 다시 말하거나 적어 주세요"); };
+  r.onend=function(){ REC=null; var bb=$("fMic"); if(bb) bb.classList.remove("on"); };
+  try{ r.start(); }catch(e){ REC=null; }
+}
+function token(){
+  try{ var c=window.__cfSbClient; if(c&&c.auth&&c.auth.getSession) return c.auth.getSession().then(function(r){ var s=r&&r.data&&r.data.session; return s?s.access_token:null; }); }catch(e){}
+  try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var t=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)); if(t) return Promise.resolve(t); } } }catch(e){}
+  return Promise.resolve(null);
+}
+/* ── ② 재료 찾기 + 메뉴 (/api/podoya tool:pantry · 1크레딧 · 실패하면 돌려줌) ── */
+function run(){
+  var c=C(); c.text=String(($("fTxt")||{}).value||"").replace(/소리야|포도야|냉장고\s*사진\s*찍었어/g,"").trim().slice(0,300);
+  if(!MEM.img&&c.text.length<2){ toast("냉장고 사진을 찍거나 재료를 적어 주세요"); return; }
+  var first=Object.keys(ST.dates).filter(function(k){ var d=left(ST.dates[k]); return d!=null&&d>=0&&d<=2; });
+  c.busy=true; go(2);
+  var L=MEM.img?["냉장고 안을 살펴보고 있어요","재료 이름을 확인하고 있어요","포장에 적힌 날짜를 찾고 있어요","만들 메뉴를 고르고 있어요"]:["적은 재료를 정리하고 있어요","만들 메뉴를 고르고 있어요","레시피 3단계를 쓰고 있어요"];
+  var k=0, T=setInterval(function(){ var e=$("fNow"); if(!e){ clearInterval(T); return; } k=Math.min(L.length-1,k+1); e.textContent=L[k]; },3000);
+  token().then(function(t){ if(!t) throw new Error("🔑 로그인하면 재료를 찾아 드려요");
+    return fetch("/api/podoya",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify({op:"tool",kind:"pantry",img:MEM.img||undefined,text:c.text,first:first,people:c.people})})
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok||!j.ok||!j.pantry) throw new Error(j.error||("오류 "+r.status)); return j; }); }); })
+  .then(function(j){ clearInterval(T); var cc=C(); cc.busy=false; cc.res=j.pantry; cc.gone=[]; cc.sel=0; cc.have=[]; cc.cart=false;
+    j.pantry.items.forEach(function(x){ if(x.date&&!ST.dates[x.name]) ST.dates[x.name]=x.date; }); go(2); })
+  .catch(function(e){ clearInterval(T); var cc=C(); cc.busy=false; go(1); toast(e.message); });
+}
+/* ── ⑤ 쿠팡 검색 (기존 쿠팡 파트너스 /api/shop-link · 실패하면 그냥 검색 주소) ── */
+function shop(name){
+  var u="https://www.coupang.com/np/search?q="+encodeURIComponent(name);
+  var w=null; try{ w=window.open("about:blank","_blank"); }catch(e){}
+  fetch("/api/shop-link",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:u})}).then(function(r){ return r.json(); }).catch(function(){ return {}; }).then(function(j){
+    var g=(j&&/^https:\/\/link\.coupang\.com\//.test(j.url||""))?j.url:u;
+    if(w){ try{ w.location.href=g; return; }catch(e){} }
+    try{ location.href=g; }catch(e){}
+  });
+}
+
+document.addEventListener("click",function(e){
+  var b=e.target.closest("button,a"); if(!b) return; var id=b.id, c=C();
+  if(id==="fMic") return mic();
+  if(b.hasAttribute("data-ppl")){ c.people=+b.getAttribute("data-ppl"); c.text=String(($("fTxt")||{}).value||c.text); save(); draw(); return; }
+  if(id==="fRun") return run();
+  if(b.hasAttribute("data-gone")){ c.gone.push(b.getAttribute("data-gone")); save(); draw(); return; }
+  if(id==="fTo3") return go(3);
+  if(id==="fBack1"){ MEM.img=""; return go(1); }
+  if(b.hasAttribute("data-dish")){ c.sel=+b.getAttribute("data-dish"); c.have=[]; save(); draw(); return; }
+  if(id==="fTo4") return go(4);
+  if(id==="fBack2") return go(2);
+  if(b.hasAttribute("data-have")||b.hasAttribute("data-hv")){ var u=b.getAttribute("data-have")||b.getAttribute("data-hv"), i=c.have.indexOf(u); if(i>=0) c.have.splice(i,1); else c.have.push(u); save(); draw(); return; }
+  if(id==="fTo5"){ c.cart=false; return go(5); }
+  if(id==="fBack3") return go(3);
+  if(id==="fCart"){ c.cart=true; save(); draw(); return; }
+  if(b.hasAttribute("data-shop")) return shop(b.getAttribute("data-shop"));
+  if(id==="fSave"){ var a=parseInt(($("fOut")||{}).value,10)||0, s=parseInt(($("fBuy")||{}).value,10)||0; if(a<=0){ toast("배달·외식했으면 얼마였을지 적어 주세요"); return; } if(a-s<=0){ toast("장 본 돈이 더 많아서 아낀 돈이 없어요"); return; }
+    var d=new Date(); ST.saved.push({m:d.getFullYear()+"-"+(d.getMonth()+1),won:a-s,at:Date.now()}); ST.saved=ST.saved.slice(-200); save(); draw(); toast("💰 "+won(a-s)+" 아꼈어요!"); return; }
+  if(id==="fUsed"){ var x=((c.res&&c.res.dishes)||[])[c.sel]; if(x) Object.keys(ST.dates).forEach(function(k){ if(has(x.uses,k)) delete ST.dates[k]; }); ST.cur=fresh(); MEM.img=""; save(); draw(); toast("✅ 쓴 재료 날짜를 지웠어요"); return; }
+  if(id==="fNew"){ ST.cur=fresh(); MEM.img=""; save(); draw(); return; }
+});
+document.addEventListener("input",function(e){ if(e.target.id==="fTxt"){ var g=$("fRun"); if(g) g.disabled=!(MEM.img||e.target.value.trim()); } });
+document.addEventListener("change",function(e){
+  var t=e.target;
+  if(t.id==="fPic") return pic(t.files&&t.files[0]);
+  if(t.hasAttribute&&t.hasAttribute("data-dt")){ var k=t.getAttribute("data-dt"); if(t.value) ST.dates[k]=t.value; else delete ST.dates[k]; save(); draw(); }
+});
+document.addEventListener("keydown",function(e){ if(e.key==="Enter"&&e.target.id==="fTxt"){ e.preventDefault(); run(); } });
+$("close").onclick=function(){ try{ if(window.parent!==window&&window.parent.cfPageClose){ window.parent.cfPageClose(); return; } }catch(e){} location.href="/"; };
+
+load();
+C().busy=false;
+if(C().step>1&&!C().res) C().step=1;
+if(Date.now()-(C().at||0)>2*864e5&&C().step>1) ST.cur=fresh();
+try{ var Q=new URLSearchParams(location.search).get("q"); if(Q){ history.replaceState(null,"",location.pathname); ST.cur=fresh(); var q=String(Q).replace(/소리야|포도야|냉장고|사진|찍었어|뭐\s*해\s*먹지|저녁|요리|해\s*줘|추천/g," ").replace(/\s+/g," ").trim(); if(q.length>=2) ST.cur.text=q; } }catch(e){}
+save(); draw();
+})();
+</script>
+</body>
+</html>

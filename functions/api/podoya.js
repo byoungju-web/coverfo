@@ -19,6 +19,7 @@
 //   ── v301 · 🧩 포도야 기능 도구형 ── { op:'tool', kind, … } 1번 1크레딧 (실패하면 돌려줌)
 //   kind: naming(target,styles,kw) · fortune(mode,q) · quiz(count,type,level,topic) · travel(mode,dest,days,styles,budget,purpose)
 //         study(subject,q,img?) · fridge(type,ing,img?) · card(img) · receipt(img,biz) · ledger(summary,biz) · ppt(topic,slides,who)
+//         v619 pantry(img?,text?,first[],people) → pantry{ items[{name,qty,date}], dishes[{name,why,uses,need,mins,steps[3],tip}] } 🍳 냉장고·요리
 //         v617 lang(to,lines[1~3],place?) → lang{ to, name, items[{ko,tr,pron,roman}] } 🌍 외국어
 //         v616 fix(device,brand,symptom,sounds[],img?) → fix{ causes[], diy[], danger, need_pro, part, cost{part,visit: {min,max,title,url}|null}, code } 🔧 차·집수리
 //         v615 meet(text,goal,slides,mins) → brief{ title, lines[3], decisions, todos, chart|null, sources, slides[{title,bullets,note}] } 📚 업무 비서
@@ -507,6 +508,31 @@ const TOOLS = {
       const it = (d && Array.isArray(d.items) ? d.items : []).slice(0, x.lines.length).map((o, i) => ({ ko: x.lines[i], tr: str(o && o.tr, 300).trim(), pron: str(o && o.pron, 300).trim(), roman: str(o && o.roman, 300).trim() })).filter((o) => o.tr);
       if (!it.length) throw new Error('번역하지 못했어요');
       return { lang: { to: x.to, name: x.tname, items: it } };
+    } },
+  /* v619 🍳 냉장고·요리 비서 — 냉장고 사진(또는 적은 재료) → 보이는 재료 · 그 재료로 만들 요리 3개(3단계 레시피 · 더 사야 할 것) · 1크레딧
+     재료는 사진에 '보이는 것'만 · 날짜는 포장에 '적힌 게 보일 때'만 (지어내지 않음) · 사진·글은 저장하지 않음 */
+  pantry: { name: '냉장고·요리', check: (b) => {
+      const img = imgOk(b.img), text = txt(b.text, 300);
+      if (!img && !text) throw httpErr(400, '냉장고 사진을 올리거나 있는 재료를 적어 주세요');
+      const first = (Array.isArray(b.first) ? b.first : []).map((v) => txt(v, 20)).filter(Boolean).slice(0, 10);
+      const people = Math.min(4, Math.max(1, parseInt(b.people, 10) || 2));
+      return { img, text, first, people, topic: '냉장고 ' + (text || '사진').slice(0, 30) };
+    },
+    run: async (env, x) => {
+      let seen = '';
+      if (x.img) seen = str(await aiVision(env, '너는 냉장고 사진을 보고 재료를 적는 도우미야. 사진에 실제로 보이는 식재료만 적어. 안 보이거나 확실하지 않은 건 적지 마. 포장에 날짜(소비기한·유통기한)가 또렷이 보이면 그 날짜도 적어.',
+        '보이는 식재료를 "이름 | 양(보이면) | 날짜(YYYY-MM-DD, 보일 때만)" 줄로 적어. 식재료가 안 보이면 "없음".', x.img, 500).catch(() => ''), 1500);
+      const d = await aiJson(env, '너는 집밥 도우미야. 있는 재료로 만들 수 있는 쉬운 요리를 추천해. JSON만 출력.\n' +
+        '{"items":[{"name":"재료","qty":"양(모르면 빈 문자열)","date":"YYYY-MM-DD(사진에 보인 날짜만, 없으면 빈 문자열)"}],' +
+        '"dishes":[{"name":"요리 이름","why":"왜 이 요리인지 한 줄","uses":["있는 재료 중 쓰는 것"],"need":["더 사야 할 재료(소금·식용유·간장 같은 기본양념은 빼고)"],"mins":20,"steps":["1단계","2단계","3단계"],"tip":"안전·보관 팁 한 줄(없으면 빈 문자열)"}]}\n' +
+        '규칙: items 는 [사진에서 본 것]과 [적은 재료]에 있는 것만 — 지어내지 마. dishes 는 3개, steps 는 꼭 3개(짧게). [먼저 쓸 재료]가 있으면 그걸 쓰는 요리를 앞에. 고기·달걀은 충분히 익히라고 단계에 적어.',
+        '[사진에서 본 것]\n' + (seen || '-') + '\n[적은 재료]\n' + (x.text || '-') + '\n[먼저 쓸 재료]\n' + (x.first.join(', ') || '-') + '\n[인원] ' + x.people + '명', 1600);
+      const items = (d && Array.isArray(d.items) ? d.items : []).map((o) => ({ name: str(o && o.name, 20).trim(), qty: str(o && o.qty, 20).trim(), date: /^\d{4}-\d{2}-\d{2}$/.test(String(o && o.date)) ? String(o.date) : '' })).filter((o) => o.name).slice(0, 30);
+      const sv = (a, n, m) => (Array.isArray(a) ? a : []).map((v) => str(v, m).trim()).filter(Boolean).slice(0, n);
+      const dishes = (d && Array.isArray(d.dishes) ? d.dishes : []).map((o) => ({ name: str(o && o.name, 30).trim(), why: str(o && o.why, 100), uses: sv(o && o.uses, 8, 20), need: sv(o && o.need, 6, 20), mins: Math.min(180, Math.max(5, parseInt(o && o.mins, 10) || 20)), steps: sv(o && o.steps, 3, 160), tip: str(o && o.tip, 120) })).filter((o) => o.name && o.steps.length).slice(0, 3);
+      if (!items.length && !dishes.length) throw new Error('재료를 찾지 못했어요 — 냉장고 안이 잘 보이게 다시 찍거나 재료를 적어 주세요');
+      if (!dishes.length) throw new Error('요리를 고르지 못했어요');
+      return { pantry: { items, dishes, photo: !!x.img } };
     } },
 };
 function toolCheck(b) {
