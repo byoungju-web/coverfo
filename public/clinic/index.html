@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FFF7E9">
+<title>🏥 병원·약 비서 · coverfo</title>
+<!-- coverfo 🏥 병원·약 비서 — public/clinic/index.html (v613 · 🤖 포도야 비서 8가지 중 ④)
+     © 2026 coverfo All Rights Reserved
+     5단계: ① 말하기("소리야, 목 아파") → ② 증상 2가지 질문(언제부터 · 열) → 근처 병원 찾는 중
+            → ③ 병원 3곳(거리 · 도보 · 진료 가능·대기는 전화로) → ④ "예약할까?" (AI 전화가 진료 가능·대기·접수를 물음)
+            → ⑤ 결과 + 가는 길(카카오맵 도보) + 💊 약 알림(아침·저녁 2번 · 내일 아침부터 매일 · 끌 수 있음)
+     · 진단·처방은 하지 않음. 증상 → 진료과는 일반 안내 · 숨 가쁨·가슴 통증·의식 흐림 같은 말이 있으면 119 안내를 먼저 보여 줌
+     · 병원 찾기: 기존 /api/call-find (카카오 장소 · 거리순). 대기 시간·진료 가능 여부는 카카오에 없어 만들어 넣지 않고, AI 전화로 병원에 직접 물음
+     · 카카오 장소 이름·번호·주소는 저장하지 않음: 화면 메모리에만 두고, AI 전화는 이 화면 위에 겹쳐 열어 돌아와도 그대로 (닫으면 사라짐)
+       이 기기에는 내가 말한 증상·답·약 알림 시각·전화 결과 숫자만 저장 (localStorage cf-clinic-v1)
+     · 약 알림: 기존 /api/hub remind_add (kind daily · 로그인 필요 · 무료) · AI 전화는 기존 AI 전화 요금 그대로 -->
+<style>
+:root{--ink:#211C33;--mu:#6E6A81;--co:#FF5A7A;--te:#00A99D;--ye:#FFC93C;--pu:#7C5CFF;--pa:#FFF7E9;--ln:#EADFCD}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--pa);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}
+.wrap{max-width:480px;margin:0 auto;padding:10px 14px calc(30px + env(safe-area-inset-bottom))}
+.top{display:flex;gap:10px;align-items:center;padding:6px 0}
+.top .x{flex:none;width:44px;height:44px;border:0;border-radius:14px;background:#fff;font-size:20px;box-shadow:0 1px 3px rgba(0,0,0,.08);cursor:pointer}
+.top div{flex:1;min-width:0}.top b{font-size:18px}.top small{display:block;font-size:12px;color:var(--mu);margin-top:2px}
+.top em{flex:none;font-style:normal;background:var(--ink);color:#fff;border-radius:999px;padding:5px 9px;font-size:11px;font-weight:800}
+.sori{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--ln);border-radius:16px;padding:9px 11px;margin-top:8px;box-shadow:0 5px 0 var(--ln)}
+.sori img{flex:none;width:38px;height:38px;border-radius:50%;object-fit:cover;background:#FFE7EC}
+.sori div{flex:1;min-width:0}.sori b{display:block;font-size:14px}.sori span{display:block;font-size:11.5px;color:var(--mu);overflow-wrap:anywhere}
+.prog{margin-top:16px}.track{height:7px;border-radius:9px;background:var(--ln);overflow:hidden}.track i{display:block;height:100%;background:linear-gradient(90deg,#FF5A7A,#FFC93C,#00A99D);transition:width .4s}
+.lbl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:8px}.lbl span{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:#AAA3B6;text-align:center}
+.lbl b{width:22px;height:22px;border-radius:50%;background:#E8E0D3;display:flex;align-items:center;justify-content:center;font-size:11px}
+.lbl .on{color:var(--ink);font-weight:800}.lbl .on b{background:var(--co);color:#fff;box-shadow:0 0 0 4px #FFE0E7}.lbl .dn{color:var(--te)}.lbl .dn b{background:var(--te);color:#fff}
+.eye{font-size:11px;font-weight:900;color:var(--co);letter-spacing:.05em;margin-top:18px}
+h1{font-size:30px;font-weight:900;line-height:1.15;margin:8px 0;letter-spacing:-.02em;overflow-wrap:anywhere}h1 em{color:var(--co);font-style:normal}
+.lead{color:var(--mu);font-size:14px;line-height:1.6;margin:0 0 14px}
+.hd{display:flex;gap:11px;align-items:center;margin-top:18px}.hd .no{flex:none;width:43px;height:43px;border-radius:14px;background:#FFE0E7;color:var(--co);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900}
+.hd .no.te{background:#DFF8F2;color:var(--te)}.hd .no.pu{background:#EEEAFF;color:var(--pu)}.hd p{margin:0;color:var(--co);font-size:11.5px;font-weight:900}.hd h1{font-size:25px;margin:1px 0 0}
+.wave{height:64px;display:flex;align-items:center;justify-content:center;gap:7px}.wave i{width:9px;height:22px;border-radius:9px;background:#DED7C8}.wave i:nth-child(2),.wave i:nth-child(4){background:var(--ye);height:36px}.wave i:nth-child(3){background:var(--co);height:52px}
+.wave.on i{animation:wv .7s ease-in-out infinite alternate}.wave.on i:nth-child(2){animation-delay:.12s}.wave.on i:nth-child(3){animation-delay:.2s}.wave.on i:nth-child(4){animation-delay:.28s}@keyframes wv{from{transform:scaleY(.55)}to{transform:scaleY(1.25)}}
+.say{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:6px}.say input{width:100%;min-width:0;border:1.5px solid var(--ln);border-radius:14px;padding:13px;font-size:16px;background:#fff}
+.say button{border:0;border-radius:14px;background:var(--ink);color:#fff;font-weight:900;padding:0 14px;cursor:pointer}
+.big{width:100%;border:0;border-radius:18px;min-height:62px;background:var(--co);color:#fff;font-size:19px;font-weight:900;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 7px 0 #C62E4E;cursor:pointer;margin-top:10px}
+.big:active{transform:translateY(4px);box-shadow:0 3px 0 #C62E4E}.big.rec{background:#7a2e00;box-shadow:0 7px 0 #4a1c00}
+.note{text-align:center;color:var(--mu);font-size:12px;margin:10px 0 0;min-height:18px}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin-top:12px}.chips button{border:1px solid var(--ln);background:#fff;border-radius:999px;padding:7px 11px;font-size:12.5px;font-weight:800;cursor:pointer}
+.q{margin-top:16px;background:#fff;border:1px solid var(--ln);border-radius:18px;padding:15px}.q.warm{background:#FFF4D7}
+.q h2{margin:0;font-size:16px}.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.opts button{border:1px solid var(--ln);background:#FFFDF8;border-radius:12px;min-height:44px;padding:8px;font-size:13px;font-weight:800;cursor:pointer;overflow-wrap:anywhere}
+.opts button:last-child{grid-column:1/-1}.opts button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.sum{display:flex;justify-content:space-between;gap:8px;margin:14px 2px 0;font-size:12.5px}.sum span{color:var(--mu);text-align:right;overflow-wrap:anywhere}
+.btn{width:100%;min-height:54px;border:0;border-radius:15px;background:var(--ink);color:#fff;font-size:16px;font-weight:900;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;cursor:pointer;box-shadow:0 5px 0 #BDB6C9;text-decoration:none;text-align:center;padding:0 12px}
+.btn.co{background:var(--co);box-shadow:0 5px 0 #C62E4E}.btn.wh{background:#fff;color:var(--ink);border:1.5px solid var(--ln);box-shadow:none;font-size:14.5px;min-height:48px}
+.btn:disabled{opacity:.6}
+.back{width:100%;border:0;background:none;color:var(--mu);font-size:13px;font-weight:800;margin-top:10px;cursor:pointer;padding:8px}
+.where{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:10px}.where input{width:100%;min-width:0;border:1.5px solid var(--ln);border-radius:12px;padding:11px;font-size:15px;background:#fff}.where button{border:0;border-radius:12px;background:#DFF8F2;color:#00756C;font-weight:900;padding:0 12px;cursor:pointer}
+.scan{display:flex;gap:12px;align-items:center;margin-top:14px;background:#E9F9F5;padding:12px;border-radius:13px;font-size:12.5px;line-height:1.5}
+.radar{flex:none;width:22px;height:22px;border-radius:50%;border:3px solid #CCEFE9;border-top-color:var(--te);animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.sos{background:#FFE3E3;border:2px solid #FA5252;border-radius:18px;padding:14px;margin-top:14px;color:#9B1C1C;font-size:13.5px;line-height:1.6}
+.sos b{display:block;font-size:16px;color:#C92A2A}.sos a{display:inline-block;margin-top:8px;background:#E03131;color:#fff;border-radius:12px;padding:10px 14px;font-weight:900;text-decoration:none}
+.tip{background:#fff;border:1px dashed var(--ln);border-radius:14px;padding:10px 12px;margin-top:12px;font-size:12.5px;color:var(--mu);line-height:1.55}
+.hc{width:100%;text-align:left;background:#fff;border:2px solid var(--ln);border-radius:18px;padding:13px;margin-top:10px;cursor:pointer;display:block}
+.hc.on{border-color:var(--co);box-shadow:0 0 0 3px #FFE0E7}
+.hc .t{display:flex;justify-content:space-between;align-items:center;gap:8px}.hc .tg{font-size:11px;font-weight:900;border-radius:999px;padding:4px 8px}
+.hc .pk{color:var(--co);font-size:11.5px;font-weight:900}.hc h2{font-size:17px;margin:8px 0 2px;overflow-wrap:anywhere}.hc p{margin:0;color:var(--mu);font-size:12px;overflow-wrap:anywhere}
+.hc .m{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:12.5px;font-weight:800}
+.hc .av{display:flex;align-items:center;gap:6px;margin-top:10px;padding-top:9px;border-top:1px dashed var(--ln);font-size:12px;font-weight:800}
+.hc .av i{flex:none;width:8px;height:8px;border-radius:50%;background:#FFC93C;box-shadow:0 0 0 4px #FFF3CF}.hc .av i.g{background:#20C67A;box-shadow:0 0 0 4px #DFF9EA}.hc .av i.r{background:#FA5252;box-shadow:0 0 0 4px #FFE3E3}
+.hc .av b{margin-left:auto;color:var(--te)}
+.cc{margin-top:16px;background:var(--ink);color:#fff;border-radius:22px;padding:18px}
+.cc .ic{width:50px;height:50px;border-radius:16px;background:var(--ye);color:var(--ink);display:flex;align-items:center;justify-content:center;font-size:26px}
+.cc small{display:block;font-size:11px;color:#C9C3D9;margin-top:14px}.cc h2{font-size:18px;margin:3px 0;overflow-wrap:anywhere}.cc > span{font-size:12px;color:#C9C3D9}
+.cg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:#4B4462;border-radius:13px;overflow:hidden;margin-top:16px}
+.cg div{background:#2F2945;padding:11px;min-width:0}.cg small{margin:0 0 3px;font-size:10.5px;color:#B9B2CB}.cg b{font-size:12.5px;line-height:1.35;display:block;overflow-wrap:anywhere}
+.nm{margin-top:14px;background:#fff;border:1px solid var(--ln);border-radius:16px;padding:12px}.nm label{font-size:12.5px;font-weight:900}.nm input{width:100%;border:1.5px solid var(--ln);border-radius:11px;padding:10px;font-size:15px;margin-top:6px}
+.nm small{display:block;font-size:11.5px;color:var(--mu);margin-top:5px;line-height:1.5}
+.badge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:8px 12px;font-size:13px;font-weight:900;margin-top:18px}
+.badge.ok{background:#D9F9E8;color:#087A45}.badge.wait{background:#FFF3CF;color:#8A5A00}.badge.no{background:#FFE3E3;color:#C92A2A}
+.dc{background:#fff;border:1px solid var(--ln);border-radius:20px;padding:16px;margin-top:12px}
+.dr{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.dr small{color:var(--mu);font-size:11px}.dr h2{font-size:17px;margin:2px 0;overflow-wrap:anywhere}.dr p{margin:2px 0 0;color:var(--mu);font-size:12px}
+.dr .td{flex:none;background:var(--ye);border-radius:999px;padding:6px 9px;font-size:11px;font-weight:900}
+.route{margin-top:12px;background:#EEF1FF;border-radius:14px;padding:12px}.route .h{display:flex;align-items:center;gap:6px;color:var(--pu);font-weight:900;font-size:14px}.route .h span{margin-left:auto;color:var(--ink);font-size:12px}
+.route ol{margin:8px 0 0;padding-left:18px;font-size:12.5px;line-height:1.8;color:#4F4A63}
+.route .lk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.route .lk a{display:flex;align-items:center;justify-content:center;border-radius:12px;padding:10px 4px;font-size:13px;font-weight:900;text-decoration:none;background:#fff;color:var(--ink);border:1px solid #D9DDF5}
+.med{background:#fff;border:1px solid var(--ln);border-radius:20px;padding:15px;margin-top:12px}
+.mh{display:flex;align-items:center;gap:10px}.mh .pi{flex:none;width:42px;height:42px;border-radius:50%;background:#FFE0E7;display:flex;align-items:center;justify-content:center;font-size:20px}
+.mh div{flex:1;min-width:0}.mh small{color:var(--mu);font-size:11px}.mh h2{margin:0;font-size:17px}
+.sw{flex:none;width:48px;height:28px;border:0;border-radius:99px;background:#D8D1C5;position:relative;padding:3px;cursor:pointer}.sw span{display:block;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}.sw.on{background:#20C67A}.sw.on span{transform:translateX(20px)}
+.tms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}.tms label{background:#FFF5D6;border-radius:12px;padding:8px 10px;font-size:12px;font-weight:800;color:#8A6A00}
+.tms input{display:block;width:100%;border:0;background:none;font-size:17px;font-weight:900;color:var(--ink);margin-top:2px;padding:0}
+.al{display:flex;align-items:center;gap:7px;margin-top:10px;background:#FFF5D6;padding:10px 11px;border-radius:11px;font-size:13px}.al span{margin-left:auto;font-size:11.5px;color:#8A6A00;font-weight:800}
+.med > p{margin:10px 0 0;color:var(--mu);font-size:11.5px;line-height:1.55}
+.foot{font-size:11px;color:var(--mu);text-align:center;line-height:1.6;margin:16px 6px 0}
+#ov{position:fixed;inset:0;z-index:80;border:0;width:100%;height:100%;background:#fff}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:14px;padding:10px 14px;font-size:13px;max-width:88%;z-index:90;opacity:0;pointer-events:none;transition:opacity .2s}.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><button class="x" id="close" aria-label="닫기">✕</button><div><b>🏥 병원·약 비서</b><small>말만 해요. 병원 찾고, 물어보고, 약까지.</small></div><em>병원 / 약</em></div>
+  <div class="sori"><img id="me" alt=""><div><b id="say">오늘은 내가 다 챙길게</b><span>진단은 의사 선생님이, 약은 약사님이 — 소리야는 찾고 물어보고 챙겨요</span></div></div>
+  <div class="prog"><div class="track"><i id="bar"></i></div><div class="lbl" id="lbl"></div></div>
+  <div id="view"></div>
+  <p class="foot">⚠️ 소리야는 의료 진단을 하지 않아요. 숨쉬기 힘들거나 가슴이 아프거나 의식이 흐리면 바로 <b>119</b>에 전화하세요.<br>병원 이름·번호는 이 화면을 닫으면 지워져요.</p>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+(function(){
+"use strict";
+var $=function(id){ return document.getElementById(id); };
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+var tt=null; function toast(m){ var t=$("toast"); t.textContent=m; t.classList.add("on"); clearTimeout(tt); tt=setTimeout(function(){ t.classList.remove("on"); },2800); }
+var LBL=["말하기","증상 확인","병원 찾기","예약 확인","완료"];
+var SAY=["오늘은 내가 다 챙길게","조금만 더 물어볼게요","가까운 곳부터 골랐어요","전화로 물어볼까요?","다 챙겼어요. 이제 출발만 해요"];
+
+/* 홈 화면 안에서 열렸으면 로그인·시간표를 그대로 빌려 씀 (AI 전화가 이 화면 위에 겹쳐 열릴 때도) */
+try{ var GP=window.parent; if(GP&&GP!==window){ ["__cfSbClient","cfTtSave","cfDayAlarmSync"].forEach(function(k){ if(GP[k]) window[k]=GP[k]; }); } }catch(e){}
+
+/* ── 이 기기에 남기는 것: 내가 말한 증상·답·약 알림·전화 결과 숫자 (병원 이름·번호·주소는 남기지 않음) ── */
+var KEY="cf-clinic-v1", ST={};
+function load(){ try{ ST=JSON.parse(localStorage.getItem(KEY)||"{}")||{}; }catch(e){ ST={}; } if(!ST.cur) ST.cur=fresh(); if(!ST.res) ST.res={}; if(!ST.med) ST.med={on:false,am:"08:00",pm:"20:00"}; }
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){} }
+function fresh(){ return {step:1,text:"",since:"",fever:"",dept:"",hp:"",at:Date.now()}; }
+function C(){ return ST.cur; }
+var MEM={list:[],sel:0,area:"",loc:null};   /* 카카오 결과는 메모리에만 */
+
+/* ── 증상 → 진료과 (일반 안내 · 진단 아님) ── */
+var DEPT=[[/목|목구멍|편도|코|콧물|코막|귀|비염|축농|목소리|삼키/,"이비인후과","목·코·귀"],[/이빨|치아|잇몸|사랑니|충치/,"치과","치아·잇몸"],[/눈|시력|충혈|다래끼/,"안과","눈"],[/피부|두드러기|가려|발진|여드름|습진|물집/,"피부과","피부"],[/허리|무릎|어깨|발목|손목|관절|삐|접질|골절|근육|담/,"정형외과","뼈·관절"],[/아기|아이|애기|우리\s*애|딸|아들|소아/,"소아청소년과","아이"],[/생리|임신|질염|산부/,"산부인과","여성"],[/소변|방광|요로/,"비뇨의학과","소변"]];
+function pickDept(t){ t=String(t||""); for(var i=0;i<DEPT.length;i++) if(DEPT[i][0].test(t)) return {d:DEPT[i][1],w:DEPT[i][2]}; return {d:"내과",w:"감기·열·배"}; }
+var SOS=/숨\s*(이|쉬기)?\s*(차|막|힘들|가빠|안\s*쉬)|호흡\s*곤란|가슴\s*(이)?\s*(아|통|조여|답답)|흉통|의식|정신\s*(을|이)?\s*(잃|없)|기절|마비|말\s*이\s*안\s*나|얼굴\s*(이)?\s*(마비|처짐)|피\s*를?\s*토|토혈|경련|발작|심한\s*출혈|자살|죽고\s*싶/;
+function sosCard(){ return '<div class="sos"><b>🚨 지금은 병원 찾기보다 119가 먼저예요</b>말씀하신 증상은 바로 도움이 필요할 수 있어요. 119에서 가까운 응급실과 응급처치를 알려 줘요.<br><a href="tel:119" target="_top">📞 119 전화하기</a></div>'; }
+
+/* ── 내 캐릭터 ── */
+var CUBE=["01_blue","02_green","03_yellow","04_pink","05_purple","06_mint","07_orange","08_galaxy"];
+(function(){ var v=0,pic=""; try{ v=parseInt(localStorage.getItem("cf_sori_char")||"0",10)||0; pic=localStorage.getItem("cf_sori_pic")||""; }catch(e){}
+  $("me").src=(v===9&&/^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+\/]+=*$/.test(pic))?pic:"/sori-char/cube/"+CUBE[(v>=1&&v<=8?v:4)-1]+"_speak.svg"; })();
+
+function go(n){ C().step=n; save(); draw(); try{ window.scrollTo(0,0); }catch(e){} }
+function walk(m){ return m?Math.max(1,Math.round(m/67)):0; }
+function dist(m){ return !m?"":m<1000?m+"m":(m/1000).toFixed(1)+"km"; }
+function res(){ var c=C(); return c.hp&&ST.res[c.hp]||null; }
+
+/* ── 그리기 ── */
+function draw(){
+  var c=C(), n=c.step;
+  $("say").textContent=SAY[n-1]; $("bar").style.width=((n-1)/4*100)+"%";
+  $("lbl").innerHTML=LBL.map(function(x,i){ return '<span class="'+(i+1===n?"on":i+1<n?"dn":"")+'"><b>'+(i+1<n?"✓":i+1)+'</b>'+x+'</span>'; }).join("");
+  var h="";
+  if(n===1){
+    h='<div class="eye">STEP 01 · 말로 시작해요</div><h1>아플 땐,<br><em>말만 하면 돼요.</em></h1><p class="lead">버튼을 누르고 소리야에게 지금 어디가 불편한지 알려 주세요.</p>'
+     +'<div class="wave" id="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>'
+     +'<button class="big" id="cMic">🎙 소리야, 목 아파</button>'
+     +'<div class="say"><input id="cTxt" maxlength="60" placeholder="또는 적어 주세요 (예: 목이 따갑고 기침 나)" value="'+esc(c.text)+'"><button id="cGo">다음</button></div>'
+     +'<p class="note" id="cNote">누르면 말할 수 있어요 · 말한 내용은 이 폰에만</p>'
+     +'<div class="chips">'+["목 아파","열 나","배 아파","허리 아파","눈이 충혈돼","아이가 열 나"].map(function(x){ return '<button type="button" data-ch="'+x+'">'+x+'</button>'; }).join("")+'</div>';
+  } else if(n===2){
+    var dp=pickDept(c.text), sos=SOS.test(c.text);
+    h='<div class="hd"><span class="no">02</span><div><p>증상 확인 · “'+esc(c.text)+'”</p><h1>조금만 더 물어볼게요</h1></div></div>'+(sos?sosCard():'')
+     +'<div class="q"><h2>🗓 언제부터 아팠어요?</h2><div class="opts">'+["오늘부터","어제부터","3일 이상 됐어요"].map(function(x){ return '<button type="button" data-since="'+x+'" class="'+(c.since===x?"on":"")+'">'+x+(c.since===x?" ✓":"")+'</button>'; }).join("")+'</div></div>'
+     +'<div class="q warm"><h2>🌡 열 있어요?</h2><div class="opts">'+["열은 없어요","미열이 있어요","38도 이상 있어요"].map(function(x){ return '<button type="button" data-fever="'+x+'" class="'+(c.fever===x?"on":"")+'">'+x+(c.fever===x?" ✓":"")+'</button>'; }).join("")+'</div></div>'
+     +(c.since==="3일 이상 됐어요"&&c.fever==="38도 이상 있어요"?'<div class="tip">🌡 고열이 3일 넘게 이어지면 오늘 꼭 진료를 받아 보세요. 밤이나 휴일이면 응급실·달빛어린이병원도 있어요.</div>':'')
+     +'<div class="sum"><b>소리야 정리</b><span>'+esc(c.since||"시작 시기")+' · '+esc(c.fever||"열")+' → <b style="color:var(--co)">'+dp.d+'</b> 추천</span></div>'
+     +'<div class="tip" style="margin-top:8px">📍 근처 병원은 <b>지금 위치</b>로 찾아요. 위치를 쓰기 싫으면 동네를 적어 주세요.<div class="where"><input id="cArea" maxlength="20" placeholder="예) 강남역, 수원 영통" value="'+esc(MEM.area)+'"><button type="button" id="cArea2">이 동네로</button></div></div>'
+     +'<button class="btn" id="cFind">근처 '+dp.d+' 찾기 →</button><div id="cScan"></div>'
+     +'<button class="back" id="cBack1">‹ 다시 말하기</button>';
+  } else if(n===3){
+    var L=MEM.list, d3=C().dept||pickDept(c.text).d;
+    h='<div class="hd"><span class="no te">03</span><div><p>근처 '+esc(d3)+' '+L.length+'곳</p><h1>어디가 편할까요?</h1></div></div>'
+     +'<p class="lead" style="margin-top:10px">'+esc(c.text)+' 기준으로 가까운 순이에요. 진료 중인지·대기 시간은 다음 단계에서 소리야가 전화로 물어볼게요.</p>'
+     +L.map(function(x,i){ var col=["#FF5A7A","#00A99D","#7C5CFF"][i%3], soft=["#FFE7EC","#DFF8F2","#EEEAFF"][i%3];
+       return '<button type="button" class="hc'+(i===MEM.sel?" on":"")+'" data-hc="'+i+'"><span class="t"><span class="tg" style="background:'+soft+';color:'+col+'">'+esc(x.cat||d3)+'</span>'+(i===MEM.sel?'<span class="pk">✓ 선택됨</span>':'')+'</span>'
+        +'<h2>'+esc(x.name)+'</h2><p>'+esc(x.addr||"")+'</p>'
+        +'<span class="m"><span>📍 '+(dist(x.dist)||"거리 정보 없음")+'</span>'+(x.dist?'<span>🚶 도보 약 '+walk(x.dist)+'분</span>':'')+'</span>'
+        +'<span class="av"><i></i>진료 가능·대기: 📞 물어보면 알려줘요<b>'+(x.phone?"전화 가능":"번호 없음")+'</b></span></button>'; }).join("")
+     +(L.length?'':'<div class="tip">근처에서 찾지 못했어요. 동네 이름을 바꿔 다시 찾아 주세요.</div>')
+     +'<button class="btn" id="cTo4"'+(L.length?'':' disabled')+'>이 병원으로 계속하기 →</button><button class="back" id="cBack2">‹ 증상 다시 확인하기</button>';
+  } else if(n===4){
+    var x=MEM.list[MEM.sel]||{};
+    h='<div class="hd"><span class="no pu">04</span><div><p>예약 확인</p><h1>이 병원에 물어볼까?</h1></div></div>'
+     +'<div class="cc"><div class="ic">🩺</div><small>선택한 병원</small><h2>'+esc(x.name||"")+'</h2><span>'+esc(x.cat||C().dept)+'</span>'
+     +'<div class="cg"><div><small>거리</small><b>'+(dist(x.dist)||"-")+(x.dist?" · 도보 "+walk(x.dist)+"분":"")+'</b></div><div><small>증상</small><b>'+esc(c.since)+' · '+esc(c.fever)+'</b></div>'
+     +'<div><small>소리야가 물어볼 것</small><b>지금 진료 · 대기 몇 분</b></div><div><small>되면 부탁할 것</small><b>오늘 진료 접수(예약)</b></div></div></div>'
+     +'<div class="nm"><label for="cName">접수할 이름 (선택)</label><input id="cName" maxlength="10" placeholder="예) 홍길동" value="'+esc(ST.name||"")+'"><small>적으면 “이 이름으로 접수해 주세요”까지 부탁해요. 주민번호 같은 건 말하지 않아요.</small></div>'
+     +'<button class="btn co" id="cCall"'+(x.phone?'':' disabled')+'>📞 응, 포도야가 물어봐 줘</button>'
+     +(x.phone?'<a class="btn wh" href="tel:'+esc(String(x.phone).replace(/[^0-9+]/g,""))+'" target="_top" id="cTel">☎️ 내가 직접 걸기 (무료)</a>':'')
+     +'<button class="back" id="cSkip">전화 없이 바로 갈래요 →</button><button class="back" id="cBack3" style="margin-top:0">‹ 다른 병원 고르기</button>'
+     +'<p class="note">📞 AI 전화는 기존 AI 전화 요금 그대로예요 (통화한 시간만큼)</p>';
+  } else {
+    var r=res(), y=MEM.list[MEM.sel]||null, b="", t5="";
+    if(r&&r.booked==="yes"){ b='<span class="badge ok">✅ 접수 완료</span>'; t5="다 챙겼어요.<br>이제 출발만 해요."; }
+    else if(r&&r.can==="no"){ b='<span class="badge no">🚫 지금은 진료가 어려워요</span>'; t5="다른 병원을<br>골라 볼까요?"; }
+    else if(r&&(r.can==="yes"||r.mins!=null)){ b='<span class="badge wait">⏳ 진료 가능'+(r.mins!=null?' · 대기 약 '+r.mins+'분':'')+'</span>'; t5="가면 바로<br>접수하면 돼요."; }
+    else { b='<span class="badge wait">🏃 바로 가기</span>'; t5="다 챙겼어요.<br>이제 출발만 해요."; }
+    h=b+'<h1 style="margin-top:10px">'+t5+'</h1>'
+     +(y?'<div class="dc"><div class="dr"><div><small>'+(r&&r.booked==="yes"?"접수한 병원":"갈 병원")+'</small><h2>'+esc(y.name)+'</h2><p>'+(r&&r.mins!=null?"대기 약 "+r.mins+"분 · ":"")+(dist(y.dist)||"")+'</p></div><span class="td">오늘</span></div>'
+       +'<div class="route"><div class="h">🚶 가는 길<span>'+(y.dist?"도보 약 "+walk(y.dist)+"분":"")+'</span></div><ol><li>아래 지도를 열면 지금 위치에서 걷는 길을 보여 줘요</li><li>도착하면 접수대에 '+(r&&r.booked==="yes"?"이름을 말해요":"증상을 말하고 접수해요")+'</li><li>신분증(또는 모바일 건강보험증)을 챙겨요</li></ol>'
+       +'<div class="lk"><a href="https://map.kakao.com/link/to/'+encodeURIComponent(y.name)+','+y.y+','+y.x+'" target="_blank" rel="noopener">🗺 카카오맵 길찾기</a>'+(y.phone?'<a href="tel:'+esc(String(y.phone).replace(/[^0-9+]/g,""))+'" target="_top">☎️ 병원에 전화</a>':'<a href="#" id="cRe">↺ 다른 병원</a>')+'</div></div></div>'
+      :'<div class="dc"><div class="dr"><div><small>병원 정보</small><h2>이 화면을 닫아서 지웠어요</h2><p>병원 이름·번호는 저장하지 않아요. 다시 찾으려면 아래 [다른 병원]을 눌러요.</p></div></div></div>')
+     +(r&&r.can==="no"?'<button class="btn" id="cRe2">↺ 다른 병원 고르기</button>':'')
+     +'<div class="med"><div class="mh"><span class="pi">💊</span><div><small>약 복용 알림</small><h2>아침 / 저녁 2번</h2></div><button type="button" class="sw'+(ST.med.on?" on":"")+'" id="cMed" aria-label="약 복용 알림 켜기 또는 끄기"><span></span></button></div>'
+     +'<div class="tms"><label>☀️ 아침<input type="time" id="cAm" value="'+esc(ST.med.am)+'"></label><label>🌙 저녁<input type="time" id="cPm" value="'+esc(ST.med.pm)+'"></label></div>'
+     +'<div class="al">🔔 <b>내일 '+hm(ST.med.am)+' 알림</b><span>'+(ST.med.on?"알림 켜짐 · 매일":"알림 꺼짐")+'</span></div>'
+     +'<p>진료 뒤 처방에 맞게 시각을 바꿔 주세요. 약을 다 먹으면 스위치를 끄면 돼요. 복용량·방법은 약 봉투와 약사님 안내를 따라요.</p></div>'
+     +'<button class="btn" id="cNew">↺ 처음부터 다시 하기</button>';
+  }
+  $("view").innerHTML=h;
+}
+function hm(t){ var m=/^(\d{2}):(\d{2})$/.exec(t||""); if(!m) return t; var H=+m[1]; return (H<12?"오전 ":"오후 ")+((H%12)||12)+"시"+(+m[2]?" "+(+m[2])+"분":""); }
+
+/* ── ① 말하기 ── */
+var REC=null;
+function mic(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ toast("이 화면에서는 말하기가 안 돼요 — 아래 칸에 적어 주세요"); $("cTxt").focus(); return; }
+  if(REC){ try{ REC.stop(); }catch(e){} return; }
+  var r=new SR(); REC=r; r.lang="ko-KR"; r.interimResults=true; $("cMic").classList.add("rec"); $("wave").classList.add("on"); $("cNote").textContent="듣고 있어요… 어디가 불편한지 말해 주세요";
+  r.onresult=function(ev){ var s=""; for(var i=0;i<ev.results.length;i++) s+=ev.results[i][0].transcript; $("cTxt").value=clean(s); };
+  r.onerror=function(){ toast("잘 못 들었어요 — 다시 눌러 말하거나 적어 주세요"); };
+  r.onend=function(){ REC=null; var b=$("cMic"); if(b){ b.classList.remove("rec"); $("wave").classList.remove("on"); } if(String(($("cTxt")||{}).value||"").trim().length>=2) next1(); };
+  try{ r.start(); }catch(e){ REC=null; }
+}
+function clean(s){ return String(s||"").replace(/소리야|포도야/g," ").replace(/[,.!?]/g," ").replace(/\s+/g," ").trim().slice(0,60); }
+function next1(){ var t=clean(($("cTxt")||{}).value); if(t.length<2){ toast("어디가 불편한지 말하거나 적어 주세요"); return; } var c=C(); c.text=t; c.dept=pickDept(t).d; go(2); }
+
+/* ── ② → ③ 근처 병원 찾기 (카카오 장소 · 거리순 · 결과는 메모리에만) ── */
+function findNear(){
+  var c=C(); if(!c.since||!c.fever){ toast("두 질문에 답해 주세요"); return; }
+  var area=String(($("cArea")||{}).value||"").trim().slice(0,20); MEM.area=area;
+  var b=$("cFind"); if(b) b.disabled=true;
+  $("cScan").innerHTML='<div class="scan"><span class="radar"></span><span>가까운 곳부터 찾고 있어요.<br>'+(area?esc(area)+" 근처":"📍 지금 위치")+' '+esc(c.dept)+'</span></div>';
+  var where=area?Promise.resolve(null):new Promise(function(ok){
+    if(!navigator.geolocation){ ok(null); return; }
+    navigator.geolocation.getCurrentPosition(function(p){ ok({x:p.coords.longitude,y:p.coords.latitude}); },function(){ ok(null); },{timeout:8000,maximumAge:300000});
+  });
+  where.then(function(loc){
+    if(!area&&!loc){ throw {msg:"위치를 쓸 수 없어요. 동네 이름을 적고 [이 동네로]를 눌러 주세요"}; }
+    MEM.loc=loc;
+    var q=(area?area+" ":"")+c.dept, u="/api/call-find?q="+encodeURIComponent(q)+(loc?"&x="+loc.x+"&y="+loc.y:"");
+    return fetch(u).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok||!j.ok) throw {msg:j.error||("병원을 찾지 못했어요 ("+r.status+")")}; return j; }); });
+  }).then(function(j){
+    var it=(j.items||[]).filter(function(x){ var t=String(x&&x.cat||"")+" "+String(x&&x.name||""); return x&&x.name&&x.phone!==undefined&&/병원|의원|클리닉|치과/.test(t)&&!/약국|동물|한의원|요양|산후|건강검진센터/.test(t); });
+    it.sort(function(a,b){ return (a.dist||9e9)-(b.dist||9e9); });
+    MEM.list=it.slice(0,3).map(function(x){ return {name:String(x.name).slice(0,40),cat:String(x.cat||"").split(/>|·/).pop().trim().slice(0,16),phone:String(x.phone||"").slice(0,20),addr:String(x.addr||"").slice(0,60),dist:+x.dist||0,x:+x.x||0,y:+x.y||0}; });
+    MEM.sel=0; toast(MEM.list.length?"가까운 병원 "+MEM.list.length+"곳을 찾았어요":"근처에서 찾지 못했어요"); go(3);
+  }).catch(function(e){ var bb=$("cFind"); if(bb) bb.disabled=false; $("cScan").innerHTML=""; toast((e&&e.msg)||"병원을 찾지 못했어요"); });
+}
+
+/* ── ④ AI 전화 — 이 화면 위에 겹쳐 열기 (돌아와도 고른 병원이 메모리에 남음) ── */
+function callNow(){
+  var x=MEM.list[MEM.sel]; if(!x||!x.phone){ toast("병원 전화번호가 없어요"); return; }
+  var nm=String(($("cName")||{}).value||"").replace(/[0-9]/g,"").trim().slice(0,10); ST.name=nm;
+  var c=C(); c.hp=Math.random().toString(36).slice(2,10); save();
+  var ask="지금 진료 받을 수 있는지, 대기는 몇 분인지, 오늘 진료 접수가 되는지 물어봐 줘";
+  var u="/call/?kind=ask&hp="+c.hp+"&shop="+encodeURIComponent(x.name)+"&phone="+encodeURIComponent(x.phone)+"&addr="+encodeURIComponent(x.addr)+"&cat="+encodeURIComponent(x.cat||c.dept)+(nm?"&nm="+encodeURIComponent(nm):"")+"&ask="+encodeURIComponent(ask);
+  var f=document.createElement("iframe"); f.id="ov"; f.src=u; f.setAttribute("allow","microphone; autoplay; clipboard-write"); document.body.appendChild(f);
+}
+/* AI 전화 화면이 닫기·결과 띠를 누르면 부름 */
+window.cfPageClose=function(){ var f=$("ov"); if(f) f.remove(); load(); if(res()) go(5); };
+window.cfHpDone=function(){ load(); };
+
+/* ── ⑤ 약 알림 (기존 /api/hub remind_add · 매일 · 내일 아침부터) ── */
+function token(){
+  try{ var c=window.__cfSbClient; if(c&&c.auth&&c.auth.getSession) return c.auth.getSession().then(function(r){ var s=r&&r.data&&r.data.session; return s?s.access_token:null; }); }catch(e){}
+  try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var t=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)); if(t) return Promise.resolve(t); } } }catch(e){}
+  return Promise.resolve(null);
+}
+function hub(body){
+  return token().then(function(t){ if(!t) throw {login:1};
+    return fetch("/api/hub",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+t},body:JSON.stringify(body)})
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(r.status===401) throw {login:1}; if(!r.ok||j.error) throw {msg:j.error}; return j; }); }); });
+}
+var MTXT={am:"💊 약 먹을 시간 · 아침",pm:"💊 약 먹을 시간 · 저녁"};
+function medOn(){
+  var sw=$("cMed"); if(sw) sw.disabled=true;
+  var tm=new Date(); tm.setDate(tm.getDate()+1);
+  function one(k){ var p=/^(\d{2}):(\d{2})$/.exec(ST.med[k])||[0,k==="am"?"08":"20","00"], d=new Date(tm); d.setHours(+p[1],+p[2],0,0);
+    return hub({op:"remind_add",text:MTXT[k],kind:"daily",at:d.toISOString(),off:-new Date().getTimezoneOffset(),hh:+p[1],mm:+p[2]}); }
+  medOff(true).then(function(){ return one("am"); }).then(function(){ return one("pm"); }).then(function(j){
+    ST.med.on=true; save(); draw(); toast("🔔 내일 "+hm(ST.med.am)+"부터 아침·저녁 알려 줄게요"+(j&&j.subs===0?" (🔔 알림 허용을 켜 주세요)":""));
+  },function(e){ if(sw) sw.disabled=false; toast(e&&e.login?"🔑 로그인하면 약 알림을 켤 수 있어요":"알림을 넣지 못했어요"+(e&&e.msg?": "+e.msg:"")); });
+}
+/* 끄기: 내가 넣은 약 알림(같은 글)만 지움 */
+function medOff(quiet){
+  return hub({op:"remind_list"}).then(function(j){
+    var ids=(j.items||[]).filter(function(x){ return x&&(x.text===MTXT.am||x.text===MTXT.pm); }).map(function(x){ return x.id; });
+    return ids.reduce(function(p,id){ return p.then(function(){ return hub({op:"remind_del",id:id}); }); },Promise.resolve());
+  }).then(function(){ if(!quiet){ ST.med.on=false; save(); draw(); toast("약 알림을 껐어요"); } },
+    function(e){ if(quiet) throw e; toast(e&&e.login?"🔑 로그인이 필요해요":"알림을 끄지 못했어요"); });
+}
+
+/* ── 이벤트 ── */
+document.addEventListener("click",function(e){
+  var b=e.target.closest("button,a"); if(!b) return; var id=b.id, c=C();
+  if(id==="cMic") return mic();
+  if(id==="cGo") return next1();
+  if(b.hasAttribute("data-ch")){ $("cTxt").value=b.getAttribute("data-ch"); return next1(); }
+  if(b.hasAttribute("data-since")){ c.since=b.getAttribute("data-since"); save(); draw(); return; }
+  if(b.hasAttribute("data-fever")){ c.fever=b.getAttribute("data-fever"); save(); draw(); return; }
+  if(id==="cFind"||id==="cArea2") return findNear();
+  if(id==="cBack1") return go(1);
+  if(b.hasAttribute("data-hc")){ MEM.sel=+b.getAttribute("data-hc"); draw(); return; }
+  if(id==="cTo4") return go(4);
+  if(id==="cBack2") return go(2);
+  if(id==="cCall") return callNow();
+  if(id==="cSkip"){ c.hp=""; save(); return go(5); }
+  if(id==="cBack3") return go(3);
+  if(id==="cRe"||id==="cRe2"){ e.preventDefault(); c.hp=""; save(); return go(MEM.list.length>1?3:2); }
+  if(id==="cMed") return ST.med.on?medOff(false):medOn();
+  if(id==="cNew"){ ST.cur=fresh(); MEM.list=[]; save(); draw(); return; }
+});
+document.addEventListener("change",function(e){
+  var t=e.target;
+  if(t.id==="cAm"||t.id==="cPm"){ if(/^\d{2}:\d{2}$/.test(t.value)){ ST.med[t.id==="cAm"?"am":"pm"]=t.value; save(); if(ST.med.on) medOn(); else draw(); } }
+});
+document.addEventListener("keydown",function(e){ if(e.key==="Enter"&&e.target.id==="cTxt"){ e.preventDefault(); next1(); } if(e.key==="Enter"&&e.target.id==="cArea"){ e.preventDefault(); findNear(); } });
+$("close").onclick=function(){ try{ if(window.parent!==window&&window.parent.cfPageClose){ window.parent.cfPageClose(); return; } }catch(e){} location.href="/"; };
+
+load();
+/* 병원 목록은 메모리에만 있어서 새로 열면 다시 찾기 단계로 */
+if(C().step===3||C().step===4) C().step=2;
+if(C().step===5&&Date.now()-(C().at||0)>2*864e5) ST.cur=fresh();
+/* ?q= (홈·소리에서 문장으로) */
+try{ var Q=new URLSearchParams(location.search).get("q"); if(Q){ history.replaceState(null,"",location.pathname); ST.cur=fresh(); var t=clean(Q).replace(/(병원|약국)?\s*(찾아|예약해|알려)\s*(줘|주세요)?/g,"").trim(); if(t.length>=2){ ST.cur.text=t; ST.cur.dept=pickDept(t).d; ST.cur.step=2; } } }catch(e){}
+save(); draw();
+})();
+</script>
+</body>
+</html>

@@ -1953,6 +1953,39 @@ csDraw();
   };
 })();
 
+/* v613 ?hp=번호&nm=이름 — 🏥 병원·약 비서: 지금 진료 되는지·대기 몇 분·전화 접수 되는지 2가지만 묻고, 숫자·예/아니오만 이 기기에 남김 (병원 이름·번호는 안 남김)
+   · 병원 화면 위에 겹쳐 열려 있으면 통화 뒤 [🏥 병원 비서로] 띠가 그 화면으로 바로 돌아감 */
+(function(){
+  var Q=new URLSearchParams(location.search), hp=String(Q.get("hp")||"").replace(/[^A-Za-z0-9]/g,"").slice(0,16); if(!hp) return;
+  var nm=String(Q.get("nm")||"").replace(/[^가-힣A-Za-z ]/g,"").trim().slice(0,10);
+  var H1="지금 바로 진료 받을 수 있나요? 대기는 몇 분 정도인가요?", H2="오늘 진료 접수를 전화로 미리 해 둘 수 있을까요?"+(nm?" 되면 '"+nm+"' 이름으로 부탁드려요.":"");
+  setTimeout(function(){ try{ S.qs=[H1,H2]; drawCond(); }catch(e){} },30);
+  function num(t,re){ var m=re.exec(t||""); return m?+m[1]:null; }
+  function store(o){ var st={}; try{ st=JSON.parse(localStorage.getItem("cf-clinic-v1")||"{}")||{}; }catch(e){} st.res=st.res||{}; st.res[hp]=o; try{ localStorage.setItem("cf-clinic-v1",JSON.stringify(st)); }catch(e){} }
+  function back(){ try{ var P=window.parent; if(P&&P!==window&&P.cfHpDone){ P.cfHpDone(); P.cfPageClose(); return; } }catch(e){} location.href="/clinic/"; }
+  function bar(t){ var old=document.getElementById("hpBar"); if(old) old.remove();
+    var d=document.createElement("button"); d.id="hpBar"; d.type="button"; d.onclick=back;
+    d.style.cssText="position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:99;display:block;width:calc(100% - 24px);border:0;text-align:center;background:linear-gradient(90deg,#FF5A7A,#7C5CFF);color:#fff;font-weight:900;font-size:15px;border-radius:16px;padding:14px;box-shadow:0 10px 24px rgba(124,92,255,.35);cursor:pointer";
+    d.textContent="🏥 병원 비서로 · "+t; document.body.appendChild(d); }
+  var _kf=kFinish;
+  kFinish=function(raw){
+    var r=_kf.apply(this,arguments);
+    try{
+      var row=S.res[S.res.length-1]||{}, A=row.answers||[], a1="", a2="";
+      A.forEach(function(x){ var q=x.q||""; if(/접수/.test(q)) a2=x.a||""; else if(/진료|대기/.test(q)) a1=x.a||""; });
+      if(!a1&&A[0]) a1=A[0].a||""; if(!a2&&A[1]) a2=A[1].a||"";
+      var mins=num(a1,/(\d+)\s*분/), hr=num(a1,/(\d+)\s*시간/); if(hr!=null) mins=(mins||0)+hr*60;
+      if(mins==null&&/대기\s*(가\s*)?없|바로\s*(진료|보|오)|안\s*기다/.test(a1)) mins=0;
+      var can=/휴진|진료\s*(가\s*)?(끝|마감|안)|마감|문\s*닫|오늘\s*(은\s*)?(안|못)|어렵|불가/.test(a1)?"no":/(가능|돼요|됩니다|오세요|오시면|와\s*주세요|바로|받을\s*수)/.test(a1)||mins!=null?"yes":"";
+      var booked=/안\s*(돼|되|받)|불가|어렵|현장|직접\s*오|오셔서|방문|선착순/.test(a2)?"no":/(접수\s*(했|해\s*드|됐|완료|해\s*놓|해\s*둘)|예약\s*(했|됐|완료|해\s*드)|해\s*드릴게|해\s*놓을게|올려\s*드)/.test(a2)?"yes":"";
+      var ok=!!(can||mins!=null||booked);
+      store({ok:ok,can:can,mins:mins,booked:booked,result:row.result||raw||"",at:Date.now()});
+      bar(booked==="yes"?"접수 완료":can==="no"?"지금은 어렵대요":mins!=null?"대기 약 "+mins+"분":ok?"결과 보기":"연결 안 됨 · 돌아가기");
+    }catch(e){}
+    return r;
+  };
+})();
+
 /* v612 📶 통화 중 떠 있는 줄 — 어느 화면에 있어도 [신호 표시 · 상태 · 시간 · ⏹ 끊기] (웨이팅·예약·문의 등 모든 AI 전화)
    · 끊기 = 기존 [통화 끊기]와 같음 (stopCall → /api/rt/end · 연결 닫기) → 백업 화면 */
 (function(){
