@@ -31,6 +31,7 @@
      · v594 (통화 서버 v7.8) ⏰ 나중에 걸기(11시간 안 · 밤 제외 · 밤에 막히면 아침 8시 30분 예약 단추) · 결과는 📩 받은 결과
          · 🧾 해지·환불 챙기기: 접수번호·처리 예정일 기록(이 기기) → 예정일 알림 → [📞 진행 확인 전화] · ✍️ 요청 글(/api/claim)
      · v598 '해지·환불 끝까지' → '해지·환불 챙기기' · 📒 활동 기록 한눈에(/activity/) 칸
+     · v609 ?wl=번호&ppl=인원 — ⏳ 웨이팅 비서: 대기 팀·분·전화 등록 여부를 묻고 숫자만 이 기기에 남겨 /waiting/ 으로 돌려줌
      · v604 ?pal=대화ID — 🤝 AI 대화 약속으로 연 예약 전화의 결과(됐는지·날짜·시각·인원)를 두 사람 포도야 대화에 알림 · 가게 이름·번호는 안 보냄
      · v599 ?go=1 — 🤝 AI 대화 4단계 '최종 승인'으로 열면: 가게를 찾으면 확인 화면에서 5초 뒤 자동으로 전화 (취소 가능 · 예약자 이름이 없으면 멈춤) · 규칙 아래 🛡 보안 원칙 링크 -->
 <html lang="ko">
@@ -1903,6 +1904,41 @@ csDraw();
     return r; };
   var _fl=failed;
   failed=function(){ var r=_fl.apply(this,arguments); if(!okSent) post({ok:false,date:S.date,time:S.time,ppl:S.ppl}).catch(function(){}); return r; };
+})();
+
+/* ════════ v609 ⏳ 웨이팅 비서(/waiting/)에서 연 물어보기 전화 (?wl=번호&ppl=인원) ════════
+   · 가게에 묻는 것: 지금 대기 몇 팀·몇 분 · 전화로 N명 대기 등록이 되는지
+   · 결과는 숫자(팀·분)와 등록 여부만 이 기기(localStorage cf-waiting-v1)에 — 가게 이름·번호(카카오 장소 정보)는 넣지 않음
+   · 통화가 끝나면 아래에 [⏳ 웨이팅 화면으로] 띠 */
+(function(){
+  var Q=new URLSearchParams(location.search), wl=String(Q.get("wl")||"").replace(/[^A-Za-z0-9]/g,"").slice(0,16); if(!wl) return;
+  var ppl=Math.min(20,Math.max(1,parseInt(Q.get("ppl"),10)||2));
+  var W1="지금 대기가 몇 팀이고, 몇 분쯤 기다려야 하나요?", W2="전화로 "+ppl+"명 대기 등록이 되나요? (안 되면 가서 등록할게요)";
+  for(var i=QMAP.length-1;i>=0;i--) if(QMAP[i][0].test("웨이팅")) QMAP.splice(i,1);
+  QMAP.unshift([/웨이팅|대기|줄\s*서/,W2]); QMAP.unshift([/웨이팅|대기|줄\s*서/,W1]);
+  function num(t,re){ var m=re.exec(t||""); return m?+m[1]:null; }
+  function store(o){ var st={}; try{ st=JSON.parse(localStorage.getItem("cf-waiting-v1")||"{}")||{}; }catch(e){} st.res=st.res||{}; st.res[wl]=o; try{ localStorage.setItem("cf-waiting-v1",JSON.stringify(st)); }catch(e){} }
+  function bar(t){ var old=document.getElementById("wlBar"); if(old) old.remove();
+    var d=document.createElement("a"); d.id="wlBar"; d.href="/waiting/?id="+wl;
+    d.style.cssText="position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:99;display:block;text-align:center;text-decoration:none;background:linear-gradient(90deg,#1684D8,#0A3D64);color:#fff;font-weight:900;font-size:15px;border-radius:16px;padding:14px;box-shadow:0 10px 24px rgba(10,61,100,.35)";
+    d.textContent="⏳ 웨이팅 화면으로 · "+t; document.body.appendChild(d); }
+  var _kf=kFinish;
+  kFinish=function(raw){
+    var r=_kf.apply(this,arguments);
+    try{
+      var row=S.res[S.res.length-1]||{}, A=row.answers||[], a1="", a2="";
+      A.forEach(function(x){ if(/몇\s*팀|기다려|대기/.test(x.q||"")&&!/등록/.test(x.q||"")) a1=(x.a||""); if(/등록/.test(x.q||"")) a2=(x.a||""); });
+      if(!a1&&A[0]) a1=A[0].a||""; if(!a2&&A[1]) a2=A[1].a||"";
+      var teams=num(a1,/(\d+)\s*팀/), mins=num(a1,/(\d+)\s*분/), hr=num(a1,/(\d+)\s*시간/);
+      if(hr!=null) mins=(mins||0)+hr*60;
+      if(teams==null&&mins==null&&/없어|없습|바로|안\s*기다/.test(a1)){ teams=0; mins=0; }
+      var reg=/안\s*(돼|되|받)|불가|어렵|현장|와서|오셔서|직접\s*오|방문/.test(a2)?"no":/(돼요|됩니다|가능|해\s*드릴|올려|등록\s*(했|해)|접수)/.test(a2)?"yes":"";
+      var ok=teams!=null||mins!=null;
+      store({ok:ok,result:row.result||raw||"",teams:teams,mins:mins,reg:reg,at:Date.now()});
+      bar(ok?((teams!=null?"대기 "+teams+"팀":"")+(mins!=null?" · 약 "+mins+"분":"")):"결과 보기");
+    }catch(e){}
+    return r;
+  };
 })();
 
 S.date=ymd(today());

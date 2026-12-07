@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#eef6ff">
+<title>⏳ 웨이팅 비서 · coverfo</title>
+<!-- coverfo ⏳ 웨이팅 비서 — public/waiting/index.html (v609 · 🤖 포도야 비서 8가지 중 ①)
+     © 2026 coverfo All Rights Reserved
+     5단계: ① 말하기(가게·인원·가는 시간) → ② 물어보는 중(📞 AI 전화가 가게에 "대기 몇 팀·몇 분 · 전화로 대기 등록 되나요?")
+            → ③ 결과(대기 N팀 · 약 M분 · 등록 여부) → ④ 알림 켜기(출발할 시각 = 지금 + 대기 − 가는 시간 − 5분) → ⑤ 출발("3팀쯤 남았어, 10분 뒤 출발")
+     · 가게에 묻는 전화는 기존 AI 전화(/call/?kind=ask&wl=번호)를 그대로 씀 — 요금도 AI 전화 그대로, 걸기 전 가게 확인은 내가
+     · 저장: 이 기기(localStorage cf-waiting-v1)에만 · 가게 이름은 내가 적은 글자만 (카카오 장소 이름·번호는 저장하지 않음)
+     · 알림: 홈에서 열었으면 홈 시간표(cfTtSave · 앱 알람), 아니면 coverfo 웹 알림(/api/hub remind_add), 둘 다 안 되면 이 화면이 열려 있을 때만
+     · 남은 팀 수는 가게가 말한 숫자로 어림한 예상치 -->
+<style>
+:root{--ink:#10243a;--mu:#5f7487;--ln:#dbe9f6;--bg:#eef6ff;--ac:#1684D8;--dp:#0A3D64;--sf:#E7F4FF}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;-webkit-text-size-adjust:100%}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:480px;margin:0 auto;padding:10px 14px calc(30px + env(safe-area-inset-bottom))}
+.top{display:flex;gap:10px;align-items:center;padding:6px 0}
+.top .x{width:44px;height:44px;border:0;border-radius:14px;background:#fff;font-size:20px;box-shadow:0 1px 3px rgba(0,0,0,.08);cursor:pointer}
+.top b{font-size:18px}.top small{display:block;font-size:12px;color:var(--mu);margin-top:2px}
+.prog{background:#fff;border-radius:20px;padding:12px 14px;margin-top:10px}
+.prog .hd{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:900}
+.prog .hd span{background:var(--sf);color:var(--dp);border-radius:999px;padding:3px 9px;font-size:11.5px}
+.dots{display:flex;align-items:center;margin-top:10px}
+.dots i{flex:none;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:900;color:#fff;background:#d7e3ee}
+.dots i.on{background:var(--ac)}.dots b{flex:1;height:4px;border-radius:4px;background:#e4edf5;margin:0 3px;overflow:hidden}.dots b.on{background:var(--ac)}
+.lbl{display:flex;justify-content:space-between;margin-top:6px;font-size:10.5px;font-weight:800;color:var(--mu)}
+.card{background:#fff;border-radius:24px;padding:20px;margin-top:12px;box-shadow:0 10px 24px -18px rgba(10,61,100,.4)}
+.card.sky{background:var(--sf)}
+.big{font-size:44px;text-align:center;margin:0}
+h2{font-size:21px;font-weight:900;margin:8px 0 0;text-align:center;line-height:1.35}
+.sub{font-size:13.5px;color:var(--mu);text-align:center;line-height:1.6;margin:8px 0 0}
+.f{display:grid;gap:5px;margin-top:12px}.f label{font-size:12.5px;font-weight:900;color:var(--dp)}
+.in{display:flex;gap:8px}.in input{flex:1;min-width:0;border:1.5px solid var(--ln);border-radius:14px;padding:12px;font-size:16px;background:#fff}
+.mic{flex:none;width:50px;border:0;border-radius:14px;background:var(--ac);color:#fff;font-size:20px;cursor:pointer}.mic.rec{background:#e93e7f;animation:pu 1s infinite}@keyframes pu{50%{opacity:.6}}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1.5px solid var(--ln);background:#fff;border-radius:999px;padding:8px 13px;font-size:13.5px;font-weight:800;cursor:pointer}
+.chips button.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.btn{display:block;width:100%;border:0;border-radius:18px;padding:15px;font-size:16px;font-weight:900;margin-top:14px;cursor:pointer;text-align:center;text-decoration:none}
+.btn.pri{background:var(--ac);color:#fff;box-shadow:0 10px 20px -10px rgba(22,132,216,.7)}.btn.dk{background:var(--dp);color:#fff}.btn.wh{background:#fff;color:var(--dp);border:1.5px solid var(--ln)}.btn.sk{background:#f0f7ff;color:var(--dp);font-size:14px;padding:12px}
+.btn:disabled{opacity:.45}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.box{background:#fff;border-radius:20px;padding:14px}.box small{display:block;font-size:12px;font-weight:800;color:var(--mu)}.box b{display:block;font-size:30px;font-weight:900;color:var(--ac);margin-top:2px}
+.lead{background:var(--ac);color:#fff;border-radius:20px;padding:16px;margin-top:10px}.lead small{display:block;font-size:12px;opacity:.85;font-weight:800}.lead b{display:block;font-size:18px;margin-top:3px}.lead p{margin:4px 0 0;font-size:12.5px;opacity:.9}
+.tag{display:inline-block;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:900;background:var(--sf);color:var(--ac)}
+.tag.ok{background:#e7f8ef;color:#0f8a5f}.tag.no{background:#fff4e5;color:#a05a00}
+.ed{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.ed input{border:1.5px solid var(--ln);border-radius:12px;padding:10px;font-size:15px;min-width:0;width:100%}
+.dotw{display:flex;justify-content:center;gap:6px;margin-top:14px}.dotw span{width:10px;height:10px;border-radius:50%;background:var(--ac);animation:pu 1.2s infinite}.dotw span:nth-child(2){animation-delay:.2s}.dotw span:nth-child(3){animation-delay:.4s}
+.pin{width:80px;height:80px;margin:0 auto;border-radius:50%;background:var(--sf);display:flex;align-items:center;justify-content:center;font-size:38px;animation:bo 1.2s ease-in-out infinite}@keyframes bo{50%{transform:translateY(-8px)}}
+.note{font-size:11.5px;color:var(--mu);line-height:1.6;margin:12px 4px 0;text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#0d2236;color:#fff;border-radius:14px;padding:10px 14px;font-size:13px;max-width:88%;z-index:50;opacity:0;pointer-events:none;transition:opacity .2s}.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><button class="x" id="close" aria-label="닫기">✕</button><div><b>⏳ 웨이팅 비서</b><small>가게 대기를 물어보고, 딱 맞는 출발 시간에 알려 줘요</small></div></div>
+  <div class="prog">
+    <div class="hd"><span style="background:none;color:var(--ink);padding:0;font-size:12.5px" id="stN">1 / 5 단계</span><span id="stL">말하기</span></div>
+    <div class="dots" id="dots"></div>
+    <div class="lbl"><span>말하기</span><span>결과</span><span>출발</span></div>
+  </div>
+  <div id="view"></div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+(function(){
+"use strict";
+var $=function(id){ return document.getElementById(id); };
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+var tt=null; function toast(m){ var t=$("toast"); t.textContent=m; t.classList.add("on"); clearTimeout(tt); tt=setTimeout(function(){ t.classList.remove("on"); },2800); }
+var KEY="cf-waiting-v1", ST={};
+function load(){ try{ ST=JSON.parse(localStorage.getItem(KEY)||"{}")||{}; }catch(e){ ST={}; } ST.res=ST.res||{}; }
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){} }
+var LBL=["말하기","물어보는 중","결과","알림 확인","출발"];
+var TRAV=[["도보 5분",5],["도보 10분",10],["15분",15],["20분",20],["30분",30],["45분",45],["1시간",60]];
+function hm(d){ var h=d.getHours(), m=d.getMinutes(); return (h<12?"오전 ":"오후 ")+(h%12||12)+":"+(m<10?"0":"")+m; }
+function pad(n){ return (n<10?"0":"")+n; }
+
+/* 지금 웨이팅 */
+function cur(){ return ST.cur||null; }
+function res(){ var c=cur(); return c&&ST.res[c.id]||null; }
+function step(){ var c=cur(), r=res(); if(!c) return 1; if(c.step) return c.step; if(!r) return 2; return 3; }
+function setStep(n){ var c=cur(); if(c){ c.step=n; save(); } draw(); }
+/* 출발 계산: 결과 받은 때 + 대기 − 가는 시간 − 5분 */
+function plan(){
+  var c=cur(), r=res(); if(!c||!r||r.mins==null) return null;
+  var at=r.at||Date.now(), leave=new Date(at+(r.mins-c.trav-5)*60e3), el=(Date.now()-at)/60e3;
+  var t=r.teams;
+  var nowLeft=t!=null&&r.mins>0?Math.max(0,Math.round(t*(1-el/r.mins))):t;
+  var atLeave=t!=null&&r.mins>0?Math.max(0,Math.round(t*Math.min(1,(c.trav+5)/r.mins))):null;
+  var atArrive=t!=null&&r.mins>0?Math.max(0,Math.round(t*Math.min(1,5/r.mins))):null;   /* 도착하면 여유 5분만큼 */
+  return {leave:leave, inMin:Math.round((leave-Date.now())/60e3), nowLeft:nowLeft, atLeave:atLeave, atArrive:atArrive};
+}
+
+/* ── 그리기 ── */
+function draw(){
+  load(); var n=step(), c=cur();
+  $("stN").textContent=n+" / 5 단계"; $("stL").textContent=LBL[n-1];
+  var d=""; for(var i=1;i<=5;i++){ d+='<i class="'+(i<=n?"on":"")+'">'+i+'</i>'; if(i<5) d+='<b class="'+(i<n?"on":"")+'"></b>'; } $("dots").innerHTML=d;
+  var h="";
+  if(n===1){
+    var q=(c&&c.place)||ST.lastPlace||"", ppl=(c&&c.ppl)||ST.lastPpl||2, tr=(c&&c.trav)||ST.lastTrav||10;
+    h='<div class="card sky"><p class="big">⏳</p><h2>그 식당, 내가 줄 서 줄게</h2><p class="sub">어느 가게인지 말하면 포도야가 전화로<br><b>대기 몇 팀 · 몇 분</b>인지 묻고, 되면 대기도 올려 달라고 해요.</p>'
+      +'<div class="f"><label for="wPlace">어느 가게?</label><div class="in"><input id="wPlace" maxlength="40" placeholder="예) 성수동 ○○갈비" value="'+esc(q)+'"><button type="button" class="mic" id="wMic" aria-label="말로 하기">🎙</button></div></div>'
+      +'<div class="f"><label>몇 명?</label><div class="chips" id="wPpl">'+[1,2,3,4,5,6].map(function(x){ return '<button type="button" data-p="'+x+'" class="'+(x===ppl?"on":"")+'">'+x+(x===6?"명+":"명")+'</button>'; }).join("")+'</div></div>'
+      +'<div class="f"><label>지금 있는 곳에서 가게까지</label><div class="chips" id="wTrav">'+TRAV.map(function(x){ return '<button type="button" data-t="'+x[1]+'" class="'+(x[1]===tr?"on":"")+'">'+x[0]+'</button>'; }).join("")+'</div></div>'
+      +'<button class="btn pri" id="wGo">📞 웨이팅 물어봐 줘</button>'
+      +'<button class="btn sk" id="wSelf">이미 알아요 — 대기 팀·분 직접 넣기</button></div>'
+      +'<p class="note">📞 가게 확인은 AI 전화 화면에서 내가 하고, 전화는 AI 전화 요금 그대로예요 (통화한 시간만큼).<br>🔒 가게 이름·결과는 이 휴대폰에만 저장돼요.</p>';
+  } else if(n===2){
+    h='<div class="card"><div class="pin">📍</div><h2>웨이팅 물어보는 중</h2><p class="sub"><b>'+esc(c.place)+'</b> · '+c.ppl+'명<br>AI 전화가 가게에 대기 순서를 확인해요. 통화가 끝나면 이 화면으로 돌아와요.</p>'
+      +'<div class="dotw"><span></span><span></span><span></span></div>'
+      +'<button class="btn pri" id="wCall">📞 AI 전화 화면 열기</button>'
+      +'<button class="btn sk" id="wSelf">전화 대신 직접 넣기</button><button class="btn sk" id="wBack" style="margin-top:6px">← 가게 다시 고르기</button></div>';
+  } else if(n===3){
+    var r=res()||{}, p=plan(), ok=r.teams!=null||r.mins!=null;
+    h='<h2 style="text-align:left;margin-top:16px">'+(ok?"웨이팅 확인했어":"숫자를 못 알아들었어요")+'</h2>';
+    if(ok) h+='<div class="g2"><div class="box"><small>현재 대기</small><b>'+(r.teams!=null?r.teams+"팀":"?")+'</b></div><div class="box"><small>예상 시간</small><b>'+(r.mins!=null?r.mins+"분":"?")+'</b></div></div>';
+    h+='<p style="margin:10px 2px 0">'+(r.reg==="yes"?'<span class="tag ok">📋 전화로 대기 등록됐어요</span>':r.reg==="no"?'<span class="tag no">📍 가서 대기 등록해야 해요</span>':'<span class="tag">등록 여부는 확인 못 했어요</span>')+'</p>';
+    if(p) h+='<div class="lead"><small>출발하면 좋은 시간</small><b>'+(p.inMin<=1?"지금 준비해서 바로 출발하면 딱 맞아요":hm(p.leave)+" · "+p.inMin+"분 뒤")+'</b><p>'+(p.atLeave!=null?"출발할 때 약 "+p.atLeave+"팀, 도착하면 "+p.atArrive+"팀쯤 남아요 (예상)":"가는 시간 "+c.trav+"분 + 여유 5분으로 계산했어요")+'</p></div>';
+    h+='<div class="card" style="padding:14px"><b style="font-size:13px">✏️ 숫자 고치기</b><div class="ed"><input id="eT" inputmode="numeric" placeholder="대기 팀" value="'+(r.teams!=null?r.teams:"")+'"><input id="eM" inputmode="numeric" placeholder="예상 분" value="'+(r.mins!=null?r.mins:"")+'"></div><button class="btn sk" id="eSave" style="margin-top:8px">이 숫자로 다시 계산</button></div>';
+    h+='<button class="btn dk" id="wNext"'+(p?'':' disabled')+'>🔔 알림 설정으로 가기</button><button class="btn sk" id="wRe">📞 다시 물어보기</button>';
+  } else if(n===4){
+    var p4=plan();
+    h='<div class="card"><p class="big">🔔</p><h2>알림 켤까?</h2><p class="sub">'+(p4&&p4.inMin>1?"<b>"+hm(p4.leave)+"</b>에 출발하라고 알려 줄게.<br>"+(p4.atLeave!=null?"그때쯤 약 "+p4.atLeave+"팀 남았을 거예요. ":"")+"자리 놓칠 걱정 없어.":"지금 바로 출발할 시간이에요.<br>알림 없이 다음 단계로 가요.")+'</p>'
+      +'<button class="btn pri" id="wAlarm">응, 알림 켜줘</button><button class="btn sk" id="wBack3">잠깐, 다시 볼게</button></div>';
+  } else {
+    var p5=plan(), al=c.alarm;
+    h='<div class="card"><span class="tag">'+(al?"🔔 알림 켜짐 · "+esc(al.label):"🔕 알림 꺼짐")+'</span>'
+      +'<h2 style="text-align:left;font-size:23px;margin-top:12px">'+(p5?(p5.nowLeft!=null?p5.nowLeft+"팀 남았어.<br>":"")+(p5.inMin>1?p5.inMin+"분 뒤 출발하면 딱 맞아":"지금 출발하면 딱 맞아"):"대기 숫자가 없어요")+'</h2>'
+      +'<p class="sub" style="text-align:left">'+esc(c.place)+' · '+c.ppl+'명 · 가는 시간 '+c.trav+'분'+(p5?'<br>출발 '+hm(p5.leave):'')+'</p>'
+      +'<a class="btn pri" id="wMap" href="https://map.naver.com/p/search/'+encodeURIComponent(c.place)+'" target="_blank" rel="noopener">📍 가는 길 보기 (네이버 지도)</a>'
+      +'<button class="btn wh" id="wRe">📞 지금 몇 팀인지 다시 물어보기</button>'
+      +'<button class="btn sk" id="wNew">새 웨이팅 걸기</button></div>'
+      +'<p class="note">남은 팀 수는 가게가 말한 숫자로 어림한 예상치예요. 가게 사정에 따라 달라질 수 있어요.</p>';
+  }
+  $("view").innerHTML=h;
+  if(n===5||n===3){ clearTimeout(draw.t); draw.t=setTimeout(draw,30000); }
+}
+
+/* ── AI 전화로 물어보기 ── */
+function callNow(){
+  var c=cur(); if(!c) return;
+  var u="/call/?kind=ask&wl="+encodeURIComponent(c.id)+"&ppl="+c.ppl+"&ask="+encodeURIComponent(c.place+" 웨이팅 몇 팀인지 물어봐 줘");
+  location.href=u;
+}
+function start(manual){
+  var pl=String(($("wPlace")||{}).value||"").trim().slice(0,40);
+  if(pl.length<2){ toast("어느 가게인지 적거나 말해 주세요"); return; }
+  var ppl=+(document.querySelector("#wPpl .on")||{getAttribute:function(){return 2;}}).getAttribute("data-p")||2;
+  var tr=+(document.querySelector("#wTrav .on")||{getAttribute:function(){return 10;}}).getAttribute("data-t")||10;
+  ST.lastPlace=pl; ST.lastPpl=ppl; ST.lastTrav=tr;
+  ST.cur={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),place:pl,ppl:ppl,trav:tr,at:Date.now(),step:manual?3:0};
+  if(manual) ST.res[ST.cur.id]={ok:false,teams:null,mins:null,reg:"",at:Date.now(),manual:true};
+  save();
+  if(manual){ draw(); setTimeout(function(){ var e=$("eT"); if(e) e.focus(); },100); return; }
+  draw(); callNow();
+}
+
+/* ── 알림: 홈 시간표(앱 알람) → coverfo 웹 알림 → 이 화면 ── */
+function token(){
+  try{ var P=window.parent, c=P&&P!==window&&P.__cfSbClient; if(c&&c.auth&&c.auth.getSession) return c.auth.getSession().then(function(r){ var s=r&&r.data&&r.data.session; return s?s.access_token:null; }); }catch(e){}
+  try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var t=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)); if(t) return Promise.resolve(t); } } }catch(e){}
+  return Promise.resolve(null);
+}
+function setAlarm(){
+  var c=cur(), p=plan(); if(!c) return;
+  if(!p||p.inMin<=1){ c.alarm=null; c.step=5; save(); draw(); return; }
+  var L=p.leave, title="⏳ 출발 · "+c.place+" 웨이팅 "+c.ppl+"명", time=pad(L.getHours())+":"+pad(L.getMinutes());
+  var t0=new Date(); t0.setHours(0,0,0,0); var day=Math.round((new Date(L.getFullYear(),L.getMonth(),L.getDate())-t0)/864e5);
+  var P=null; try{ P=window.parent!==window&&window.parent.cfTtSave?window.parent:null; }catch(e){}
+  if(P){ try{ P.cfTtSave(day,[{time:time,title:title,kind:"remind",act:"",tel:""}]); c.alarm={via:"home",label:hm(L)+" (홈 시간표)"}; c.step=5; save(); draw(); toast("🔔 "+hm(L)+"에 알려 줄게요"); return; }catch(e){} }
+  token().then(function(t){ if(!t) throw 0;
+    return fetch("/api/hub",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+t},body:JSON.stringify({op:"remind_add",text:title,kind:"once",at:L.toISOString(),off:-new Date().getTimezoneOffset(),hh:L.getHours(),mm:L.getMinutes()})}).then(function(r){ return r.json().then(function(j){ if(!r.ok||j.error) throw 0; return j; }); }); })
+  .then(function(j){ if(j&&j.subs===0) throw 0;   /* 알림 받을 브라우저가 없으면 이 화면 알림으로 */
+    c.alarm={via:"push",label:hm(L)+" (coverfo 알림)"}; c.step=5; save(); draw(); toast("🔔 "+hm(L)+"에 알려 줄게요 — 🔔 알림을 켠 브라우저로 와요"); },
+    function(){ c.alarm={via:"page",label:hm(L)+" (이 화면이 열려 있을 때)"}; c.step=5; save(); draw(); pageAlarm(); toast("이 화면이 열려 있으면 "+hm(L)+"에 알려 줄게요"); });
+}
+var PT=null;
+function pageAlarm(){
+  clearTimeout(PT); var p=plan(), c=cur(); if(!p||!c||!c.alarm||c.alarm.via!=="page") return;
+  var ms=p.leave-Date.now(); if(ms<0||ms>6*36e5) return;
+  try{ if(window.Notification&&Notification.permission==="default") Notification.requestPermission(); }catch(e){}
+  PT=setTimeout(function(){ var m=(p.atLeave!=null?p.atLeave+"팀쯤 남았어요. ":"")+"지금 출발하면 딱 맞아요"; toast("⏳ "+m); try{ if(window.Notification&&Notification.permission==="granted") new Notification("⏳ "+c.place,{body:m}); }catch(e){} try{ navigator.vibrate&&navigator.vibrate([200,100,200]); }catch(e){} draw(); },ms);
+}
+
+/* ── 말로 하기 ── */
+var REC=null;
+function mic(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ toast("이 화면에서는 말하기가 안 돼요 — 키보드의 🎤 로 말해 주세요"); $("wPlace").focus(); return; }
+  if(REC){ try{ REC.stop(); }catch(e){} return; }
+  var r=new SR(); REC=r; r.lang="ko-KR"; r.interimResults=true; $("wMic").classList.add("rec");
+  r.onresult=function(ev){ var s=""; for(var i=0;i<ev.results.length;i++) s+=ev.results[i][0].transcript; fill(s); };
+  r.onerror=function(){ toast("잘 못 들었어요 — 다시 눌러 말해 주세요"); };
+  r.onend=function(){ REC=null; var b=$("wMic"); if(b) b.classList.remove("rec"); };
+  try{ r.start(); }catch(e){ REC=null; }
+}
+/* "성수 ○○갈비 2명 웨이팅 걸어줘" → 가게 · 인원 */
+function fill(s){
+  s=String(s||""); var m=s.match(/(\d+)\s*명/), pl=s.replace(/(\d+)\s*명/,"").replace(/(웨이팅|대기|줄\s*서)\s*(좀)?\s*(걸어|해|서|올려)?\s*(줘|주세요|줄래)?|소리야|포도야|[,.!?]/g," ").replace(/\s+/g," ").trim();
+  var w=$("wPlace"); if(w) w.value=pl.slice(0,40);
+  if(pl.length>=2){ ST.lastPlace=pl.slice(0,40); }
+  if(m){ var n=Math.min(6,Math.max(1,+m[1])); ST.lastPpl=n; [].forEach.call(document.querySelectorAll("#wPpl button"),function(b){ b.classList.toggle("on",+b.getAttribute("data-p")===n); }); }
+}
+
+/* ── 이벤트 ── */
+document.addEventListener("click",function(e){
+  var b=e.target.closest("button"); if(!b) return;
+  var id=b.id;
+  if(b.closest("#wPpl")){ [].forEach.call(b.parentNode.children,function(x){ x.classList.toggle("on",x===b); }); return; }
+  if(b.closest("#wTrav")){ [].forEach.call(b.parentNode.children,function(x){ x.classList.toggle("on",x===b); }); return; }
+  if(id==="wMic") return mic();
+  if(id==="wGo") return start(false);
+  if(id==="wSelf"){ if(step()===1) return start(true); var c=cur(); c.step=3; ST.res[c.id]=ST.res[c.id]||{ok:false,teams:null,mins:null,reg:"",at:Date.now(),manual:true}; save(); draw(); return; }
+  if(id==="wCall") return callNow();
+  if(id==="wBack"){ var c2=cur(); if(c2){ c2.step=1; ST.lastPlace=c2.place; } ST.cur=null; save(); draw(); return; }
+  if(id==="eSave"){ var c3=cur(), r=ST.res[c3.id]||{}; var T=parseInt($("eT").value,10), M=parseInt($("eM").value,10);
+    if(!(M>=0)){ toast("예상 분을 넣어 주세요"); return; }
+    r.teams=T>=0?T:null; r.mins=M; r.ok=true; r.at=Date.now(); ST.res[c3.id]=r; save(); draw(); toast("다시 계산했어요"); return; }
+  if(id==="wNext") return setStep(4);
+  if(id==="wBack3") return setStep(3);
+  if(id==="wAlarm") return setAlarm();
+  if(id==="wRe"){ var c4=cur(); delete ST.res[c4.id]; c4.step=0; c4.alarm=null; save(); draw(); callNow(); return; }
+  if(id==="wNew"){ ST.cur=null; save(); draw(); return; }
+});
+document.addEventListener("keydown",function(e){ if(e.target.id==="wPlace"&&e.key==="Enter"&&!e.isComposing){ e.preventDefault(); start(false); } });
+$("close").onclick=function(){
+  try{ if(window.parent!==window&&window.parent.cfPageClose){ window.parent.cfPageClose(); return; } }catch(e){}
+  location.href="/";
+};
+
+/* ?id= (AI 전화에서 돌아옴) · ?q= (포도야 비서·홈에서 문장으로) */
+load();
+try{
+  var Q=new URLSearchParams(location.search), qid=Q.get("id"), qq=Q.get("q");
+  if(qid&&ST.cur&&ST.cur.id===qid&&ST.res[qid]){ ST.cur.step=0; save(); }
+  if(qq&&!ST.cur){ draw(); fill(qq); save(); }
+  if(qid||qq) history.replaceState(null,"",location.pathname);
+}catch(e){}
+draw(); pageAlarm();
+})();
+</script>
+</body>
+</html>
