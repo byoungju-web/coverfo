@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4f6ff">
+<title>🧳 해외여행 AI 동반자 · coverfo</title>
+<!-- coverfo 🧳 해외여행 AI 동반자 — public/abroad/index.html (v606)
+     © 2026 coverfo All Rights Reserved
+     · 출국 준비 → 공항 가는 길 → 출국·면세 → 도착 공항 → 호텔 가는 법 → 맛집·명소 → 경비 → 귀국 (8단계 · 날짜로 지금 단계를 골라 줌)
+     · 말(🎙)·글·사진(📷)으로 물으면 /api/abroad 가 웹 검색 + AI 로 바로 답 — 이동은 택시·버스·전철 비교, 장소는 구글 지도, 경비는 항목별
+     · 지도: 해외는 구글 지도(Maps URLs — 키 없는 공개 링크) · 내 위치(📍)는 켤 때만, 그 질문에만 보냄
+     · 저장: 여행 정보·대화·경비 기록은 이 기기(localStorage cf_abroad_v1)에만 · 서버는 저장하지 않음
+     · 크레딧: 질문 0.5 · 사진 질문 1 (AI 가 실패하면 돌려줌) · 결제·예약은 하지 않음
+     · 열기: 🗓 AI 예약 → 🧳 해외여행 · 홈 입력칸·소리에서 "오사카 여행 도와줘" 같은 말 · /abroad/?q=물을 말 -->
+<style>
+:root{--ink:#16142b;--mu:#6b6888;--ln:#e5e3f3;--bg:#f4f6ff;--pr:#4f46e5;--pr2:#3730a3;--sky:#0ea5e9;--ok:#0f8a5f;--bad:#c0392b;--sf:#fff;--sf2:#eef0ff}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;-webkit-text-size-adjust:100%}
+body{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:640px;margin:0 auto;padding:10px 12px}
+.top{display:flex;gap:10px;align-items:center;position:sticky;top:0;z-index:20;background:var(--bg);padding:8px 0}
+.top .x{width:44px;height:44px;border:0;border-radius:14px;background:#fff;font-size:20px;box-shadow:0 1px 3px rgba(0,0,0,.08);cursor:pointer}
+.top b{font-size:18px}.top small{display:block;font-size:12px;color:var(--mu);margin-top:2px}
+.card{background:#fff;border-radius:18px;padding:14px;margin-top:10px;box-shadow:0 1px 2px rgba(20,20,60,.05)}
+.h{font-weight:900;font-size:15px;margin:0 0 6px}
+.sm{font-size:12.5px}.mu{color:var(--mu)}
+.sum{display:flex;gap:10px;align-items:center}.sum .ic{font-size:30px}.sum b{display:block;font-size:16px}.sum .chip{margin-left:auto}
+.chip{border:1px solid var(--ln);background:#fff;border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:800;color:var(--pr2);cursor:pointer}
+.chip.on{background:var(--pr);color:#fff;border-color:var(--pr)}
+.f{display:grid;gap:4px;margin-top:8px}.f label{font-size:12px;font-weight:800;color:var(--pr2)}
+.f input,.f select{border:1.5px solid var(--ln);border-radius:12px;padding:10px;font-size:15px;background:#fff;min-width:0;width:100%}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:12px;font-weight:900;font-size:15px;margin-top:10px;cursor:pointer;text-align:center;text-decoration:none}
+.btn.pri{background:linear-gradient(90deg,#4f46e5,#0ea5e9);color:#fff}.btn.wh{background:#fff;color:var(--pr2);border:1.5px solid var(--ln)}
+/* 8단계 */
+.steps{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 6px;margin:12px -2px 0;scrollbar-width:none}.steps::-webkit-scrollbar{display:none}
+.steps button{flex:none;border:2px solid var(--ln);background:#fff;border-radius:14px;padding:7px 10px;font-size:12.5px;font-weight:800;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:72px}
+.steps button i{font-style:normal;font-size:18px}.steps button small{font-size:10.5px;color:var(--mu);font-weight:700}
+.steps button.on{border-color:var(--pr);background:var(--sf2)}.steps button.now small{color:var(--ok)}
+.stg p{margin:4px 0 0;font-size:13px;line-height:1.6;color:#3d3a5c}
+.qs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.qs button{border:1px solid #dcd8ff;background:var(--sf2);border-radius:12px;padding:8px 10px;font-size:12.5px;font-weight:700;color:var(--pr2);cursor:pointer;text-align:left}
+.lk{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.lk a{display:inline-flex;align-items:center;gap:4px;border-radius:12px;padding:8px 10px;font-size:12.5px;font-weight:800;text-decoration:none;background:#e8f1ff;color:#1554b8}
+/* 대화 */
+.msg{margin-top:12px;display:flex}.msg.u{justify-content:flex-end}
+.msg .bb{max-width:88%;border-radius:18px;padding:10px 12px;font-size:14px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.msg.u .bb{background:var(--pr);color:#fff;border-bottom-right-radius:6px}
+.msg.a .bb{background:#fff;border-bottom-left-radius:6px;box-shadow:0 1px 2px rgba(20,20,60,.06);white-space:normal}
+.msg.u img{display:block;max-width:160px;border-radius:12px;margin-bottom:6px}
+.ans .tx{white-space:pre-wrap}
+.ans h5{margin:12px 0 6px;font-size:13px}
+.rt{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--ln);border-radius:14px;padding:9px 10px;margin-top:6px}
+.rt .mi{flex:none;font-size:22px}.rt b{display:block;font-size:13.5px}.rt .mt{font-size:12.5px;color:var(--pr2);font-weight:800}.rt .tp{font-size:12px;color:var(--mu);margin-top:2px}
+.pl{display:flex;gap:10px;align-items:center;border-top:1px dashed var(--ln);padding:8px 0}.pl:first-of-type{border-top:0}
+.pl div{flex:1;min-width:0}.pl b{display:block;font-size:13.5px}.pl small{display:block;font-size:12px;color:var(--mu)}
+.pl a{flex:none;font-size:12px;font-weight:800;color:#1554b8;background:#e8f1ff;border-radius:10px;padding:6px 8px;text-decoration:none}
+table.co{width:100%;border-collapse:collapse;font-size:12.5px}table.co td{border-top:1px solid var(--ln);padding:6px 4px}table.co td:last-child{text-align:right;color:var(--pr2);font-weight:800}
+.ck label{display:flex;gap:8px;align-items:flex-start;font-size:13px;padding:4px 0}.ck input{width:18px;height:18px;flex:none;margin:1px 0 0}
+.src{margin-top:10px;font-size:11.5px;color:var(--mu)}.src a{color:var(--mu)}
+.warn{margin-top:8px;background:#fff1f0;border:1px solid #f5c2bd;color:#8a1f14;border-radius:12px;padding:8px 10px;font-size:12.5px}
+.ab{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.ab button{border:1px solid var(--ln);background:#fff;border-radius:999px;padding:6px 10px;font-size:12px;font-weight:800;color:var(--pr2);cursor:pointer}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid #c7c3f5;border-top-color:var(--pr);border-radius:50%;animation:sp 1s linear infinite;vertical-align:-2px;margin-right:6px}@keyframes sp{to{transform:rotate(360deg)}}
+/* 경비 */
+.ex{display:grid;grid-template-columns:1fr 92px;gap:6px;margin-top:8px}.ex input,.ex select{border:1.5px solid var(--ln);border-radius:12px;padding:9px;font-size:14px;min-width:0;background:#fff}
+.exl div{display:flex;gap:8px;align-items:center;border-top:1px solid var(--ln);padding:6px 0;font-size:13px}.exl div span{flex:1}.exl button{border:0;background:none;color:var(--mu);font-size:14px;cursor:pointer}
+/* 아래 입력줄 */
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(244,246,255,.96);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid var(--ln);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+.bar .in{max-width:640px;margin:0 auto}
+.bar .row{display:flex;gap:6px;align-items:flex-end}
+.bar textarea{flex:1;min-width:0;border:1.5px solid #d7d3ff;border-radius:16px;padding:10px 12px;font-size:15px;resize:none;max-height:120px;background:#fff;line-height:1.4}
+.bar .ib{flex:none;width:44px;height:44px;border:0;border-radius:14px;background:#fff;font-size:20px;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.bar .ib.go{background:linear-gradient(135deg,#4f46e5,#0ea5e9);color:#fff}
+.bar .ib.rec{background:#ef4444;color:#fff;animation:pu 1s ease-in-out infinite}@keyframes pu{50%{opacity:.6}}
+.bar .tg{display:flex;gap:6px;align-items:center;margin-bottom:6px;flex-wrap:wrap}
+.bar .tg button{border:1px solid var(--ln);background:#fff;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:800;color:var(--mu);cursor:pointer}
+.bar .tg button.on{background:#e7f8ef;border-color:#9bd9b8;color:var(--ok)}
+.bar .pv{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--mu)}.bar .pv img{width:40px;height:40px;object-fit:cover;border-radius:8px}
+.toast{position:fixed;left:50%;bottom:calc(140px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1d1a33;color:#fff;border-radius:14px;padding:10px 14px;font-size:13px;max-width:88%;z-index:50;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><button class="x" id="close" aria-label="닫기">✕</button><div><b>🧳 해외여행 AI 동반자</b><small>출국 준비부터 귀국까지, 말로 물으면 바로 알려 줘요</small></div></div>
+
+  <div class="card" id="tripCard">
+    <div class="sum"><span class="ic">✈️</span><div><b id="tSum">어디로 가세요?</b><span class="sm mu" id="tSub">여행지·날짜·호텔을 넣으면 단계마다 맞춰 알려 줘요</span></div><button class="chip" id="tEdTg">여행 정보</button></div>
+    <div id="tEd" hidden>
+      <div class="f"><label for="tDest">여행지 (도시)</label><input id="tDest" maxlength="40" placeholder="예) 오사카, 방콕, 다낭"></div>
+      <div class="g2"><div class="f"><label for="tDep">출국일</label><input id="tDep" type="date"></div><div class="f"><label for="tRet">귀국일</label><input id="tRet" type="date"></div></div>
+      <div class="f"><label for="tFrom">출발 공항·동네</label><input id="tFrom" maxlength="30" placeholder="예) 인천공항 1터미널, 분당 정자동"></div>
+      <div class="f"><label for="tHotel">호텔 (이름·지역)</label><input id="tHotel" maxlength="80" placeholder="예) 호텔 그레이서리 오사카 난바"></div>
+      <div class="g2"><div class="f"><label for="tPpl">인원</label><input id="tPpl" type="number" min="1" max="20" inputmode="numeric" placeholder="2"></div><div class="f"><label for="tBud">예산 (선택)</label><input id="tBud" maxlength="40" placeholder="예) 1인 100만원"></div></div>
+      <button class="btn pri" id="tSave">저장</button>
+      <p class="sm mu" style="margin:8px 2px 0;line-height:1.5">🔒 여행 정보·대화·경비 기록은 이 휴대폰에만 저장돼요. 물어볼 때만 AI 에게 함께 보내요. 여권번호·카드번호는 넣지 마세요.</p>
+    </div>
+    <div class="steps" id="steps"></div>
+    <div class="stg" id="stg"></div>
+  </div>
+
+  <div id="chat"></div>
+  <p class="sm mu" style="margin:14px 4px 0;line-height:1.6">💜 질문 1번 0.5크레딧 · 사진 질문 1크레딧 (답을 못 만들면 돌려드려요). 요금·시간표·입국 규정은 바뀔 수 있어요 — 중요한 건 공식 안내로 한 번 더 확인해 주세요. 영사콜센터 +82-2-3210-0404 (24시간).</p>
+  <button class="btn wh" id="clr" style="margin-top:8px">🧹 대화 지우기</button>
+</div>
+
+<div class="bar"><div class="in">
+  <div class="tg"><button type="button" id="locTg">📍 내 위치 쓰기</button><button type="button" id="ttsTg">🔊 소리로 읽기</button><span class="pv" id="pv"></span></div>
+  <div class="row">
+    <button type="button" class="ib" id="camBt" aria-label="사진으로 묻기">📷</button>
+    <textarea id="q" rows="1" maxlength="300" placeholder="예) 공항에서 호텔 어떻게 가?" enterkeyhint="send"></textarea>
+    <button type="button" class="ib" id="micBt" aria-label="말로 묻기">🎙</button>
+    <button type="button" class="ib go" id="goBt" aria-label="보내기">➤</button>
+  </div>
+  <input type="file" id="camIn" accept="image/*" capture="environment" hidden>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){ return document.getElementById(id); };
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+var tt=null; function toast(m){ var t=$("toast"); t.textContent=m; t.classList.add("on"); clearTimeout(tt); tt=setTimeout(function(){ t.classList.remove("on"); },2800); }
+
+/* ── 저장 (이 기기에만) ── */
+var KEY="cf_abroad_v1", ST={trip:{},stage:"",chat:[],exp:[],ck:{},tts:false};
+try{ var o=JSON.parse(localStorage.getItem(KEY)||"null"); if(o&&typeof o==="object") ST=Object.assign(ST,o); }catch(e){}
+function save(){ try{ ST.chat=ST.chat.slice(-30); localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){ try{ ST.chat=ST.chat.slice(-10); localStorage.setItem(KEY,JSON.stringify(ST)); }catch(x){} } }
+
+/* ── 8단계 ── */
+var STG=[
+ ["prep","🧳","출국 준비","여권 유효기간(대부분 6개월 이상)·비자·전자입국신고, 유심/eSIM, 환전·트래블카드, 여행자보험, 짐 싸기를 미리 챙겨요.",
+   ["{dest} 입국할 때 비자나 전자입국신고 필요해?","{dest} 유심이랑 eSIM 뭐가 나아?","{dest} 환전은 얼마나, 어떻게 하면 좋아?","{dest} 여행 짐 챙길 것 체크리스트 줘"]],
+ ["toair","🚗","공항 가는 길","출발 2~3시간 전 도착이 기본이에요. 집에서 공항까지 공항버스·공항철도·자가용(주차)을 비교해 드려요.",
+   ["{from}에서 공항 가는 방법 비교해줘","비행기 몇 시간 전에 공항 가야 해?","공항 주차랑 리무진버스 비용 비교해줘"]],
+ ["depart","🛫","출국·면세","체크인 → 수하물 → 보안검색 → 출국심사 → 면세점 → 탑승 순서예요. 보조배터리·액체류 규정을 꼭 확인해요.",
+   ["체크인부터 탑승까지 순서 알려줘","보조배터리·액체류 기내 반입 규정","면세 한도랑 주의할 점 알려줘"]],
+ ["arrive","🛬","도착 공항","입국심사 → 짐 찾기 → 세관 → 유심·환전·교통카드 → 시내로. 공항 표지판이 헷갈리면 📷 사진으로 물어보세요.",
+   ["{dest} 공항 입국심사·세관 순서 알려줘","공항에서 유심·환전·교통카드 어디서 해?","{dest} 공항에서 시내 가는 방법 다 알려줘"]],
+ ["hotel","🏨","호텔 가는 법","택시·공항버스·전철을 시간·요금·짐 기준으로 비교해 드려요. 📍 내 위치를 켜면 지금 있는 곳에서 출발해요.",
+   ["공항에서 {hotel} 가는 법 택시·버스·전철 비교","지금 위치에서 {hotel} 가는 법","{hotel} 체크인 전에 짐 맡길 수 있어?"]],
+ ["explore","🍜","맛집·명소","호텔 근처 맛집, 꼭 가볼 곳, 동선과 하루 일정을 짜 드려요. 메뉴판은 📷 찍으면 옮겨 드려요.",
+   ["{hotel} 근처 맛집 알려줘","{dest} 꼭 가볼 명소와 동선 짜줘","{dest} 하루 일정 짜줘","{dest}에서 조심할 점 알려줘"]],
+ ["money","💰","경비","항공·숙소·식비·교통·입장료를 항목별로 어림하고, 쓴 돈은 아래에 적어 두면 합계를 내 드려요.",
+   ["{dest} {days}일 경비 얼마 들어?","{dest} 팁 문화랑 택스리펀 방법","카드랑 현금 뭐가 나아?"]],
+ ["home","✈️","귀국","호텔 → 공항 이동, 면세 환급(택스리펀), 귀국 면세 한도와 세관 신고를 챙겨요.",
+   ["{hotel}에서 공항 가는 법 알려줘","공항에서 택스리펀 받는 법","귀국할 때 면세 한도랑 세관 신고"]]];
+function SI(id){ for(var i=0;i<STG.length;i++) if(STG[i][0]===id) return i; return 0; }
+function today(){ var d=new Date(Date.now()+9*36e5); return d.toISOString().slice(0,10); }
+function autoStage(){ var t=ST.trip, n=today(); if(!t.dep) return "prep"; if(n<t.dep) return "prep"; if(n===t.dep) return "toair"; if(t.ret&&n>=t.ret) return "home"; return "explore"; }
+function days(){ var t=ST.trip; if(t.dep&&t.ret){ var a=new Date(t.dep), b=new Date(t.ret); var n=Math.round((b-a)/864e5)+1; if(n>0&&n<60) return String(n); } return "3"; }
+function fill(s){ var t=ST.trip; return s.replace(/\{dest\}/g,t.dest||"여행지").replace(/\{hotel\}/g,t.hotel||"호텔").replace(/\{from\}/g,t.from||"우리 집").replace(/\{days\}/g,days()); }
+
+/* ── 구글 지도 (Maps URLs · 키 없음) ── */
+function gSearch(q){ return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q); }
+function gDir(from,to,mode){ return "https://www.google.com/maps/dir/?api=1"+(from?"&origin="+encodeURIComponent(from):"")+"&destination="+encodeURIComponent(to)+"&travelmode="+(mode||"transit"); }
+var POS=null, POSAT=0;
+function here(){ return ST.loc&&POS&&Date.now()-POSAT<10*60e3?POS.lat+","+POS.lng:""; }
+function stageLinks(id){
+  var t=ST.trip, d=t.dest, h=t.hotel, L=[];
+  if(id==="toair") L.push(["🗺 공항 가는 길",gDir(here()||t.from||"",/김포/.test(t.from||"")?"김포국제공항":/김해/.test(t.from||"")?"김해국제공항":"인천국제공항","transit")]);
+  if(id==="arrive"&&d) L.push(["🗺 "+d+" 공항 지도",gSearch(d+" airport")]);
+  if(id==="hotel"&&h){ L.push(["🚆 공항 → 호텔 (대중교통)",gDir((d?d+" airport":""),h,"transit")]); L.push(["🚕 공항 → 호텔 (차)",gDir((d?d+" airport":""),h,"driving")]); if(here()) L.push(["📍 내 위치 → 호텔",gDir(here(),h,"transit")]); }
+  if(id==="explore"){ if(h) L.push(["🍜 호텔 근처 맛집",gSearch("restaurants near "+h)]); if(d) L.push(["📍 "+d+" 명소",gSearch(d+" tourist attractions")]); if(here()) L.push(["🍽 내 주변 맛집",gSearch("restaurants near "+here())]); }
+  if(id==="home"&&h) L.push(["🗺 호텔 → 공항",gDir(h,(d?d+" airport":"airport"),"transit")]);
+  return L.filter(function(x){ return x[1]&&!/query=$/.test(x[1]); });
+}
+
+/* ── 그리기 ── */
+function drawTrip(){
+  var t=ST.trip;
+  $("tSum").textContent=t.dest?("✈️ "+t.dest):"어디로 가세요?";
+  var sub=[]; if(t.dep) sub.push(t.dep.slice(5).replace("-","/")+(t.ret?"~"+t.ret.slice(5).replace("-","/"):"")); if(t.people) sub.push(t.people+"명"); if(t.hotel) sub.push("🏨 "+t.hotel);
+  $("tSub").textContent=sub.length?sub.join(" · "):"여행지·날짜·호텔을 넣으면 단계마다 맞춰 알려 줘요";
+  $("tDest").value=t.dest||""; $("tDep").value=t.dep||""; $("tRet").value=t.ret||""; $("tFrom").value=t.from||""; $("tHotel").value=t.hotel||""; $("tPpl").value=t.people||""; $("tBud").value=t.budget||"";
+}
+function drawSteps(){
+  var cur=ST.stage||autoStage(), now=autoStage();
+  $("steps").innerHTML=STG.map(function(s,i){ return '<button type="button" data-st="'+s[0]+'" class="'+(s[0]===cur?"on ":"")+(s[0]===now?"now":"")+'"><i>'+s[1]+'</i>'+(i+1)+'. '+esc(s[2])+'<small>'+(s[0]===now?"지금":"&nbsp;")+'</small></button>'; }).join("");
+  var s=STG[SI(cur)], L=stageLinks(cur);
+  var h='<p><b>'+s[1]+' '+esc(s[2])+'</b> — '+esc(s[3])+'</p><div class="qs">'+s[4].map(function(x){ var f=fill(x); return '<button type="button" data-q="'+esc(f)+'">'+esc(f)+'</button>'; }).join("")+'</div>';
+  if(L.length) h+='<div class="lk">'+L.map(function(x){ return '<a href="'+esc(x[1])+'" target="_blank" rel="noopener">'+esc(x[0])+'</a>'; }).join("")+'</div>';
+  if(cur==="money") h+=expHtml();
+  $("stg").innerHTML=h;
+  try{ var on=$("steps").querySelector(".on"); if(on) on.scrollIntoView({inline:"center",block:"nearest"}); }catch(e){}
+}
+var MI={taxi:"🚕",bus:"🚌",train:"🚆",subway:"🚇",walk:"🚶",car:"🚗",ferry:"⛴"};
+function ansHtml(a){
+  var d=ST.trip.dest||"", h='<div class="ans"><div class="tx">'+esc(a.text||a.say||"")+'</div>';
+  if(a.warn) h+='<div class="warn">⚠️ '+esc(a.warn)+'</div>';
+  if((a.routes||[]).length) h+='<h5>🧭 가는 방법 비교</h5>'+a.routes.map(function(r){ return '<div class="rt"><span class="mi">'+(MI[r.mode]||"🧭")+'</span><div><b>'+esc(r.title)+'</b><span class="mt">'+esc([r.time,r.cost].filter(Boolean).join(" · "))+'</span>'+(r.tip?'<div class="tp">'+esc(r.tip)+'</div>':'')+'</div></div>'; }).join("");
+  if((a.maps||[]).length) h+='<div class="lk">'+a.maps.map(function(m){ var from=m.from||here(); return '<a href="'+esc(gDir(from,m.to,m.mode))+'" target="_blank" rel="noopener">🗺 '+esc(m.label||("구글 지도 길찾기 → "+m.to))+'</a>'; }).join("")+'</div>';
+  if((a.places||[]).length) h+='<h5>📍 '+(a.places.some(function(p){ return p.kind==="food"; })?"맛집·장소":"장소")+'</h5>'+a.places.map(function(p){ var q=[p.name,p.area||d].filter(Boolean).join(" "); return '<div class="pl"><div><b>'+(p.kind==="food"?"🍜 ":p.kind==="sight"?"🏛 ":p.kind==="shop"?"🛍 ":"📍 ")+esc(p.name)+'</b><small>'+esc([p.area,p.why].filter(Boolean).join(" · "))+'</small></div><a href="'+esc(gSearch(q))+'" target="_blank" rel="noopener">구글 지도</a></div>'; }).join("");
+  if((a.costs||[]).length) h+='<h5>💰 예상 비용</h5><table class="co">'+a.costs.map(function(c){ return '<tr><td>'+esc(c.item)+'</td><td>'+esc(c.amount)+'</td><td>'+esc(c.krw)+'</td></tr>'; }).join("")+'</table>';
+  if((a.checks||[]).length) h+='<h5>✅ 순서·체크리스트</h5><div class="ck">'+a.checks.map(function(c){ var k="c"+hash(c); return '<label><input type="checkbox" data-ck="'+k+'"'+(ST.ck[k]?" checked":"")+'><span>'+esc(c)+'</span></label>'; }).join("")+'</div>';
+  if((a.sources||[]).length) h+='<div class="src">🔎 참고한 글: '+a.sources.map(function(s){ return '<a href="'+esc(s.url)+'" target="_blank" rel="noopener">'+esc(s.site||s.title)+'</a>'; }).join(" · ")+'</div>';
+  h+='<div class="ab"><button type="button" data-say="1">🔊 읽어 주기</button>'+(a.next&&a.next!==(ST.stage||autoStage())?'<button type="button" data-st="'+esc(a.next)+'">다음 단계: '+esc(STG[SI(a.next)][1]+" "+STG[SI(a.next)][2])+' →</button>':'')+'</div>';
+  return h+'</div>';
+}
+function hash(s){ var h=0; for(var i=0;i<s.length;i++){ h=(h*31+s.charCodeAt(i))|0; } return (h>>>0).toString(36); }
+function drawChat(){
+  $("chat").innerHTML=ST.chat.map(function(m,i){
+    if(m.r==="u") return '<div class="msg u"><div class="bb">'+(m.img?'<img src="'+esc(m.img)+'" alt="보낸 사진">':'')+esc(m.t||"")+'</div></div>';
+    return '<div class="msg a" data-i="'+i+'"><div class="bb">'+ansHtml(m.a||{text:m.t})+'</div></div>';
+  }).join("");
+}
+
+/* ── 경비 기록 (이 기기에만) ── */
+var CUR=["KRW","JPY","USD","THB","VND","CNY","TWD","PHP","EUR","SGD","HKD"];
+function expHtml(){
+  var tot={}; ST.exp.forEach(function(e){ tot[e.c]=(tot[e.c]||0)+e.n; });
+  return '<h5 style="margin:14px 0 0;font-size:13px">🧾 쓴 돈 적기</h5><div class="ex"><input id="exMemo" maxlength="30" placeholder="예) 라멘 2그릇"><select id="exCur">'+CUR.map(function(c){ return '<option'+(c===(ST.lastCur||"KRW")?" selected":"")+'>'+c+'</option>'; }).join("")+'</select><input id="exAmt" inputmode="decimal" placeholder="금액"><button type="button" class="chip" id="exAdd">＋ 적기</button></div>'
+    +'<div class="exl">'+ST.exp.slice().reverse().map(function(e,i){ return '<div><span>'+esc(e.m||"")+'</span><b>'+e.n.toLocaleString()+' '+esc(e.c)+'</b><button type="button" data-exdel="'+(ST.exp.length-1-i)+'" aria-label="지우기">✕</button></div>'; }).join("")+'</div>'
+    +(Object.keys(tot).length?'<p class="sm" style="margin:8px 0 0;font-weight:800">합계: '+Object.keys(tot).map(function(c){ return tot[c].toLocaleString()+" "+esc(c); }).join(" + ")+'</p>':'');
+}
+
+/* ── 로그인 키 (홈 안이면 홈의 것) ── */
+function token(){
+  try{ var P=window.parent, c=P&&P!==window&&P.__cfSbClient; if(c&&c.auth&&c.auth.getSession) return c.auth.getSession().then(function(r){ var s=r&&r.data&&r.data.session; return s?s.access_token:null; }); }catch(e){}
+  try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var t=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)); if(t) return Promise.resolve(t); } } }catch(e){}
+  return Promise.resolve(null);
+}
+
+/* ── 묻기 ── */
+var busy=false, IMG="";
+function ask(text){
+  text=String(text||"").trim();
+  if(busy) return; if(!text&&!IMG){ toast("무엇이 궁금한지 말하거나 적어 주세요"); return; }
+  guessDest(text);
+  var img=IMG; IMG=""; drawPv();
+  var hist=ST.chat.slice(-6).map(function(m){ return {r:m.r,t:m.r==="u"?(m.t||"(사진)"):((m.a&&(m.a.say||m.a.text))||m.t||"")}; });
+  ST.chat.push({r:"u",t:text,img:img?thumb:""}); save(); drawChat();
+  $("chat").insertAdjacentHTML("beforeend",'<div class="msg a" id="wait"><div class="bb"><span class="spin"></span>찾아보고 있어요… (10~20초)</div></div>');
+  scrollEnd(); busy=true; $("goBt").disabled=true;
+  var body={q:text,trip:ST.trip,stage:ST.stage||autoStage(),hist:hist};
+  if(img) body.img=img;
+  if(ST.loc&&POS&&Date.now()-POSAT<10*60e3) body.loc=POS;
+  token().then(function(t){ if(!t){ var e=new Error("로그인이 필요해요 — coverfo 에 로그인한 뒤 다시 열어 주세요"); throw e; }
+    return fetch("/api/abroad",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+t},body:JSON.stringify(body)}); })
+  .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok||!j.ok) throw new Error(j.error||("오류 "+r.status)); return j; }); })
+  .then(function(a){ busy=false; $("goBt").disabled=false; var w=$("wait"); if(w) w.remove();
+    ST.chat.push({r:"a",a:a}); save(); drawChat(); scrollEnd(true); if(ST.tts) speak(a.say||a.text); },
+    function(e){ busy=false; $("goBt").disabled=false; var w=$("wait"); if(w) w.remove();
+      ST.chat.push({r:"a",a:{text:"😥 "+e.message}}); save(); drawChat(); scrollEnd(); });
+}
+function scrollEnd(toLastAns){ setTimeout(function(){ try{ var el=toLastAns?$("chat").lastElementChild:$("chat").lastElementChild; if(el) el.scrollIntoView({block:toLastAns?"start":"end",behavior:"smooth"}); }catch(e){} },60); }
+/* 여행지를 안 정했으면 질문 속 도시 이름으로 채움 */
+var CITIES="도쿄|오사카|교토|나라|고베|후쿠오카|삿포로|오키나와|나고야|요코하마|방콕|치앙마이|푸켓|파타야|다낭|하노이|호치민|나트랑|푸꾸옥|달랏|세부|보라카이|마닐라|발리|싱가포르|홍콩|마카오|타이베이|가오슝|상하이|베이징|칭다오|괌|사이판|하와이|호놀룰루|파리|런던|로마|바르셀로나|마드리드|프라하|뉴욕|로스앤젤레스|라스베이거스|샌프란시스코|시드니|멜버른|두바이|이스탄불|쿠알라룸푸르|코타키나발루";
+function guessDest(t){ if(ST.trip.dest) return; var m=new RegExp("("+CITIES+")").exec(t||""); if(m){ ST.trip.dest=m[1]; save(); drawTrip(); drawSteps(); } }
+
+/* ── 소리로 읽기 (기기 내장 음성) ── */
+function speak(s){ try{ if(!window.speechSynthesis||!s) return; speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(String(s).slice(0,400)); u.lang="ko-KR"; u.rate=1.02; speechSynthesis.speak(u); }catch(e){} }
+
+/* ── 말로 묻기 (기기 음성 인식) ── */
+var REC=null;
+$("micBt").onclick=function(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ toast("이 화면에서는 말하기가 안 돼요 — 키보드의 🎤 로 말해 주세요"); $("q").focus(); return; }
+  if(REC){ try{ REC.stop(); }catch(e){} return; }
+  var r=new SR(); REC=r; r.lang="ko-KR"; r.interimResults=true; r.maxAlternatives=1;
+  var fin=""; $("micBt").classList.add("rec");
+  r.onresult=function(ev){ var s=""; for(var i=0;i<ev.results.length;i++){ s+=ev.results[i][0].transcript; if(ev.results[i].isFinal) fin=s; } $("q").value=s; };
+  r.onerror=function(ev){ toast(ev.error==="not-allowed"?"마이크 권한을 허용해 주세요":"잘 못 들었어요 — 다시 눌러 말해 주세요"); };
+  r.onend=function(){ REC=null; $("micBt").classList.remove("rec"); var s=String($("q").value||"").trim(); if(fin&&s){ $("q").value=""; ask(s); } };
+  try{ r.start(); }catch(e){ REC=null; $("micBt").classList.remove("rec"); }
+};
+
+/* ── 사진으로 묻기: 1024px jpeg 로 줄여 보냄 (보낸 사진은 저장하지 않음 · 대화에는 작은 그림만) ── */
+var thumb="";
+$("camBt").onclick=function(){ $("camIn").click(); };
+$("camIn").onchange=function(){ var f=this.files&&this.files[0]; this.value=""; if(!f) return;
+  var u=URL.createObjectURL(f), im=new Image();
+  im.onload=function(){ URL.revokeObjectURL(u); IMG=shrink(im,1024,.8); thumb=shrink(im,160,.6); if(!IMG){ toast("사진을 읽지 못했어요"); return; } drawPv(); $("q").placeholder="사진에 대해 물어볼 말 (비워도 돼요)"; $("q").focus(); };
+  im.onerror=function(){ URL.revokeObjectURL(u); toast("이 사진은 열 수 없어요"); };
+  im.src=u; };
+function shrink(im,max,q){ var w=im.naturalWidth, h=im.naturalHeight, k=Math.min(1,max/Math.max(w,h)); var c=document.createElement("canvas"); c.width=Math.round(w*k); c.height=Math.round(h*k); var x=c.getContext("2d"); if(!x) return ""; x.drawImage(im,0,0,c.width,c.height); try{ var d=c.toDataURL("image/jpeg",q); return d.length<=700000?d:""; }catch(e){ return ""; } }
+function drawPv(){ $("pv").innerHTML=IMG?'<img src="'+esc(thumb)+'" alt=""> 사진 1장 <button type="button" id="pvX" style="border:0;background:none;font-size:14px;cursor:pointer">✕</button>':''; if(!IMG) $("q").placeholder="예) 공항에서 호텔 어떻게 가?"; }
+document.addEventListener("click",function(e){ if(e.target.id==="pvX"){ IMG=""; thumb=""; drawPv(); } });
+
+/* ── 내 위치 (켤 때만 · 그 질문에만 보냄) ── */
+function getPos(cb){ if(!navigator.geolocation){ toast("이 기기에서는 위치를 쓸 수 없어요"); ST.loc=false; drawTg(); return; }
+  navigator.geolocation.getCurrentPosition(function(p){ POS={lat:+p.coords.latitude.toFixed(5),lng:+p.coords.longitude.toFixed(5)}; POSAT=Date.now(); drawSteps(); cb&&cb(); },
+    function(){ toast("위치를 가져오지 못했어요 — 위치 권한을 확인해 주세요"); ST.loc=false; save(); drawTg(); },{enableHighAccuracy:true,timeout:10000,maximumAge:120000}); }
+function drawTg(){ $("locTg").classList.toggle("on",!!ST.loc); $("ttsTg").classList.toggle("on",!!ST.tts); }
+$("locTg").onclick=function(){ ST.loc=!ST.loc; save(); drawTg(); if(ST.loc) getPos(function(){ toast("📍 지금 위치를 질문에 함께 보내요 (10분 동안)"); }); };
+$("ttsTg").onclick=function(){ ST.tts=!ST.tts; save(); drawTg(); if(!ST.tts) try{ speechSynthesis.cancel(); }catch(e){} else toast("🔊 답을 소리로 읽어 줘요"); };
+
+/* ── 이벤트 ── */
+$("tEdTg").onclick=function(){ $("tEd").hidden=!$("tEd").hidden; };
+$("tSave").onclick=function(){
+  var dep=$("tDep").value, ret=$("tRet").value;
+  if(dep&&ret&&ret<dep){ toast("귀국일이 출국일보다 앞이에요"); return; }
+  ST.trip={dest:$("tDest").value.trim().slice(0,40),dep:dep,ret:ret,from:$("tFrom").value.trim().slice(0,30),hotel:$("tHotel").value.trim().slice(0,80),people:Math.min(20,Math.max(0,parseInt($("tPpl").value,10)||0)),budget:$("tBud").value.trim().slice(0,40)};
+  ST.stage=""; save(); drawTrip(); drawSteps(); $("tEd").hidden=true; toast("저장했어요 — 지금은 '"+STG[SI(autoStage())][2]+"' 단계예요");
+};
+document.addEventListener("click",function(e){
+  var b=e.target.closest("[data-st]"); if(b){ ST.stage=b.getAttribute("data-st"); save(); drawSteps(); try{ $("tripCard").scrollIntoView({block:"start",behavior:"smooth"}); }catch(x){} return; }
+  b=e.target.closest("[data-q]"); if(b){ ask(b.getAttribute("data-q")); return; }
+  b=e.target.closest("[data-say]"); if(b){ var box=b.closest(".msg"), m=box&&ST.chat[+box.getAttribute("data-i")]; if(m&&m.a) speak(m.a.say||m.a.text); return; }
+  if(e.target.id==="exAdd"){ var n=parseFloat(String($("exAmt").value||"").replace(/,/g,"")); if(!(n>0)){ toast("금액을 넣어 주세요"); return; } var c=$("exCur").value; ST.lastCur=c; ST.exp.push({m:$("exMemo").value.trim().slice(0,30),n:n,c:c,at:Date.now()}); ST.exp=ST.exp.slice(-200); save(); drawSteps(); return; }
+  b=e.target.closest("[data-exdel]"); if(b){ ST.exp.splice(+b.getAttribute("data-exdel"),1); save(); drawSteps(); return; }
+});
+document.addEventListener("change",function(e){ var k=e.target.getAttribute&&e.target.getAttribute("data-ck"); if(k){ ST.ck[k]=e.target.checked; save(); } });
+$("goBt").onclick=function(){ var s=$("q").value; $("q").value=""; ask(s); };
+$("q").addEventListener("keydown",function(e){ if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){ e.preventDefault(); $("goBt").click(); } });
+$("q").addEventListener("input",function(){ this.style.height="auto"; this.style.height=Math.min(120,this.scrollHeight)+"px"; });
+$("clr").onclick=function(){ if(!confirm("대화를 지울까요? (여행 정보·경비 기록은 남아요)")) return; ST.chat=[]; save(); drawChat(); };
+$("close").onclick=function(){
+  try{ if(window.parent!==window&&window.parent.cfPageClose){ window.parent.cfPageClose(); return; } }catch(e){}
+  try{ if(document.referrer&&new URL(document.referrer).origin===location.origin&&history.length>1){ history.back(); return; } }catch(e){}
+  location.href="/";
+};
+
+drawTrip(); drawSteps(); drawChat(); drawTg();
+if(!ST.trip.dest) $("tEd").hidden=false;
+if(ST.loc) getPos();
+/* ?q=물을 말 (AI 예약·홈 입력칸·소리에서 열 때) */
+try{ var Q=new URLSearchParams(location.search).get("q"); if(Q){ history.replaceState(null,"",location.pathname); Q=String(Q).trim().slice(0,300); if(Q){ guessDest(Q); if(ST.trip.dest) $("tEd").hidden=true; setTimeout(function(){ ask(Q); },300); } } }catch(e){}
+scrollEnd();
+})();
+</script>
+</body>
+</html>
