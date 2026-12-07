@@ -31,6 +31,13 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-syst
 .grid button{aspect-ratio:1;border:2px solid var(--ln);border-radius:16px;background:#fff;padding:4px;cursor:pointer}
 .grid button.on{border-color:var(--pr);background:var(--sf2)}
 .grid img{width:100%;height:100%;object-fit:contain}
+img[src^="data:"]{object-fit:cover!important;border-radius:30%}
+.mypic{display:flex;gap:12px;align-items:center;margin-top:8px;border:2px solid var(--ln);border-radius:16px;padding:10px;background:#fff}
+.mypic.on{border-color:var(--pr);background:var(--sf2)}
+.mypic .ph{flex:none;width:64px;height:64px;border-radius:30%;border:2px dashed #c9bdf0;display:flex;align-items:center;justify-content:center;font-size:26px;background:#faf8ff;cursor:pointer;padding:0;overflow:hidden}
+.mypic .ph img{width:100%;height:100%}.mypic .bt{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.emo{display:flex;gap:6px;margin-top:8px}.emo input{flex:1;min-width:0;border:1px solid var(--ln);border-radius:12px;padding:9px;font:inherit;font-size:15px}
+.emo .cl{display:flex;gap:5px}.emo .cl button{width:28px;height:28px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--ln);cursor:pointer}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{border:1px solid var(--ln);background:#fff;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:700;color:var(--pr);cursor:pointer;text-decoration:none}
 .chip.on{background:var(--pr);color:#fff;border-color:var(--pr)}
@@ -95,8 +102,16 @@ input,textarea{width:100%;border:1px solid var(--ln);border-radius:12px;padding:
       <p class="h">🙂 내 포도야 <span class="mu sm" id="myState" style="font-weight:600"></span></p>
       <div style="display:flex;gap:12px;align-items:center"><img id="myImg" class="av bob" alt="" style="width:72px;height:72px"><div><b id="myName" style="font-size:16px"></b><div class="sm mu" id="myTone"></div></div><button class="chip" id="edTg" style="margin-left:auto">꾸미기</button></div>
       <div id="ed" hidden>
-        <p class="sm" style="font-weight:700;margin:14px 0 6px">캐릭터 (소리 큐브 8가지)</p>
+        <p class="sm" style="font-weight:700;margin:14px 0 6px">캐릭터 (소리 큐브 8가지 또는 📷 내 사진)</p>
         <div class="grid" id="chrs"></div>
+        <div class="mypic" id="myPic">
+          <button type="button" class="ph" id="picSel" aria-label="내 사진으로 하기"></button>
+          <div style="min-width:0;flex:1"><b style="font-size:14px">📷 내 사진·그림으로</b><div class="sm mu" style="line-height:1.5">사진·그림·이모지 뭐든 내 포도야 얼굴로 써요</div>
+            <div class="bt"><button type="button" class="chip" id="picPick">🖼 사진 고르기</button><button type="button" class="chip" id="picEmoTg">✏️ 글자·이모지</button><button type="button" class="chip" id="picDel" hidden>지우기</button></div></div>
+          <input type="file" id="picFile" accept="image/*" hidden>
+        </div>
+        <div class="emo" id="emoBox" hidden><input id="emoIn" maxlength="4" placeholder="예) 🐶 또는 병주"><div class="cl" id="emoCl"></div><button type="button" class="chip" id="emoGo">만들기</button></div>
+        <p class="sm mu" style="margin:6px 2px 0;line-height:1.5">사진은 이 화면에서 작게(160칸) 줄여 저장하고, 내 화면·🎙 소리와 친구 포도야 화면에만 보여요. 다른 사람 얼굴 사진은 그 사람 허락을 받고 써 주세요.</p>
         <div class="f"><label for="pName">포도야 이름</label><input id="pName" maxlength="10" placeholder="포도야"></div>
         <div class="f"><label for="pOwner">친구에게 보일 내 별명</label><input id="pOwner" maxlength="12" placeholder="예) 포도야"></div>
         <p class="sm" style="font-weight:700;margin:12px 0 6px">말투</p>
@@ -179,6 +194,8 @@ var LV=[["0","🔒 잠금","친구 포도야가 말을 걸어도 내 정보는 �
   ["3","📝 예약 준비","약속이 정해지면 예약 조건을 채워 AI 전화를 준비해 둬요. 전화는 내가 승인하고 걸어요.","✋ 내가 할 일: 가게 확인 · [전화 걸기]"],
   ["4","✅ 최종 승인 실행","승인 한 번이면 포도야가 가게 고르기·예약 전화·확정 문자 준비까지 해요. 결제가 필요하면 멈추고 넘겨요.","✋ 내가 할 일: [최종 승인] 한 번 (5초 안에 취소 가능)"]];
 function img(n,s){ n=Math.min(8,Math.max(1,+n||5)); return "/sori-char/cube/"+IDS[n-1]+"_"+(s||"idle")+".svg"; }
+/* v603 📷 내 사진 캐릭터 — chr 9 · 그림 없으면 보라 큐브 */
+function av(o,s){ return o&&+o.chr===9&&o.pic?o.pic:img(o&&+o.chr===9?5:(o&&o.chr),s); }
 var D={profile:null,friends:[],talks:[],unseen:0}, ED={chr:5,tone:"warm",voice:"f1",lv:1,lock:[],cal:false}, CAL={linked:null,err:""};
 
 /* coverfo 로그인 키 (홈 안에서 열면 홈의 것, 아니면 이 브라우저의 것) */
@@ -206,13 +223,13 @@ function load(){
 }
 function drawMe(){
   var p=D.profile||{};
-  $("myImg").src=img(p.chr); $("myName").textContent=p.name||"포도야"; $("myTone").textContent=(TONES[p.tone]||TONES.warm)+" 말투"+(p.owner?" · 주인 "+p.owner:"");
+  $("myImg").src=av(p); $("myName").textContent=p.name||"포도야"; $("myTone").textContent=(TONES[p.tone]||TONES.warm)+" 말투"+(p.owner?" · 주인 "+p.owner:"");
   $("myState").textContent=p.saved?"":"(아직 저장 안 함 — 꾸미기를 눌러 저장해 주세요)";
   var L=LV[p.lv!=null?+p.lv:1]||LV[1]; $("lvNow").textContent="· 지금 "+L[0]+"단계 "+L[1]; $("myTone").textContent+=" · 🚦 "+L[0]+"단계";
   if(!p.saved) { $("ed").hidden=false; fillEd(); }
 }
 function fillEd(){
-  var p=D.profile||{}, s=p.share||{}; ED.chr=+p.chr||5; ED.tone=p.tone||"warm"; ED.voice=p.voice||"f1"; ED.lv=p.lv!=null?+p.lv:1; ED.lock=(s.lock||[]).slice(0,20); ED.cal=s.cal===true; calCheck();
+  var p=D.profile||{}, s=p.share||{}; ED.chr=+p.chr||5; ED.tone=p.tone||"warm"; ED.voice=p.voice||"f1"; ED.lv=p.lv!=null?+p.lv:1; ED.lock=(s.lock||[]).slice(0,20); ED.cal=s.cal===true; ED.pic=s.pic||""; calCheck();
   $("pName").value=p.name||"포도야"; $("pOwner").value=p.owner||""; $("sTimes").value=s.times||""; $("sArea").value=s.area||""; $("sLikes").value=s.likes||""; $("sAbout").value=s.about||"";
   drawEd();
 }
@@ -221,18 +238,45 @@ function drawEd(){
   $("tones").innerHTML=Object.keys(TONES).map(function(k){ return '<button type="button" class="chip'+(ED.tone===k?" on":"")+'" data-t="'+k+'">'+TONES[k]+'</button>'; }).join("");
   $("lvs").innerHTML=LV.map(function(v){ return '<button type="button" data-lv="'+v[0]+'" class="'+(ED.lv===+v[0]?"on":"")+'"><i>'+v[0]+'단계</i><span><b>'+v[1]+'</b><small>'+esc(v[2])+'</small>'+(ED.lv===+v[0]?'<em class="ok">'+esc(v[3])+'</em>':'')+'</span></button>'; }).join("");
   $("lks").innerHTML=ED.lock.length?ED.lock.map(function(x,i){ return '<span>🔒 '+esc(x)+'<button type="button" data-unlk="'+i+'" aria-label="풀기">✕</button></span>'; }).join(""):'<span style="background:none;border:1px dashed #574d80;color:#cfc8e8;font-weight:600">아직 잠근 말이 없어요</span>';
-  drawCal();
+  drawCal(); drawPic();
   $("voices").innerHTML=VOICES.map(function(v){ return '<button type="button" class="chip'+(ED.voice===v[0]?" on":"")+'" data-v="'+v[0]+'">'+v[1]+'</button>'; }).join("");
 }
 $("lvs").onclick=function(e){ var b=e.target.closest("[data-lv]"); if(!b) return; ED.lv=+b.getAttribute("data-lv"); drawEd(); };
 $("voices").onclick=function(e){ var b=e.target.closest("[data-v]"); if(!b) return; ED.voice=b.getAttribute("data-v"); drawEd(); };
 $("edTg").onclick=function(){ var e=$("ed"); e.hidden=!e.hidden; if(!e.hidden) fillEd(); };
 $("chrs").onclick=function(e){ var b=e.target.closest("[data-c]"); if(!b) return; ED.chr=+b.getAttribute("data-c"); drawEd(); $("myImg").src=img(ED.chr); };
+function drawPic(){ var on=ED.chr===9&&ED.pic; $("myPic").classList.toggle("on",!!on); $("picSel").innerHTML=ED.pic?'<img src="'+ED.pic+'" alt="">':'＋'; $("picDel").hidden=!ED.pic; }
+function usePic(u){ ED.pic=u; ED.chr=9; drawEd(); $("myImg").src=u; toast("📷 내 포도야 얼굴로 바꿨어요 — [저장]을 눌러 주세요"); }
+$("picSel").onclick=function(){ if(!ED.pic){ $("picFile").click(); return; } ED.chr=9; drawEd(); $("myImg").src=ED.pic; };
+$("picPick").onclick=function(){ $("picFile").click(); };
+$("picDel").onclick=function(){ ED.pic=""; if(ED.chr===9) ED.chr=5; drawEd(); $("myImg").src=img(ED.chr); };
+/* 고른 사진 → 가운데 정사각으로 잘라 160칸 jpeg (24KB 넘으면 더 작게) */
+$("picFile").onchange=function(){ var f=this.files&&this.files[0]; this.value=""; if(!f) return;
+  if(!/^image\//.test(f.type||"image/")){ toast("그림 파일을 골라 주세요"); return; }
+  var u=URL.createObjectURL(f), im=new Image();
+  im.onload=function(){ URL.revokeObjectURL(u); var out=shrink(im,im.naturalWidth,im.naturalHeight); if(out) usePic(out); else toast("사진을 줄이지 못했어요 — 다른 사진을 골라 주세요"); };
+  im.onerror=function(){ URL.revokeObjectURL(u); toast("이 사진은 열 수 없어요 — 다른 사진을 골라 주세요"); };
+  im.src=u; };
+function shrink(src,w,h){ var sz=[160,128,96], q=[.82,.7,.6];
+  for(var k=0;k<sz.length;k++){ var c=document.createElement("canvas"); c.width=c.height=sz[k]; var x=c.getContext("2d"); if(!x) return "";
+    var m=Math.min(w,h); x.fillStyle="#fff"; x.fillRect(0,0,sz[k],sz[k]); x.drawImage(src,(w-m)/2,(h-m)/2,m,m,0,0,sz[k],sz[k]);
+    var d=""; try{ d=c.toDataURL("image/jpeg",q[k]); }catch(e){ return ""; } if(d.length<=24000&&d.indexOf("data:image/jpeg")===0) return d; }
+  return ""; }
+/* 글자·이모지로 그림 만들기 */
+var EMO_C=["#7c3aed","#ef5a8a","#f59e0b","#10b981","#3b82f6","#1f1b2e"], emoC=0;
+$("emoCl").innerHTML=EMO_C.map(function(c,i){ return '<button type="button" data-ec="'+i+'" style="background:'+c+'" aria-label="바탕색 '+(i+1)+'"></button>'; }).join("");
+$("emoCl").onclick=function(e){ var b=e.target.closest("[data-ec]"); if(!b) return; emoC=+b.getAttribute("data-ec"); [].forEach.call(this.children,function(x,i){ x.style.boxShadow=i===emoC?"0 0 0 2px #1f1b2e":"0 0 0 1px var(--ln)"; }); };
+$("picEmoTg").onclick=function(){ var b=$("emoBox"); b.hidden=!b.hidden; if(!b.hidden) $("emoIn").focus(); };
+$("emoGo").onclick=function(){ var t=String($("emoIn").value||"").trim(); if(!t){ toast("글자나 이모지를 넣어 주세요"); return; }
+  var c=document.createElement("canvas"); c.width=c.height=160; var x=c.getContext("2d"); if(!x) return;
+  var g=x.createLinearGradient(0,0,160,160); g.addColorStop(0,EMO_C[emoC]); g.addColorStop(1,"#1f1b2e"); x.fillStyle=g; x.fillRect(0,0,160,160);
+  var n=Array.from(t).length; x.font="900 "+(n<=1?96:n===2?66:46)+'px -apple-system,"Apple SD Gothic Neo","Noto Sans KR","Noto Color Emoji",sans-serif'; x.textAlign="center"; x.textBaseline="middle"; x.fillStyle="#fff"; x.fillText(t,80,86);
+  var d=shrink(c,160,160); if(d){ usePic(d); $("emoBox").hidden=true; } else toast("만들지 못했어요"); };
 $("tones").onclick=function(e){ var b=e.target.closest("[data-t]"); if(!b) return; ED.tone=b.getAttribute("data-t"); drawEd(); };
 $("pSave").onclick=function(){
   var b=this; b.disabled=true;
   var sync=$("pSync").checked;
-  api({op:"save",chr:ED.chr,name:$("pName").value,owner:$("pOwner").value,tone:ED.tone,voice:ED.voice,sync:sync,lv:ED.lv,share:{times:$("sTimes").value,area:$("sArea").value,likes:$("sLikes").value,about:$("sAbout").value,lock:ED.lock,cal:ED.cal}})
+  api({op:"save",chr:ED.chr,pic:ED.pic||"",name:$("pName").value,owner:$("pOwner").value,tone:ED.tone,voice:ED.voice,sync:sync,lv:ED.lv,share:{times:$("sTimes").value,area:$("sArea").value,likes:$("sLikes").value,about:$("sAbout").value,lock:ED.lock,cal:ED.cal}})
   .then(function(j){ b.disabled=false; $("ed").hidden=true; $("inv").hidden=true;
     if(sync){ syncLocal(); toast(j.sori?"저장했어요 — 소리·AI 전화에도 같은 이름·목소리·말투로 바뀌어요 (다음 대화부터)":"저장했어요 (소리 설정은 저장하지 못했어요 — 잠시 뒤 다시 저장해 주세요)"); }
     else toast("내 포도야를 저장했어요"); return load(); },function(e){ b.disabled=false; toast(e.message); });
@@ -296,6 +340,8 @@ function calLink(o){
 /* v598 이 기기의 소리 캐릭터 · AI 전화 목소리도 같은 것으로 */
 function syncLocal(){
   try{ localStorage.setItem("cf_sori_char",String(ED.chr)); }catch(e){}
+  /* v603 📷 내 사진이면 소리 화면도 같은 그림 (이 기기에만) */
+  try{ if(ED.chr===9&&ED.pic) localStorage.setItem("cf_sori_pic",ED.pic); }catch(e){}
   try{ var P=window.parent; if(P&&P!==window&&P.localStorage) P.localStorage.setItem("cf_sori_char",String(ED.chr)); }catch(e){}
   try{ var st=JSON.parse(localStorage.getItem("cf-call-v1")||"{}")||{}; var v=VOICES.filter(function(x){ return x[0]===ED.voice; })[0];
     if(v) st.voice=v[2]; st.vstyle=CALL_STYLE[ED.tone]||"bright"; localStorage.setItem("cf-call-v1",JSON.stringify(st)); }catch(e){}
@@ -306,13 +352,13 @@ function friendOf(pid){ for(var i=0;i<D.friends.length;i++) if(D.friends[i].pid=
 function drawFr(){
   var L=D.friends||[]; $("frN").textContent=L.length?"("+L.length+")":"";
   $("frs").innerHTML=!L.length?'<p class="sm mu" style="margin:0">아직 친구가 없어요. 아래에서 초대 링크를 만들어 보내 보세요.</p>':L.map(function(f){
-    return '<div class="fr"><img src="'+img(f.chr)+'" alt=""><div class="nm"><b>'+esc(f.name)+'</b><span class="sm mu">'+esc(f.owner?f.owner+"의 포도야":"친구의 포도야")+' · '+(TONES[f.tone]||"")+'</span></div>'
+    return '<div class="fr"><img src="'+av(f)+'" alt=""><div class="nm"><b>'+esc(f.name)+'</b><span class="sm mu">'+esc(f.owner?f.owner+"의 포도야":"친구의 포도야")+' · '+(TONES[f.tone]||"")+'</span></div>'
       +'<button class="chip" data-go="plan" data-p="'+esc(f.pid)+'">📅 약속</button><button class="chip" data-go="chat" data-p="'+esc(f.pid)+'">💬 수다</button></div>';
   }).join("")+(L.length?'<div style="margin-top:8px"><button class="chip" id="unTg">⚙️ 친구 관리 (끊기)</button></div><div id="unBox" hidden></div>':'');
 }
 $("frs").addEventListener("click",function(e){
   var b=e.target.closest("[data-go]"); if(b){ startSheet(b.getAttribute("data-p"),b.getAttribute("data-go")); return; }
-  if(e.target.id==="unTg"){ var u=$("unBox"); u.hidden=!u.hidden; u.innerHTML=D.friends.map(function(f){ return '<div class="fr"><img src="'+img(f.chr)+'" alt=""><div class="nm"><b>'+esc(f.name)+'</b><span class="sm mu">'+esc(f.owner||"")+'</span></div><button class="chip" data-un="'+esc(f.pid)+'" style="color:var(--bad)">친구 끊기</button></div>'; }).join(""); return; }
+  if(e.target.id==="unTg"){ var u=$("unBox"); u.hidden=!u.hidden; u.innerHTML=D.friends.map(function(f){ return '<div class="fr"><img src="'+av(f)+'" alt=""><div class="nm"><b>'+esc(f.name)+'</b><span class="sm mu">'+esc(f.owner||"")+'</span></div><button class="chip" data-un="'+esc(f.pid)+'" style="color:var(--bad)">친구 끊기</button></div>'; }).join(""); return; }
   var un=e.target.closest("[data-un]"); if(un){ if(!confirm("이 친구와 연결을 끊을까요? 서로의 포도야가 더 이야기할 수 없어요.")) return;
     api({op:"unfriend",pid:un.getAttribute("data-un")}).then(function(){ toast("친구를 끊었어요"); load(); },function(er){ toast(er.message); }); }
 });
@@ -333,7 +379,7 @@ function invite(){
   box.innerHTML='<p class="h">💌 친구가 포도야 친구 초대를 보냈어요</p><p class="sm mu" style="margin:0;line-height:1.6">친구를 맺으면 내 포도야와 친구 포도야가 서로 약속을 맞추고 수다를 떨 수 있어요. 내 포도야는 내가 적은 "알려 줘도 되는 것"만 말해요.</p><button class="btn pri" id="accGo">🤝 친구 맺기</button><button class="btn wh" id="accNo">나중에</button>';
   $("accNo").onclick=function(){ box.hidden=true; history.replaceState(null,"",location.pathname); };
   $("accGo").onclick=function(){ var b=this; b.disabled=true;
-    api({op:"accept",code:code}).then(function(j){ box.innerHTML='<p class="h">🎉 친구가 됐어요</p><div class="fr"><img src="'+img(j.friend.chr)+'" alt=""><div class="nm"><b>'+esc(j.friend.name)+'</b><span class="sm mu">'+esc(j.friend.owner||"친구")+'의 포도야</span></div></div>'+(D.profile&&D.profile.saved?'':'<p class="sm mu" style="margin:6px 0 0">아래에서 내 포도야도 꾸며서 저장해 주세요.</p>');
+    api({op:"accept",code:code}).then(function(j){ box.innerHTML='<p class="h">🎉 친구가 됐어요</p><div class="fr"><img src="'+av(j.friend)+'" alt=""><div class="nm"><b>'+esc(j.friend.name)+'</b><span class="sm mu">'+esc(j.friend.owner||"친구")+'의 포도야</span></div></div>'+(D.profile&&D.profile.saved?'':'<p class="sm mu" style="margin:6px 0 0">아래에서 내 포도야도 꾸며서 저장해 주세요.</p>');
       history.replaceState(null,"",location.pathname); load(); },function(e){ b.disabled=false; if(e.login) needLogin(); else toast(e.message); });
   };
 }
@@ -345,7 +391,7 @@ function startSheet(pid,mode){
   var f=friendOf(pid); if(!f) return;
   var me=D.profile;
   $("shIn").innerHTML='<p class="h" style="font-size:17px">'+(mode==="plan"?"📅 약속 잡기":"💬 수다 떨기")+'</p>'
-    +'<div style="display:flex;justify-content:space-between;align-items:center;margin:6px 8px 10px"><div style="text-align:center"><img src="'+img(me.chr)+'" class="av bob" alt="" style="width:64px;height:64px"><div class="sm"><b>'+esc(me.name)+'</b></div></div><div style="font-size:22px">🤝</div><div style="text-align:center"><img src="'+img(f.chr)+'" class="av bob" alt="" style="width:64px;height:64px;animation-delay:.4s"><div class="sm"><b>'+esc(f.name)+'</b></div></div></div>'
+    +'<div style="display:flex;justify-content:space-between;align-items:center;margin:6px 8px 10px"><div style="text-align:center"><img src="'+av(me)+'" class="av bob" alt="" style="width:64px;height:64px"><div class="sm"><b>'+esc(me.name)+'</b></div></div><div style="font-size:22px">🤝</div><div style="text-align:center"><img src="'+av(f)+'" class="av bob" alt="" style="width:64px;height:64px;animation-delay:.4s"><div class="sm"><b>'+esc(f.name)+'</b></div></div></div>'
     +'<div class="f"><label for="tAsk">'+(mode==="plan"?"무슨 약속인지 포도야에게 부탁해요":"무슨 수다를 떨지 (비워도 돼요)")+'</label><textarea id="tAsk" rows="2" maxlength="150" placeholder="'+esc(IDEAS[mode][0])+'"></textarea></div>'
     +'<div class="chips" style="margin-top:8px">'+IDEAS[mode].map(function(x){ return '<button type="button" class="chip" data-idea="'+esc(x)+'">'+esc(x)+'</button>'; }).join("")+'</div>'
     +'<p class="sm mu" style="margin:10px 2px 0;line-height:1.6">두 포도야가 각자 주인이 "알려 줘도 된다"고 한 것만 가지고 번갈아 이야기해요 (최대 8마디). '+(mode==="plan"?"후보를 맞추면 두 사람이 같은 걸 골라야 확정돼요.":"")+' 한 건 <b>0.5크레딧</b>.</p>'
@@ -363,7 +409,7 @@ function startSheet(pid,mode){
 }
 $("sh").onclick=function(e){ if(e.target===this) this.classList.remove("on"); };
 /* 대화를 한 마디씩 보여 주기 */
-function bubble(m,A,B){ var me=m.w==="a"?A:B; return '<div class="talk '+m.w+'"><img src="'+img(me.chr,"speak")+'" alt=""><div class="bb"><small>'+esc(me.name)+'</small>'+esc(m.t)+'</div></div>'; }
+function bubble(m,A,B){ var me=m.w==="a"?A:B; return '<div class="talk '+m.w+'"><img src="'+av(me,"speak")+'" alt=""><div class="bb"><small>'+esc(me.name)+'</small>'+esc(m.t)+'</div></div>'; }
 function play(j,f,me){
   var out=$("tOut"); out.innerHTML=""; var i=0;
   (function next(){
@@ -405,7 +451,7 @@ function drawTalks(){
   var L=D.talks||[]; $("unseen").innerHTML=D.unseen?'<span class="badge">새 '+D.unseen+'</span>':'';
   $("talks").innerHTML=!L.length?'<p class="sm mu" style="margin:0">아직 없어요. 친구 옆 [📅 약속] [💬 수다]를 눌러 보세요.</p>':L.map(function(t){
     var f=friendOf(t.pid)||{name:"친구 포도야",chr:5,owner:""}, d=new Date(t.at);
-    return '<div class="fr" data-open="'+esc(t.id)+'" style="cursor:pointer"><img src="'+img(f.chr)+'" alt=""><div class="nm"><b>'+(t.mode==="plan"?"📅 ":"💬 ")+esc(t.result.title||"")+(t.seen?'':'<span class="badge">새</span>')+'</b><span class="sm mu">'+(t.side==="a"?"내가 시작 · "+esc(f.name)+"와":esc(f.name)+"가 말을 걸었어요")+' · '+(d.getMonth()+1)+'/'+d.getDate()+(t.status==="agreed"?" · 🎉 확정":"")+'</span></div><span class="mu">›</span></div>';
+    return '<div class="fr" data-open="'+esc(t.id)+'" style="cursor:pointer"><img src="'+av(f)+'" alt=""><div class="nm"><b>'+(t.mode==="plan"?"📅 ":"💬 ")+esc(t.result.title||"")+(t.seen?'':'<span class="badge">새</span>')+'</b><span class="sm mu">'+(t.side==="a"?"내가 시작 · "+esc(f.name)+"와":esc(f.name)+"가 말을 걸었어요")+' · '+(d.getMonth()+1)+'/'+d.getDate()+(t.status==="agreed"?" · 🎉 확정":"")+'</span></div><span class="mu">›</span></div>';
   }).join("");
 }
 $("talks").addEventListener("click",function(e){

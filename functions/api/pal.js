@@ -27,6 +27,9 @@
 //        포도야 대화·결과에 나와도 코드가 [잠금]으로 바꾼다 — AI 가 지키는 게 아니라 서버가 지운다. 친구에게는 목록 자체가 안 보인다.
 //   v602 📅 캘린더 (share.cal): 🔗 커넥션 허브에서 구글 캘린더를 연결하고 켜 두면, 약속 정하기 때 앞으로 14일의 '바쁜 시각'만
 //        (일정 이름·장소·참석자는 코드에서 버림) 내 포도야에게 준다. 결과 후보에 정확한 날짜·시각(iso)이 있으면 화면이 구글 캘린더 '일정 넣기' 링크를 만든다.
+// v603 📷 내 사진 캐릭터: chr 9 = 내가 고른 그림(share.pic — 화면이 160px 정사각 jpeg/webp 로 줄여 보냄, 24KB 까지).
+//        친구 목록에는 share 전체가 아니라 그림 칸(share->>pic)만 읽어 보낸다. svg·다른 형식은 받지 않는다(그림 속 스크립트 막기).
+const PIC_MAX = 24000;
 const STEP = 5;        // 0.5 크레딧 (0.1 단위)
 const TURNS = 8;       // 포도야끼리 주고받는 최대 마디
 const DAY_MAX = 20;
@@ -111,7 +114,7 @@ async function me(c, uid) {
   const p = await prof(c, uid);
   const fr = await get(c, 'cf_pal_friend?user_id=eq.' + uid + '&select=friend_id&order=created_at.desc&limit=50') || [];
   const ids = fr.map((x) => x.friend_id);
-  const P = ids.length ? (await get(c, 'cf_pal_profile?user_id=in.(' + ids.join(',') + ')&select=user_id,pid,chr,name,owner,tone') || []) : [];
+  const P = ids.length ? (await get(c, 'cf_pal_profile?user_id=in.(' + ids.join(',') + ')&select=user_id,pid,chr,name,owner,tone,pic:share->>pic') || []) : [];
   const map = {}; P.forEach((x) => { map[x.user_id] = x; });
   const friends = ids.map((id) => pub(map[id] || { pid: '', chr: 5, name: '포도야', owner: '', tone: 'warm' })).filter((x) => x.pid);
   /* v600 🧹 30일 지난 포도야끼리 대화는 목록에서 숨기기만 하지 않고 실제로 지운다 (누가 열든 한 번에 · 실패해도 목록은 그대로) */
@@ -148,10 +151,13 @@ async function save(c, uid, b) {
   }
   share.lock = lock;
   share.cal = sh.cal === true;
+  /* v603 📷 내 사진 */
+  const pic = String(b.pic || '');
+  share.pic = pic.length <= PIC_MAX && /^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/]+=*$/.test(pic) ? pic : '';
   share.lv = Math.min(4, Math.max(0, parseInt(b.lv, 10) || (b.lv === 0 ? 0 : 1)));   // v599 🚦 자율 단계 (친구 포도야에게는 알려 주지 않음)
   const name = clean(b.name, 10) || '포도야', owner = clean(b.owner, 12);
   if (bad(name) || bad(owner)) return { error: '이름에 번호는 넣을 수 없어요' };
-  const row = { user_id: uid, chr: Math.min(8, Math.max(1, parseInt(b.chr, 10) || 5)), name, owner, tone: TONES[b.tone] ? b.tone : 'warm', share, updated_at: new Date().toISOString() };
+  const row = { user_id: uid, chr: parseInt(b.chr, 10) === 9 && share.pic ? 9 : Math.min(8, Math.max(1, parseInt(b.chr, 10) || 5)), name, owner, tone: TONES[b.tone] ? b.tone : 'warm', share, updated_at: new Date().toISOString() };
   const p = await prof(c, uid);
   if (p) await patch(c, 'cf_pal_profile?user_id=eq.' + uid, row);
   else await ins(c, 'cf_pal_profile', Object.assign({ pid: rid(10) }, row));
@@ -176,7 +182,10 @@ async function meData(c, uid) {
 async function ensure(c, uid) { if (!(await prof(c, uid))) await ins(c, 'cf_pal_profile', { user_id: uid, pid: rid(10) }); }
 async function prof(c, uid) { const L = await get(c, 'cf_pal_profile?user_id=eq.' + uid + '&select=user_id,pid,chr,name,owner,tone,share'); return L && L[0] || null; }
 async function byPid(c, pid) { const p = String(pid || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 10); if (!p) return null; const L = await get(c, 'cf_pal_profile?pid=eq.' + p + '&select=user_id,pid,chr,name,owner,tone,share'); return L && L[0] || null; }
-function pub(p) { return { pid: p.pid, chr: p.chr, name: p.name, owner: p.owner, tone: p.tone }; }
+function pub(p) {   /* v603 chr 9 = 내 사진 (그림이 없으면 보라 큐브) */
+  const pic = +p.chr === 9 ? String(p.pic || (p.share && p.share.pic) || '') : '';
+  return { pid: p.pid, chr: +p.chr === 9 && !pic ? 5 : p.chr, pic, name: p.name, owner: p.owner, tone: p.tone };
+}
 
 /* ───────────── 🤝 포도야끼리 대화 ───────────── */
 async function talk(env, c, uid, b) {
