@@ -12,6 +12,7 @@
      · 지도: 해외는 구글 지도(Maps URLs — 키 없는 공개 링크) · 내 위치(📍)는 켤 때만, 그 질문에만 보냄
      · 저장: 여행 정보·대화·경비 기록은 이 기기(localStorage cf_abroad_v1)에만 · 서버는 저장하지 않음
      · 크레딧: 질문 0.5 · 사진 질문 1 (AI 가 실패하면 돌려줌) · 결제·예약은 하지 않음
+     · v607 내 말 앞에 내 캐릭터(🤝 AI 대화·🎙 소리에서 고른 큐브 또는 📷 내 사진 — 이 기기의 cf_sori_char·cf_sori_pic) · 크레딧 안내는 처음 한 번만 · 답의 **굵게** 를 굵은 글씨로
      · 열기: 🗓 AI 예약 → 🧳 해외여행 · 홈 입력칸·소리에서 "오사카 여행 도와줘" 같은 말 · /abroad/?q=물을 말 -->
 <style>
 :root{--ink:#16142b;--mu:#6b6888;--ln:#e5e3f3;--bg:#f4f6ff;--pr:#4f46e5;--pr2:#3730a3;--sky:#0ea5e9;--ok:#0f8a5f;--bad:#c0392b;--sf:#fff;--sf2:#eef0ff}
@@ -47,6 +48,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 /* 대화 */
 .msg{margin-top:12px;display:flex}.msg.u{justify-content:flex-end}
 .msg .bb{max-width:88%;border-radius:18px;padding:10px 12px;font-size:14px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.msg.u{align-items:flex-end;gap:6px}.msg .me{flex:none;width:40px;height:40px;object-fit:contain}.msg .me.pic{object-fit:cover;border-radius:30%}
 .msg.u .bb{background:var(--pr);color:#fff;border-bottom-right-radius:6px}
 .msg.a .bb{background:#fff;border-bottom-left-radius:6px;box-shadow:0 1px 2px rgba(20,20,60,.06);white-space:normal}
 .msg.u img{display:block;max-width:160px;border-radius:12px;margin-bottom:6px}
@@ -103,7 +105,8 @@ table.co{width:100%;border-collapse:collapse;font-size:12.5px}table.co td{border
   </div>
 
   <div id="chat"></div>
-  <p class="sm mu" style="margin:14px 4px 0;line-height:1.6">💜 질문 1번 0.5크레딧 · 사진 질문 1크레딧 (답을 못 만들면 돌려드려요). 요금·시간표·입국 규정은 바뀔 수 있어요 — 중요한 건 공식 안내로 한 번 더 확인해 주세요. 영사콜센터 +82-2-3210-0404 (24시간).</p>
+  <p class="sm mu" id="costNote" style="margin:14px 4px 0;line-height:1.6">💜 질문 1번 0.5크레딧 · 사진 질문 1크레딧 (답을 못 만들면 돌려드려요).</p>
+  <p class="sm mu" style="margin:6px 4px 0;line-height:1.6">요금·시간표·입국 규정은 바뀔 수 있어요 — 중요한 건 공식 안내로 한 번 더 확인해 주세요. 영사콜센터 +82-2-3210-0404 (24시간).</p>
   <button class="btn wh" id="clr" style="margin-top:8px">🧹 대화 지우기</button>
 </div>
 
@@ -190,7 +193,7 @@ function drawSteps(){
 }
 var MI={taxi:"🚕",bus:"🚌",train:"🚆",subway:"🚇",walk:"🚶",car:"🚗",ferry:"⛴"};
 function ansHtml(a){
-  var d=ST.trip.dest||"", h='<div class="ans"><div class="tx">'+esc(a.text||a.say||"")+'</div>';
+  var d=ST.trip.dest||"", h='<div class="ans"><div class="tx">'+md(a.text||a.say||"")+'</div>';
   if(a.warn) h+='<div class="warn">⚠️ '+esc(a.warn)+'</div>';
   if((a.routes||[]).length) h+='<h5>🧭 가는 방법 비교</h5>'+a.routes.map(function(r){ return '<div class="rt"><span class="mi">'+(MI[r.mode]||"🧭")+'</span><div><b>'+esc(r.title)+'</b><span class="mt">'+esc([r.time,r.cost].filter(Boolean).join(" · "))+'</span>'+(r.tip?'<div class="tp">'+esc(r.tip)+'</div>':'')+'</div></div>'; }).join("");
   if((a.maps||[]).length) h+='<div class="lk">'+a.maps.map(function(m){ var from=m.from||here(); return '<a href="'+esc(gDir(from,m.to,m.mode))+'" target="_blank" rel="noopener">🗺 '+esc(m.label||("구글 지도 길찾기 → "+m.to))+'</a>'; }).join("")+'</div>';
@@ -201,10 +204,19 @@ function ansHtml(a){
   h+='<div class="ab"><button type="button" data-say="1">🔊 읽어 주기</button>'+(a.next&&a.next!==(ST.stage||autoStage())?'<button type="button" data-st="'+esc(a.next)+'">다음 단계: '+esc(STG[SI(a.next)][1]+" "+STG[SI(a.next)][2])+' →</button>':'')+'</div>';
   return h+'</div>';
 }
+/* v607 답의 **굵게** → 굵은 글씨 (먼저 글자를 안전하게 바꾼 뒤) */
+function md(s){ return esc(s).replace(/\*\*([^*\n]{1,80})\*\*/g,"<b>$1</b>").replace(/^#{1,4}\s*/gm,""); }
+/* v607 내 캐릭터: 🤝 AI 대화·🎙 소리에서 고른 것 (1~8 큐브 · 9 내 사진 · 없으면 보라 큐브) */
+var CUBE=["01_blue","02_green","03_yellow","04_pink","05_purple","06_mint","07_orange","08_galaxy"];
+function meImg(){
+  var v=0, pic=""; try{ v=parseInt(localStorage.getItem("cf_sori_char")||"0",10)||0; pic=localStorage.getItem("cf_sori_pic")||""; }catch(e){}
+  if(v===9&&/^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+\/]+=*$/.test(pic)) return '<img class="me pic" src="'+pic+'" alt="">';
+  return '<img class="me" src="/sori-char/cube/'+CUBE[(v>=1&&v<=8?v:5)-1]+'_speak.svg" alt="">';
+}
 function hash(s){ var h=0; for(var i=0;i<s.length;i++){ h=(h*31+s.charCodeAt(i))|0; } return (h>>>0).toString(36); }
 function drawChat(){
   $("chat").innerHTML=ST.chat.map(function(m,i){
-    if(m.r==="u") return '<div class="msg u"><div class="bb">'+(m.img?'<img src="'+esc(m.img)+'" alt="보낸 사진">':'')+esc(m.t||"")+'</div></div>';
+    if(m.r==="u") return '<div class="msg u">'+meImg()+'<div class="bb">'+(m.img?'<img src="'+esc(m.img)+'" alt="보낸 사진">':'')+esc(m.t||"")+'</div></div>';
     return '<div class="msg a" data-i="'+i+'"><div class="bb">'+ansHtml(m.a||{text:m.t})+'</div></div>';
   }).join("");
 }
@@ -233,7 +245,7 @@ function ask(text){
   guessDest(text);
   var img=IMG; IMG=""; drawPv();
   var hist=ST.chat.slice(-6).map(function(m){ return {r:m.r,t:m.r==="u"?(m.t||"(사진)"):((m.a&&(m.a.say||m.a.text))||m.t||"")}; });
-  ST.chat.push({r:"u",t:text,img:img?thumb:""}); save(); drawChat();
+  ST.chat.push({r:"u",t:text,img:img?thumb:""}); if(!ST.costSeen){ ST.costSeen=true; $("costNote").hidden=true; } save(); drawChat();
   $("chat").insertAdjacentHTML("beforeend",'<div class="msg a" id="wait"><div class="bb"><span class="spin"></span>찾아보고 있어요… (10~20초)</div></div>');
   scrollEnd(); busy=true; $("goBt").disabled=true;
   var body={q:text,trip:ST.trip,stage:ST.stage||autoStage(),hist:hist};
@@ -316,6 +328,7 @@ $("close").onclick=function(){
 };
 
 drawTrip(); drawSteps(); drawChat(); drawTg();
+if(ST.costSeen) $("costNote").hidden=true;   /* v607 크레딧 안내는 처음 한 번만 */
 if(!ST.trip.dest) $("tEd").hidden=false;
 if(ST.loc) getPos();
 /* ?q=물을 말 (AI 예약·홈 입력칸·소리에서 열 때) */
