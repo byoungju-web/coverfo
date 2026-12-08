@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>coverfo</title>
+<!-- coverfo 🤝 파트너 링크 — public/p/index.html (v646) · coverfo.com/p/?c=US-001
+     코드를 이 기기(localStorage cf_pref)에 30일 남기고 coverfo 홈으로 이동 · 가입·로그인 뒤 /cf-partner-ref.js 가 귀속을 요청 -->
+<style>body{margin:0;font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;display:grid;place-items:center;min-height:100vh;color:#6f6a83}</style>
+</head>
+<body>
+<p>coverfo 로 이동하고 있어요… · Opening coverfo…</p>
+<script>
+(function(){
+  try{ var c=String(new URLSearchParams(location.search).get("c")||"").toUpperCase().trim(); if(/^[A-Z]{2}-\d{3,4}$/.test(c)){ var o=null; try{ o=JSON.parse(localStorage.getItem("cf_pref")||"null"); }catch(e){} if(!o||!o.done) localStorage.setItem("cf_pref",JSON.stringify({c:c,at:Date.now()})); } }catch(e){}
+  location.replace("/");
+})();
+</script>
+</body>
+</html>

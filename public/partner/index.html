@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<title>🤝 제휴 · 국가 파트너 · coverfo</title>
+<!-- coverfo 🤝 제휴 · 국가 파트너 — public/partner/index.html (v646 · 보내 주신 시안 35 디자인 기준 · 설정 → 계정 탈퇴 아래 '제휴')
+     © 2026 coverfo All Rights Reserved
+     5단계: ① 파트너 신청(약정서 읽고 동의 · 만 19세 이상) → ② 심사 중(운영자 확인) → ③ 허가 + 코드·링크 발급 → ④ 대시보드 → ⑤ 정산 리포트
+     · 서버: /api/partner (표 cf_partners · cf_partner_refs — sql/cf_partner.sql) · 관리자는 이 화면 아래에서 허가·거절·해지
+     · 시안의 "심사 결과 확인하기(시연)", 코드 US-001 고정, 오늘 가입 12명, 크레딧 매출 480,000원, 이번 달 42명, 8,640,000원, "+1·+10 (시연)" 버튼,
+       "3~7일 안에", 골드 300명 기준은 넣지 않음 → 진행 상황·코드·가입 수·매출은 모두 서버의 실제 기록 · 등급 기준은 약정서 제7조(골드 500명 + 환불율 3% 이하)
+     · 대시보드 금액은 약정서대로 계산한 "예상" — 실제 정산은 운영자가 확정 (제8조) · 정산 계좌·신분증은 화면에서 받지 않음
+     · 🔒 제휴 열기·닫기: 관리자만 (아래 관리자 칸) — 닫히면 신청한 적 없는 사람에게는 내용이 안 보이고 새 신청·새 귀속을 받지 않음 · 이미 신청·허가된 파트너는 자기 진행 상황을 계속 봄
+     · 약정서: 보내 주신 Coverfo-Partner-Agreement.docx 그대로 (아래 📄 버튼 → 전문 보기 · 원본 파일 받기 /partner/coverfo-partner-agreement.docx) -->
+<style>
+
+:root{--ink:#1B1630;--muted:#6B647E;--pink:#FFE1EC;--pk:#6D4EE6;--yellow:#FFF3D8;--mint:#E2F8EE;--lav:#F0EAFF;--sky:#E5F2FF;--line:#F0E9EF}
+*{box-sizing:border-box}
+body{margin:0;background:#F3F0FB;color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+svg{display:block}
+.app{max-width:430px;min-height:100dvh;margin:0 auto;background:#fff;padding:0 20px 32px;box-shadow:0 0 0 1px #ECEAF0,0 18px 50px rgba(35,25,55,.10);overflow-x:clip}
+header{padding-top:20px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.top .k{margin:0;font-size:13px;font-weight:800;color:var(--pk)}
+.top h1{margin:4px 0 0;font-size:24px;font-weight:900;line-height:1.25;letter-spacing:-.03em}
+.top .r{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+.lg{width:44px;height:44px;border-radius:50%;background:var(--yellow);display:grid;place-items:center;font-size:22px}
+.x{border:0;border-radius:99px;background:#F4F2F7;padding:6px 10px;font-size:12px;font-weight:800;color:var(--muted)}
+.pr{margin-top:20px}.pr .r{display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:var(--muted)}
+.pr .b{margin-top:8px;height:10px;border-radius:99px;background:#F1EFF4;overflow:hidden}.pr .b i{display:block;height:100%;border-radius:99px;background:#6D4EE6;transition:width .5s}
+.pr .d{display:flex;justify-content:space-between;margin-top:8px}.pr .d span{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:900;background:#F1EFF4;color:#9A99A5}.pr .d span.on{background:var(--pk);color:#fff}
+.sec{margin-top:20px;min-height:380px}
+.back{display:flex;align-items:center;gap:4px;margin-bottom:12px;border:0;background:none;padding:0;font-size:13px;font-weight:800;color:var(--muted)}
+h2.h{margin:0;font-size:26px;font-weight:900;line-height:1.15;letter-spacing:-.03em;overflow-wrap:anywhere;white-space:pre-line}
+.card{margin-top:20px;border-radius:28px;padding:20px}
+.sky{background:var(--sky)}.lavc{background:var(--lav)}.mintc{background:var(--mint)}.yel{background:var(--yellow)}.cream{background:#FFF7EE}
+.lab{display:block;margin:0 0 6px;font-size:13px;font-weight:800}
+.lab2{display:block;margin:14px 0 6px;font-size:13px;font-weight:800}
+.in{width:100%;min-width:0;border:1px solid #E8E5EF;border-radius:18px;background:#fff;padding:12px 14px;font-size:15px}
+.in:focus{outline:none;border-color:#6D4EE6}
+textarea.in{resize:none;line-height:1.6}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{border:0;border-radius:99px;background:rgba(255,255,255,.8);padding:8px 12px;font-size:13px;font-weight:800;color:var(--muted)}.chips button.on{background:var(--ink);color:#fff}
+.hint{margin:10px 0 0;text-align:center;font-size:12.5px;font-weight:700;color:var(--muted);line-height:1.6}
+.go{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:64px;margin-top:16px;border:0;border-radius:22px;background:var(--pink);padding:0 20px;font-size:19px;font-weight:900;box-shadow:0 8px 0 #F8A9C4;text-align:center;overflow-wrap:anywhere}
+.go:active{transform:translateY(4px);box-shadow:none}.go:disabled{opacity:.5}
+.go.m{background:var(--mint);box-shadow:0 8px 0 #86DABB}.go.k{min-height:60px;border-radius:20px;background:var(--ink);color:#fff;font-size:17px;box-shadow:none}
+.soft{display:block;width:100%;min-height:48px;margin-top:12px;border:0;border-radius:18px;background:#F4F2F7;font-size:15px;font-weight:800}
+.note{margin:12px 0 0;text-align:center;font-size:12px;color:var(--muted)}
+.load{text-align:center}.load .sp{margin:0 auto;width:80px;height:80px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.load .sp i{width:36px;height:36px;border-radius:50%;border:4px solid #FFD0E0;border-top-color:var(--pk);animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.load p.t{margin:20px 0 0;font-size:20px;font-weight:900;line-height:1.4}
+.rows{margin-top:20px;display:grid;gap:8px;text-align:left}.rows div{display:flex;align-items:center;gap:8px;border-radius:16px;background:#fff;padding:12px 16px;font-size:14px;font-weight:800}
+.rows .ok{color:#10B981;font-weight:900}.rows .sm{width:18px;height:18px;border-radius:50%;border:3px solid #FFD0E0;border-top-color:var(--pk);animation:spin 1s linear infinite;flex:none}
+.cap{display:block;width:100%;margin-top:12px;border:2px solid transparent;border-radius:24px;padding:16px;text-align:left;transition:border-color .15s,box-shadow .15s}
+.cap.on{border-color:var(--pk);box-shadow:0 10px 24px rgba(255,111,155,.16)}
+.cap .r{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.cap .tg{border-radius:99px;background:#fff;padding:4px 10px;font-size:11px;font-weight:900}
+.cap .n{flex:none;width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.8);display:grid;place-items:center;font-size:12px;font-weight:900}.cap.on .n{background:var(--pk);color:#fff}
+.cap b{display:block;margin-top:12px;font-size:19px;font-weight:900;line-height:1.4;overflow-wrap:anywhere}
+.cap small{display:block;margin-top:8px;font-size:12px;font-weight:800;color:#6B6873}
+.pv{border-radius:20px;background:#fff;padding:16px}
+.pv .em{height:96px;border-radius:16px;background:#FFF3C7;display:grid;place-items:center;font-size:44px}
+.pv .ln{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12px;font-weight:800;color:var(--muted)}
+.res{margin-top:12px;border-radius:16px;padding:12px 14px;font-size:13.5px;font-weight:800;line-height:1.6;overflow-wrap:anywhere}.res.no{background:#FFF7ED;color:#C2410C}.res.ok{background:#EEFDF6;color:#14936A}
+.res button{display:block;margin-top:8px;border:0;border-radius:12px;background:#fff;padding:8px 12px;font-size:13px;font-weight:900;color:var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.two button{min-height:48px;border:0;border-radius:18px;background:#F4F2F7;font-size:14px;font-weight:800}
+.done .t{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:900}.done .t i{font-style:normal;width:26px;height:26px;border-radius:50%;background:#fff;color:#059669;display:grid;place-items:center;font-size:14px}
+.done b{display:block;margin-top:12px;font-size:20px;font-weight:900;line-height:1.4;overflow-wrap:anywhere}
+.done p{margin:8px 0 0;font-size:13px;font-weight:800;color:#4F5A55;line-height:1.6}
+.cheer{display:flex;align-items:center;gap:12px;margin-top:14px;border-radius:24px;background:#FFF1F5;padding:16px}
+.cheer .ic{flex:none;width:48px;height:48px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:24px}
+.cheer .m{flex:1;min-width:0}.cheer .m p{margin:0;font-size:13px;font-weight:800;color:var(--muted)}.cheer .m b{display:block;margin-top:2px;font-size:24px;font-weight:900}
+.cheer button{flex:none;border:0;border-radius:99px;background:#fff;padding:8px 12px;font-size:12.5px;font-weight:900}
+.rank{margin-top:14px;border-radius:24px;background:var(--yellow);padding:16px}
+.rank h3{margin:0;font-size:16px;font-weight:900}.rank .s{margin:4px 0 0;font-size:12px;font-weight:700;color:#6B6650}
+.rank ol{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.rank li{display:flex;align-items:center;gap:10px;border-radius:16px;background:rgba(255,255,255,.85);padding:10px 12px}
+.rank li .no{flex:none;width:28px;height:28px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:13px;font-weight:900}
+.rank li.me{box-shadow:inset 0 0 0 2px var(--pk)}
+.rank li .m{flex:1;min-width:0}.rank li .m b{display:block;font-size:12px;color:#6B6650}.rank li .m span{display:block;margin-top:2px;font-size:13.5px;font-weight:800;line-height:1.45;overflow-wrap:anywhere}
+.rank li .c{flex:none;font-size:13px;font-weight:900;color:var(--pk)}
+.rank .e{margin:12px 0 0;border-radius:16px;background:rgba(255,255,255,.85);padding:14px;text-align:center;font-size:13px;font-weight:800;color:#6B6650}
+
+.go.v{background:var(--pk);color:#fff;box-shadow:0 10px 24px rgba(109,78,230,.3)}.go.dk{background:#1D1830;color:#fff}.go:disabled{opacity:.5}
+.stp{display:flex;align-items:flex-start;gap:4px;margin-top:14px}
+.stp button{flex:1;min-width:0;border:0;background:none;padding:0;text-align:center;cursor:pointer}.stp button:disabled{cursor:default}
+.stp i{display:grid;place-items:center;margin:0 auto;width:36px;height:36px;border-radius:50%;font-style:normal;font-size:14px;font-weight:900;background:#F1EEFB;color:#8A83A5}
+.stp .on i{background:var(--pk);color:#fff;box-shadow:0 4px 10px rgba(109,78,230,.3)}.stp .dn i{background:#D9F4E4;color:#16794D}
+.stp span{display:block;margin-top:4px;font-size:11px;font-weight:800;color:#6F6A83;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stp .on span{color:#4C33B8}
+.f{display:block;margin-top:12px}.f b{display:block;margin-bottom:6px;font-size:13.5px}
+.f input,.f select,.f textarea{display:block;width:100%;border:1.5px solid #E7E2F8;border-radius:16px;background:#FBF9FF;padding:13px 14px;font-size:15px;line-height:1.5;color:var(--ink)}
+.f textarea{resize:none}.f input:focus,.f select:focus,.f textarea:focus{outline:none;border-color:var(--pk)}
+.agb{display:flex;align-items:center;gap:10px;width:100%;margin-top:14px;border:1.5px dashed #CFC5F5;border-radius:18px;background:#F7F4FF;padding:14px;text-align:left;cursor:pointer}
+.agb .ic2{flex:none;font-size:26px}.agb b{display:block;font-size:14.5px}.agb small{display:block;margin-top:2px;font-size:12px;color:#6F6A83}
+.ck2{display:flex;align-items:flex-start;gap:8px;margin-top:10px;font-size:13.5px;font-weight:700;line-height:1.5}.ck2 input{flex:none;width:20px;height:20px;margin:1px 0 0;accent-color:var(--pk)}
+.ck2.off{opacity:.5}
+.box{margin-top:14px;border-radius:24px;padding:18px;text-align:center}.box .bi{margin:0 auto;width:60px;height:60px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:28px}
+.box b.t2{display:block;margin-top:10px;font-size:19px;font-weight:900}.box p{margin:6px 0 0;font-size:13.5px;line-height:1.6;color:#5F6A79}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:12px;text-align:left}.g2 div{border-radius:16px;background:#fff;padding:10px 12px;font-size:12px;color:#6F6A83}.g2 div b{display:block;margin-top:2px;font-size:14px;color:var(--ink);overflow-wrap:anywhere}
+.code{display:inline-block;margin-top:12px;border-radius:99px;background:#fff;padding:10px 24px;font-size:28px;font-weight:900;letter-spacing:.16em;color:#4C33B8}
+.lnk{display:flex;gap:8px;margin-top:8px}.lnk input{flex:1;min-width:0;border:1.5px solid #E7E2F8;border-radius:16px;background:#FBF9FF;padding:12px;font-size:14px;font-weight:800}
+.lnk button{flex:none;border:0;border-radius:16px;background:#1D1830;color:#fff;padding:0 14px;font-size:13px;font-weight:800;cursor:pointer}
+.tr{display:flex;align-items:center;justify-content:space-between;margin-top:12px;border-radius:18px;background:#EFEAFF;padding:12px 16px}.tr small{display:block;font-size:12px;color:#6F6A83}.tr b{font-size:19px;font-weight:900;color:#4C33B8}
+.kp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:10px}.kp div{border-radius:22px;padding:14px}.kp small{display:block;font-size:12px;font-weight:800;color:#5F6A79}.kp b{display:block;margin-top:4px;font-size:22px;font-weight:900;overflow-wrap:anywhere}
+.dk{margin-top:10px;border-radius:22px;background:#1D1830;color:#fff;padding:18px}.dk small{display:block;font-size:13px;color:rgba(255,255,255,.7)}.dk b{display:block;margin-top:4px;font-size:30px;font-weight:900;overflow-wrap:anywhere}.dk p{margin:6px 0 0;font-size:12px;line-height:1.6;color:rgba(255,255,255,.65)}
+.jr{margin-top:12px;border:1px solid #EEEAF8;border-radius:22px;padding:14px}.jr .lb{display:flex;justify-content:space-between;margin-top:8px;font-size:11.5px;font-weight:800;color:#6F6A83}.jr .lb .on{color:#4C33B8}
+.jr .bar{margin-top:6px;height:12px;border-radius:99px;background:#F1EEFB;overflow:hidden}.jr .bar i{display:block;height:100%;border-radius:99px;background:var(--pk)}
+.jr p{margin:8px 0 0;font-size:13px;line-height:1.6;color:#6F6A83}
+.rp{margin-top:12px;border:1px solid #EEEAF8;border-radius:22px;padding:4px 16px}.rp div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed #EEEAF8;padding:12px 0;font-size:13.5px}.rp div:last-child{border:0}.rp span{color:#6F6A83}.rp b{text-align:right;overflow-wrap:anywhere}.rp .big b{font-size:17px;color:#4C33B8}
+.tip2{margin-top:12px;border-radius:20px;padding:14px 16px;font-size:13px;line-height:1.65;overflow-wrap:anywhere}.tip2 b{display:block;margin-bottom:2px;font-size:14px}
+.ov{position:fixed;inset:0;z-index:80;background:rgba(20,16,40,.55);display:flex;align-items:flex-end;justify-content:center}
+.ov .sh{width:100%;max-width:640px;max-height:92vh;display:flex;flex-direction:column;border-radius:26px 26px 0 0;background:#fff}
+.ov .hd{display:flex;align-items:center;gap:8px;border-bottom:1px solid #EEEAF8;padding:14px 16px}.ov .hd b{flex:1;font-size:16px}.ov .hd button{border:0;border-radius:12px;background:#F1EEFB;width:40px;height:40px;font-size:16px;cursor:pointer}
+.ov .bd{overflow-y:auto;padding:6px 18px 18px;font-size:13.5px;line-height:1.75;color:#3A3550;-webkit-overflow-scrolling:touch}
+.ov .bd h2{margin:12px 0 4px;font-size:19px;text-align:center}.ov .bd h3{margin:18px 0 4px;font-size:15px;color:#1D1830}.ov .bd p{margin:6px 0}.ov .bd ul{margin:4px 0;padding-left:20px}.ov .bd li{margin:3px 0}
+.ov .bd table{width:100%;border-collapse:collapse;margin:8px 0;font-size:13px}.ov .bd th,.ov .bd td{border:1px solid #E7E2F8;padding:7px;text-align:left}.ov .bd th{background:#F7F4FF}
+.ov .ft{display:grid;grid-template-columns:1fr 1fr;gap:8px;border-top:1px solid #EEEAF8;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+.ov .ft a,.ov .ft button{display:flex;align-items:center;justify-content:center;min-height:48px;border:0;border-radius:14px;font-size:14px;font-weight:900;text-decoration:none;cursor:pointer}
+.ov .ft a{background:#F1EEFB;color:#4C33B8}.ov .ft button{background:var(--pk);color:#fff}
+.adm{margin-top:28px;border-top:2px dashed #EEEAF8;padding-top:18px}.adm h2{margin:0;font-size:18px}
+.adm li{list-style:none;margin-top:10px;border:1px solid #EEEAF8;border-radius:18px;padding:12px;font-size:13px;line-height:1.55;overflow-wrap:anywhere}.adm ul{margin:0;padding:0}
+.adm .bt{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.adm .bt button{border:0;border-radius:12px;padding:8px 12px;font-size:12.5px;font-weight:900;cursor:pointer}
+.st{display:inline-block;border-radius:99px;padding:2px 8px;font-size:11px;font-weight:900}.st.pending{background:#FFF5D6;color:#9A7410}.st.approved{background:#D9F4E4;color:#16794D}.st.rejected{background:#FFF0E8;color:#A94A22}.st.ended{background:#EEE;color:#666}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:14px;padding:10px 14px;font-size:13px;max-width:88%;z-index:90;opacity:0;pointer-events:none;transition:opacity .2s}.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<main class="app">
+  <header>
+    <div class="top"><div><p class="k">COVERFO 제휴</p><h1>🤝 포도야 - 국가 파트너</h1></div><div class="r"><button class="x" id="close" aria-label="닫기">✕ 닫기</button></div></div>
+    <p style="margin:8px 0 0;font-size:14px;line-height:1.6;color:var(--muted)">담당 국가에서 coverfo 를 알리고, 소개한 이용자의 크레딧 매출에서 약정서대로 수수료를 받아요.</p>
+    <nav class="stp" aria-label="진행 단계" id="stp"></nav>
+  </header>
+  <div id="admTop" hidden style="margin-top:12px"></div>
+  <section class="sec" aria-live="polite" id="view"><p class="note" style="text-align:center;padding:30px 0">불러오는 중…</p></section>
+  <aside class="tip2" id="aside" style="background:#F7F4FF"><b>🛡 파트너가 그만두면?</b>소개한 이용자는 coverfo 본사 이용자라 그대로 계속 써요. 해지 시점까지 확정된 수수료만 정산하고, 그 뒤 매출에는 수수료가 없어요 (약정서 제3조·제9조).</aside>
+  <button type="button" class="soft" id="agAll" data-ag="1" style="margin-top:10px">📄 파트너 약정서 전문 보기</button>
+  <section class="adm" id="adm" hidden></section>
+  <p style="margin:18px 0 0;text-align:center;font-size:11px;color:#9A94AE">coverfo.com All Rights Reserved</p>
+</main>
+<div id="ovw"></div>
+<div class="toast" id="toast"></div>
+<template id="agTpl"><h2>coverfo 국가 파트너 약정서</h2><p>본 약정서는 주식회사 coverfo(이하 “본사”)와 국가 파트너(이하 “파트너”) 사이의 권리·의무를 정한다.</p><p><strong>시행일: 2026년 ____월 ____일</strong></p><p>본사: coverfo (대한민국) / coverfo.com</p><p>파트너: 성명 / 상호: ____________________ 국가: ____________________ 코드: ____________________</p><p>연락처 / 이메일: ____________________ 정산 계좌: ____________________</p><h3>제1조 (목적)</h3><p>본사는 coverfo 서비스(이하 “서비스”)를 제공하고, 파트너는 본사가 승인한 국가에서 서비스를 홍보하고 이용자를 소개한다. 본 약정서는 그 대가로 본사가 파트너에게 지급하는 소개 수수료 및 양 당사자의 권리·의무를 정하는 것을 목적으로 한다.</p><h3>제2조 (지위 – 대리점 아님)</h3><ul><li>파트너는 본사의 대리점, 지사, 법인, 직원이 아니다.</li><li>파트너는 본사를 대신하여 계약을 체결하거나, 본사를 구속하는 약속, 할인, 환불, 보상을 할 수 없다.</li><li>파트너의 명칭은 “coverfo [국가명] Partner”로만 표시하며, “coverfo 공식 법인”, “coverfo 지사”, “coverfo 본사” 등으로 표시할 수 없다.</li><li>파트너의 행위로 제3자에게 손해가 발생한 경우, 그 책임은 파트너에게 있다.</li></ul><h3>제3조 (파트너 코드 및 이용자 귀속)</h3><ul><li>본사는 파트너에게 고유 코드 및 전용 링크를 발급한다. 예: US-001 / coverfo.com/us-001</li><li>해당 코드·링크를 통해 가입한 이용자는 본사와 직접 계약한 본사 이용자이며, 파트너의 이용자가 아니다.</li><li>이용자의 귀속은 최초 가입 시 입력된 코드로 확정되며, 이후 변경할 수 없다.</li><li>파트너가 중도 해지·계약 종료되더라도, 이미 가입한 이용자는 본사 이용자로 계속 서비스를 이용한다.</li><li>파트너가 그만둔 이후에 발생하는 해당 이용자의 크레딧 매출에 대해서는 수수료를 지급하지 않는다.</li></ul><h3>제4조 (파트너의 업무)</h3><ul><li>자신의 국가에서 합법적인 방법으로 서비스를 홍보한다.</li><li>본사가 제공한 로고·문구·가이드를 준수한다. 임의로 로고를 변형하거나, 과장 광고를 할 수 없다.</li><li>스팸, 허위 후기, 가짜 계정, 자기 결제, 환불 악용 등 부정한 방법으로 실적을 만들 수 없다.</li><li>이용자의 개인정보를 수집·보관·판매할 수 없다. 이용자 문의 중 개인정보가 필요한 경우 본사 채널로 안내한다.</li></ul><h3>제5조 (언어 및 서비스 제공)</h3><ul><li>서비스의 언어는 이용자의 단말 위치, 단말 언어, 가입 국가를 기준으로 자동 적용되며, 본사가 최종 결정한다.</li><li>본사는 서비스 내용, 가격, 기능을 사전 고지 없이 변경할 수 있으며, 파트너는 이에 이의를 제기할 수 없다.</li></ul><h3>제6조 (수수료 – 크레딧 매출 기준)</h3><ul><li>수수료는 이용자가 실제로 결제하여 환불되지 않은 크레딧 매출액을 기준으로 산정한다.</li><li>크레딧을 사용하는 시점이 아니라, 크레딧을 구매·결제한 시점을 기준으로 한다.</li><li>환불·취소·차지백이 발생한 매출은 수수료 산정에서 제외하며, 이미 지급된 경우 다음 정산에서 차감한다.</li><li>파트너 본인, 파트너의 가족·임직원이 자기 코드를 통해 결제한 매출은 수수료 대상에서 제외한다.</li></ul><h3>제7조 (등급 및 수익율)</h3><p>등급은 매월 실적을 기준으로 산정한다.</p><table>      <thead><tr class="header"><th>등급</th><th>조건</th><th>수익율</th></tr></thead><tbody><tr class="odd"><td>스타트</td><td>가입 승인만</td><td>5%</td></tr><tr class="even"><td>실버</td><td>월 가입 100명 이상</td><td>7%</td></tr><tr class="odd"><td>골드</td><td>월 가입 500명 이상 + 환불율 3% 이하</td><td>10%</td></tr></tbody></table><p>등급 적용: 해당 월 조건을 충족하면 다음 달부터 새 등급을 적용한다.</p><p>등급 하락: 2개월 연속 조건을 충족하지 못하면 한 단계씩 하락한다.</p><p>골드 유지: 환불율이 3%를 초과한 달은 골드가 아니라 실버 수익율로 정산한다.</p><p>본사는 등급 기준 및 수익율을 30일 전 고지로 변경할 수 있다.</p><h3>제8조 (정산)</h3><ul><li>정산 주기: 매월 1회, 전월 실적을 익월 10일에 정산한다.</li><li>최소 정산액: 50,000원 이상일 때 송금하며, 미달 시 다음 달로 이월한다.</li><li>정산 통화 및 송금 수수료는 본사 정책에 따르며, 송금 수수료는 파트너 부담으로 정산액에서 차감할 수 있다.</li><li>파트너는 정산 리포트 수령 후 7일 이내에 이의를 제기해야 하며, 이후에는 확정된 것으로 본다.</li><li>세금: 본사가 지급하는 수수료는 광고비·소개 수수료로 처리하며, 파트너는 자신의 국가 법령에 따라 세금을 신고·납부한다. 본사는 파트너의 세금을 대신 납부하지 않는다.</li></ul><h3>제9조 (계약 기간 및 해지)</h3><ul><li>계약 기간: 승인일로부터 12개월이며, 어느 일방의 해지 통보가 없으면 동일 조건으로 12개월씩 자동 연장된다.</li><li>파트너는 30일 전 서면 통보로 언제든 해지할 수 있다.</li><li>본사는 다음 경우 즉시 해지할 수 있다: 허위 신청, 스팸·허위 마케팅, 브랜드 오용, 자기 결제·환불 악용, 개인정보 침해, 3개월 연속 실적 0건, 법령 위반.</li><li>해지 시점까지 발생한 확정 수수료만 정산하고, 해지 이후 매출에 대해서는 수수료를 지급하지 않는다.</li><li>해지 즉시 파트너 코드는 비활성화되며, 해당 코드로는 신규 가입이 되지 않는다.</li><li>해지 후 파트너는 coverfo 관련 명칭, 로고, 홍보물을 즉시 삭제·폐기해야 한다.</li></ul><h3>제10조 (본사 영업 중단 시 권한 종료 – 특별 조항)</h3><p><strong>본사가 어떠한 이유에서든 영업을 할 수 없게 되는 경우, 본사는 coverfo.com 및 서비스 내 게시를 통해 이를 공지할 수 있다.</strong></p><p><strong>게시일부터 즉시 다음 효력이 발생한다:</strong></p><ul><li>파트너의 모든 권한(홍보 권한, 코드 사용 권한, 링크 사용 권한, 브랜드 사용 권한)은 게시일 당일부터 즉시 종료된다.</li><li>신규 가입 및 신규 수수료 발생이 종료된다.</li><li>정산은 게시일 기준으로 종료되며, 게시일 이후 매출에 대해서는 어떠한 수수료도 발생하지 않는다.</li><li>본사가 영업을 중단하는 경우, 게시일(영업 중단일)을 마지막 정산 기준일로 하여 그날까지 확정된 미정산 수수료를 산정하고, 본사는 가능한 한 이를 지급한다. 다만, 파산·회생·법원 결정·행정 처분 등으로 지급이 법령상 제한되는 경우에는 해당 절차와 법령에 따른다.</li><li>파트너는 본사의 영업 중단을 이유로 본사에 대하여 손해배상, 위약금, 일실이익, 영업 손실 보상을 청구할 수 없다.</li><li>본사는 영업 중단 사유에 대해 파트너에게 상세히 설명할 의무를 지지 않으며, 게시만으로 통보를 갈음할 수 있다.</li></ul><p><strong>본 조항은 본 약정서의 다른 조항보다 우선 적용된다.</strong></p><h3>제11조 (지식재산권)</h3><ul><li>coverfo 명칭, 로고, 서비스 화면, 콘텐츠, 비서 흐름, 코드, 디자인에 대한 모든 권리는 본사에 있다.</li><li>파트너는 본 약정 기간 동안에만 본사가 허용한 범위에서 브랜드를 사용할 수 있으며, 본 약정은 어떠한 지식재산권의 양도를 의미하지 않는다.</li><li>파트너는 본사의 서비스를 모방하거나, 유사 서비스를 만들어 본사의 이용자를 유인할 수 없다.</li></ul><h3>제12조 (비밀유지)</h3><ul><li>파트너는 본사로부터 제공받은 정산 방식, 등급 기준, 내부 자료, 이용자 정보 등을 제3자에게 공개할 수 없다.</li><li>본 조항은 계약 종료 후 2년간 유효하다.</li></ul><h3>제13조 (손해배상 및 책임 제한)</h3><ul><li>본사는 서비스의 중단, 오류, 지연, 제3자 서비스 장애로 인한 손해에 대해 책임을 지지 않는다.</li><li>본사가 책임을 지는 경우에도, 그 배상 한도는 해당 파트너에게 직전 3개월간 실제로 지급한 수수료 총액을 초과하지 않는다.</li><li>파트너의 위법·과장 광고·브랜드 오용으로 본사에 손해가 발생한 경우, 파트너가 전액 배상한다.</li></ul><h3>제14조 (준거법 및 관할)</h3><ul><li>본 약정은 대한민국 법령에 따라 해석한다.</li><li>본 약정과 관련된 분쟁은 서울중앙지방법원을 제1심 전속 관할 법원으로 한다.</li><li>본 약정의 한국어본이 우선하며, 번역본은 참고용이다.</li></ul><h3>제15조 (기타)</h3><ul><li>본 약정은 양 당사자 사이의 전체 합의이며, 기존 구두·서면 합의보다 우선한다.</li><li>본 약정의 일부 조항이 무효가 되어도 나머지 조항은 유효하다.</li><li>본사는 서비스 운영상 필요한 경우 약정을 변경할 수 있으며, 변경 시 coverfo.com에 30일 전 게시한다. 파트너가 변경 후에도 활동을 계속하면 변경에 동의한 것으로 본다.</li></ul><p>본사: coverfo ____________________ (서명) 일자: ____________</p><p>파트너: ____________________ (서명) 일자: ____________</p><p><strong>© coverfo.com All Rights Reserved. 본 문서는 coverfo 전용 약정서이다.</strong></p> </template>
+<script>
+(function(){
+"use strict";
+var $=function(id){ return document.getElementById(id); };
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+var tt=null; function toast(m){ var t=$("toast"); t.textContent=m; t.classList.add("on"); clearTimeout(tt); tt=setTimeout(function(){ t.classList.remove("on"); },3000); }
+function won(n){ return Math.round(n||0).toLocaleString("ko-KR")+"원"; }
+var LBL=["신청","심사 중","코드 발급","대시보드","정산 리포트"];
+var CTRY=[["US","미국"],["JP","일본"],["VN","베트남"],["TH","태국"],["PH","필리핀"],["ID","인도네시아"],["CA","캐나다"],["AU","호주"]];
+function cname(c){ for(var i=0;i<CTRY.length;i++) if(CTRY[i][0]===c) return CTRY[i][1]; return c||""; }
+var TIER={start:["스타트","5%"],silver:["실버","7%"],gold:["골드","10%"]};
+var S={me:null,step:1,read:false,draft:{},busy:false,err:"",adm:null};
+try{ S.draft=JSON.parse(localStorage.getItem("cf_partner_draft")||"{}")||{}; }catch(e){}
+function saveDraft(){ try{ localStorage.setItem("cf_partner_draft",JSON.stringify(S.draft)); }catch(e){} }
+
+/* ── 서버 (알림·후기 · 로그인 필요) ── */
+function token(){
+  try{ var c=window.__cfSbClient||(window.parent&&window.parent!==window?window.parent.__cfSbClient:null); if(c&&c.auth&&c.auth.getSession) return c.auth.getSession().then(function(r){ var s=r&&r.data&&r.data.session; return s?s.access_token:null; }); }catch(e){}
+  try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var t=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)); if(t) return Promise.resolve(t); } } }catch(e){}
+  return Promise.resolve(null);
+}
+function post(path,body){
+  return token().then(function(t){ if(!t) throw {login:1};
+    return fetch(path,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify(body)})
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(r.status===401) throw {login:1,msg:j.error}; if(!r.ok||j.error) throw {msg:j.error||("오류 "+r.status),j:j}; return j; }); }); });
+}
+function getJ(path){ return token().then(function(t){ var h={}; if(t) h.Authorization="Bearer "+t; return fetch(path,{headers:h}).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok||j.error) throw {msg:j.error||("오류 "+r.status)}; return j; }); }); }); }
+/* 지금 갈 수 있는 가장 먼 단계 */
+function reach(){ var p=S.me&&S.me.partner; if(!p) return 1; if(p.status==="pending"||p.status==="rejected") return 2; return 5; }
+function drawStp(){
+  var r=reach();
+  $("stp").innerHTML=LBL.map(function(l,i){ var n=i+1, on=n===S.step, dn=n<r&&!on; return '<button type="button" data-go="'+n+'"'+(n>r?" disabled":"")+' class="'+(on?"on":dn?"dn":"")+'"'+(on?' aria-current="step"':'')+'><i>'+(dn?"✓":n)+'</i><span>'+l+'</span></button>'; }).join("");
+}
+function load(){
+  return getJ("/api/partner?op=me").then(function(j){ S.me=j; S.err=""; },function(e){ S.err=(e&&e.msg)||"불러오지 못했어요"; S.me=S.me||{login:false}; })
+    .then(function(){ var p=S.me&&S.me.partner, r=reach(); if(r===1) S.step=1; else if(p&&/^(approved|ended)$/.test(p.status)){ if(S.step<3) S.step=3; } else if(S.step!==1||p.status!=="rejected") S.step=2; draw(); if(S.me&&S.me.admin) loadAdm(); });
+}
+function closedView(){ var me=S.me||{}; return me.open===false&&!me.admin&&!me.partner; }
+function draw(){
+  var cl=closedView(); $("stp").hidden=cl; $("aside").hidden=cl; $("agAll").hidden=cl;
+  if(cl){ $("view").innerHTML='<div class="box" style="background:#F1EEFB"><div class="bi">🔒</div><b class="t2">지금은 제휴 신청을 받지 않아요</b><p>제휴가 다시 열리면 이 화면에서 신청할 수 있어요.</p></div>'; return; }
+  drawStp();
+  var me=S.me||{}, p=me.partner, st=me.stats, n=S.step, h="";
+  if(S.err) h+='<div class="res no">'+esc(S.err)+'</div>';
+  if(n===1){
+    var d=S.draft;
+    h+='<h2 style="margin:0;font-size:24px;font-weight:900">1단계 · 파트너 신청</h2><p class="note" style="margin-top:6px">담당 국가에서 coverfo 를 알릴 파트너를 신청해요. 대리점·지사가 아니라 소개 파트너예요 (약정서 제2조).</p>';
+    if(!me.login) h+='<div class="res no" style="margin-top:12px">coverfo 에 로그인하면 신청할 수 있어요. 약정서는 지금도 볼 수 있어요.</div>';
+    if(p&&p.status==="rejected") h+='<div class="res no" style="margin-top:12px">지난 신청은 승인되지 않았어요'+(p.admin_note?' — '+esc(p.admin_note):'')+'. 내용을 고쳐 다시 신청할 수 있어요.</div>';
+    h+='<label class="f"><b>이름 (성명 또는 상호)</b><input id="pName" maxlength="40" placeholder="예) 지민" value="'+esc(d.name||(p&&p.name)||"")+'"></label>'
+     +'<label class="f"><b>담당 나라</b><select id="pCountry">'+CTRY.map(function(c){ return '<option value="'+c[0]+'"'+((d.country||(p&&p.country)||"US")===c[0]?" selected":"")+'>'+c[1]+'</option>'; }).join("")+'</select></label>'
+     +'<label class="f"><b>연락받을 이메일</b><input id="pEmail" type="email" maxlength="120" inputmode="email" placeholder="you@example.com" value="'+esc(d.email||(p&&p.email)||me.email||"")+'"></label>'
+     +'<label class="f"><b>홍보 계획</b><textarea id="pPlan" rows="4" maxlength="600" placeholder="어떤 사람들에게, 어떤 채널(SNS·커뮤니티 등)로 알릴지 적어 주세요.">'+esc(d.plan||(p&&p.plan)||"")+'</textarea></label>'
+     +'<button type="button" class="agb" data-ag="1"><span class="ic2">📄</span><span><b>coverfo 국가 파트너 약정서</b><small>'+(S.read?"✅ 읽었어요 · 다시 보기":"눌러서 전문을 읽어 주세요 (신청 전에 꼭)")+'</small></span></button>'
+     +'<label class="ck2'+(S.read?"":" off")+'"><input type="checkbox" id="pAgree"'+(S.read?"":" disabled")+(d.agree&&S.read?" checked":"")+'><span>약정서를 끝까지 읽었고, 내용에 동의해요</span></label>'
+     +'<label class="ck2"><input type="checkbox" id="pAdult"'+(d.adult?" checked":"")+'><span>만 19세 이상(성년)이에요</span></label>'
+     +'<p class="note" style="margin-top:8px">🔒 정산 계좌·신분증은 여기서 받지 않아요. 허가 뒤 약정서 서명 때 따로 확인해요.</p>'
+     +'<button type="button" class="go v" id="pApply"'+(S.busy||!me.login?" disabled":"")+'>'+(S.busy?"보내는 중…":"신청하기 →")+'</button>';
+  } else if(n===2){
+    h+='<h2 style="margin:0;font-size:24px;font-weight:900">2단계 · 심사 중</h2>';
+    if(p&&p.status==="pending") h+='<div class="box" style="background:#E8F4FF"><div class="bi">🛡</div><b class="t2">신청이 접수됐어요</b><p>운영자가 확인하면 이 화면에 결과가 나와요. 결과는 적어 주신 이메일로도 연락드릴 수 있어요.</p><div class="g2"><div>신청자<b>'+esc(p.name)+'</b></div><div>담당 나라<b>'+esc(cname(p.country))+'</b></div><div>이메일<b>'+esc(p.email)+'</b></div><div>신청일<b>'+esc(String(p.created_at||"").slice(0,10))+'</b></div></div></div>'
+      +'<button type="button" class="go v" id="pRef">↻ 심사 결과 다시 확인하기</button><button type="button" class="soft" data-go="1">← 신청 내용 보기</button>';
+    else if(p&&p.status==="rejected") h+='<div class="res no">승인되지 않았어요'+(p.admin_note?' — '+esc(p.admin_note):'')+'</div><button type="button" class="go v" data-go="1">다시 신청하기</button>';
+    else h+='<div class="res ok">심사를 마쳤어요 — 3단계에서 코드를 확인하세요.</div><button type="button" class="go v" data-go="3">코드 보러 가기 →</button>';
+  } else if(n===3){
+    var link=location.origin.replace(/^http:\/\/(?!localhost)/,"https://")+"/p/?c="+encodeURIComponent(p.code||"");
+    h+='<h2 style="margin:0;font-size:24px;font-weight:900">3단계 · 허가 + 코드 발급</h2>';
+    if(p.status==="ended") h+='<div class="res no" style="margin-top:12px">파트너 활동이 끝났어요 ('+esc(String(p.ended_at||"").slice(0,10))+'). 이 코드로는 새 가입이 붙지 않아요 (약정서 제9조).</div>';
+    h+='<div class="box" style="background:#E7F8EF"><div class="bi">✅</div><b class="t2">파트너 허가가 났어요!</b><p>'+esc(cname(p.country))+' 담당 파트너 코드예요 · 허가일 '+esc(String(p.decided_at||"").slice(0,10))+'</p><span class="code">'+esc(p.code)+'</span></div>'
+     +'<label class="f"><b>내 파트너 링크</b></label><div class="lnk"><input id="pLink" readonly value="'+esc(link)+'" aria-label="내 파트너 링크"><button type="button" id="pCopy">복사</button></div>'
+     +'<div class="tip2" style="background:#FFF5D6"><b>이 링크로 가입하면</b>링크를 누른 기기에서 30일 안에 coverfo 에 새로 가입하고, 가입 7일 안에 로그인한 사람이 내 이용자로 기록돼요. 한 번 정해지면 바뀌지 않고, 내 계정으로는 기록되지 않아요 (약정서 제3조·제6조).<br>표시는 “coverfo '+esc(cname(p.country))+' Partner”로만 해 주세요 (제2조).</div>'
+     +'<button type="button" class="go v" data-go="4">대시보드 보러 가기 →</button>';
+  } else if(n>=4&&!st){
+    h+='<div class="res no">실적을 불러오지 못했어요 — 잠시 뒤 다시 열어 주세요.</div><button type="button" class="soft" id="pRef">↻ 다시 불러오기</button>';
+  } else if(n===4){
+    var t=TIER[st.tier]||TIER.start, nx=st.signups.thisMonth;
+    h+='<h2 style="margin:0;font-size:24px;font-weight:900">4단계 · 대시보드</h2><p class="note" style="margin-top:6px">'+esc(st.month)+' · 한국 시각 기준 · 모두 실제 기록</p>'
+     +'<div class="tr"><div><small>이번 달 등급 (지난달 실적 기준)</small><b>'+t[0]+' · '+t[1]+'</b></div><span style="font-size:26px">✨</span></div>'
+     +'<div class="kp"><div style="background:#E8F4FF"><small>👥 오늘 가입</small><b>'+st.signups.today+'명</b></div><div style="background:#FFF0E8"><small>📈 이번 달 크레딧 매출</small><b>'+won(st.sales.thisMonth.net)+'</b></div></div>'
+     +'<div class="dk"><small>이번 달 예상 수수료 · '+t[1]+'</small><b>'+won(st.estimate)+'</b><p>환불을 뺀 크레딧 매출 × 수익률로 계산한 예상이에요. 실제 정산은 다음 달 10일에 운영자가 확정해요 (제8조).</p></div>'
+     +'<div class="jr"><b style="font-size:14px">등급 여정 · 이번 달 실적 → 다음 달 등급</b><div class="lb"><span class="on">스타트 5%</span><span'+(nx>=100?' class="on"':'')+'>실버 7% · 100명</span><span'+(nx>=500?' class="on"':'')+'>골드 10% · 500명</span></div><div class="bar"><i style="width:'+Math.min(100,nx/500*100)+'%"></i></div>'
+     +'<p>이번 달 가입 <b style="color:var(--ink)">'+nx+'명</b> · '+(nx<100?"실버까지 "+(100-nx)+"명 남았어요":nx<500?"골드까지 "+(500-nx)+"명 남았어요 (환불율 3% 이하도 필요)":"골드 가입 조건을 채웠어요 (환불율 3% 이하일 때)")+'<br>전체 소개 '+st.signups.total+'명 · 이번 달 환불 '+won(st.sales.thisMonth.refunded)+'</p></div>'
+     +'<button type="button" class="go v" data-go="5">정산 리포트 보기 →</button><button type="button" class="soft" id="pRef">↻ 새로고침</button>';
+  } else {
+    var lt=TIER[st.lastTier]||TIER.start, L=st.sales.lastMonth;
+    h+='<h2 style="margin:0;font-size:24px;font-weight:900">5단계 · 정산 리포트</h2><p class="note" style="margin-top:6px">지난달 실적 (예상 · 운영자 확정 전)</p>'
+     +'<div class="rp"><div><span>지난달 가입</span><b>'+st.signups.lastMonth+'명</b></div><div><span>크레딧 매출 (결제)</span><b>'+won(L.gross)+'</b></div><div><span>환불</span><b>− '+won(L.refunded)+'</b></div><div><span>적용 수익률</span><b>'+lt[1]+' · '+lt[0]+'</b></div><div class="big"><span><b style="color:var(--ink)">정산 예정 금액</b></span><b>'+won(st.lastEstimate)+'</b></div></div>'
+     +'<div class="tip2" style="background:#FFF5D6"><b>📌 약정서 제8조</b>매월 1회 · 전월 실적을 다음 달 10일에 정산해요. 50,000원 미만이면 다음 달로 넘어가요. 송금 수수료는 정산액에서 뺄 수 있고, 리포트를 받은 뒤 7일 안에 이의를 말할 수 있어요. 세금은 파트너 나라 법에 따라 직접 신고해요.</div>'
+     +'<div class="tip2" style="background:#E7F8EF"><b>📈 다음 등급</b>월 가입 100명이 넘으면 다음 달부터 실버 7%, 500명 + 환불율 3% 이하면 골드 10%예요 (제7조).</div>'
+     +(p.status==="approved"?(p.quit_req_at?'<div class="res no">해지 요청을 받았어요 ('+esc(String(p.quit_req_at).slice(0,10))+') — 약정서 제9조에 따라 운영자가 처리해요.</div>':'<button type="button" class="soft" id="pQuit">파트너 해지 요청 (30일 전 통보)</button>'):'')
+     +'<button type="button" class="go dk" data-go="3">처음 화면(코드)으로</button>';
+  }
+  $("view").innerHTML=h;
+}
+function showAg(){
+  $("ovw").innerHTML='<div class="ov" role="dialog" aria-modal="true" aria-label="파트너 약정서"><div class="sh"><div class="hd"><b>📄 파트너 약정서</b><button type="button" id="agX" aria-label="닫기">✕</button></div><div class="bd" id="agBd">'+$("agTpl").innerHTML+'</div><div class="ft"><a href="/partner/coverfo-partner-agreement.docx" download="coverfo-partner-agreement.docx">⬇ 원본 파일(.docx)</a><button type="button" id="agOk">다 읽었어요</button></div></div></div>';
+  try{ $("agOk").focus(); }catch(e){}
+}
+function closeAg(read){ $("ovw").innerHTML=""; if(read&&!S.read){ S.read=true; if(S.step===1){ keep(); draw(); } } }
+function keep(){ var f=function(id){ var e=$(id); return e?e.value:undefined; }; if(!$("pName")) return; S.draft={name:f("pName"),country:f("pCountry"),email:f("pEmail"),plan:f("pPlan"),agree:!!($("pAgree")&&$("pAgree").checked),adult:!!($("pAdult")&&$("pAdult").checked)}; saveDraft(); }
+function apply(){
+  keep(); var d=S.draft;
+  if(!S.read||!d.agree){ toast("약정서를 읽고 동의에 체크해 주세요"); return; }
+  if(!d.adult){ toast("만 19세 이상만 신청할 수 있어요"); return; }
+  S.busy=true; draw();
+  post("/api/partner",{op:"apply",name:d.name,country:d.country,email:d.email,plan:d.plan,agree:true,adult:true,ver:(S.me&&S.me.ver)||""}).then(function(){
+    S.busy=false; S.draft={}; saveDraft(); toast("신청이 접수됐어요"); S.step=2; return load();
+  },function(er){ S.busy=false; if(er.j&&er.j.closed&&S.me) S.me.open=false; S.err=er.login?"로그인이 필요해요":(er.msg||"신청하지 못했어요"); draw(); });
+}
+/* ── 관리자 ── */
+function loadAdm(){ post("/api/partner",{op:"admin_list"}).then(function(j){ S.adm=j.list||[]; drawAdm(); },function(){}); }
+function drawAdm(){
+  var a=$("adm"); a.hidden=false;
+  var op=!(S.me&&S.me.open===false);
+  var tp=$("admTop"); tp.hidden=false;
+  tp.innerHTML='<div class="tr" style="margin:0;gap:10px"><div><small>🛠 관리자 · 제휴 화면</small><b>'+(op?'🔓 열림':'🔒 닫힘')+'</b><small>'+(op?'누구나 내용을 보고 신청할 수 있어요':'신청한 적 없는 사람에게는 내용이 안 보여요 · 새 신청·새 귀속도 받지 않아요')+'</small></div><button type="button" class="go '+(op?'dk':'v')+'" id="pOpen" style="width:auto;margin:0;padding:12px 16px;flex:none">'+(op?'제휴 닫기':'제휴 열기')+'</button></div>';
+  a.innerHTML='<h2>🛠 관리자 · 파트너 신청 '+S.adm.length+'건</h2><ul>'+S.adm.map(function(x){ return '<li><span class="st '+esc(x.status)+'">'+esc(x.status)+'</span> <b>'+esc(x.name)+'</b> · '+esc(cname(x.country))+(x.code?' · <b>'+esc(x.code)+'</b>':'')+'<br>'+esc(x.email)+' · '+esc(String(x.created_at||"").slice(0,10))+(x.quit_req_at?'<br>⚠️ 해지 요청 '+esc(String(x.quit_req_at).slice(0,10)):'')+'<br><span style="color:#6F6A83">'+esc(x.plan)+'</span>'
+    +'<div class="bt">'+(x.status!=="approved"?'<button type="button" data-dec="approved" data-id="'+x.id+'" style="background:#D9F4E4;color:#16794D">허가 + 코드</button>':'')+(x.status==="pending"?'<button type="button" data-dec="rejected" data-id="'+x.id+'" style="background:#FFF0E8;color:#A94A22">거절</button>':'')+(x.status==="approved"?'<button type="button" data-dec="ended" data-id="'+x.id+'" style="background:#EEE;color:#444">해지</button>':'')+'</div></li>'; }).join("")+'</ul>';
+}
+document.addEventListener("click",function(e){
+  var b=e.target.closest("button,[data-ag]"); if(!b) return; var id=b.id;
+  if(id==="close"){ try{ if(window.parent!==window&&window.parent.cfPageClose){ window.parent.cfPageClose(); return; } }catch(x){} location.href="/"; return; }
+  if(b.hasAttribute("data-ag")){ keep(); return showAg(); }
+  if(id==="agX") return closeAg(false);
+  if(id==="agOk") return closeAg(true);
+  if(b.hasAttribute("data-go")){ keep(); S.step=+b.getAttribute("data-go"); draw(); try{ window.scrollTo(0,0); }catch(x){} return; }
+  if(id==="pApply") return apply();
+  if(id==="pOpen"){ var to=S.me&&S.me.open===false; if(!confirm(to?"제휴를 열까요? 누구나 내용을 보고 신청할 수 있어요.":"제휴를 닫을까요? 신청한 적 없는 사람에게는 내용이 안 보이고, 새 신청을 받지 않아요.")) return;
+    post("/api/partner",{op:"admin_open",open:to}).then(function(j){ S.me.open=j.open; toast(j.open?"제휴를 열었어요":"제휴를 닫았어요"); drawAdm(); draw(); },function(er){ toast(er.msg||"바꾸지 못했어요"); }); return; }
+  if(id==="pRef"){ toast("확인하고 있어요…"); return load(); }
+  if(id==="pCopy"){ var v=$("pLink").value; (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(v):Promise.reject()).then(function(){ b.textContent="복사됐어요"; setTimeout(function(){ b.textContent="복사"; },1800); },function(){ $("pLink").select(); toast("길게 눌러 복사해 주세요"); }); return; }
+  if(id==="pQuit"){ if(!confirm("파트너 해지를 요청할까요? 약정서 제9조에 따라 운영자가 처리해요.")) return; post("/api/partner",{op:"quit"}).then(function(){ toast("해지 요청을 보냈어요"); load(); },function(er){ toast(er.msg||"보내지 못했어요"); }); return; }
+  if(b.hasAttribute("data-dec")){ var st=b.getAttribute("data-dec"), note=st==="approved"?"":(prompt(st==="rejected"?"거절 이유 (파트너에게 보여요)":"해지 메모","")||""); if(st!=="approved"&&note===null) return;
+    post("/api/partner",{op:"admin_decide",id:+b.getAttribute("data-id"),status:st,note:note}).then(function(j){ toast(st==="approved"?"허가했어요 · 코드 "+(j.code||""):"처리했어요"); loadAdm(); },function(er){ toast(er.msg||"처리하지 못했어요"); }); return; }
+});
+document.addEventListener("keydown",function(e){ if(e.key==="Escape"&&$("ovw").innerHTML) closeAg(false); });
+document.addEventListener("change",function(e){ if(e.target.closest&&e.target.closest("#view")) keep(); });
+load();
+})();
+</script>
+</body>
+</html>
