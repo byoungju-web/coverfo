@@ -1,6 +1,7 @@
-// functions/api/ticket.js — coverfo 🎟️ 티켓팅 비서 · 후기 댓글 (v631)
+// functions/api/ticket.js — coverfo 🎟️ 티켓팅 비서 · 후기 댓글 (v631) · v632 💜 덕질 후기도 같은 규칙으로 (board=fan)
 // © 2026 coverfo All Rights Reserved
 //
+//   v632 board=ticket(기본) | fan — 게시판 나눔 (GET 은 ?board= · POST add 는 {board}) · 필요한 것: sql/cf_ticket_v2.sql 1회 실행
 //   GET  /api/ticket?op=list&view=me|all&sort=new|top&before=   → { ok, items, me }
 //        · view=me  : 내가 있는 나라의 언어로 쓴 댓글만 (기본)  · view=all : 모든 언어
 //        · me = { login, nick, has_profile, age_ok, country, need:{code,label} }
@@ -20,6 +21,8 @@
 //   · 결제·크레딧 코드는 건드리지 않음 (댓글은 무료)
 
 const PAGE = 30, HIDE_AT = 3, MAX_LEN = 120, GAP_SEC = 20, MAX_DAY = 30;
+const BOARDS = ['ticket', 'fan'];   // v632
+function boardOf(v) { return BOARDS.includes(String(v || '')) ? String(v) : 'ticket'; }
 
 /* ── 나라 → 써야 하는 글자 ── */
 const LANGS = {
@@ -108,7 +111,8 @@ export async function onRequestGet(context) {
   const view = url.searchParams.get('view') === 'all' || !need ? 'all' : 'me';
   const sort = url.searchParams.get('sort') === 'top' ? 'top' : 'new';
   const before = num(url.searchParams.get('before'));
-  let q = 'cf_ticket_comments?status=eq.live&select=id,user_id,nick,lang,body,likes,created_at';
+  const board = boardOf(url.searchParams.get('board'));
+  let q = `cf_ticket_comments?status=eq.live&board=eq.${board}&select=id,user_id,nick,lang,body,likes,created_at`;
   if (view === 'me') q += need === 'vi' || need === 'latin' ? '&lang=in.(vi,latin)' : `&lang=eq.${need}`;
   if (before && sort === 'new') q += `&id=lt.${before}`;
   q += sort === 'top' ? `&order=likes.desc,id.desc&limit=${PAGE}` : `&order=id.desc&limit=${PAGE}`;
@@ -116,7 +120,7 @@ export async function onRequestGet(context) {
   let liked = new Set();
   if (uid && rows.length) { const l = (await get(c, `cf_ticket_likes?user_id=eq.${uid}&comment_id=in.(${rows.map((r) => r.id).join(',')})&select=comment_id`)) || []; liked = new Set(l.map((x) => x.comment_id)); }
   const items = rows.map((r) => ({ id: r.id, nick: r.nick, lang: r.lang, body: r.body, likes: r.likes, at: r.created_at, mine: !!uid && r.user_id === uid, liked: liked.has(r.id) }));
-  return json({ ok: true, items, me, view, sort, more: rows.length === PAGE });
+  return json({ ok: true, items, me, view, sort, board, more: rows.length === PAGE });
 }
 
 export async function onRequestPost(context) {
@@ -158,7 +162,7 @@ export async function onRequestPost(context) {
     const since = new Date(Date.now() - GAP_SEC * 1000).toISOString(), day = new Date(Date.now() - 864e5).toISOString();
     if (await count(c, `cf_ticket_comments?user_id=eq.${uid}&created_at=gte.${since}`)) return json({ error: `${GAP_SEC}초 뒤에 다시 써 주세요` }, 429);
     if ((await count(c, `cf_ticket_comments?user_id=eq.${uid}&created_at=gte.${day}`)) >= MAX_DAY) return json({ error: `하루 ${MAX_DAY}개까지 쓸 수 있어요` }, 429);
-    const r = await fetch(`${c.url}/rest/v1/cf_ticket_comments`, { method: 'POST', headers: hdr(c, { Prefer: 'return=representation' }), body: JSON.stringify({ user_id: uid, nick: p.nick, lang: L.got, body }) });
+    const r = await fetch(`${c.url}/rest/v1/cf_ticket_comments`, { method: 'POST', headers: hdr(c, { Prefer: 'return=representation' }), body: JSON.stringify({ user_id: uid, nick: p.nick, lang: L.got, body, board: boardOf(b.board) }) });
     if (!r.ok) return json({ error: '댓글을 올리지 못했어요 (' + r.status + ')' }, 500);
     const row = (await r.json())[0];
     return json({ ok: true, item: { id: row.id, nick: p.nick, lang: L.got, body, likes: 0, at: row.created_at, mine: true, liked: false } });
