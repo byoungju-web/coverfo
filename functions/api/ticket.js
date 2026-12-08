@@ -1,7 +1,7 @@
 // functions/api/ticket.js — coverfo 🎟️ 티켓팅 비서 · 후기 댓글 (v631) · v632 💜 덕질 후기도 같은 규칙으로 (board=fan)
 // © 2026 coverfo All Rights Reserved
 //
-//   v632 board=ticket(기본) | fan | home1(v633 🏠 자취 후기) — 게시판 나눔 (GET 은 ?board= · POST add 는 {board}) · 필요한 것: sql/cf_ticket_v2.sql 1회 실행
+//   v632 board=ticket(기본) | fan | home1(v633 🏠 자취 후기) | due(v634 ⏰ 마감 후기) — 게시판 나눔 (GET 은 ?board= · POST add 는 {board}) · 필요한 것: sql/cf_ticket_v2.sql 1회 실행
 //   GET  /api/ticket?op=list&view=me|all&sort=new|top&before=   → { ok, items, me }
 //        · view=me  : 내가 있는 나라의 언어로 쓴 댓글만 (기본)  · view=all : 모든 언어
 //        · me = { login, nick, has_profile, age_ok, country, need:{code,label} }
@@ -21,7 +21,7 @@
 //   · 결제·크레딧 코드는 건드리지 않음 (댓글은 무료)
 
 const PAGE = 30, HIDE_AT = 3, MAX_LEN = 120, GAP_SEC = 20, MAX_DAY = 30;
-const BOARDS = ['ticket', 'fan', 'home1'];   // v632 · v633 🏠 자취 후기
+const BOARDS = ['ticket', 'fan', 'home1', 'due'];   // v632 · v633 🏠 자취 후기 · v634 ⏰ 마감 후기
 function boardOf(v) { return BOARDS.includes(String(v || '')) ? String(v) : 'ticket'; }
 
 /* ── 나라 → 써야 하는 글자 ── */
