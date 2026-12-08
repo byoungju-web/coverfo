@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<title>🎵 플레이리스트 배틀 비서 · coverfo</title>
+<!-- coverfo 🎵 플레이리스트 배틀 비서 + 플리 댓글 게시판 — public/playlist/index.html (v644 · 🤖 포도야 비서 · 보내 주신 시안 디자인 기준)
+     © 2026 coverfo All Rights Reserved
+     5단계: ① 오늘 기분 고르기 → ② 오늘 배틀 확인(플리 게시판의 최근 24시간 실제 글 수) → ③ 기분에 맞는 플리 주제 3개 중 고르기
+            → ④ 내가 좋아하는 노래 1~3곡 적기(포도야가 노래를 대신 고르지 않음) → ⑤ 배틀 출전 완료 · 받은 ♥ · 그 주제의 24시간 순위 · 노래 찾기
+     · 시안의 "플리 3개 만드는 중"(실제 노래 없음), "12곡 · 42분", 투표 128·86·42, "● LIVE", "너 플리 1등 했어! 214명이 저장", "재생 급증", 예시 댓글은 지어낸 것이라 넣지 않음
+       주제 = 기분별로 미리 정해 둔 이름(규칙) · 노래 = 사용자가 직접 적음 · 투표 = 게시판 ♥ 실제 수 · 순위 = 같은 주제 최근 24시간 글의 ♥ 순서
+     · 포도야 그림: public/playlist/podo.png (보내 주신 포도야 아이콘)
+     · "유튜브에서 찾기"는 그 노래 이름으로 유튜브 검색 페이지를 여는 링크일 뿐 — 재생·저장 수를 세지 않음
+     · 게시판: /api/ticket (board=playlist) — 로그인 · 닉네임 · 만 14세 · 나라 언어 글자로만 · 욕설·부정적인 말·판매·연락처·링크 막음 · 신고 3번 숨김
+     · 저장: 이 폰 localStorage cf-playlist-v1 (단계·기분·주제·노래·올린 글 번호) -->
+<style>
+
+:root{--ink:#1B1630;--muted:#6B647E;--pink:#FFE1EC;--pk:#6D4FC2;--yellow:#FFF3D8;--mint:#E2F8EE;--lav:#F0EAFF;--sky:#E5F2FF;--line:#F0E9EF}
+*{box-sizing:border-box}
+body{margin:0;background:#F3F0FB;color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+svg{display:block}
+.app{max-width:430px;min-height:100dvh;margin:0 auto;background:#fff;padding:0 20px 32px;box-shadow:0 0 0 1px #ECEAF0,0 18px 50px rgba(35,25,55,.10);overflow-x:clip}
+header{padding-top:20px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.top .k{margin:0;font-size:13px;font-weight:800;color:var(--pk)}
+.top h1{margin:4px 0 0;font-size:24px;font-weight:900;line-height:1.25;letter-spacing:-.03em}
+.top .r{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+.lg{width:44px;height:44px;border-radius:50%;background:var(--yellow);display:grid;place-items:center;font-size:22px}
+.x{border:0;border-radius:99px;background:#F4F2F7;padding:6px 10px;font-size:12px;font-weight:800;color:var(--muted)}
+.pr{margin-top:20px}.pr .r{display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:var(--muted)}
+.pr .b{margin-top:8px;height:10px;border-radius:99px;background:#F1EFF4;overflow:hidden}.pr .b i{display:block;height:100%;border-radius:99px;background:#6D4FC2;transition:width .5s}
+.pr .d{display:flex;justify-content:space-between;margin-top:8px}.pr .d span{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:900;background:#F1EFF4;color:#9A99A5}.pr .d span.on{background:var(--pk);color:#fff}
+.sec{margin-top:20px;min-height:380px}
+.back{display:flex;align-items:center;gap:4px;margin-bottom:12px;border:0;background:none;padding:0;font-size:13px;font-weight:800;color:var(--muted)}
+h2.h{margin:0;font-size:26px;font-weight:900;line-height:1.15;letter-spacing:-.03em;overflow-wrap:anywhere;white-space:pre-line}
+.card{margin-top:20px;border-radius:28px;padding:20px}
+.sky{background:var(--sky)}.lavc{background:var(--lav)}.mintc{background:var(--mint)}.yel{background:var(--yellow)}.cream{background:#FFF7EE}
+.lab{display:block;margin:0 0 6px;font-size:13px;font-weight:800}
+.lab2{display:block;margin:14px 0 6px;font-size:13px;font-weight:800}
+.in{width:100%;min-width:0;border:1px solid #E8E5EF;border-radius:18px;background:#fff;padding:12px 14px;font-size:15px}
+.in:focus{outline:none;border-color:#6D4FC2}
+textarea.in{resize:none;line-height:1.6}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{border:0;border-radius:99px;background:rgba(255,255,255,.8);padding:8px 12px;font-size:13px;font-weight:800;color:var(--muted)}.chips button.on{background:var(--ink);color:#fff}
+.hint{margin:10px 0 0;text-align:center;font-size:12.5px;font-weight:700;color:var(--muted);line-height:1.6}
+.go{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:64px;margin-top:16px;border:0;border-radius:22px;background:var(--pink);padding:0 20px;font-size:19px;font-weight:900;box-shadow:0 8px 0 #F8A9C4;text-align:center;overflow-wrap:anywhere}
+.go:active{transform:translateY(4px);box-shadow:none}.go:disabled{opacity:.5}
+.go.m{background:var(--mint);box-shadow:0 8px 0 #86DABB}.go.k{min-height:60px;border-radius:20px;background:var(--ink);color:#fff;font-size:17px;box-shadow:none}
+.soft{display:block;width:100%;min-height:48px;margin-top:12px;border:0;border-radius:18px;background:#F4F2F7;font-size:15px;font-weight:800}
+.note{margin:12px 0 0;text-align:center;font-size:12px;color:var(--muted)}
+.load{text-align:center}.load .sp{margin:0 auto;width:80px;height:80px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.load .sp i{width:36px;height:36px;border-radius:50%;border:4px solid #FFD0E0;border-top-color:var(--pk);animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.load p.t{margin:20px 0 0;font-size:20px;font-weight:900;line-height:1.4}
+.rows{margin-top:20px;display:grid;gap:8px;text-align:left}.rows div{display:flex;align-items:center;gap:8px;border-radius:16px;background:#fff;padding:12px 16px;font-size:14px;font-weight:800}
+.rows .ok{color:#10B981;font-weight:900}.rows .sm{width:18px;height:18px;border-radius:50%;border:3px solid #FFD0E0;border-top-color:var(--pk);animation:spin 1s linear infinite;flex:none}
+.cap{display:block;width:100%;margin-top:12px;border:2px solid transparent;border-radius:24px;padding:16px;text-align:left;transition:border-color .15s,box-shadow .15s}
+.cap.on{border-color:var(--pk);box-shadow:0 10px 24px rgba(255,111,155,.16)}
+.cap .r{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.cap .tg{border-radius:99px;background:#fff;padding:4px 10px;font-size:11px;font-weight:900}
+.cap .n{flex:none;width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.8);display:grid;place-items:center;font-size:12px;font-weight:900}.cap.on .n{background:var(--pk);color:#fff}
+.cap b{display:block;margin-top:12px;font-size:19px;font-weight:900;line-height:1.4;overflow-wrap:anywhere}
+.cap small{display:block;margin-top:8px;font-size:12px;font-weight:800;color:#6B6873}
+.pv{border-radius:20px;background:#fff;padding:16px}
+.pv .em{height:96px;border-radius:16px;background:#FFF3C7;display:grid;place-items:center;font-size:44px}
+.pv .ln{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12px;font-weight:800;color:var(--muted)}
+.res{margin-top:12px;border-radius:16px;padding:12px 14px;font-size:13.5px;font-weight:800;line-height:1.6;overflow-wrap:anywhere}.res.no{background:#FFF7ED;color:#C2410C}.res.ok{background:#EEFDF6;color:#14936A}
+.res button{display:block;margin-top:8px;border:0;border-radius:12px;background:#fff;padding:8px 12px;font-size:13px;font-weight:900;color:var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.two button{min-height:48px;border:0;border-radius:18px;background:#F4F2F7;font-size:14px;font-weight:800}
+.done .t{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:900}.done .t i{font-style:normal;width:26px;height:26px;border-radius:50%;background:#fff;color:#059669;display:grid;place-items:center;font-size:14px}
+.done b{display:block;margin-top:12px;font-size:20px;font-weight:900;line-height:1.4;overflow-wrap:anywhere}
+.done p{margin:8px 0 0;font-size:13px;font-weight:800;color:#4F5A55;line-height:1.6}
+.cheer{display:flex;align-items:center;gap:12px;margin-top:14px;border-radius:24px;background:#FFF1F5;padding:16px}
+.cheer .ic{flex:none;width:48px;height:48px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:24px}
+.cheer .m{flex:1;min-width:0}.cheer .m p{margin:0;font-size:13px;font-weight:800;color:var(--muted)}.cheer .m b{display:block;margin-top:2px;font-size:24px;font-weight:900}
+.cheer button{flex:none;border:0;border-radius:99px;background:#fff;padding:8px 12px;font-size:12.5px;font-weight:900}
+.rank{margin-top:14px;border-radius:24px;background:var(--yellow);padding:16px}
+.rank h3{margin:0;font-size:16px;font-weight:900}.rank .s{margin:4px 0 0;font-size:12px;font-weight:700;color:#6B6650}
+.rank ol{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.rank li{display:flex;align-items:center;gap:10px;border-radius:16px;background:rgba(255,255,255,.85);padding:10px 12px}
+.rank li .no{flex:none;width:28px;height:28px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:13px;font-weight:900}
+.rank li.me{box-shadow:inset 0 0 0 2px var(--pk)}
+.rank li .m{flex:1;min-width:0}.rank li .m b{display:block;font-size:12px;color:#6B6650}.rank li .m span{display:block;margin-top:2px;font-size:13.5px;font-weight:800;line-height:1.45;overflow-wrap:anywhere}
+.rank li .c{flex:none;font-size:13px;font-weight:900;color:var(--pk)}
+.rank .e{margin:12px 0 0;border-radius:16px;background:rgba(255,255,255,.85);padding:14px;text-align:center;font-size:13px;font-weight:800;color:#6B6650}
+.go.v{background:var(--pk);color:#fff;box-shadow:0 12px 26px rgba(109,79,194,.32)}.go.lt{background:#B9A7F2;color:#fff;box-shadow:0 10px 24px rgba(109,79,194,.28)}
+.go:disabled{opacity:.55}
+.podo{display:block;object-fit:contain}
+.hero{border-radius:28px;background:#F1EDFF;padding:20px 20px 22px;text-align:center}
+.hero .av{margin:-4px auto 12px;width:80px;height:80px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 1px 2px rgba(0,0,0,.05);animation:fl 2.6s ease-in-out infinite}
+.hero .av img{width:62px;height:62px}
+@keyframes fl{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){.hero .av,.eq i{animation:none!important}}
+.hero p{margin:0;font-size:15px;font-weight:700;line-height:1.65}.hero p b{color:#4B2EA8}.hero small{display:block;margin-top:8px;font-size:13px;color:var(--muted)}
+.moods{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.moods button{min-height:52px;border:2px solid transparent;border-radius:18px;background:#FBF9FF;font-size:14px;font-weight:900;color:var(--ink)}
+.moods button.on{border-color:var(--pk);background:#fff;color:#4B2EA8}
+.eq{margin:0 auto;width:92px;height:92px;border-radius:50%;background:#F1EDFF;display:flex;align-items:flex-end;justify-content:center;gap:6px;padding-bottom:30px}
+.eq i{display:block;width:8px;height:12px;border-radius:99px;background:var(--pk);animation:eq .8s ease-in-out infinite}
+@keyframes eq{0%,100%{height:8px}50%{height:26px}}
+.bt{display:flex;align-items:flex-start;gap:12px;width:100%;margin-top:12px;border:2px solid transparent;border-radius:22px;padding:14px;text-align:left;background:#FBF9FF}
+.bt.on{border-color:var(--pk);background:#fff;box-shadow:0 10px 24px rgba(109,79,194,.12)}
+.bt .ic{flex:none;width:58px;height:58px;border-radius:18px;display:grid;place-items:center;font-size:28px}
+.bt .m{flex:1;min-width:0}.bt .m b{display:block;font-size:15px;font-weight:900;line-height:1.35;overflow-wrap:anywhere}.bt .m small{display:block;margin-top:3px;font-size:12px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}
+.bt .n{display:inline-block;margin-top:6px;border-radius:99px;background:#F1EEFB;padding:2px 8px;font-size:11px;font-weight:800}
+.bt .ck{flex:none;margin-top:4px;width:24px;height:24px;border-radius:50%;border:2px solid #DDD6F2;display:grid;place-items:center;font-size:12px;font-weight:900;color:transparent}
+.bt.on .ck{border-color:var(--pk);background:var(--pk);color:#fff}
+.tip{margin-top:12px;border-radius:20px;background:#F1EDFF;padding:14px 16px;font-size:13px;line-height:1.65;color:#5F5677;overflow-wrap:anywhere}.tip b{display:block;font-size:14px;color:var(--ink)}
+.songs{display:grid;gap:8px;margin-top:8px}
+.songs .row{display:flex;align-items:center;gap:8px}.songs .row span{flex:none;width:26px;height:26px;border-radius:50%;background:#F1EDFF;display:grid;place-items:center;font-size:12px;font-weight:900;color:#4B2EA8}
+.songs .in{margin:0;flex:1;min-width:0}
+.cnt2{margin-top:6px;text-align:right;font-size:12px;color:var(--muted)}.cnt2.over{color:#C43A3A;font-weight:800}
+.ok5{border-radius:26px;background:#E5F7EC;padding:18px;text-align:center}.ok5 b{display:block;font-size:19px;font-weight:900}.ok5 p{margin:4px 0 0;font-size:13px;font-weight:700;color:#2D5A3D;line-height:1.6;overflow-wrap:anywhere}
+.sl{margin-top:12px;border:1px solid #ECE8F6;border-radius:22px;padding:14px}.sl h3{margin:0 0 8px;font-size:14px;font-weight:900}
+.sl li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #F3F0FA;font-size:14px;overflow-wrap:anywhere}.sl li:first-child{border-top:0}.sl ol{margin:0;padding:0;list-style:none}
+.sl li span{flex:1;min-width:0}.sl li a{flex:none;border-radius:99px;background:#FFF1F1;padding:5px 10px;font-size:12px;font-weight:800;color:#C43A3A;text-decoration:none}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.three button,.three a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:64px;border:0;border-radius:18px;background:#F4F2F7;font-size:12.5px;font-weight:900;color:var(--ink);text-decoration:none;text-align:center}.three .e{font-size:22px}
+/* 플리 댓글 게시판 */
+.cm{margin-top:36px;border-top:1px solid #EEE;padding-top:24px}
+.cm .hd2{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+.cm h2{margin:0;font-size:20px;font-weight:900}.cm .hd2 p{margin:4px 0 0;font-size:12px;color:#999}
+.cnt{flex:none;font-size:12px;font-weight:800;color:#999}
+.tabs{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}.tabs button{border:0;border-radius:99px;background:#F3F1EF;padding:7px 12px;font-size:12.5px;font-weight:800;color:#777}.tabs button.on{background:var(--ink);color:#fff}
+.comp{margin-top:12px;border-radius:20px;border:1px solid #E5E5E5;padding:12px}
+.comp .rw{display:flex;align-items:flex-start;gap:8px}
+.av{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:900;background:#FFE7EE}
+.comp textarea{flex:1;min-width:0;border:1px solid #E5E5E5;border-radius:14px;background:#FAFAFA;padding:10px 12px;font-size:14px;line-height:1.6;resize:none}
+.comp textarea:focus{outline:none;border-color:#FF9EB5;background:#fff}
+.comp .ft{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding-left:40px}.comp .ft span{font-size:11px;color:#999}
+.post{display:flex;align-items:center;gap:6px;min-height:40px;border:0;border-radius:14px;background:var(--pink);padding:0 16px;font-size:14px;font-weight:900;color:#fff}.post:disabled{opacity:.4}
+.rule{margin:8px 0 0;padding-left:40px;font-size:11.5px;line-height:1.6;color:#999;overflow-wrap:anywhere}
+.msg{margin:8px 0 0;padding-left:40px;font-size:12.5px;font-weight:800;line-height:1.5;overflow-wrap:anywhere}.msg.ok{color:#1F9D5A}.msg.no{color:#C2410C}
+.sug{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding-left:40px}.sug button{border:0;border-radius:99px;background:#FFE7EE;padding:6px 10px;font-size:12px;font-weight:800;color:#B76B80;text-align:left}
+.prof{margin-top:8px;padding-left:40px}.prof .in{margin-top:4px;font-size:14px;padding:10px 12px}.prof label{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12.5px;font-weight:700}
+.list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:12px}
+.it{border-radius:20px;background:#FAF9F8;padding:16px}
+.it .h{display:flex;align-items:center;gap:8px}.it .h .n{flex:1;min-width:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.it .h b{font-size:13px;overflow-wrap:anywhere}.it .h small{font-size:11px;color:#999}
+.lkb{flex:none;display:flex;align-items:center;gap:4px;border:0;border-radius:99px;background:#fff;padding:6px 10px;font-size:12px;font-weight:800;color:#777}.lkb.on{background:#FFE7EE;color:#FF3D6B}
+.mn{flex:none;border:0;background:none;padding:4px;font-size:15px;color:#999}
+.it p{margin:10px 0 0;font-size:13.5px;line-height:1.7;color:#444;white-space:pre-wrap;overflow-wrap:anywhere}
+.mo{display:block;width:100%;margin-top:4px;border:0;border-radius:16px;background:#F3F1EF;padding:12px;font-size:13px;font-weight:800;color:#777}
+.empty{border-radius:20px;background:#FAF9F8;padding:20px;text-align:center;font-size:13.5px;line-height:1.6;color:#999}
+.foot{margin:16px 0 0;font-size:11.5px;line-height:1.65;color:#999}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:14px;padding:10px 14px;font-size:13px;max-width:88%;z-index:90;opacity:0;pointer-events:none;transition:opacity .2s}.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<main class="app">
+  <header>
+    <div class="top"><div style="display:flex;align-items:center;gap:10px;min-width:0"><img class="podo" src="/playlist/podo.png" alt="" width="44" height="44" style="flex:none;border-radius:14px;background:#F1EDFF;padding:4px"><div style="min-width:0"><p class="k">COVERFO 포도야 비서</p><h1>포도야 - 플레이리스트 배틀 비서</h1></div></div><div class="r"><button class="x" id="close" aria-label="닫기">✕ 닫기</button></div></div>
+    <p style="margin:8px 0 0;font-size:14px;line-height:1.6;color:var(--muted)" id="sub"></p>
+    <section class="pr" aria-label="진행 단계" id="prog"></section>
+  </header>
+  <section class="sec" aria-live="polite" id="view"></section>
+
+  <section class="cm" id="board" aria-label="플리 댓글 게시판">
+    <div class="hd2"><div><h2>플리 댓글</h2><p id="cmSub">마음에 드는 플리에 ♥를 눌러 줘요</p></div><span class="cnt" id="cmCnt">0개</span></div>
+    <div class="tabs" id="cmTabs"></div>
+    <div class="comp" id="comp"></div>
+    <ul class="list" id="cmList"></ul>
+    <p class="foot">✦ ♥는 1명이 글 1개에 1번 누를 수 있고, 순위는 그 숫자 그대로예요. 접속한 나라의 언어(글자)로 써야 올라가요. 욕설·비하, 부정적인 말, 판매·광고, 연락처·링크는 올라가지 않아요. 신고가 3번 쌓이면 숨겨지고 관리자가 확인해요.</p>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+(function(){
+"use strict";
+var $=function(id){ return document.getElementById(id); };
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+var tt=null; function toast(m){ var t=$("toast"); t.textContent=m; t.classList.add("on"); clearTimeout(tt); tt=setTimeout(function(){ t.classList.remove("on"); },3000); }
+var LBL=["기분을 알려줘","배틀 확인 중","플리 골라줘","노래 적기","배틀 완료!"];
+var TTL=["오늘 기분이 어때?","오늘 배틀을 확인하고 있어","기분에 맞는 플리 주제 3개","내 플리에 넣을 노래","플리가 배틀에 나갔어"];
+var SUB=["기분을 고르면 어울리는 플리 주제를 보여 줄게.","잠깐만 기다려 줘.","나갈 주제를 골라 줘.","좋아하는 노래를 직접 적어 줘.","이제 ♥를 받을 차례야!"];
+/* 기분 → 주제 3개 — [키, 이모지, 이름, 설명, 배경] (포도야가 정해 둔 주제 · 노래는 사용자가 직접) */
+var MOOD=[["sad","😢 우울해"],["joy","😆 신나"],["tired","😮‍💨 지쳤어"],["focus","📚 집중하고 싶어"]];
+var TH={sad:[["rain","☔","비 오는 날 듣기 좋은 거","창밖 빗소리랑 어울리는 잔잔한 노래","#E8F3FF"],["run","🏃","뛰면서 듣기 좋은 거","템포 빠른 노래로 기분 전환","#FFF0E4"],["night","🌙","밤에 혼자 듣기 좋은 거","조용히 위로해 주는 밤의 노래","#F1EDFF"]],
+ joy:[["walk","☀️","산책할 때 듣기 좋은 거","발걸음이 가벼워지는 노래","#FFF6D6"],["drive","🚗","드라이브할 때 듣기 좋은 거","창문 열고 따라 부르는 노래","#E8F3FF"],["party","🎉","친구랑 같이 듣기 좋은 거","다 같이 신나는 노래","#FFEAF1"]],
+ tired:[["rest","🛁","쉬는 날 듣기 좋은 거","아무것도 안 하고 싶을 때","#E5F7EC"],["sleep","😴","잠들기 전에 듣기 좋은 거","불 끄고 듣는 느린 노래","#F1EDFF"],["cafe","☕","카페에서 듣기 좋은 거","따뜻한 음료랑 어울리는 노래","#FFF0E4"]],
+ focus:[["study","📖","공부할 때 듣기 좋은 거","방해되지 않는 노래","#E8F3FF"],["work","💻","일할 때 듣기 좋은 거","손이 빨라지는 노래","#FFF6D6"],["commute","🎧","출퇴근길에 듣기 좋은 거","지하철·버스에서 듣는 노래","#E5F7EC"]]};
+var ALL=[]; Object.keys(TH).forEach(function(k){ ALL=ALL.concat(TH[k]); });
+var KEY="cf-playlist-v1", ST={};
+function load(){ try{ ST=JSON.parse(localStorage.getItem(KEY)||"{}")||{}; }catch(e){ ST={}; } if(!ST.step) ST.step=1; if(!TH[ST.mood]) ST.mood="sad"; if(!ST.th) ST.th="night"; if(!Array.isArray(ST.songs)) ST.songs=["","",""]; }
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify({step:ST.step,mood:ST.mood,th:ST.th,songs:ST.songs,posted:ST.posted||null})); }catch(e){} }
+var M={cnt:{},loaded:false,loadErr:"",busy:false,res:null,rank:null,rankBusy:false,rankErr:""};
+function th(k){ k=k||ST.th; for(var i=0;i<ALL.length;i++) if(ALL[i][0]===k) return ALL[i]; return TH[ST.mood][0]; }
+function songs(){ return ST.songs.map(function(s){ return String(s||"").trim(); }).filter(Boolean); }
+function postText(){ var t=th(); return t[1]+" "+t[2]+" | "+songs().join(" / "); }
+function go(n){ ST.step=n; save(); M.res=null; draw(); try{ window.scrollTo(0,0); }catch(e){} }
+function inTh(t){ return function(x){ return String(x.body||"").indexOf(t[1]+" "+t[2])===0; }; }
+function strip(b){ return String(b||"").replace(/^.*?\|\s*/,""); }
+
+function draw(){
+  var n=ST.step, t=th();
+  $("sub").textContent=SUB[n-1];
+  $("prog").innerHTML='<div class="r"><span>'+n+' / 5단계</span><span>'+LBL[n-1]+'</span></div><div class="b" role="progressbar" aria-valuenow="'+n+'" aria-valuemin="1" aria-valuemax="5" aria-label="5단계 중 '+n+'단계"><i style="width:'+Math.max(20,(n-1)/4*100)+'%"></i></div><div class="d">'+[1,2,3,4,5].map(function(i){ return '<span class="'+(i<=n?"on":"")+'">'+(i<n?"✓":i)+'</span>'; }).join("")+'</div>';
+  var h='<h2 style="margin:0 0 12px;font-size:22px;font-weight:900;line-height:1.3">'+TTL[n-1]+'</h2>';
+  if(n===1){
+    var md=MOOD.filter(function(m){ return m[0]===ST.mood; })[0];
+    h+='<div class="hero"><div class="av"><img class="podo" src="/playlist/podo.png" alt="포도야"></div><p>기분을 골라 주면<br><b>포도야가 어울리는 플리 주제</b>를 보여 줄게!</p><small>노래는 네가 좋아하는 걸로 직접 채워 줘.</small></div>'
+     +'<div class="moods" role="radiogroup" aria-label="오늘 기분">'+MOOD.map(function(m){ var on=ST.mood===m[0]; return '<button type="button" role="radio" aria-checked="'+on+'" class="'+(on?"on":"")+'" data-mood="'+m[0]+'">'+m[1]+'</button>'; }).join("")+'</div>'
+     +'<button class="go lt" id="pGo">포도야, 오늘 기분 '+esc(md[1].replace(/^\S+\s/,""))+' ›</button>';
+  } else if(n===2){
+    h+='<div style="text-align:center;padding:10px 0"><div class="eq" aria-hidden="true">'+[0,1,2,3,4].map(function(i){ return '<i style="animation-delay:'+(i*.12)+'s"></i>'; }).join("")+'</div>'
+     +'<p style="margin:18px 0 0;font-size:18px;font-weight:900">오늘 열린 플리 배틀 확인 중…</p><p class="note">플리 게시판에 최근 24시간 동안 올라온 글을 세고 있어요</p></div>';
+  } else if(n===3){
+    h+='<p style="margin:-4px 0 0;font-size:13px;color:var(--muted)">포도야가 기분에 맞춰 정해 둔 주제예요. 숫자는 최근 24시간 동안 그 주제로 나간 실제 플리 수예요.</p>'
+     +TH[ST.mood].map(function(x){ var on=ST.th===x[0]; return '<button type="button" class="bt'+(on?" on":"")+'" data-th="'+x[0]+'" aria-pressed="'+on+'"><span class="ic" style="background:'+x[4]+'">'+x[1]+'</span><span class="m"><b>'+x[2]+'</b><small>'+x[3]+'</small><span class="n">'+(M.loaded?"24시간 "+(M.cnt[x[0]]||0)+"개 출전":"출전 수 –")+'</span></span><span class="ck">✓</span></button>'; }).join("")
+     +(M.loadErr?'<div class="res no">'+esc(M.loadErr)+'</div>':'')
+     +'<button class="go v" id="pTo4">'+t[1]+' '+esc(t[2].replace(" 듣기 좋은 거",""))+' 플리로 나갈게</button><button class="soft" id="pBack1">처음부터 다시 고르기</button>';
+  } else if(n===4){
+    var len=postText().length;
+    h+='<div class="tip"><b>'+t[1]+' '+esc(t[2])+'</b>포도야는 노래를 대신 고르지 않아요. 이 주제에 넣고 싶은 노래를 1~3곡 적어 줘. (예: 노래 제목 - 가수)</div>'
+     +'<div class="songs">'+[0,1,2].map(function(i){ return '<label class="row"><span>'+(i+1)+'</span><input class="in" data-song="'+i+'" maxlength="40" placeholder="'+(i?"노래 "+(i+1)+" (선택)":"노래 1")+'" value="'+esc(ST.songs[i])+'"></label>'; }).join("")+'</div>'
+     +'<p class="cnt2'+(len>120?" over":"")+'" id="pLen">'+len+'/120'+(len>120?" · 너무 길어요":"")+'</p>'
+     +'<div class="tip">게시판에는 이렇게 올라가요:<br><b id="pPrev" style="margin-top:4px;font-size:14px">'+esc(postText())+'</b></div>'
+     +'<button class="go v" id="pPost"'+(M.busy||!songs().length||len>120?" disabled":"")+'>'+(M.busy?"올리는 중…":"이 플리로 배틀 나가기 ›")+'</button>'
+     +(M.res?'<div class="res '+(M.res.ok?"ok":"no")+'">'+esc(M.res.t)+(M.res.board?'<button type="button" id="pToBoard">아래 게시판으로 가기 ↓</button>':'')+'</div>':'')
+     +'<button class="soft" id="pTo3">다른 주제 다시 보기</button>';
+  } else {
+    var mine=ST.posted||{}, rk=M.rank, my=null, list=strip(mine.body).split(" / ").filter(Boolean);
+    (rk||[]).concat(C.items).forEach(function(x){ if(x.id===mine.id) my=x.likes; });
+    h+='<div class="ok5"><div style="font-size:28px">🎉</div><b>플리 게시 완료!</b><p>'+t[1]+' '+esc(t[2])+' 배틀에 나갔어. 게시판에서 ♥를 받으면 순위에 올라가.</p></div>'
+     +'<div class="sl"><h3>🎵 내 플리</h3><ol>'+list.map(function(s,i){ return '<li><span>'+(i+1)+'. '+esc(s)+'</span><a href="https://www.youtube.com/results?search_query='+encodeURIComponent(s)+'" target="_blank" rel="noopener noreferrer">▶ 유튜브에서 찾기</a></li>'; }).join("")+'</ol></div>'
+     +'<div class="cheer"><div class="ic">❤️</div><div class="m"><p>내 플리가 받은 ♥</p><b>'+(my==null?"–":my+"개")+'</b></div><button type="button" id="pRef"'+(M.rankBusy?" disabled":"")+'>↻ 새로고침</button></div>'
+     +'<div class="rank"><h3>🏆 '+esc(t[2])+' 순위</h3><p class="s">최근 24시간 · ♥ 많은 순서 · 실제로 눌린 수</p>'
+     +(rk&&rk.length?'<ol>'+rk.slice(0,5).map(function(x,i){ return '<li class="'+(x.id===mine.id?"me":"")+'"><span class="no">'+(i===0?"🥇":i===1?"🥈":i===2?"🥉":i+1)+'</span><span class="m"><b>'+esc(x.nick)+(x.id===mine.id?" · 나":"")+'</b><span>'+esc(strip(x.body))+'</span></span><span class="c">♥ '+x.likes+'</span></li>'; }).join("")+'</ol>'
+       :'<p class="e">'+(M.rankBusy||!rk&&!M.rankErr?"순위를 불러오는 중…":M.rankErr?esc(M.rankErr):"아직 오늘 올라온 플리가 없어요")+'</p>')
+     +'</div><div class="three"><button type="button" id="pCopy"><span class="e">📋</span>플리 복사</button><button type="button" id="pShare"><span class="e">📤</span>친구에게 보내기</button><button type="button" id="pToBoard"><span class="e">💬</span>게시판</button></div>'
+     +'<button class="soft" id="pNew">새로운 기분으로 다시 만들기</button>';
+  }
+  $("view").innerHTML=h;
+}
+function shareText(){ var t=th(), l=strip((ST.posted||{}).body).split(" / ").filter(Boolean); return t[1]+" "+t[2]+"\n"+l.map(function(s,i){ return (i+1)+". "+s; }).join("\n")+"\n— coverfo 플레이리스트 배틀"; }
+function copy(s){ if(navigator.clipboard&&navigator.clipboard.writeText) return navigator.clipboard.writeText(s); return Promise.reject(); }
+/* ── 서버 (알림·후기 · 로그인 필요) ── */
+function token(){
+  try{ var c=window.__cfSbClient||(window.parent&&window.parent!==window?window.parent.__cfSbClient:null); if(c&&c.auth&&c.auth.getSession) return c.auth.getSession().then(function(r){ var s=r&&r.data&&r.data.session; return s?s.access_token:null; }); }catch(e){}
+  try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var t=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)); if(t) return Promise.resolve(t); } } }catch(e){}
+  return Promise.resolve(null);
+}
+function post(path,body){
+  return token().then(function(t){ if(!t) throw {login:1};
+    return fetch(path,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify(body)})
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(r.status===401) throw {login:1,msg:j.error}; if(!r.ok||j.error) throw {msg:j.error||("오류 "+r.status),j:j}; return j; }); }); });
+}
+function getJ(path){ return token().then(function(t){ var h={}; if(t) h.Authorization="Bearer "+t; return fetch(path,{headers:h}).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok||j.error) throw {msg:j.error||("오류 "+r.status)}; return j; }); }); }); }
+function fetchDay(){ var rows=[]; function page(before){ return getJ("/api/ticket?op=list&board=playlist&view=all&sort=new&span=day"+(before?"&before="+before:"")).then(function(j){ rows=rows.concat(j.items||[]); if(j.me) C.me=C.me||j.me; if(j.more&&rows.length<90&&(j.items||[]).length) return page(j.items[j.items.length-1].id); }); } return page().then(function(){ return rows; }); }
+function scan(){
+  M.loaded=false; M.loadErr=""; M.cnt={}; go(2); var t0=Date.now();
+  fetchDay().then(function(rows){ ALL.forEach(function(x){ M.cnt[x[0]]=rows.filter(inTh(x)).length; }); M.loaded=true; },function(e){ M.loadErr=(e&&e.msg)||"게시판을 불러오지 못했어요 — 주제는 그래도 고를 수 있어요"; })
+  .then(function(){ setTimeout(function(){ if(ST.step===2) go(3); },Math.max(0,1500-(Date.now()-t0))); });
+}
+function loadRank(){ M.rankBusy=true; if(ST.step===5) draw();
+  return fetchDay().then(function(rows){ M.rank=rows.filter(inTh(th())).sort(function(a,b){ return b.likes-a.likes||b.id-a.id; }); M.rankErr=""; },function(e){ M.rankErr=(e&&e.msg)||"순위를 불러오지 못했어요"; })
+  .then(function(){ M.rankBusy=false; if(ST.step===5) draw(); }); }
+function postIt(){
+  if(!songs().length) return; M.busy=true; M.res=null; draw();
+  post("/api/ticket",{op:"add",board:"playlist",body:postText()}).then(function(j){ M.busy=false; ST.posted={id:j.item.id,body:j.item.body}; save();
+      if(C.sort==="new"){ C.items.unshift(j.item); drawC(); } else loadC(); toast("플리가 배틀에 나갔어요"); M.rank=null; go(5); loadRank(); },
+    function(er){ M.busy=false; var prof=er.j&&er.j.profile; if(prof&&C.me) C.me.has_profile=false;
+      M.res={ok:false,board:!!(er.login||prof),t:er.login?"로그인하면 플리 배틀에 나갈 수 있어요.":prof?"게시판에 보일 닉네임을 먼저 정해 주세요 — 아래 게시판에서 정할 수 있어요":(er.msg||"올리지 못했어요")}; drawC(); draw(); });
+}
+/* ── 플리 댓글 게시판 (/api/ticket · board=playlist) ── */
+var LF={ko:"🇰🇷",ja:"🇯🇵",zh:"🇨🇳",th:"🇹🇭",vi:"🇻🇳",latin:"🌐"};
+var SUG={ko:["밤 플리 진짜 위로돼요","이 노래 조합 너무 좋아요","덕분에 좋은 노래 알았어요"],ja:["夜のプレイリスト最高です","いい曲を知りました"],zh:["这个歌单太好听了","谢谢推荐好歌"],th:["เพลย์ลิสต์นี้ดีมาก","ขอบคุณที่แนะนำเพลง"],vi:["Playlist hay quá","Cảm ơn bạn đã chia sẻ"],latin:["Love this playlist!","Great song picks"]};
+var C={view:"me",sort:"new",items:[],me:null,more:false,busy:false,msg:null,loaded:false,err:""};
+function ago(s){ var t=Date.parse(s); if(!t) return ""; var m=Math.floor((Date.now()-t)/6e4); if(m<1) return "방금"; if(m<60) return m+"분 전"; var h=Math.floor(m/60); if(h<24) return h+"시간 전"; var d=Math.floor(h/24); return d<7?d+"일 전":new Date(t).toLocaleDateString("ko-KR"); }
+function loadC(more){
+  var q="/api/ticket?op=list&board=playlist&view="+C.view+"&sort="+C.sort+(more&&C.items.length&&C.sort==="new"?"&before="+C.items[C.items.length-1].id:"");
+  return getJ(q).then(function(j){ C.me=j.me||C.me; C.items=more?C.items.concat(j.items||[]):(j.items||[]); C.more=!!j.more; if(j.view) C.view=j.view; C.loaded=true; C.err=""; drawC(); },
+    function(e){ C.loaded=true; C.err=(e&&e.msg)||"글을 불러오지 못했어요"; drawC(); });
+}
+function drawC(){
+  var me=C.me||{}, need=me.need;
+  $("cmCnt").textContent=C.items.length+(C.more?"+":"")+"개";
+  $("cmSub").textContent=need?(me.country_name||"지금 나라")+"에서는 "+need.label+"로 쓴 글을 먼저 보여 줘요":"마음에 드는 플리에 ♥를 눌러 줘요";
+  $("cmTabs").innerHTML=(need?'<button type="button" data-view="me" class="'+(C.view==="me"?"on":"")+'">'+(LF[need.code]||"")+' '+esc(need.label.replace(/\(.*\)/,""))+'</button><button type="button" data-view="all" class="'+(C.view==="all"?"on":"")+'">🌍 모든 나라</button>':'')
+    +'<button type="button" data-sort="new" class="'+(C.sort==="new"?"on":"")+'">최신순</button><button type="button" data-sort="top" class="'+(C.sort==="top"?"on":"")+'">♥순</button>';
+  var comp="";
+  if(!me.login) comp='<div class="rw"><span class="av">나</span><div class="empty" style="flex:1;padding:12px;text-align:left">로그인하면 댓글을 올리고 ♥를 누를 수 있어요.</div></div>';
+  else if(!me.has_profile||me.age_ok===null) comp='<div class="rw"><span class="av">나</span><div style="flex:1;font-size:13.5px;font-weight:800;line-height:1.5">게시판에 보일 닉네임을 정해 주세요<br><span style="font-weight:600;color:#999;font-size:12px">다른 후기 게시판과 같은 닉네임을 써요</span></div></div>'
+    +'<div class="prof"><input class="in" id="cNick" maxlength="12" placeholder="한글·영문·숫자 2~12글자"><label><input type="checkbox" id="cAge"> 만 14세 이상이에요</label><button type="button" class="post" id="cProf" style="margin-top:8px">닉네임 정하기</button></div>';
+  else if(me.age_ok===false) comp='<div class="empty">만 14세 미만은 글 올리기·♥를 할 수 없어요. 게시판은 볼 수 있어요.</div>';
+  else { var sg=SUG[need?need.code:"ko"]||SUG.ko;
+    comp='<label for="cBody" style="font-size:13px;font-weight:800">게시판에 바로 쓰기</label><div class="rw" style="margin-top:8px"><span class="av">'+esc(String(me.nick||"나").slice(0,1))+'</span><textarea id="cBody" rows="2" maxlength="120" placeholder="'+(need&&need.code!=="ko"?"":"마음에 드는 플리에 따뜻한 댓글을 남겨 보세요")+'"></textarea></div>'
+     +'<div class="sug">'+sg.map(function(s){ return '<button type="button" data-sug="'+esc(s)+'">'+esc(s)+'</button>'; }).join("")+'</div>'
+     +'<div class="ft"><span id="cLen">0/120</span><button type="button" class="post" id="cPost"'+(C.busy?" disabled":"")+'>➤ 올리기</button></div>'
+     +(need?'<p class="rule">'+esc(me.country_name||"이 나라")+'에서는 '+esc(need.label)+'로 써야 올라가요.</p>':'');
+  }
+  if(C.msg) comp+='<p class="msg '+(C.msg.ok?"ok":"no")+'" role="status">'+esc(C.msg.t)+'</p>';
+  var keep=$("cBody")?$("cBody").value:""; $("comp").innerHTML=comp; if($("cBody")&&keep){ $("cBody").value=keep; $("cLen").textContent=keep.length+"/120"; }
+  $("cmList").innerHTML=!C.loaded?'<li class="empty">글을 불러오는 중…</li>':C.err&&!C.items.length?'<li class="empty">'+esc(C.err)+'</li>':!C.items.length?'<li class="empty">아직 글이 없어요. 첫 댓글을 남겨 주세요!</li>'
+    :C.items.map(function(x){ return '<li class="it"><div class="h"><span class="av">'+esc(String(x.nick||"?").slice(0,1))+'</span><div class="n"><b>'+esc(x.nick)+(C.view==="all"&&LF[x.lang]?' '+LF[x.lang]:'')+'</b><small>'+esc(ago(x.at))+'</small></div>'
+      +'<button type="button" class="lkb'+(x.liked?" on":"")+'" data-like="'+x.id+'" aria-pressed="'+(x.liked?"true":"false")+'" aria-label="'+esc(x.nick)+' 글 ♥ '+x.likes+'개"><svg width="15" height="15" viewBox="0 0 24 24" fill="'+(x.liked?"currentColor":"none")+'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>'+x.likes+'</button>'
+      +'<button type="button" class="mn" data-'+(x.mine?"del":"rep")+'="'+x.id+'" aria-label="'+(x.mine?"내 글 지우기":"신고하기")+'">'+(x.mine?"🗑":"⋯")+'</button></div><p>'+esc(x.body)+'</p></li>'; }).join("")
+    +(C.more?'<li><button type="button" class="mo" id="cMore">글 더 보기</button></li>':'');
+}
+function addC(){
+  var e=$("cBody"); var t=e?e.value.trim():""; if(!t){ C.msg={ok:false,t:"글을 먼저 적어 주세요."}; return drawC(); }
+  C.busy=true; C.msg=null; drawC(); $("cBody").value=t;
+  post("/api/ticket",{op:"add",board:"playlist",body:t}).then(function(j){ C.busy=false; C.items.unshift(j.item); C.msg={ok:true,t:"플리 댓글 게시판에 올렸어요"}; var b=$("cBody"); if(b) b.value=""; drawC(); },
+    function(er){ C.busy=false; C.msg={ok:false,t:er.login?"로그인하면 글을 올릴 수 있어요":(er.msg||"올리지 못했어요")}; if(er.j&&er.j.profile&&C.me) C.me.has_profile=false; drawC(); });
+}
+
+document.addEventListener("click",function(e){
+  var b=e.target.closest("button"); if(!b) return; var id=b.id;
+  if(id==="close"){ try{ if(window.parent!==window&&window.parent.cfPageClose){ window.parent.cfPageClose(); return; } }catch(x){} location.href="/"; return; }
+  if(b.hasAttribute("data-mood")){ ST.mood=b.getAttribute("data-mood"); ST.th=TH[ST.mood][TH[ST.mood].length-1][0]; save(); return draw(); }
+  if(id==="pGo") return scan();
+  if(b.hasAttribute("data-th")){ ST.th=b.getAttribute("data-th"); save(); return draw(); }
+  if(id==="pTo4") return go(4);
+  if(id==="pTo3") return go(3);
+  if(id==="pBack1") return go(1);
+  if(id==="pPost") return postIt();
+  if(id==="pToBoard"){ var bd=$("board"); if(bd) bd.scrollIntoView({behavior:"smooth"}); return; }
+  if(id==="pRef"){ loadC(); return loadRank(); }
+  if(id==="pCopy"){ copy(shareText()).then(function(){ toast("플리를 복사했어요"); },function(){ toast("복사하지 못했어요 — 길게 눌러 직접 복사해 주세요"); }); return; }
+  if(id==="pShare"){ var s=shareText(); try{ if(navigator.share){ navigator.share({text:s}).catch(function(){}); return; } }catch(x){} copy(s).then(function(){ toast("이 브라우저는 보내기를 지원하지 않아 복사했어요"); },function(){ toast("보내기를 지원하지 않는 브라우저예요"); }); return; }
+  if(id==="pNew"){ ST.posted=null; ST.songs=["","",""]; M.rank=null; return go(1); }
+  if(b.hasAttribute("data-view")){ C.view=b.getAttribute("data-view"); C.loaded=false; drawC(); return loadC(); }
+  if(b.hasAttribute("data-sort")){ C.sort=b.getAttribute("data-sort"); C.loaded=false; drawC(); return loadC(); }
+  if(b.hasAttribute("data-sug")){ var tb=$("cBody"); if(tb){ tb.value=b.getAttribute("data-sug"); $("cLen").textContent=tb.value.length+"/120"; tb.focus(); } return; }
+  if(id==="cPost") return addC();
+  if(id==="cMore") return loadC(true);
+  if(id==="cProf"){ var nk=($("cNick").value||"").trim(), ag=!!$("cAge").checked;
+    post("/api/trip",{op:"profile",nick:nk,age14:ag}).then(function(j){ C.me.has_profile=true; C.me.nick=j.nick; C.me.age_ok=!!j.age_ok; C.msg=null; drawC(); if(ST.step===4&&M.res&&M.res.board){ M.res=null; draw(); } },function(er){ C.msg={ok:false,t:er.msg||"닉네임을 정하지 못했어요"}; drawC(); }); return; }
+  if(b.hasAttribute("data-like")){ var lid=+b.getAttribute("data-like");
+    post("/api/ticket",{op:"like",id:lid}).then(function(j){ C.items.concat(M.rank||[]).forEach(function(x){ if(x.id===lid){ x.liked=j.liked; x.likes=j.likes; } }); drawC(); if(ST.step===5) draw(); },function(er){ toast(er.login?"로그인하면 ♥를 누를 수 있어요":(er.msg||"♥를 못 눌렀어요")); }); return; }
+  if(b.hasAttribute("data-del")){ var did=+b.getAttribute("data-del"); if(!confirm("내 글을 지울까요?")) return;
+    post("/api/ticket",{op:"del",id:did}).then(function(){ C.items=C.items.filter(function(x){ return x.id!==did; }); drawC(); toast("지웠어요"); },function(er){ toast(er.msg||"지우지 못했어요"); }); return; }
+  if(b.hasAttribute("data-rep")){ var rid=+b.getAttribute("data-rep");
+    var rr=prompt("신고 이유를 골라 번호를 적어 주세요\n1 욕설·비하\n2 부정적인 말·괴롭힘\n3 양도·판매·광고\n4 개인정보 노출\n5 기타","1"); if(rr==null) return;
+    var reason=({"1":"욕설·비하","2":"부정적·괴롭힘","3":"양도·판매·광고","4":"개인정보 노출","5":"기타"})[String(rr).trim()]||"기타";
+    post("/api/ticket",{op:"report",id:rid,reason:reason}).then(function(j){ if(j.hidden) C.items=C.items.filter(function(x){ return x.id!==rid; }); drawC(); toast(j.hidden?"신고가 쌓여 숨겼어요":"신고했어요 — 고마워요"); },function(er){ toast(er.login?"로그인하면 신고할 수 있어요":(er.msg||"신고하지 못했어요")); }); return; }
+});
+document.addEventListener("input",function(e){ var t=e.target;
+  if(t.hasAttribute&&t.hasAttribute("data-song")){ ST.songs[+t.getAttribute("data-song")]=t.value.slice(0,40); save();
+    var len=postText().length, l=$("pLen"), p=$("pPrev"), bt=$("pPost"); if(p) p.textContent=postText();
+    if(l){ l.textContent=len+"/120"+(len>120?" · 너무 길어요":""); l.className="cnt2"+(len>120?" over":""); }
+    if(bt&&!M.busy) bt.disabled=!songs().length||len>120; }
+  if(t.id==="cBody"){ var l2=$("cLen"); if(l2) l2.textContent=t.value.length+"/120"; }
+});
+
+load(); if(ST.step===2) ST.step=3; if(ST.step===5&&!ST.posted) ST.step=1;
+draw(); loadC(); if(ST.step===5) loadRank(); if(ST.step===3) scan();
+})();
+</script>
+</body>
+</html>
