@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<title>😴 잠 비서 · coverfo</title>
+<!-- coverfo 😴 잠 비서 — public/sleep/index.html (v628 · 🤖 포도야 비서 · 보내 주신 시안 디자인 기준)
+     © 2026 coverfo All Rights Reserved
+     5단계: ① "포도야, 내일 파리 가" → ② 시차 확인 중 (파리는 N시간 느려) → ③ 수면 계획 3개 (오늘 밤 자기 / 비행기에서 자기 / 도착 후 낮잠·밤잠)
+            → ④ "알람 맞출게" → ⑤ 알림 넣음 + 돈 찾아주기 비서 연결 + 시차 적응 팁
+     · 시차: 브라우저 세계 시간대 정보(Intl · IANA)로 그 날짜 기준 계산 (서머타임 포함) · AI·서버 안 씀
+     · 출발 시각·비행 시간·공항까지 걸리는 시간·평소 잠자는 시간은 내가 적은 값만 씀 (항공편 조회 안 함)
+     · 계획 규칙: 출발 3시간 전 공항 도착(국제선 권장) → 일어날 시각 → 7시간 이상 잘 수 있게 잘 시각을 거꾸로 계산
+       기내 수면 = 비행 중 도착지가 밤(22시~7시)인 구간 · 도착 낮잠은 현지 오후 3시 전·30분 이하 — 일반적인 시차 적응 권고 (진단·처방 아님)
+     · 알림: 기존 /api/hub remind_add (로그인 필요 · 무료) — 푸시라서 비행기 모드·데이터가 꺼져 있으면 안 올 수 있어 폰 시계 알람도 권함
+     · "자는 동안 환급 찾았어"처럼 확인하지 않은 결과는 만들지 않음 → 💰 돈 찾아주기 비서로 연결만
+     · 이 기기에만 저장: 도시·출발 시각·비행 시간·평소 습관 (localStorage cf-sleep-v1) -->
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#FFFFFF;color:#2E2A35;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+svg{display:block}
+.app{max-width:430px;min-height:100dvh;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px}.hd .l{display:flex;align-items:center;gap:8px}
+.hd .l i{width:40px;height:40px;border-radius:50%;background:#EDE9FF;color:#6D5BD0;display:grid;place-items:center;font-style:normal;font-size:18px}.hd .l b{font-size:14px}
+.chip{border-radius:99px;background:#F3F1FF;padding:6px 12px;font-size:12px;font-weight:700;color:#6D5BD0;overflow-wrap:anywhere;text-align:right}
+.x{border:0;border-radius:99px;background:#F3F1FF;padding:6px 12px;font-size:12px;font-weight:800;color:#6D5BD0}
+h1{margin:24px 0 0;font-size:clamp(1.7rem,7vw,2.3rem);font-weight:900;line-height:1.15;letter-spacing:-.02em}
+.sub{margin:8px 0 0;font-size:15px;line-height:1.65;color:#6D6A72;overflow-wrap:anywhere}
+.prog{margin-top:24px}.pt{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:#8A8790}
+.bars{display:flex;gap:6px;margin-top:8px}.bars i{flex:1;height:8px;border-radius:99px;background:#ECEAF2;transition:background .3s}.bars i.on{background:#8B7CF0}
+.sec{margin-top:16px;flex:1;display:flex;flex-direction:column}
+.hero{position:relative;overflow:hidden;border-radius:28px;background:#F4F2FF;padding:24px 20px 20px}
+.hero .moon{position:absolute;right:-12px;top:-12px;font-size:96px;opacity:.18}
+.hero p.k{margin:0;font-size:14px;font-weight:700;color:#6D5BD0}.hero b.t{display:block;margin-top:12px;font-size:26px;font-weight:900;line-height:1.25;overflow-wrap:anywhere}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.pills span{border-radius:99px;background:#fff;padding:8px 12px;font-size:12px;font-weight:700}
+.f{margin-top:14px}.f h4{margin:0 0 6px;font-size:12.5px;font-weight:800;color:#6D5BD0}
+.cities{display:flex;flex-wrap:wrap;gap:6px}.cities button{border:0;border-radius:99px;background:#fff;padding:7px 11px;font-size:13px;font-weight:700;color:#55526A;box-shadow:inset 0 0 0 1.5px #E4E0F5}.cities button.on{background:#8B7CF0;color:#fff;box-shadow:none}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row input{border:0;border-radius:12px;background:#fff;padding:9px 10px;font-size:15px;box-shadow:inset 0 0 0 1.5px #E4E0F5;max-width:100%}.row input.n{width:72px}.row span{font-size:13px;font-weight:700;color:#6D6A72}
+.hint{margin:6px 0 0;font-size:11.5px;line-height:1.55;color:#A09DAB}
+.mic{display:inline-flex;align-items:center;gap:6px;margin-top:14px;border:0;border-radius:99px;background:#fff;padding:8px 14px;font-size:13px;font-weight:800;color:#6D5BD0;box-shadow:inset 0 0 0 1.5px #E4E0F5}.mic.on{background:#8B7CF0;color:#fff}
+.go{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:68px;margin-top:20px;border:0;border-radius:22px;background:#8B7CF0;padding:12px 20px;font-size:18px;font-weight:900;color:#fff;box-shadow:0 12px 30px rgba(139,124,240,.28)}
+.go:active{transform:scale(.98)}.go:disabled{background:#ECEAF2;color:#A8A5B0;box-shadow:none}.go.dk{background:#2E2A35;box-shadow:none}
+.card{margin-top:8px;border-radius:28px;border:1px solid #EDEAFF;background:#fff;padding:24px;box-shadow:0 10px 30px rgba(80,60,180,.06)}
+.card .s{display:flex;align-items:center;gap:8px;color:#6D5BD0;font-size:14px;font-weight:900}.card .s i{width:12px;height:12px;border-radius:50%;background:#8B7CF0}.card .s i.p{animation:ping 1s infinite}@keyframes ping{75%,100%{transform:scale(2);opacity:0}}
+.card b.t{display:block;margin-top:20px;font-size:26px;font-weight:900;line-height:1.3;overflow-wrap:anywhere}
+.card p.d{margin:16px 0 0;border-radius:16px;background:#F6F4FF;padding:16px;font-size:15px;line-height:1.65;color:#5C5965;overflow-wrap:anywhere}
+.sk{margin-top:28px}.sk i{display:block;height:24px;border-radius:99px;background:#F0EDFF;margin-top:12px;animation:pl 1.5s infinite}@keyframes pl{50%{opacity:.5}}
+h2.t{margin:8px 0 0;font-size:20px;font-weight:900}.ts{margin:4px 0 0;font-size:14px;color:#6D6A72;line-height:1.55}
+.plan{display:block;width:100%;text-align:left;margin-top:12px;border:2px solid transparent;border-radius:24px;padding:16px}
+.plan.on{border-color:#8B7CF0;box-shadow:0 10px 24px rgba(139,124,240,.12)}
+.plan .r{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.plan .r .l{display:flex;align-items:center;gap:12px;min-width:0}
+.plan .ic{flex:none;width:48px;height:48px;border-radius:16px;background:#fff;display:grid;place-items:center;font-size:24px}
+.plan em{display:block;font-style:normal;font-size:12px;font-weight:900}.plan b{display:block;margin-top:2px;font-size:18px;font-weight:900;line-height:1.3;overflow-wrap:anywhere}
+.plan .ck{flex:none;margin-top:4px;width:24px;height:24px;border-radius:50%;border:2px solid #fff;background:rgba(255,255,255,.7);display:grid;place-items:center;color:#fff;font-size:13px;font-weight:900}.plan.on .ck{background:#8B7CF0;border-color:#8B7CF0}
+.plan p{margin:12px 0 0;font-size:14px;line-height:1.65;color:#514E59;overflow-wrap:anywhere}
+.p1{background:#EDE9FF}.p1 em{color:#6D5BD0}.p2{background:#DFF6EC}.p2 em{color:#1E8A68}.p3{background:#FFF0D9}.p3 em{color:#B96A1B}
+.load{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 0}.load .ic{width:80px;height:80px;border-radius:50%;background:#EDE9FF;display:grid;place-items:center;font-size:36px;animation:pl 1.2s infinite}
+.load h2{margin:24px 0 0;font-size:24px;font-weight:900}.load p{margin:8px 0 0;font-size:15px;line-height:1.65;color:#6D6A72}
+.ok{margin-top:8px;border-radius:28px;background:#E9F9F1;padding:20px}.ok .h{display:flex;align-items:center;gap:8px;font-weight:900;color:#117A58}
+.ok b.t{display:block;margin-top:12px;font-size:22px;font-weight:900;line-height:1.3;overflow-wrap:anywhere}
+.ok ul{list-style:none;margin:16px 0 0;padding:0}.ok li{margin-top:8px;border-radius:12px;background:rgba(255,255,255,.85);padding:10px 12px;font-size:14px;font-weight:700;color:#275C46;overflow-wrap:anywhere}.ok li small{display:block;margin-top:2px;font-weight:600;color:#5F8A75}
+.ok li.no{color:#8A8790}
+.warn{margin-top:12px;border-radius:16px;background:#fff;padding:10px 12px;font-size:12.5px;line-height:1.55;color:#6E5A35}
+.yel{margin-top:12px;border-radius:24px;background:#FFF4D6;padding:20px}.yel .h{display:flex;align-items:center;gap:8px;font-weight:900;color:#9A6510}.yel b{display:block;margin-top:8px;font-size:17px;font-weight:900;line-height:1.6;overflow-wrap:anywhere}.yel p{margin:4px 0 0;font-size:14px;color:#6E5A35;line-height:1.6}
+.yel button{margin-top:12px;border:0;border-radius:14px;background:#fff;padding:11px 14px;font-size:14px;font-weight:800;color:#7A4E0B}
+.tips{margin-top:12px;border-radius:24px;background:#F3F1FF;padding:20px}.tips h3{margin:0;font-size:16px;font-weight:900;color:#5A4DB6}.tips ul{margin:12px 0 0;padding:0;list-style:none}.tips li{display:flex;gap:8px;margin-top:10px;font-size:14px;line-height:1.65;color:#4B4854}
+.again{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:56px;margin-top:20px;border:0;border-radius:20px;background:#fff;font-size:16px;font-weight:900;color:#3E3A45;box-shadow:inset 0 0 0 1px #E5E1F0}
+.soft{display:block;width:100%;margin-top:8px;border:0;background:none;padding:10px;font-size:14px;font-weight:700;color:#8A8790}
+footer{margin-top:24px;border-top:1px solid #F0EDF5;padding-top:12px;text-align:center;font-size:11px;line-height:1.6;color:#A09DAB}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#2E2A35;color:#fff;border-radius:14px;padding:10px 14px;font-size:13px;max-width:88%;z-index:90;opacity:0;pointer-events:none;transition:opacity .2s}.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<main class="app">
+  <div class="hd"><div class="l"><i aria-hidden="true">🌙</i><b>Coverfo 포도야</b></div><button class="x" id="close" aria-label="닫기">✕ 닫기</button></div>
+  <h1>포도야 - 잠 비서</h1>
+  <p class="sub" id="sub"></p>
+  <div class="prog" id="prog"></div>
+  <section class="sec" id="view"></section>
+  <footer>시차는 이 폰의 세계 시간대 정보로 계산해요(서머타임 포함). 출발 시각·비행 시간은 내가 적은 값이에요.<br>잠 계획은 일반적인 시차 적응 요령이에요. 진단이나 처방이 아니에요.</footer>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+(function(){
+"use strict";
+var $=function(id){ return document.getElementById(id); };
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+var tt=null; function toast(m){ var t=$("toast"); t.textContent=m; t.classList.add("on"); clearTimeout(tt); tt=setTimeout(function(){ t.classList.remove("on"); },2800); }
+try{ var GP=window.parent; if(GP&&GP!==window){ ["__cfSbClient"].forEach(function(k){ if(GP[k]) window[k]=GP[k]; }); } }catch(e){}
+
+/* ── 도시 → 시간대 (시차 비서와 같은 표) ── */
+var CITY=[["뉴욕","America/New_York",/뉴욕|new\s*york|보스턴|워싱턴|마이애미|미국\s*동부/i],["LA","America/Los_Angeles",/LA|엘에이|로스앤젤레스|샌프란|실리콘밸리|시애틀|미국\s*서부/i],["시카고","America/Chicago",/시카고|텍사스|댈러스|휴스턴/i],
+  ["토론토","America/Toronto",/토론토|몬트리올/i],["밴쿠버","America/Vancouver",/밴쿠버/i],["하와이","Pacific/Honolulu",/하와이|호놀룰루/i],
+  ["런던","Europe/London",/런던|영국/i],["파리","Europe/Paris",/파리|프랑스/i],["베를린","Europe/Berlin",/베를린|독일|프랑크푸르트|뮌헨/i],["두바이","Asia/Dubai",/두바이|아랍에미리트/i],
+  ["방콕","Asia/Bangkok",/방콕|태국/i],["호치민","Asia/Ho_Chi_Minh",/호치민|하노이|베트남|다낭/i],["싱가포르","Asia/Singapore",/싱가포르/i],["마닐라","Asia/Manila",/마닐라|필리핀|세부/i],
+  ["상하이","Asia/Shanghai",/상하이|베이징|중국/i],["홍콩","Asia/Hong_Kong",/홍콩/i],["타이베이","Asia/Taipei",/타이베이|대만/i],["도쿄","Asia/Tokyo",/도쿄|오사카|일본|후쿠오카/i],
+  ["시드니","Australia/Sydney",/시드니|호주|멜버른/i],["오클랜드","Pacific/Auckland",/오클랜드|뉴질랜드/i]];
+var MYTZ=(function(){ try{ return Intl.DateTimeFormat().resolvedOptions().timeZone||"Asia/Seoul"; }catch(e){ return "Asia/Seoul"; } })();
+var MYNAME=MYTZ==="Asia/Seoul"?"한국":(CITY.filter(function(c){ return c[1]===MYTZ; })[0]||[MYTZ.split("/").pop().replace(/_/g," ")])[0];
+function jong(w){ var c=String(w).charCodeAt(String(w).length-1)-0xAC00; return c>=0&&c<11172&&c%28>0; }
+function wa(w){ return w+(jong(w)?"과":"와"); }
+function rang(w){ return w+(jong(w)?"이랑":"랑"); }
+function eun(w){ return w+(jong(w)?"은":"는"); }
+function iga(w){ return w+(jong(w)?"이":"가"); }
+function city(){ return CITY.filter(function(c){ return c[0]===ST.city; })[0]||CITY[0]; }
+function go(n){ C().step=n; save(); draw(); try{ window.scrollTo(0,0); }catch(e){} }
+
+/* ── 시각 계산 (Intl) ── */
+function parts(d,tz){ var o={}; new Intl.DateTimeFormat("en-US",{timeZone:tz,hourCycle:"h23",year:"numeric",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric",weekday:"short"}).formatToParts(d).forEach(function(p){ o[p.type]=p.value; });
+  return {y:+o.year,m:+o.month,d:+o.day,h:+o.hour%24,mi:+o.minute,wd:o.weekday}; }
+var WD={Sun:"일",Mon:"월",Tue:"화",Wed:"수",Thu:"목",Fri:"금",Sat:"토"};
+function hm(p){ var H=p.h; return (H===0||H>=21?"밤 ":H===12?"낮 ":H<12?"오전 ":"오후 ")+(H%12||12)+"시"+(p.mi?" "+p.mi+"분":""); }
+function dayLbl(d,tz){ var p=parts(d,tz), t=parts(new Date(),tz), a=Date.UTC(p.y,p.m-1,p.d), b=Date.UTC(t.y,t.m-1,t.d), k=Math.round((a-b)/864e5);
+  return k===0?"오늘":k===1?"내일":k===2?"모레":k===-1?"어제":p.m+"/"+p.d+"("+WD[p.wd]+")"; }
+function full(d,tz){ return dayLbl(d,tz)+" "+hm(parts(d,tz)); }
+function band(h){ return h<6?"새벽":h<9?"아침":h<12?"오전":h<18?"오후":h<22?"저녁":"밤"; }
+function offH(d,tz){ var p=parts(d,tz); return (Date.UTC(p.y,p.m-1,p.d,p.h,p.mi)-Math.floor(d.getTime()/6e4)*6e4)/36e5; }
+function token(){
+  try{ var c=window.__cfSbClient; if(c&&c.auth&&c.auth.getSession) return c.auth.getSession().then(function(r){ var s=r&&r.data&&r.data.session; return s?s.access_token:null; }); }catch(e){}
+  try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var t=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)); if(t) return Promise.resolve(t); } } }catch(e){}
+  return Promise.resolve(null);
+}
+function post(path,body){
+  return token().then(function(t){ if(!t) throw {login:1};
+    return fetch(path,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify(body)})
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(r.status===401) throw {login:1}; if(!r.ok||j.error) throw {msg:j.error||("오류 "+r.status)}; return j; }); }); });
+}
+function addRem(text,at){ var p=parts(at,MYTZ); return post("/api/hub",{op:"remind_add",text:text.slice(0,80),kind:"once",at:at.toISOString(),off:-at.getTimezoneOffset(),hh:p.h,mm:p.mi}); }
+
+/* ── 이 기기에 남기는 것: 도시·출발 시각·비행 시간·평소 습관 ── */
+var KEY="cf-sleep-v1", ST={};
+function pad(n){ return ("0"+n).slice(-2); }
+function localIso(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes()); }
+function defDep(){ var d=new Date(); d.setDate(d.getDate()+1); d.setHours(10,0,0,0); return localIso(d); }
+function load(){ try{ ST=JSON.parse(localStorage.getItem(KEY)||"{}")||{}; }catch(e){ ST={}; } if(!ST.city) ST.city="파리"; if(!ST.dep) ST.dep=defDep(); if(!ST.dur) ST.dur=14; if(ST.road==null) ST.road=60; if(!ST.bed) ST.bed="23:00"; if(!ST.cur) ST.cur={step:1}; }
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){} }
+function C(){ return ST.cur; }
+var MEM={plan:null,sel:{night:true,plane:true,land:true},res:null,ready:false};
+function depD(){ var m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(ST.dep||""); return m?new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5]):null; }
+function hrs(m){ var h=Math.floor(m/60), mi=Math.round(m%60); return (h?h+"시간":"")+(mi?(h?" ":"")+mi+"분":"")||"0분"; }
+
+/* ── 계획 만들기 ── */
+function isNight(h){ return h>=22||h<7; }
+function makePlan(){
+  var c=city(), dep=depD(), now=new Date(); if(!dep) return null;
+  var arr=new Date(dep.getTime()+ST.dur*36e5);
+  var leave=new Date(dep.getTime()-(180+ST.road)*6e4);   /* 출발 3시간 전 공항 도착 + 공항까지 걸리는 시간 */
+  var wake=new Date(leave.getTime()-30*6e4);              /* 준비 30분 */
+  var bm=/^(\d{2}):(\d{2})$/.exec(ST.bed)||[0,"23","00"], habit=new Date(wake); habit.setHours(+bm[1],+bm[2],0,0); if(habit>=wake) habit.setDate(habit.getDate()-1);
+  var bed=new Date(wake.getTime()-(7*60+30)*6e4);         /* 7시간 이상 잘 수 있게 (잠드는 데 30분 여유) */
+  if(habit<bed) bed=habit;
+  var long=(wake-bed)/6e4>9*60;   /* 오후 비행기처럼 일어날 시각이 늦으면: 평소처럼 자고, 출발 준비 알림만 */                                 /* 평소에 더 일찍 자면 평소대로 */
+  var sleepMin=Math.round((wake-bed)/6e4)-30;
+  /* 기내: 이륙 1시간 뒤 ~ 도착 1시간 전 사이, 도착지가 밤(22~7시)인 가장 긴 구간 */
+  var best=null, curS=null;
+  for(var t=dep.getTime()+36e5;t<=arr.getTime()-36e5;t+=15*6e4){ var n=isNight(parts(new Date(t),c[1]).h);
+    if(n&&curS==null) curS=t; if((!n||t+15*6e4>arr.getTime()-36e5)&&curS!=null){ var e=n?t+15*6e4:t; if(!best||e-curS>best[1]-best[0]) best=[curS,e]; curS=null; } }
+  if(best&&best[1]-best[0]<60*6e4) best=null;   /* 1시간이 안 되면 기내 수면 계획 없음 */
+  var ap=parts(arr,c[1]), landNap=ap.h>=6&&ap.h<15;
+  return {long:long,dep:dep,arr:arr,leave:leave,wake:wake,bed:bed,sleepMin:sleepMin,habit:habit,plane:best,ap:ap,landNap:landNap,past:bed<now,c:c}; }
+
+function draw(){
+  var n=C().step, c=city(), now=new Date(), g=offH(now,c[1])-offH(now,MYTZ);
+  $("sub").innerHTML=esc(c[0])+" 일정에 맞춰<br>오늘 밤 잠을 정리해 줄게요.";
+  $("prog").innerHTML='<div class="pt"><span>'+n+' / 5 단계</span><span>'+(n===5?"완료":n===2?"시차 확인 중":n===4?"알림 넣는 중":"수면 계획 만드는 중")+'</span></div><div class="bars" aria-hidden="true">'+[1,2,3,4,5].map(function(i){ return '<i class="'+(i<=n?"on":"")+'"></i>'; }).join("")+'</div>';
+  $("prog").setAttribute("aria-label","진행 "+n+"단계 / 전체 5단계");
+  var h="", sv=$("view");
+  if(n===1){
+    var dep=depD(), gap=Math.abs(g);
+    h='<div class="hero"><span class="moon" aria-hidden="true">🌙</span><p class="k">오늘 밤, 어떻게 잘까?</p><b class="t">'+esc(c[0])+'까지<br>편하게 자고<br>도착하고 싶어.</b>'
+     +'<div class="pills"><span>시차 '+(gap<0.01?"없음":(gap%1?gap.toFixed(1):gap)+"시간")+'</span><span>비행 '+esc(hrs(ST.dur*60))+'</span></div>'
+     +'<div class="f"><h4>가는 곳</h4><div class="cities">'+CITY.map(function(x){ return '<button type="button" data-city="'+esc(x[0])+'" class="'+(x[0]===ST.city?"on":"")+'">'+esc(x[0])+'</button>'; }).join("")+'</div></div>'
+     +'<div class="f"><h4>비행기 출발 ('+esc(MYNAME)+' 시각) · 비행 시간</h4><div class="row"><input type="datetime-local" id="sDep" value="'+esc(ST.dep)+'"><input class="n" id="sDur" inputmode="decimal" value="'+esc(ST.dur)+'" aria-label="비행 시간"><span>시간</span></div>'
+     +'<p class="hint">항공권·예약 화면에 적힌 출발 시각과 비행 시간을 넣어요. 포도야는 항공편을 조회하지 않아요.</p></div>'
+     +'<div class="f"><h4>공항까지 걸리는 시간 · 평소 자는 시각</h4><div class="row"><input class="n" id="sRoad" inputmode="numeric" value="'+esc(ST.road)+'" aria-label="공항까지 분"><span>분 ·</span><input type="time" id="sBed" value="'+esc(ST.bed)+'" aria-label="평소 자는 시각"></div></div>'
+     +'<button type="button" class="mic" id="sMic">🎙 말로 하기 · “내일 파리 가”</button></div>'
+     +'<button class="go" id="sGo">포도야, '+esc(dayLbl(dep||now,MYTZ))+' '+esc(c[0])+' 가 →</button>';
+  } else if(n===2){
+    var gap2=Math.abs(g), dir=g<0?"느려":"빨라", P=MEM.plan;
+    h='<div class="card"><div class="s"><i class="'+(MEM.ready?"":"p")+'"></i>'+(MEM.ready?"시차 확인 완료":"시차 확인 중...")+'</div>'
+     +(MEM.ready&&P?'<b class="t">'+esc(eun(c[0]))+' '+(gap2<0.01?"시차가 없어요":(gap2%1?gap2.toFixed(1):gap2)+"시간 "+dir+",")+'<br>'+(P.past?"오늘은 일찍 쉬는 게 좋아":esc(full(P.bed,MYTZ).replace(/^오늘 /,"오늘 "))+"에 자면 좋아")+'</b>'
+        +'<p class="d">'+esc(MYNAME+" "+hm(parts(P.bed,MYTZ))+" = "+c[0]+" "+hm(parts(P.bed,c[1])))+'. 출발 3시간 전 공항 도착('+esc(hm(parts(P.leave,MYTZ)))+' 집에서 출발)에 맞춰 거꾸로 계산했어요.</p>'
+       :'<div class="sk" aria-hidden="true"><i style="width:80%"></i><i style="width:60%"></i><i style="height:80px;border-radius:16px;background:#F8F7FF"></i></div>')+'</div>'
+     +'<button class="go" id="sTo3"'+(MEM.ready?"":" disabled")+'>수면 계획 3개 보기</button>';
+  } else if(n===3){
+    var p=MEM.plan, S=MEM.sel, pl=p.plane;
+    var cards=[
+      ["night","p1","🌙","핵심 수면",(p.past?"지금 바로":full(p.bed,MYTZ))+" 자기",p.long?"출발이 늦은 편이라 평소처럼 7시간 이상 푹 자요. "+full(p.leave,MYTZ)+"에 집에서 나가면 출발 3시간 전에 공항에 도착해요 (공항까지 "+ST.road+"분).":"출발 전 마지막 밤이에요. "+full(p.wake,MYTZ)+"에 일어나면 "+hrs(Math.max(0,p.sleepMin))+" 잘 수 있어요 (출발 3시간 전 공항 도착 · 공항까지 "+ST.road+"분 · 준비 30분)."],
+      ["plane","p2","✈️","기내 수면",pl?"비행기에서 "+hrs((pl[1]-pl[0])/6e4)+" 자기":"기내에서는 깨어 있기",pl?"이륙 "+hrs((pl[0]-p.dep)/6e4)+" 뒤부터예요 — "+c[0]+"가 밤("+hm(parts(new Date(pl[0]),c[1]))+"~"+hm(parts(new Date(pl[1]),c[1]))+")인 시간이에요. 그 시간에 자면 도착해서 몸이 덜 무거워요.":"비행하는 동안 "+c[0]+"가 낮이에요. 깨어 있다가 도착한 날 밤에 자는 게 시차 적응에 좋아요."],
+      ["land","p3",p.landNap?"☀️":"🛏️",p.landNap?"도착 후 낮잠":"도착 후 밤잠",p.landNap?"도착해서 낮잠 30분":"도착하면 현지 밤에 자기",p.landNap?c[0]+" "+hm(p.ap)+" 도착이에요. 졸리면 30분 이하로, 현지 오후 3시 전에 끝내요. 길게 자면 밤에 잠이 안 와요.":c[0]+" "+hm(p.ap)+" 도착이에요. 낮잠은 건너뛰고 현지 밤 10~11시에 자면 다음 날 아침이 가벼워요."]];
+    h='<h2 class="t">오늘 수면 계획</h2><p class="ts">알림을 받을 계획을 눌러서 골라 봐요.</p>'
+     +cards.map(function(x){ var on=S[x[0]]; return '<button type="button" class="plan '+x[1]+(on?" on":"")+'" data-sel="'+x[0]+'" aria-pressed="'+on+'"><span class="r"><span class="l"><span class="ic" aria-hidden="true">'+x[2]+'</span><span><em>'+x[3]+'</em><b>'+esc(x[4])+'</b></span></span><span class="ck">'+(on?"✓":"")+'</span></span><p>'+esc(x[5])+'</p></button>'; }).join("")
+     +'<button class="go dk" id="sAlarm">⏰ 고른 계획대로 알림 맞출게</button><button class="soft" id="sBack">‹ 출발 정보 고치기</button>';
+  } else if(n===4){
+    h='<div class="load"><div class="ic" aria-hidden="true">⏰</div><h2>알림 맞추는 중...</h2><p>잠들 시각 · 일어날 시각 ·<br>도착 후 알림을 넣고 있어요.</p></div>';
+  } else {
+    var R=MEM.res||[], p5=MEM.plan;
+    h='<div class="ok"><div class="h">⏰ 알림 '+R.filter(function(x){ return x.ok; }).length+'개 설정 완료</div><b class="t">'+(p5.past?"지금 바로":esc(hm(parts(p5.bed,MYTZ))))+'부터<br>잘 자는 걸로 할게요.</b>'
+     +'<ul>'+R.map(function(x){ return '<li class="'+(x.ok?"":"no")+'">'+esc(x.t)+'<small>'+esc(x.s)+'</small></li>'; }).join("")+'</ul>'
+     +'<p class="warn">🔔 알림은 인터넷으로 오는 푸시예요. 비행기 모드나 데이터가 꺼져 있으면 오지 않을 수 있어요. 꼭 일어나야 하는 시각('+esc(hm(parts(p5.wake,MYTZ)))+')은 <b>폰 시계 알람</b>도 함께 맞춰 주세요.</p></div>'
+     +'<div class="yel"><div class="h">✨ 자고 일어나서 할 일</div><b>놓친 환급금·포인트가 있는지<br>일어나서 확인해 볼까요?</b><p>💰 돈 찾아주기 비서가 찾을 곳을 알려 줘요. 포도야가 자는 동안 대신 찾지는 않아요.</p><button type="button" id="sMoney">💰 돈 찾아주기 열기</button></div>'
+     +'<div class="tips"><h3>시차 적응 팁</h3><ul>'
+     +'<li><span>·</span><span>도착한 날 현지 아침·낮에 햇빛을 쬐면 몸이 '+esc(c[0])+' 시간에 더 빨리 맞춰져요.</span></li>'
+     +'<li><span>·</span><span>기내에서는 물을 자주 마시고, 술은 줄여요. 커피는 '+esc(c[0])+' 아침 시간에 마셔요.</span></li>'
+     +'<li><span>·</span><span>도착한 날은 현지 시각으로 밥을 먹고, 현지 밤에 자요.</span></li></ul></div>'
+     +'<button class="again" id="sNew">↺ 처음부터 다시 하기</button>';
+  }
+  sv.innerHTML=h;
+}
+
+/* ── 서버: token()·post()·addRem()은 위 공용 부분 (알림만 · 로그인 필요) ── */
+function setAlarms(){
+  var p=MEM.plan, S=MEM.sel, c=p.c, now=new Date(), jobs=[];
+  if(S.night){ if(p.bed>now) jobs.push(["🌙 "+full(p.bed,MYTZ)+" · 잠들기",p.long?"평소처럼 7시간 이상":"지금 자면 "+hrs(Math.max(0,p.sleepMin))+" 잘 수 있어요",p.bed,"🌙 지금 자면 "+c[0]+" 가는 날 아침이 가벼워요"]);
+    jobs.push(["⏰ "+full(p.wake,MYTZ)+(p.long?" · 출발 준비":" · 일어나기"),"출발 3시간 전 공항 도착 기준",p.wake,(p.long?"⏰ 출발 준비할 시간! ":"⏰ 일어날 시간! ")+c[0]+" 비행기 — "+hm(parts(p.leave,MYTZ))+"에 집에서 출발"]); }
+  var R=[];
+  if(S.plane) R.push({ok:false,t:"✈️ 비행기에서 · "+(p.plane?hrs((p.plane[1]-p.plane[0])/6e4)+" 수면":"깨어 있기"),s:p.plane?"이륙 "+hrs((p.plane[0]-p.dep)/6e4)+" 뒤 — 기내에서는 푸시가 안 올 수 있어 폰 시계 알람을 써요":"기내 수면 알림은 없어요"});
+  if(S.land) jobs.push(["🛬 "+c[0]+" "+hm(p.ap)+" 도착",p.landNap?"낮잠은 30분 이하 · 현지 오후 3시 전":"현지 밤에 자기",p.arr,p.landNap?"🛬 도착! 졸리면 낮잠은 30분 이하, 현지 오후 3시 전까지":"🛬 도착! 낮잠은 건너뛰고 현지 밤에 자요"]);
+  jobs=jobs.filter(function(j){ return j[2]>now; });
+  go(4);
+  var fail=null;
+  jobs.reduce(function(pr,j){ return pr.then(function(){ return addRem(j[3],j[2]).then(function(){ R.push({ok:true,t:j[0],s:j[1]}); },function(e){ fail=e; R.push({ok:false,t:j[0],s:e&&e.login?"🔑 로그인하면 알림을 넣을 수 있어요":"알림을 넣지 못했어요"}); }); }); },Promise.resolve())
+  .then(function(){ setTimeout(function(){ R.sort(function(a,b){ return (a.t.indexOf("✈️")>=0)-(b.t.indexOf("✈️")>=0); }); MEM.res=R; go(5); if(fail) toast(fail.login?"🔑 로그인하면 알림을 넣을 수 있어요":"알림 일부를 넣지 못했어요"); },900); });
+}
+
+function readForm(){ var g=function(id){ var e=$(id); return e?String(e.value||"").trim():null; }, v;
+  if((v=g("sDep"))) ST.dep=v; if((v=g("sDur"))!==null){ v=parseFloat(v); if(v>0&&v<=24) ST.dur=Math.round(v*4)/4; }
+  if((v=g("sRoad"))!==null){ v=parseInt(v,10); if(v>=0&&v<=600) ST.road=v; } if((v=g("sBed"))&&/^\d{2}:\d{2}$/.test(v)) ST.bed=v; save(); }
+function start(){ readForm(); var d=depD(); if(!d){ toast("출발 시각을 넣어 주세요"); return; } if(d<=new Date()){ toast("출발 시각이 이미 지났어요"); return; }
+  MEM.plan=makePlan(); MEM.ready=false; MEM.sel={night:true,plane:true,land:true}; go(2); setTimeout(function(){ MEM.ready=true; if(C().step===2) draw(); },1100); }
+function parse(s){ s=String(s||""); var hit=CITY.filter(function(c){ return c[2].test(s); })[0]; if(hit) ST.city=hit[0];
+  var d=depD()||new Date(), nd=new Date(); nd.setHours(d.getHours(),d.getMinutes(),0,0);
+  if(/모레/.test(s)){ nd.setDate(nd.getDate()+2); ST.dep=localIso(nd); } else if(/내일/.test(s)){ nd.setDate(nd.getDate()+1); ST.dep=localIso(nd); } else if(/오늘/.test(s)){ ST.dep=localIso(nd); }
+  var m=/(오전|오후|아침|저녁|밤)?\s*(\d{1,2})\s*시(\s*반)?\s*(비행기|출발|비행)/.exec(s); if(m){ var H=+m[2]; if(/오후|저녁|밤/.test(m[1]||"")&&H<12) H+=12; var x=depD(); x.setHours(H,m[3]?30:0,0,0); ST.dep=localIso(x); }
+  save(); return !!hit; }
+var REC=null;
+function mic(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ toast("이 화면에서는 말하기가 안 돼요 — 도시를 눌러 주세요"); return; }
+  if(REC){ try{ REC.stop(); }catch(e){} return; }
+  readForm(); var r=new SR(), got=""; REC=r; r.lang="ko-KR"; r.interimResults=true; var b=$("sMic"); if(b){ b.classList.add("on"); b.textContent="🎙 듣고 있어요…"; }
+  r.onresult=function(ev){ var s=""; for(var i=0;i<ev.results.length;i++) s+=ev.results[i][0].transcript; got=s; };
+  r.onerror=function(){ toast("잘 못 들었어요 — 도시를 눌러 주세요"); };
+  r.onend=function(){ REC=null; if(got) toast(parse(got)?"✈️ "+ST.city+" · "+full(depD(),MYTZ)+" 출발":"도시를 못 알아들었어요 — 아래에서 눌러 주세요"); draw(); };
+  try{ r.start(); }catch(e){ REC=null; draw(); }
+}
+
+document.addEventListener("click",function(e){
+  var b=e.target.closest("button"); if(!b) return; var id=b.id;
+  if(id==="close"){ try{ if(window.parent!==window&&window.parent.cfPageClose){ window.parent.cfPageClose(); return; } }catch(x){} location.href="/"; return; }
+  if(b.hasAttribute("data-city")){ readForm(); ST.city=b.getAttribute("data-city"); save(); return draw(); }
+  if(id==="sMic") return mic();
+  if(id==="sGo") return start();
+  if(id==="sTo3") return go(3);
+  if(b.hasAttribute("data-sel")){ var k=b.getAttribute("data-sel"); MEM.sel[k]=!MEM.sel[k]; return draw(); }
+  if(id==="sAlarm"){ if(!MEM.sel.night&&!MEM.sel.plane&&!MEM.sel.land){ toast("계획을 하나 이상 골라 주세요"); return; } return setAlarms(); }
+  if(id==="sBack") return go(1);
+  if(id==="sMoney"){ location.href="/money/"; return; }
+  if(id==="sNew"){ MEM.plan=null; MEM.res=null; return go(1); }
+});
+
+load(); C().step=1; save(); draw();
+try{ var Q=new URLSearchParams(location.search).get("q"); if(Q){ history.replaceState(null,"",location.pathname); parse(Q); draw(); start(); } }catch(e){}
+})();
+</script>
+</body>
+</html>
