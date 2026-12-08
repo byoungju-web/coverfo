@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<title>👗 코디 배틀 비서 · coverfo</title>
+<!-- coverfo 👗 코디 배틀 비서 + 코디 배틀판 — public/ootd/index.html (v637 · 🤖 포도야 비서 · 보내 주신 시안 디자인 기준)
+     © 2026 coverfo All Rights Reserved
+     5단계: ① "포도야, 오늘 코디 어때?" → ② 오늘 날씨 확인 (기존 /api/tour op:'wx' · 기상청 단기예보 · 로그인 필요 · 무료) → ③ 코디 3개 (기존 👕 날씨·옷 비서와 같은 '기온별 옷차림' 기준)
+            → ④ 배틀판에 올리기 (한마디 덧붙이기) → ⑤ 올라감 · 받은 ♥ · 24시간 코디 배틀 순위
+     · 시안의 "사진 확인"은 실제로 사진을 보지 않으니 넣지 않음 · 사진은 서버에 올리지 않음 (사진 자랑은 [내 SNS에 공유])
+     · 날씨를 못 받으면(로그인 안 함 등) 오늘 체감 날씨를 직접 골라서 진행 — 그때는 화면에 "직접 고른 날씨"라고 적음
+     · 투표 = 배틀판 글의 실제 ♥ 수 (1명 1번) · 순위 = 최근 24시간 글을 ♥ 많은 순서로 — 지어낸 숫자·"어제 2등" 없음
+     · 코디 배틀판: 다른 후기와 같은 /api/ticket (board=ootd) — 로그인 · 닉네임 · 만 14세 · 나라 언어 글자로만 · 욕설·부정적인 말·판매·연락처·링크 막음 · 신고 3번 숨김
+     · 저장: 이 폰 localStorage cf-ootd-v1 -->
+<style>
+
+:root{--ink:#24202A;--muted:#7D7488;--pink:#FFE9F0;--pk:#FF5D8F;--yellow:#FFF3D8;--mint:#E2F8EE;--lav:#F0EAFF;--sky:#E5F2FF;--line:#F0E9EF}
+*{box-sizing:border-box}
+body{margin:0;background:#F3EEF2;color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+svg{display:block}
+.app{max-width:430px;min-height:100dvh;margin:0 auto;background:#fff;padding:0 20px 32px;box-shadow:0 0 0 1px #ECEAF0,0 18px 50px rgba(35,25,55,.10);overflow-x:clip}
+header{padding-top:20px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.top .k{margin:0;font-size:13px;font-weight:800;color:var(--pk)}
+.top h1{margin:4px 0 0;font-size:24px;font-weight:900;line-height:1.25;letter-spacing:-.03em}
+.top .r{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+.lg{width:44px;height:44px;border-radius:50%;background:var(--yellow);display:grid;place-items:center;font-size:22px}
+.x{border:0;border-radius:99px;background:#F4F2F7;padding:6px 10px;font-size:12px;font-weight:800;color:var(--muted)}
+.pr{margin-top:20px}.pr .r{display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:var(--muted)}
+.pr .b{margin-top:8px;height:10px;border-radius:99px;background:#F1EFF4;overflow:hidden}.pr .b i{display:block;height:100%;border-radius:99px;background:#FF8FBC;transition:width .5s}
+.pr .d{display:flex;justify-content:space-between;margin-top:8px}.pr .d span{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:900;background:#F1EFF4;color:#9A99A5}.pr .d span.on{background:var(--pk);color:#fff}
+.sec{margin-top:20px;min-height:380px}
+.back{display:flex;align-items:center;gap:4px;margin-bottom:12px;border:0;background:none;padding:0;font-size:13px;font-weight:800;color:var(--muted)}
+h2.h{margin:0;font-size:26px;font-weight:900;line-height:1.15;letter-spacing:-.03em;overflow-wrap:anywhere;white-space:pre-line}
+.card{margin-top:20px;border-radius:28px;padding:20px}
+.sky{background:var(--sky)}.lavc{background:var(--lav)}.mintc{background:var(--mint)}.yel{background:var(--yellow)}.cream{background:#FFF7EE}
+.lab{display:block;margin:0 0 6px;font-size:13px;font-weight:800}
+.lab2{display:block;margin:14px 0 6px;font-size:13px;font-weight:800}
+.in{width:100%;min-width:0;border:1px solid #E8E5EF;border-radius:18px;background:#fff;padding:12px 14px;font-size:15px}
+.in:focus{outline:none;border-color:#FF8FBC}
+textarea.in{resize:none;line-height:1.6}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{border:0;border-radius:99px;background:rgba(255,255,255,.8);padding:8px 12px;font-size:13px;font-weight:800;color:var(--muted)}.chips button.on{background:var(--ink);color:#fff}
+.hint{margin:10px 0 0;text-align:center;font-size:12.5px;font-weight:700;color:var(--muted);line-height:1.6}
+.go{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:64px;margin-top:16px;border:0;border-radius:22px;background:var(--pink);padding:0 20px;font-size:19px;font-weight:900;box-shadow:0 8px 0 #F8A9C4;text-align:center;overflow-wrap:anywhere}
+.go:active{transform:translateY(4px);box-shadow:none}.go:disabled{opacity:.5}
+.go.m{background:var(--mint);box-shadow:0 8px 0 #86DABB}.go.k{min-height:60px;border-radius:20px;background:var(--ink);color:#fff;font-size:17px;box-shadow:none}
+.soft{display:block;width:100%;min-height:48px;margin-top:12px;border:0;border-radius:18px;background:#F4F2F7;font-size:15px;font-weight:800}
+.note{margin:12px 0 0;text-align:center;font-size:12px;color:var(--muted)}
+.load{text-align:center}.load .sp{margin:0 auto;width:80px;height:80px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.load .sp i{width:36px;height:36px;border-radius:50%;border:4px solid #FFD0E0;border-top-color:var(--pk);animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.load p.t{margin:20px 0 0;font-size:20px;font-weight:900;line-height:1.4}
+.rows{margin-top:20px;display:grid;gap:8px;text-align:left}.rows div{display:flex;align-items:center;gap:8px;border-radius:16px;background:#fff;padding:12px 16px;font-size:14px;font-weight:800}
+.rows .ok{color:#10B981;font-weight:900}.rows .sm{width:18px;height:18px;border-radius:50%;border:3px solid #FFD0E0;border-top-color:var(--pk);animation:spin 1s linear infinite;flex:none}
+.cap{display:block;width:100%;margin-top:12px;border:2px solid transparent;border-radius:24px;padding:16px;text-align:left;transition:border-color .15s,box-shadow .15s}
+.cap.on{border-color:var(--pk);box-shadow:0 10px 24px rgba(255,111,155,.16)}
+.cap .r{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.cap .tg{border-radius:99px;background:#fff;padding:4px 10px;font-size:11px;font-weight:900}
+.cap .n{flex:none;width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.8);display:grid;place-items:center;font-size:12px;font-weight:900}.cap.on .n{background:var(--pk);color:#fff}
+.cap b{display:block;margin-top:12px;font-size:19px;font-weight:900;line-height:1.4;overflow-wrap:anywhere}
+.cap small{display:block;margin-top:8px;font-size:12px;font-weight:800;color:#6B6873}
+.pv{border-radius:20px;background:#fff;padding:16px}
+.pv .em{height:96px;border-radius:16px;background:#FFF3C7;display:grid;place-items:center;font-size:44px}
+.pv .ln{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12px;font-weight:800;color:var(--muted)}
+.res{margin-top:12px;border-radius:16px;padding:12px 14px;font-size:13.5px;font-weight:800;line-height:1.6;overflow-wrap:anywhere}.res.no{background:#FFF7ED;color:#C2410C}.res.ok{background:#EEFDF6;color:#14936A}
+.res button{display:block;margin-top:8px;border:0;border-radius:12px;background:#fff;padding:8px 12px;font-size:13px;font-weight:900;color:var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.two button{min-height:48px;border:0;border-radius:18px;background:#F4F2F7;font-size:14px;font-weight:800}
+.done .t{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:900}.done .t i{font-style:normal;width:26px;height:26px;border-radius:50%;background:#fff;color:#059669;display:grid;place-items:center;font-size:14px}
+.done b{display:block;margin-top:12px;font-size:20px;font-weight:900;line-height:1.4;overflow-wrap:anywhere}
+.done p{margin:8px 0 0;font-size:13px;font-weight:800;color:#4F5A55;line-height:1.6}
+.cheer{display:flex;align-items:center;gap:12px;margin-top:14px;border-radius:24px;background:#FFF1F5;padding:16px}
+.cheer .ic{flex:none;width:48px;height:48px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:24px}
+.cheer .m{flex:1;min-width:0}.cheer .m p{margin:0;font-size:13px;font-weight:800;color:var(--muted)}.cheer .m b{display:block;margin-top:2px;font-size:24px;font-weight:900}
+.cheer button{flex:none;border:0;border-radius:99px;background:#fff;padding:8px 12px;font-size:12.5px;font-weight:900}
+.rank{margin-top:14px;border-radius:24px;background:var(--yellow);padding:16px}
+.rank h3{margin:0;font-size:16px;font-weight:900}.rank .s{margin:4px 0 0;font-size:12px;font-weight:700;color:#6B6650}
+.rank ol{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.rank li{display:flex;align-items:center;gap:10px;border-radius:16px;background:rgba(255,255,255,.85);padding:10px 12px}
+.rank li .no{flex:none;width:28px;height:28px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:13px;font-weight:900}
+.rank li.me{box-shadow:inset 0 0 0 2px var(--pk)}
+.rank li .m{flex:1;min-width:0}.rank li .m b{display:block;font-size:12px;color:#6B6650}.rank li .m span{display:block;margin-top:2px;font-size:13.5px;font-weight:800;line-height:1.45;overflow-wrap:anywhere}
+.rank li .c{flex:none;font-size:13px;font-weight:900;color:var(--pk)}
+.rank .e{margin:12px 0 0;border-radius:16px;background:rgba(255,255,255,.85);padding:14px;text-align:center;font-size:13px;font-weight:800;color:#6B6650}
+.cb{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;border:2px solid transparent;border-radius:22px;background:#fff;padding:14px;text-align:left;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.cb.on{border-color:var(--pk);box-shadow:0 8px 20px rgba(255,93,143,.12)}
+.cb .ic{flex:none;width:56px;height:56px;border-radius:16px;display:grid;place-items:center;font-size:20px;letter-spacing:-2px;white-space:nowrap}
+.cb .m{flex:1;min-width:0}.cb .m b{display:block;font-size:16px;font-weight:900;overflow-wrap:anywhere}.cb .m small{display:block;margin-top:2px;font-size:13px;color:var(--muted);line-height:1.45;overflow-wrap:anywhere}
+.cb .ck{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid #DDD3DA;display:grid;place-items:center;font-size:13px;color:transparent}.cb.on .ck{border-color:var(--pk);background:var(--pk);color:#fff}
+.box{margin-top:16px;border-radius:28px;border:1px solid var(--line);background:#FFFAFC;padding:16px}
+.wxp{display:inline-flex;align-items:center;gap:6px;margin-top:14px;border-radius:99px;background:#fff;padding:8px 14px;font-size:13px;font-weight:800;color:var(--muted);box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.tag{flex:none;border-radius:99px;background:#fff;padding:4px 10px;font-size:11px;font-weight:900}
+.hd3{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.hd3 p{margin:0;font-size:13px;font-weight:800;color:#C23D68}.hd3 h2{margin:4px 0 0;font-size:21px;font-weight:900}
+.go.v{background:#8F78E8;box-shadow:0 8px 0 #6C58C4;color:#fff}
+/* 코디 배틀판 */
+.cm{margin-top:36px;border-top:1px solid #EEE;padding-top:24px}
+.cm .hd2{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+.cm h2{margin:0;font-size:20px;font-weight:900}.cm .hd2 p{margin:4px 0 0;font-size:12px;color:#999}
+.cnt{flex:none;font-size:12px;font-weight:800;color:#999}
+.tabs{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}.tabs button{border:0;border-radius:99px;background:#F3F1EF;padding:7px 12px;font-size:12.5px;font-weight:800;color:#777}.tabs button.on{background:var(--ink);color:#fff}
+.comp{margin-top:12px;border-radius:20px;border:1px solid #E5E5E5;padding:12px}
+.comp .rw{display:flex;align-items:flex-start;gap:8px}
+.av{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:900;background:#FFE7EE}
+.comp textarea{flex:1;min-width:0;border:1px solid #E5E5E5;border-radius:14px;background:#FAFAFA;padding:10px 12px;font-size:14px;line-height:1.6;resize:none}
+.comp textarea:focus{outline:none;border-color:#FF9EB5;background:#fff}
+.comp .ft{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding-left:40px}.comp .ft span{font-size:11px;color:#999}
+.post{display:flex;align-items:center;gap:6px;min-height:40px;border:0;border-radius:14px;background:var(--pink);padding:0 16px;font-size:14px;font-weight:900;color:#fff}.post:disabled{opacity:.4}
+.rule{margin:8px 0 0;padding-left:40px;font-size:11.5px;line-height:1.6;color:#999;overflow-wrap:anywhere}
+.msg{margin:8px 0 0;padding-left:40px;font-size:12.5px;font-weight:800;line-height:1.5;overflow-wrap:anywhere}.msg.ok{color:#1F9D5A}.msg.no{color:#C2410C}
+.sug{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding-left:40px}.sug button{border:0;border-radius:99px;background:#FFE7EE;padding:6px 10px;font-size:12px;font-weight:800;color:#B76B80;text-align:left}
+.prof{margin-top:8px;padding-left:40px}.prof .in{margin-top:4px;font-size:14px;padding:10px 12px}.prof label{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12.5px;font-weight:700}
+.list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:12px}
+.it{border-radius:20px;background:#FAF9F8;padding:16px}
+.it .h{display:flex;align-items:center;gap:8px}.it .h .n{flex:1;min-width:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.it .h b{font-size:13px;overflow-wrap:anywhere}.it .h small{font-size:11px;color:#999}
+.lkb{flex:none;display:flex;align-items:center;gap:4px;border:0;border-radius:99px;background:#fff;padding:6px 10px;font-size:12px;font-weight:800;color:#777}.lkb.on{background:#FFE7EE;color:#FF3D6B}
+.mn{flex:none;border:0;background:none;padding:4px;font-size:15px;color:#999}
+.it p{margin:10px 0 0;font-size:13.5px;line-height:1.7;color:#444;white-space:pre-wrap;overflow-wrap:anywhere}
+.mo{display:block;width:100%;margin-top:4px;border:0;border-radius:16px;background:#F3F1EF;padding:12px;font-size:13px;font-weight:800;color:#777}
+.empty{border-radius:20px;background:#FAF9F8;padding:20px;text-align:center;font-size:13.5px;line-height:1.6;color:#999}
+.foot{margin:16px 0 0;font-size:11.5px;line-height:1.65;color:#999}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:14px;padding:10px 14px;font-size:13px;max-width:88%;z-index:90;opacity:0;pointer-events:none;transition:opacity .2s}.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<main class="app">
+  <header>
+    <div class="top"><div><p class="k">COVERFO 포도야 비서</p><h1>포도야 - 코디 배틀 비서</h1></div><div class="r"><button class="x" id="close" aria-label="닫기">✕ 닫기</button></div></div>
+    <section class="pr" aria-label="진행 단계" id="prog"></section>
+  </header>
+  <section class="sec" aria-live="polite" id="view"></section>
+
+  <section class="cm" id="board" aria-label="코디 배틀판">
+    <div class="hd2"><div><h2>코디 배틀판</h2><p id="cmSub">오늘의 코디를 서로 응원해요</p></div><span class="cnt" id="cmCnt">0개</span></div>
+    <div class="tabs" id="cmTabs"></div>
+    <div class="comp" id="comp"></div>
+    <ul class="list" id="cmList"></ul>
+    <p class="foot">✦ ♥는 1명이 글 1개에 1번 누를 수 있고, 순위는 그 숫자 그대로예요. 접속한 나라의 언어(글자)로 써야 올라가요. 욕설·비하, 부정적인 말, 판매·광고, 연락처·링크는 올라가지 않아요. 신고가 3번 쌓이면 숨겨지고 관리자가 확인해요.</p>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+(function(){
+"use strict";
+var $=function(id){ return document.getElementById(id); };
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+var tt=null; function toast(m){ var t=$("toast"); t.textContent=m; t.classList.add("on"); clearTimeout(tt); tt=setTimeout(function(){ t.classList.remove("on"); },3000); }
+var LBL=["질문","확인","코디","게시","완료"];
+/* 옷 목록 — 👕 날씨·옷 비서(/wear/)와 같은 '기온별 옷차림' 기준 [id, 이름, 이모지, 맞는 최저°, 최고°] */
+var CL={
+  outer:[["o0","겉옷 없이","🙌",20,40],["o1","얇은 가디건","🧶",17,23],["o2","바람막이","🧥",12,20],["o3","얇은 재킷","🧥",12,17],["o4","트렌치코트","🧥",9,15],["o5","코트","🧥",4,11],["o6","얇은 패딩","🧥",2,10],["o7","두꺼운 패딩","🧥",-30,5]],
+  top:[["t0","반팔 티","👕",23,40],["t1","긴팔 티","👕",16,23],["t2","셔츠","👔",15,25],["t3","맨투맨","👕",8,19],["t4","후드티","🧢",8,19],["t5","니트","🧶",0,16],["t6","내복+니트","🧶",-30,8]],
+  bottom:[["b0","반바지","🩳",25,40],["b1","면바지","👖",15,27],["b2","청바지","👖",5,22],["b3","슬랙스","👖",8,25],["b4","기모 바지","👖",-30,9]]
+};
+var BG=["var(--sky)","var(--lav)","var(--mint)"];
+/* 날씨를 못 받을 때 직접 고르는 체감 날씨 [키, 이름, 최저, 최고] */
+var MAN=[["cold","🥶 추워요",-4,3],["cool","🍂 쌀쌀해요",4,11],["mild","🌤 선선해요",12,19],["warm","☀️ 따뜻해요",20,26],["hot","🔥 더워요",26,33]];
+var KEY="cf-ootd-v1", ST={};
+function load(){ try{ ST=JSON.parse(localStorage.getItem(KEY)||"{}")||{}; }catch(e){ ST={}; } if(!ST.step) ST.step=1; if(ST.pick==null) ST.pick=0; if(ST.say==null) ST.say=""; }
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){} }
+var M={busy:false,res:null,rank:null,rankErr:"",rankBusy:false,wxErr:""};
+function ymd(d){ return d.getFullYear()+("0"+(d.getMonth()+1)).slice(-2)+("0"+d.getDate()).slice(-2); }
+/* 오늘 날씨: ST.wx = {lo,hi,rain:["오후"],sky:"맑음",label,src,man} (오늘 날짜일 때만 씀) */
+function wx(){ return ST.wx&&ST.wx.day===ymd(new Date())?ST.wx:null; }
+function feel(w){ return Math.round(w.lo*0.6+w.hi*0.4); }
+function wxTxt(w){ if(!w) return ""; return w.man?w.manName+" (직접 고른 날씨)":w.lo+"~"+w.hi+"° · "+(w.rain.length?w.rain.join("·")+"에 비":w.sky); }
+function combos(){
+  var w=wx(); if(!w) return [];
+  var tO=w.lo+2, tT=feel(w);
+  function pool(k,t){ for(var d=0;d<=6;d+=3){ var a=CL[k].filter(function(x){ return t>=x[3]-d&&t<=x[4]+d; }); if(a.length>=2||d===6) return a; } return []; }
+  var O=pool("outer",tO), T=pool("top",tT), B=pool("bottom",tT);
+  if(!O.length) O=[CL.outer[tO>=20?0:tO<5?7:5]]; if(!T.length) T=[CL.top[1]]; if(!B.length) B=[CL.bottom[2]];
+  function mid(x,t){ return Math.abs((Math.max(x[3],-5)+Math.min(x[4],35))/2-t); }
+  var cand=[]; O.forEach(function(o){ T.forEach(function(t){ B.forEach(function(b){ cand.push({o:o,t:t,b:b,score:mid(o,tO)+mid(t,tT)+mid(b,tT)}); }); }); });
+  cand.sort(function(p,q){ return p.score-q.score; });
+  var out=[]; cand.forEach(function(c){ if(out.length<3&&!out.some(function(z){ return z.o[0]===c.o[0]&&z.t[0]===c.t[0]; })) out.push(c); });
+  cand.forEach(function(c){ if(out.length<3&&out.indexOf(c)<0) out.push(c); });
+  return out;
+}
+function title(c){ return (c.o[0]==="o0"?c.t[1]:c.t[1]+" + "+c.o[1])+(wx()&&wx().rain.length?" + 우산":""); }
+function sub(c){ return c.t[1]+" · "+c.b[1]+(c.o[0]==="o0"?"":" · "+c.o[1]); }
+function why(c,i){ var w=wx(); return i===0?"오늘 "+(w.man?"고른 날씨":"기온")+"에 가장 잘 맞아요":c.o[0]!==combos()[0].o[0]?"겉옷을 바꾼 다른 느낌":"상의를 바꾼 다른 느낌"; }
+function postText(){ var c=combos()[ST.pick]; if(!c) return ""; var w=wx(); var s="👗 "+title(c)+" ("+c.b[1]+")"+(w.man?"":" · 🌡 "+w.lo+"~"+w.hi+"°"+(w.rain.length?" 비":""));
+  var say=String(ST.say||"").trim(); return (s+(say?" | "+say:"")).slice(0,120); }
+function go(n){ ST.step=n; save(); M.res=null; draw(); try{ window.scrollTo(0,0); }catch(e){} }
+
+function draw(){
+  var n=ST.step, w=wx();
+  $("prog").innerHTML='<div class="r"><span>진행 '+n+' / 5</span><span>'+LBL[n-1]+'</span></div><div class="b" role="progressbar" aria-valuenow="'+n+'" aria-valuemin="1" aria-valuemax="5" aria-label="진행 '+n+'단계"><i style="width:'+Math.max(20,(n-1)/4*100)+'%"></i></div><div class="d">'+[1,2,3,4,5].map(function(i){ return '<span class="'+(i<=n?"on":"")+'">'+i+'</span>'; }).join("")+'</div>';
+  var h=(n>1&&n<5&&n!==2?'<button type="button" class="back" id="oBack">‹ 이전으로</button>':'');
+  if(n===1){
+    h+='<h2 class="h">오늘 입을 코디를 골라서\n배틀에 올려볼까요?</h2><div class="box"><div style="display:flex;align-items:center;gap:12px"><span class="lg" style="flex:none;background:var(--pk);color:#fff">✨</span><div><b style="display:block;font-size:15px">오늘 코디, 포도야가 골라 줄게요</b><span style="font-size:13px;color:var(--muted)">오늘 날씨를 확인해서 조합 3개를 보여 줘요.</span></div></div>'
+     +'<button class="go" id="oGo">포도야, 오늘 코디 어때?</button><p class="note">날씨는 기상청 예보예요 · 로그인하면 받아 올 수 있어요</p></div>'
+     +(M.wxErr?'<div class="res no">'+esc(M.wxErr)+'<br>대신 오늘 날씨를 직접 골라 주세요.</div><div class="chips" style="margin-top:10px">'+MAN.map(function(m){ return '<button type="button" data-man="'+m[0]+'">'+m[1]+'</button>'; }).join("")+'</div>':'');
+  } else if(n===2){
+    h+='<div class="load" style="padding-top:20px"><div class="sp"><i></i></div><p class="t">오늘 날씨 확인 중...</p><p style="margin:8px 0 0;font-size:13px;color:var(--muted)">기상청 예보로 어울리는 조합을 찾고 있어요.</p></div>';
+  } else if(n===3){
+    var K=combos();
+    h+='<div class="hd3"><div><p>3단계 · 오늘의 코디 3개</p><h2>마음에 드는 조합을 골라요</h2></div><span class="tag">'+esc(w.man?w.manName:w.lo+"~"+w.hi+"°")+'</span></div>'
+     +(w.man?'':'<div class="wxp">🌤 '+esc(wxTxt(w))+(w.label?' · 📍 '+esc(w.label):'')+'</div>')
+     +K.map(function(c,i){ return '<button type="button" class="cb'+(ST.pick===i?" on":"")+'" data-pick="'+i+'" aria-pressed="'+(ST.pick===i?"true":"false")+'"><span class="ic" style="background:'+BG[i]+'">'+c.o[2]+c.t[2]+'</span><span class="m"><b>'+esc(title(c))+'</b><small>'+esc(sub(c))+'<br>'+esc(why(c,i))+'</small></span><span class="ck">✓</span></button>'; }).join("")
+     +'<p class="note" style="text-align:left">흔히 쓰는 ‘기온별 옷차림’ 기준이에요. 추위를 많이 타면 한 겹 더 챙겨요.</p>'
+     +'<button class="go v" id="oTo4">이 코디로 올릴게</button>';
+  } else if(n===4){
+    var c4=combos()[ST.pick];
+    h+='<h2 class="h">배틀판에 이렇게\n올라가요</h2><div class="card lavc"><div class="pv"><div class="em">'+(c4?c4.o[2]+c4.t[2]+c4.b[2]:"👗")+'</div>'
+     +'<label class="lab2" for="oSay">한마디 덧붙이기 (선택)</label><input class="in" id="oSay" maxlength="40" placeholder="예: 오늘은 포근하게!" value="'+esc(ST.say)+'">'
+     +'<p style="margin:12px 0 0;font-size:15px;font-weight:900;line-height:1.5;overflow-wrap:anywhere" id="oPrev">'+esc(postText())+'</p></div>'
+     +'<p class="hint">내 닉네임으로 코디 배틀판에 올라가요.<br>♥를 많이 받은 순서로 24시간 순위가 나와요.</p></div>'
+     +'<button class="go m" id="oPost"'+(M.busy?" disabled":"")+'>'+(M.busy?"올리는 중…":"🏆 배틀판에 올릴게")+'</button>'
+     +(M.res?'<div class="res '+(M.res.ok?"ok":"no")+'">'+esc(M.res.t)+(M.res.board?'<button type="button" id="oToBoard">아래 배틀판으로 가기 ↓</button>':'')+'</div>':'')
+     +'<div class="two"><button type="button" id="oShare">📤 내 SNS에 공유</button><button type="button" id="oTo3">코디 다시 고르기</button></div>'
+     +'<p class="note">사진은 서버에 올리지 않아요. 코디 사진은 [내 SNS에 공유]로 올려 주세요.</p>';
+  } else {
+    var mine=ST.posted||{}, rk=M.rank, my=null;
+    (rk||[]).concat(C.items).forEach(function(x){ if(x.id===mine.id) my=x.likes; });
+    h+='<h2 class="h">코디 게시 완료! 🎉</h2><div class="card mintc done"><div class="t"><i>✓</i> 5단계 · 게시 완료</div><b>'+esc(mine.body||"")+'</b><p>이제 다른 사람들이 ♥를 눌러 줄 거야. 숫자는 실제로 눌린 만큼만 올라가.</p></div>'
+     +'<div class="cheer"><div class="ic">❤️</div><div class="m"><p>내 코디가 받은 ♥</p><b>'+(my==null?"–":my+"개")+'</b></div><button type="button" id="oRef"'+(M.rankBusy?" disabled":"")+'>↻ 새로고침</button></div>'
+     +'<div class="rank"><h3>🏆 오늘의 코디 배틀</h3><p class="s">최근 24시간에 올라온 코디 · ♥ 많은 순서'+(C.me&&C.me.need?' · '+esc(C.me.need.label.replace(/\(.*\)/,""))+' 글':'')+'</p>'
+     +(rk&&rk.length?'<ol>'+rk.slice(0,5).map(function(x,i){ return '<li class="'+(x.id===mine.id?"me":"")+'"><span class="no">'+(i===0?"🥇":i===1?"🥈":i===2?"🥉":i+1)+'</span><span class="m"><b>'+esc(x.nick)+(x.id===mine.id?" · 나":"")+'</b><span>'+esc(x.body)+'</span></span><span class="c">♥ '+x.likes+'</span></li>'; }).join("")+'</ol>'
+       :'<p class="e">'+(M.rankBusy||!rk&&!M.rankErr?"순위를 불러오는 중…":M.rankErr?esc(M.rankErr):"아직 오늘 올라온 코디가 없어요")+'</p>')
+     +'</div><div class="two"><button type="button" id="oShare">📤 내 SNS에 공유</button><button type="button" id="oToBoard">♥ 배틀판에서 응원하기</button></div>'
+     +'<button class="soft" id="oNew">↺ 다시 고르기</button>';
+  }
+  $("view").innerHTML=h;
+}
+/* ── 서버 (알림·후기 · 로그인 필요) ── */
+function token(){
+  try{ var c=window.__cfSbClient||(window.parent&&window.parent!==window?window.parent.__cfSbClient:null); if(c&&c.auth&&c.auth.getSession) return c.auth.getSession().then(function(r){ var s=r&&r.data&&r.data.session; return s?s.access_token:null; }); }catch(e){}
+  try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var t=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)); if(t) return Promise.resolve(t); } } }catch(e){}
+  return Promise.resolve(null);
+}
+function post(path,body){
+  return token().then(function(t){ if(!t) throw {login:1};
+    return fetch(path,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify(body)})
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(r.status===401) throw {login:1,msg:j.error}; if(!r.ok||j.error) throw {msg:j.error||("오류 "+r.status),j:j}; return j; }); }); });
+}
+function getJ(path){ return token().then(function(t){ var h={}; if(t) h.Authorization="Bearer "+t; return fetch(path,{headers:h}).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok||j.error) throw {msg:j.error||("오류 "+r.status)}; return j; }); }); }); }
+function getWx(){
+  M.wxErr=""; go(2);
+  var where=new Promise(function(ok){ if(!navigator.geolocation){ ok(null); return; } navigator.geolocation.getCurrentPosition(function(p){ ok({x:p.coords.longitude,y:p.coords.latitude}); },function(){ ok(null); },{timeout:8000,maximumAge:600000}); });
+  where.then(function(loc){ return post("/api/tour",loc?{op:"wx",x:loc.x,y:loc.y}:{op:"wx",approx:true}); })
+  .then(function(j){
+    var W=j&&j.wx, k=ymd(new Date()), d=W&&(W.days||[]).filter(function(x){ return x.d===k; })[0];
+    if(!d) throw {msg:(j&&j.note)||"오늘 예보를 받지 못했어요"};
+    var hs=(W.hours||[]).filter(function(x){ return x.d===k; }), r=[];
+    function wet(a,b){ return hs.some(function(x){ return +x.h>=a&&+x.h<=b&&((x.pty||0)>0||(x.pop||0)>=60); }); }
+    if(wet(6,11)) r.push("오전"); if(wet(12,18)) r.push("오후"); if(wet(19,23)) r.push("저녁"); if(!r.length&&(d.pty>0||d.pop>=60)) r.push("오늘");
+    ST.wx={day:k,lo:d.lo,hi:d.hi,rain:r,sky:d.pty===3?"눈":d.pty>0?"비":d.sky>=4?"흐림":d.sky>=3?"구름 많음":"맑음",label:j.label||"",man:false}; ST.pick=0; save();
+    setTimeout(function(){ if(ST.step===2) go(3); },600);
+  }).catch(function(e){ M.wxErr=e&&e.login?"🔑 로그인하면 오늘 날씨를 받아 올 수 있어요.":((e&&e.msg)||"날씨를 받지 못했어요"); ST.step=1; save(); draw(); });
+}
+function loadRank(){ M.rankBusy=true; if(ST.step===5) draw();
+  return getJ("/api/ticket?op=list&board=ootd&view=me&sort=top&span=day").then(function(j){ M.rank=j.items||[]; M.rankErr=""; if(j.me) C.me=C.me||j.me; },function(e){ M.rankErr=(e&&e.msg)||"순위를 불러오지 못했어요"; })
+  .then(function(){ M.rankBusy=false; if(ST.step===5) draw(); }); }
+function postIt(){
+  var t=postText(); if(!t) return;
+  M.busy=true; M.res=null; draw();
+  post("/api/ticket",{op:"add",board:"ootd",body:t}).then(function(j){ M.busy=false; ST.posted={id:j.item.id,body:j.item.body}; save();
+      if(C.sort==="new") C.items.unshift(j.item); else loadC(); toast("배틀판에 올렸어요"); M.rank=null; go(5); loadRank(); },
+    function(er){ M.busy=false; var prof=er.j&&er.j.profile; if(prof&&C.me) C.me.has_profile=false;
+      M.res={ok:false,board:!!(er.login||prof),t:er.login?"로그인하면 배틀판에 올릴 수 있어요. (공유는 로그인 없이 돼요)":prof?"배틀판에 보일 닉네임을 먼저 정해 주세요 — 아래 배틀판에서 정할 수 있어요":(er.msg||"올리지 못했어요")};
+      drawC(); draw(); });
+}
+function share(){ var t=ST.step===5&&ST.posted?ST.posted.body:postText(); if(!t) return;
+  try{ if(navigator.share){ navigator.share({text:t}).catch(function(){}); return; } }catch(e){}
+  try{ navigator.clipboard.writeText(t).then(function(){ toast("코디 글을 복사했어요 — SNS에 붙여 넣어 주세요"); },function(){ toast("복사하지 못했어요"); }); }catch(e){ toast("복사하지 못했어요"); } }
+/* ── 코디 배틀판 (/api/ticket · board=ootd) ── */
+var LF={ko:"🇰🇷",ja:"🇯🇵",zh:"🇨🇳",th:"🇹🇭",vi:"🇻🇳",latin:"🌐"};
+var SUG={ko:["니트 + 코트로 포근하게 입었어요","오늘은 바람막이 하나로 가볍게!","우산까지 챙긴 출근 코디예요"],ja:["ニットとコートで暖かくしました","今日は軽めのコーデです"],zh:["毛衣加大衣很暖和","今天穿得很轻便"],th:["วันนี้ใส่เสื้อไหมพรมกับโค้ท","แต่งตัวสบายๆ วันนี้"],vi:["Hôm nay mặc len với áo khoác","Phối đồ nhẹ nhàng hôm nay"],latin:["Knit and coat to stay warm today","Light outfit for today"]};
+var C={view:"me",sort:"new",items:[],me:null,more:false,busy:false,msg:null,loaded:false,err:""};
+function ago(s){ var t=Date.parse(s); if(!t) return ""; var m=Math.floor((Date.now()-t)/6e4); if(m<1) return "방금"; if(m<60) return m+"분 전"; var h=Math.floor(m/60); if(h<24) return h+"시간 전"; var d=Math.floor(h/24); return d<7?d+"일 전":new Date(t).toLocaleDateString("ko-KR"); }
+function loadC(more){
+  var q="/api/ticket?op=list&board=ootd&view="+C.view+"&sort="+C.sort+(more&&C.items.length&&C.sort==="new"?"&before="+C.items[C.items.length-1].id:"");
+  return getJ(q).then(function(j){ C.me=j.me||C.me; C.items=more?C.items.concat(j.items||[]):(j.items||[]); C.more=!!j.more; if(j.view) C.view=j.view; C.loaded=true; C.err=""; drawC(); },
+    function(e){ C.loaded=true; C.err=(e&&e.msg)||"배틀판을 불러오지 못했어요"; drawC(); });
+}
+function drawC(){
+  var me=C.me||{}, need=me.need;
+  $("cmCnt").textContent=C.items.length+(C.more?"+":"")+"개";
+  $("cmSub").textContent=need?(me.country_name||"지금 나라")+"에서는 "+need.label+"로 쓴 코디를 먼저 보여 줘요":"오늘의 코디를 서로 응원해요";
+  $("cmTabs").innerHTML=(need?'<button type="button" data-view="me" class="'+(C.view==="me"?"on":"")+'">'+(LF[need.code]||"")+' '+esc(need.label.replace(/\(.*\)/,""))+'</button><button type="button" data-view="all" class="'+(C.view==="all"?"on":"")+'">🌍 모든 나라</button>':'')
+    +'<button type="button" data-sort="new" class="'+(C.sort==="new"?"on":"")+'">최신순</button><button type="button" data-sort="top" class="'+(C.sort==="top"?"on":"")+'">♥순</button>';
+  var comp="";
+  if(!me.login) comp='<div class="rw"><span class="av">나</span><div class="empty" style="flex:1;padding:12px;text-align:left">로그인하면 코디를 올리고 ♥를 누를 수 있어요.</div></div>';
+  else if(!me.has_profile||me.age_ok===null) comp='<div class="rw"><span class="av">나</span><div style="flex:1;font-size:13.5px;font-weight:800;line-height:1.5">배틀판에 보일 닉네임을 정해 주세요<br><span style="font-weight:600;color:#999;font-size:12px">다른 후기 게시판과 같은 닉네임을 써요</span></div></div>'
+    +'<div class="prof"><input class="in" id="cNick" maxlength="12" placeholder="한글·영문·숫자 2~12글자"><label><input type="checkbox" id="cAge"> 만 14세 이상이에요</label><button type="button" class="post" id="cProf" style="margin-top:8px">닉네임 정하기</button></div>';
+  else if(me.age_ok===false) comp='<div class="empty">만 14세 미만은 코디 올리기·♥를 할 수 없어요. 배틀판은 볼 수 있어요.</div>';
+  else { var sg=SUG[need?need.code:"ko"]||SUG.ko;
+    comp='<label for="cBody" style="font-size:13px;font-weight:800">바로 코디 올리기</label><div class="rw" style="margin-top:8px"><span class="av">'+esc(String(me.nick||"나").slice(0,1))+'</span><textarea id="cBody" rows="2" maxlength="120" placeholder="'+(need&&need.code!=="ko"?"":"오늘 입은 코디를 한 줄로 적어 보세요")+'"></textarea></div>'
+     +'<div class="sug">'+sg.map(function(s){ return '<button type="button" data-sug="'+esc(s)+'">'+esc(s)+'</button>'; }).join("")+'</div>'
+     +'<div class="ft"><span id="cLen">0/120</span><button type="button" class="post" id="cPost"'+(C.busy?" disabled":"")+'>➤ 올리기</button></div>'
+     +(need?'<p class="rule">'+esc(me.country_name||"이 나라")+'에서는 '+esc(need.label)+'로 써야 올라가요.</p>':'');
+  }
+  if(C.msg) comp+='<p class="msg '+(C.msg.ok?"ok":"no")+'" role="status">'+esc(C.msg.t)+'</p>';
+  var keep=$("cBody")?$("cBody").value:""; $("comp").innerHTML=comp; if($("cBody")&&keep){ $("cBody").value=keep; $("cLen").textContent=keep.length+"/120"; }
+  $("cmList").innerHTML=!C.loaded?'<li class="empty">배틀판을 불러오는 중…</li>':C.err&&!C.items.length?'<li class="empty">'+esc(C.err)+'</li>':!C.items.length?'<li class="empty">아직 코디가 없어요. 첫 코디를 올려 주세요!</li>'
+    :C.items.map(function(x){ return '<li class="it"><div class="h"><span class="av">'+esc(String(x.nick||"?").slice(0,1))+'</span><div class="n"><b>'+esc(x.nick)+(C.view==="all"&&LF[x.lang]?' '+LF[x.lang]:'')+'</b><small>'+esc(ago(x.at))+'</small></div>'
+      +'<button type="button" class="lkb'+(x.liked?" on":"")+'" data-like="'+x.id+'" aria-pressed="'+(x.liked?"true":"false")+'" aria-label="'+esc(x.nick)+' 코디 ♥ '+x.likes+'개"><svg width="15" height="15" viewBox="0 0 24 24" fill="'+(x.liked?"currentColor":"none")+'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>'+x.likes+'</button>'
+      +'<button type="button" class="mn" data-'+(x.mine?"del":"rep")+'="'+x.id+'" aria-label="'+(x.mine?"내 코디 지우기":"신고하기")+'">'+(x.mine?"🗑":"⋯")+'</button></div><p>'+esc(x.body)+'</p></li>'; }).join("")
+    +(C.more?'<li><button type="button" class="mo" id="cMore">코디 더 보기</button></li>':'');
+}
+function addC(){
+  var e=$("cBody"); var t=e?e.value.trim():""; if(!t){ C.msg={ok:false,t:"코디를 먼저 적어 주세요."}; return drawC(); }
+  C.busy=true; C.msg=null; drawC(); $("cBody").value=t;
+  post("/api/ticket",{op:"add",board:"ootd",body:t}).then(function(j){ C.busy=false; C.items.unshift(j.item); C.msg={ok:true,t:"배틀판에 올렸어요"}; var b=$("cBody"); if(b) b.value=""; drawC(); },
+    function(er){ C.busy=false; C.msg={ok:false,t:er.login?"로그인하면 코디를 올릴 수 있어요":(er.msg||"올리지 못했어요")}; if(er.j&&er.j.profile&&C.me) C.me.has_profile=false; drawC(); });
+}
+
+document.addEventListener("click",function(e){
+  var b=e.target.closest("button"); if(!b) return; var id=b.id;
+  if(id==="close"){ try{ if(window.parent!==window&&window.parent.cfPageClose){ window.parent.cfPageClose(); return; } }catch(x){} location.href="/"; return; }
+  if(id==="oBack") return go(ST.step===4?3:1);
+  if(id==="oGo") return getWx();
+  if(b.hasAttribute("data-man")){ var m=MAN.filter(function(x){ return x[0]===b.getAttribute("data-man"); })[0]; ST.wx={day:ymd(new Date()),lo:m[2],hi:m[3],rain:[],sky:"",label:"",man:true,manName:m[1]}; ST.pick=0; M.wxErr=""; return go(3); }
+  if(b.hasAttribute("data-pick")){ ST.pick=+b.getAttribute("data-pick"); save(); return draw(); }
+  if(id==="oTo4") return go(4);
+  if(id==="oTo3") return go(3);
+  if(id==="oPost") return postIt();
+  if(id==="oShare") return share();
+  if(id==="oToBoard"){ var bd=$("board"); if(bd) bd.scrollIntoView({behavior:"smooth"}); return; }
+  if(id==="oRef"){ loadC(); return loadRank(); }
+  if(id==="oNew"){ ST.posted=null; ST.say=""; M.rank=null; return go(wx()?3:1); }
+  if(b.hasAttribute("data-view")){ C.view=b.getAttribute("data-view"); C.loaded=false; drawC(); return loadC(); }
+  if(b.hasAttribute("data-sort")){ C.sort=b.getAttribute("data-sort"); C.loaded=false; drawC(); return loadC(); }
+  if(b.hasAttribute("data-sug")){ var tb=$("cBody"); if(tb){ tb.value=b.getAttribute("data-sug"); $("cLen").textContent=tb.value.length+"/120"; tb.focus(); } return; }
+  if(id==="cPost") return addC();
+  if(id==="cMore") return loadC(true);
+  if(id==="cProf"){ var nk=($("cNick").value||"").trim(), ag=!!$("cAge").checked;
+    post("/api/trip",{op:"profile",nick:nk,age14:ag}).then(function(j){ C.me.has_profile=true; C.me.nick=j.nick; C.me.age_ok=!!j.age_ok; C.msg=null; drawC(); if(ST.step===4&&M.res&&M.res.board){ M.res=null; draw(); } },function(er){ C.msg={ok:false,t:er.msg||"닉네임을 정하지 못했어요"}; drawC(); }); return; }
+  if(b.hasAttribute("data-like")){ var lid=+b.getAttribute("data-like");
+    post("/api/ticket",{op:"like",id:lid}).then(function(j){ C.items.concat(M.rank||[]).forEach(function(x){ if(x.id===lid){ x.liked=j.liked; x.likes=j.likes; } }); drawC(); if(ST.step===5) draw(); },function(er){ toast(er.login?"로그인하면 ♥를 누를 수 있어요":(er.msg||"♥를 못 눌렀어요")); }); return; }
+  if(b.hasAttribute("data-del")){ var did=+b.getAttribute("data-del"); if(!confirm("내 코디를 지울까요?")) return;
+    post("/api/ticket",{op:"del",id:did}).then(function(){ C.items=C.items.filter(function(x){ return x.id!==did; }); drawC(); toast("지웠어요"); },function(er){ toast(er.msg||"지우지 못했어요"); }); return; }
+  if(b.hasAttribute("data-rep")){ var rid=+b.getAttribute("data-rep");
+    var rr=prompt("신고 이유를 골라 번호를 적어 주세요\n1 욕설·비하\n2 부정적인 말·괴롭힘\n3 양도·판매·광고\n4 개인정보 노출\n5 기타","1"); if(rr==null) return;
+    var reason=({"1":"욕설·비하","2":"부정적·괴롭힘","3":"양도·판매·광고","4":"개인정보 노출","5":"기타"})[String(rr).trim()]||"기타";
+    post("/api/ticket",{op:"report",id:rid,reason:reason}).then(function(j){ if(j.hidden) C.items=C.items.filter(function(x){ return x.id!==rid; }); drawC(); toast(j.hidden?"신고가 쌓여 숨겼어요":"신고했어요 — 고마워요"); },function(er){ toast(er.login?"로그인하면 신고할 수 있어요":(er.msg||"신고하지 못했어요")); }); return; }
+});
+document.addEventListener("input",function(e){ var t=e.target;
+  if(t.id==="oSay"){ ST.say=t.value.slice(0,40); save(); var p=$("oPrev"); if(p) p.textContent=postText(); }
+  if(t.id==="cBody"){ var l2=$("cLen"); if(l2) l2.textContent=t.value.length+"/120"; }
+});
+
+load(); if(ST.step===2) ST.step=1; if(ST.step>=3&&!wx()) ST.step=1; if(ST.step===5&&!ST.posted) ST.step=wx()?3:1;
+draw(); loadC(); if(ST.step===5) loadRank();
+})();
+</script>
+</body>
+</html>
