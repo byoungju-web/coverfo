@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<title>🌍 글로벌 매너 비서 · coverfo</title>
+<!-- coverfo 🌍 글로벌 매너 비서 — public/manner/index.html (v629 · 🤖 포도야 비서 · 보내 주신 시안 디자인 기준)
+     © 2026 coverfo All Rights Reserved
+     5단계: ① "포도야, 두바이에서 팁 얼마 줘?" → ② 나라별 매너 확인 중 → ③ 꼭 알아둘 3가지 (눌러서 확인)
+            → ④ "이렇게 할게" → ⑤ 체크리스트 완료 + 하나 더 알아둘 팁 + 이 폰에 저장
+     · 내용: 16개 나라의 널리 알려진 일반 매너만 이 화면 안에 적어 둠 (AI·서버 호출 없음 · 지어낸 금액·결과 없음)
+       나라·가게·사람에 따라 다를 수 있다고 화면에 적고, 법·규정은 외교부 해외안전여행(0404.go.kr) 확인을 안내
+     · 이 기기에만 저장: 확인한 체크리스트 (localStorage cf-manner-v1) -->
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#EDEFF3;color:#172033;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+svg{display:block}
+.app{max-width:430px;min-height:100dvh;margin:0 auto;background:#fff;display:flex;flex-direction:column;overflow-x:clip}
+header{padding:22px 20px 16px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.me{display:flex;align-items:center;gap:8px}.me i{font-style:normal;width:36px;height:36px;border-radius:50%;background:#FFF0C8;display:grid;place-items:center;font-size:18px}.me b{font-size:13px}
+.x{border:0;border-radius:99px;background:#F1F4F8;padding:6px 12px;font-size:12px;font-weight:800;color:#475569}
+h1{margin:22px 0 0;font-size:28px;font-weight:900;line-height:1.15;letter-spacing:-.03em}
+.sub{margin:8px 0 0;font-size:14px;line-height:1.7;color:#64748B;overflow-wrap:anywhere}
+.steps{display:flex;align-items:center;gap:6px;padding:0 20px}
+.stp{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none}
+.stp b{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:900;background:#EEF1F5;color:#94A3B8}
+.stp span{font-size:10px;font-weight:700;color:#94A3B8}
+.stp.on b{background:#172033;color:#fff}.stp.on span{color:#1E293B}
+.ln{flex:1;height:4px;border-radius:99px;margin-bottom:18px;background:#EEF1F5}.ln.on{background:#172033}
+.sec{flex:1;padding:24px 20px 20px;display:flex;flex-direction:column}
+.hero{border-radius:28px;background:#FFF8DC;padding:20px}
+.hero .k{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:#8A6A00}
+.hero h2{margin:12px 0 0;font-size:22px;font-weight:900;line-height:1.4;overflow-wrap:anywhere}
+.hero p{margin:8px 0 0;font-size:13px;line-height:1.65;color:#6D5A28}
+.lab{margin:18px 0 8px;font-size:13px;font-weight:800;color:#475569}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:0;border-radius:99px;background:#F1F4F8;padding:7px 11px;font-size:13px;font-weight:700;color:#334155}
+.chips button.on{background:#172033;color:#fff}
+.ask{display:flex;gap:8px;margin-top:14px}
+.ask input{flex:1;min-width:0;border:0;border-radius:14px;background:#F7F8FA;padding:11px 12px;font-size:14px;box-shadow:inset 0 0 0 1.5px #E2E8F0}
+.ask input:focus{outline:none;box-shadow:inset 0 0 0 2px #FFC800}
+.mic{flex:none;border:0;border-radius:14px;background:#FFF0C8;padding:0 14px;font-size:13px;font-weight:800;color:#7A5B00}.mic.on{background:#FFC800}
+.go{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:64px;margin-top:20px;border:0;border-radius:22px;background:#FFD95E;padding:16px 20px;text-align:left;font-size:17px;font-weight:900;line-height:1.4;box-shadow:0 10px 24px rgba(255,203,30,.28)}
+.go:active{transform:scale(.99)}.go .ar{flex:none;width:40px;height:40px;border-radius:50%;background:#fff;display:grid;place-items:center}
+.note{margin:12px 0 0;text-align:center;font-size:12px;line-height:1.6;color:#94A3B8}
+.hist{margin-top:18px;border-radius:20px;background:#F7F8FA;padding:12px 14px}
+.hist p{margin:0;font-size:12px;font-weight:800;color:#64748B}
+.hist .chips{margin-top:8px}.hist .chips button{background:#fff;box-shadow:inset 0 0 0 1.5px #E2E8F0}
+.load{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 8px}
+.ring{position:relative;width:80px;height:80px}.ring i{position:absolute;inset:0;border-radius:50%;border:5px solid #FFF0B8;border-top-color:#FFC800;animation:spin 1s linear infinite}.ring span{position:absolute;inset:0;display:grid;place-items:center;font-size:26px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.load h2{margin:28px 0 0;font-size:22px;font-weight:900}.load p{margin:12px 0 0;font-size:14px;line-height:1.65;color:#64748B}
+.bar{margin-top:24px;width:100%;max-width:260px;height:8px;border-radius:99px;background:#EEF1F5;overflow:hidden}.bar i{display:block;width:66%;height:100%;border-radius:99px;background:#FFD95E;animation:pl 1.4s infinite}@keyframes pl{50%{opacity:.5}}
+.rh{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.rh p{margin:0;font-size:13px;font-weight:800;color:#5B7FFF}.rh h2{margin:4px 0 0;font-size:24px;font-weight:900;line-height:1.25}.rh span{flex:none;font-size:12px;font-weight:800;color:#94A3B8}
+.card{display:flex;gap:12px;align-items:flex-start;width:100%;margin-top:12px;border:0;border-radius:24px;padding:16px;text-align:left}
+.card:active{transform:scale(.99)}
+.card .ic{flex:none;width:44px;height:44px;border-radius:16px;background:#fff;display:grid;place-items:center;font-size:22px}
+.card .bd{flex:1;min-width:0}
+.card .tg{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:#64748B}.card .tg i{width:6px;height:6px;border-radius:50%}
+.card .tt{display:block;margin-top:4px;font-size:16px;font-weight:900;line-height:1.4;overflow-wrap:anywhere}
+.card .ds{display:block;margin-top:4px;font-size:13px;line-height:1.65;color:#475569;overflow-wrap:anywhere}
+.card .ck{flex:none;margin-top:4px;width:24px;height:24px;border-radius:50%;border:2px solid #CBD5E1;background:#fff;color:transparent;display:grid;place-items:center}
+.card.on .ck{background:#172033;border-color:#172033;color:#fff}
+.c0{background:#FFF2CC}.c0 .tg i{background:#F2B705}.c1{background:#E8F7EE}.c1 .tg i{background:#35A66A}.c2{background:#EAF0FF}.c2 .tg i{background:#5B7FFF}
+.foot{margin-top:auto;padding-top:22px}
+.ok{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:60px;border:0;border-radius:20px;background:#B8E6C6;font-size:17px;font-weight:900;color:#17452A}
+.ok .sp{width:20px;height:20px;border-radius:50%;border:3px solid #1E6B3A;border-top-color:transparent;animation:spin 1s linear infinite}
+.soft{display:block;width:100%;margin-top:8px;border:0;background:none;padding:8px;font-size:13px;font-weight:800;color:#64748B}
+.done{border-radius:28px;background:#E8F7EE;padding:20px;text-align:center}
+.done .v{margin:0 auto;width:56px;height:56px;border-radius:50%;background:#2FA66B;color:#fff;display:grid;place-items:center}
+.done h2{margin:16px 0 0;font-size:24px;font-weight:900}.done p{margin:8px 0 0;font-size:14px;line-height:1.65;color:#38614A}
+.list{margin-top:14px;border-radius:20px;background:#F7F8FA;padding:12px 16px}
+.list li{display:flex;gap:8px;padding:6px 0;font-size:14px;font-weight:700;line-height:1.5;overflow-wrap:anywhere}.list ul{list-style:none;margin:0;padding:0}.list li b{flex:none;color:#2FA66B}
+.more{display:flex;gap:12px;margin-top:14px;border-radius:24px;background:#FFF3D6;padding:16px}
+.more .ic{flex:none;width:44px;height:44px;border-radius:16px;background:#fff;display:grid;place-items:center;font-size:20px}
+.more .k{margin:0;font-size:12px;font-weight:900;color:#8A6A00}.more .t{margin:4px 0 0;font-size:14px;font-weight:800;line-height:1.55;overflow-wrap:anywhere}.more .d{margin:4px 0 0;font-size:12px;line-height:1.6;color:#6D5A28;overflow-wrap:anywhere}
+.pills{display:flex;gap:8px;margin-top:14px}.pills span{flex:1;border-radius:99px;background:#F1F4F8;padding:8px 10px;text-align:center;font-size:12px;font-weight:800}
+.again{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:58px;border:0;border-radius:20px;background:#172033;color:#fff;font-size:16px;font-weight:900}
+footer{padding:6px 20px calc(20px + env(safe-area-inset-bottom));font-size:11px;line-height:1.6;color:#94A3B8;text-align:center}
+footer a{color:#64748B}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#172033;color:#fff;border-radius:14px;padding:10px 14px;font-size:13px;max-width:88%;z-index:90;opacity:0;pointer-events:none;transition:opacity .2s}.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<main class="app">
+  <header>
+    <div class="top"><div class="me"><i>🌍</i><b>포도야</b></div><button class="x" id="close" aria-label="닫기">✕ 닫기</button></div>
+    <h1>포도야 - 글로벌<br>매너 비서</h1>
+    <p class="sub">나라별 팁과 금기를, 출발 전에 가볍게 확인해요.</p>
+  </header>
+  <section class="steps" id="prog" aria-label="진행 단계" aria-live="polite"></section>
+  <section class="sec" id="view"></section>
+  <footer>널리 알려진 일반 매너예요. 나라·지역·가게·사람에 따라 다를 수 있어요.<br>법·규정은 바뀔 수 있으니 출발 전 <a href="https://www.0404.go.kr" target="_blank" rel="noopener">외교부 해외안전여행</a>도 확인해요.</footer>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+(function(){
+"use strict";
+var $=function(id){ return document.getElementById(id); };
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+var tt=null; function toast(m){ var t=$("toast"); t.textContent=m; t.classList.add("on"); clearTimeout(tt); tt=setTimeout(function(){ t.classList.remove("on"); },2800); }
+var LBL=["질문","확인 중","결과","확정","완료"];
+var CHK='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+function chk(s){ return CHK.replace(/14/g,String(s||14)); }
+
+/* ── 상황 ── [코드, 칩 이름, 결과 제목, 질문 끝말, 알아듣는 말] */
+var SIT=[["t","🍽 식당·팁","식당 매너","팁 얼마 줘?",/팁|식당|밥|음식|레스토랑|술집|카페|계산|먹/],
+  ["g","🎁 선물","선물 매너","선물 뭐 조심해?",/선물|기념품|포장|답례/],
+  ["b","🤝 인사·비즈니스","인사 매너","인사 어떻게 해?",/인사|명함|미팅|회의|비즈니스|출장|악수|거래처|만나/],
+  ["p","⛩ 관광·장소","관광 매너","뭐 조심해?",/관광|사원|절|성당|모스크|옷|복장|지하철|전철|길|금지|벌금|조심/]];
+var TAG={t:"식사·팁",g:"선물",b:"인사",p:"장소·규칙"};
+
+/* ── 나라별 매너 (널리 알려진 일반 안내만 · 금액은 흔히 안내되는 범위만) ── [이모지, 제목, 설명, 상황들] */
+var C=[
+ {id:"ae",f:"🇦🇪",n:"두바이",l:"두바이·UAE",re:/두바이|아부다비|아랍에미리트|uae/i,m:[
+  ["💸","서비스료가 있으면 팁은 꼭 안 줘도 돼요","계산서에 ‘Service charge’가 들어 있는 식당이 많아요. 없으면 만족한 만큼 조금 두면 돼요.","t"],
+  ["🤲","왼손으로 건네면 실례, 오른손으로","물건·명함·계산서·음식을 주고받을 때는 오른손을 써요.","tb"],
+  ["🔇","큰 소리·과한 애정 표현은 피하기","공공 예절을 중요하게 여겨요. 식당·쇼핑몰에서도 목소리를 낮추고 주변을 배려해요.","tp"],
+  ["🕌","모스크에 갈 때는 어깨와 무릎 가리기","신발은 입구에서 벗고, 여성은 머리도 가려요. 쇼핑몰에도 단정한 옷차림을 권하는 안내가 있어요.","p"],
+  ["🌙","라마단 낮에는 길에서 먹고 마시지 않기","라마단(금식 달)에는 해가 떠 있는 동안 사람들 앞에서 먹고 마시는 걸 삼가는 게 예의예요. 날짜는 해마다 바뀌어요.","pt"],
+  ["🎁","술·돼지고기 선물은 피하기","이슬람에서 금하는 것이라 선물로는 실례가 될 수 있어요.","g"],
+  ["🤝","이성과는 상대가 손을 내밀 때 악수","먼저 손을 내밀지 말고, 상대가 내밀면 악수해요.","b"]]},
+ {id:"jp",f:"🇯🇵",n:"일본",l:"일본",re:/일본|도쿄|오사카|교토|후쿠오카|삿포로|오키나와|나고야/,m:[
+  ["💴","팁은 주지 않아요","팁 문화가 없어요. 두고 가면 놓고 간 돈인 줄 알고 돌려주러 오기도 해요.","t"],
+  ["🥢","젓가락을 밥에 꽂거나 젓가락끼리 음식 건네지 않기","둘 다 장례 때 하는 행동을 떠올리게 해서 실례예요.","t"],
+  ["👞","신발 벗는 곳인지 확인하기","다다미방 식당·료칸·집에서는 신발을 벗어요. 입구에 단차나 신발장이 있으면 벗는 곳이에요.","tp"],
+  ["4️⃣","선물은 4개·9개 피하기","4는 ‘죽음(시)’, 9는 ‘고생(쿠)’과 소리가 같아 피해요.","g"],
+  ["🎀","흰색+검정 포장 피하기","흰색·검정 조합은 장례 때 쓰는 색이라 선물 포장으로는 피해요.","g"],
+  ["📇","명함은 두 손으로 주고받기","받은 명함은 바로 넣지 말고 미팅하는 동안 테이블 위에 두어요.","bg"],
+  ["📵","전철 안에서는 통화하지 않기","휴대폰은 무음(매너 모드)으로 두고, 통화는 내려서 해요.","p"]]},
+ {id:"cn",f:"🇨🇳",n:"중국",l:"중국",re:/중국|상하이|베이징|북경|칭다오|광저우|심천|선전/,m:[
+  ["💴","일반 식당은 팁을 안 줘요","팁을 기대하지 않아요. 고급 호텔·여행 가이드는 예외일 수 있어요.","t"],
+  ["🥢","젓가락을 밥에 꽂지 않기","제사 때 꽂는 향을 떠올리게 해서 실례예요.","t"],
+  ["⏰","시계 선물은 피하기","‘시계를 선물하다(送钟)’가 ‘임종을 지키다(送终)’와 소리가 같아요.","g"],
+  ["🎀","4개 묶음, 흰색·검정 포장 피하기","4는 ‘죽음(死)’과 소리가 비슷하고, 흰색·검정은 장례 색이에요. 빨간 포장은 좋아해요.","g"],
+  ["☂️","배(과일)·우산 선물도 피하기","‘헤어지다(离·散)’와 소리가 비슷해요.","g"],
+  ["📇","명함·선물은 두 손으로","윗사람·거래처에게는 두 손으로 주고받는 게 예의예요.","b"]]},
+ {id:"tw",f:"🇹🇼",n:"대만",l:"대만",re:/대만|타이완|타이베이|타이페이|가오슝|타이중/,m:[
+  ["💴","팁은 보통 안 줘요","식당 계산서에 서비스료 10%가 붙는 곳이 있어요. 그럼 따로 안 줘도 돼요.","t"],
+  ["🥢","젓가락을 밥에 꽂지 않기","제사를 떠올리게 해서 실례예요.","t"],
+  ["🚇","지하철(MRT)에서 먹고 마시면 벌금","물·껌도 안 돼요. 개찰구 안쪽부터 적용돼요.","p"],
+  ["⏰","시계·우산·배 선물 피하기","‘임종·헤어짐’과 소리가 비슷해 피해요.","g"],
+  ["📇","명함·선물은 두 손으로","주고받을 때 두 손을 쓰는 게 예의예요.","b"]]},
+ {id:"hk",f:"🇭🇰",n:"홍콩",l:"홍콩",re:/홍콩/,m:[
+  ["🧾","계산서에 서비스료 10%가 있는 곳이 많아요","그럼 팁을 따로 안 줘도 돼요. 택시는 잔돈을 올려서 내는 정도예요.","t"],
+  ["🪑","붐비는 식당은 합석이 흔해요","모르는 사람과 한 테이블에 앉게 돼도 자연스러운 일이에요.","t"],
+  ["🚇","지하철(MTR)에서 먹고 마시지 않기","열차와 유료 구역 안에서는 먹고 마시면 벌금이에요.","p"],
+  ["⏰","시계 선물은 피하기","‘임종을 지키다’와 소리가 같아 피해요.","g"],
+  ["📇","명함은 두 손으로","받은 명함은 잠깐 읽어 보고 넣어요.","b"]]},
+ {id:"us",f:"🇺🇸",n:"미국",l:"미국",re:/미국|뉴욕|엘에이|로스앤젤레스|샌프란|하와이|괌|시애틀|라스베이거스|라스베가스/i,m:[
+  ["💵","식당 팁은 보통 15~20%","앉아서 서빙받는 식당은 팁이 사실상 필수예요. 계산서에 ‘Gratuity·Service charge’가 이미 있으면 또 안 줘도 돼요.","t"],
+  ["🧾","카운터 주문은 팁이 선택이에요","카페·포장 가게 결제 화면에 팁 버튼이 떠도 꼭 누를 필요는 없어요.","t"],
+  ["🚕","택시·호텔 짐에도 팁을 줘요","택시는 요금의 15~20% 정도, 호텔에서 짐을 옮겨 주면 가방당 1~2달러 정도를 많이 줘요.","tp"],
+  ["🍺","길·공원에서 술 마시면 안 되는 곳이 많아요","많은 도시에서 공공장소 음주를 금지해요. 술을 살 때 신분증을 보여 달라고 해요.","p"],
+  ["🤝","눈을 보며 악수하기","대화할 때는 너무 가까이 서지 않고 개인 공간을 지켜요.","b"],
+  ["🎁","거래처 선물은 부담 없는 정도로","회사·공무원은 선물 금액 규정이 있는 곳이 있어요.","g"]]},
+ {id:"th",f:"🇹🇭",n:"태국",l:"태국",re:/태국|방콕|푸켓|치앙마이|파타야|코사무이/,m:[
+  ["💸","팁은 의무는 아니에요","잔돈을 남기면 고마워해요. 계산서에 서비스료가 있으면 안 줘도 돼요.","t"],
+  ["🙆","머리는 만지지 않기","머리를 가장 귀하게 여겨서 아이 머리도 쓰다듬지 않아요.","bp"],
+  ["🦶","발로 가리키지 않기","발은 가장 낮게 여겨요. 사람·불상 쪽으로 발바닥이 향하지 않게 앉아요.","pt"],
+  ["🛕","사원·왕궁은 어깨·무릎 가리고 신발 벗기","민소매·짧은 바지는 들어가지 못할 수 있어요.","p"],
+  ["👑","왕실을 비판하거나 흉내 내지 않기","왕실 모독죄로 처벌받을 수 있어요. 국왕 얼굴이 있는 지폐를 밟지 않아요.","pb"],
+  ["🙏","인사는 와이(합장)","두 손을 모으고 고개를 살짝 숙여요. 여성은 스님 몸에 닿지 않게 해요.","b"]]},
+ {id:"vn",f:"🇻🇳",n:"베트남",l:"베트남",re:/베트남|다낭|하노이|호치민|나트랑|푸꾸옥|호이안/,m:[
+  ["💸","팁은 의무는 아니에요","마사지·투어 가이드는 조금 주면 고마워해요. 계산서에 서비스료가 있는지도 봐요.","t"],
+  ["🥢","젓가락을 밥에 꽂지 않기","제사를 떠올리게 해서 실례예요.","t"],
+  ["🛕","사원·궁은 어깨·무릎 가리기","짧은 옷이면 입장을 막는 곳이 있어요.","p"],
+  ["🙆","머리는 만지지 않기","머리를 귀하게 여겨요.","bp"],
+  ["🤲","윗사람에게는 두 손으로","물건·명함을 두 손으로 주고받는 게 예의예요.","bg"]]},
+ {id:"sg",f:"🇸🇬",n:"싱가포르",l:"싱가포르",re:/싱가포르|싱가폴/,m:[
+  ["🧾","팁은 보통 안 줘요","식당 계산서에 서비스료 10%가 붙는 곳이 많아요. 호커센터(푸드코트)는 팁이 없어요.","t"],
+  ["🧻","테이블 위 휴지는 ‘자리 맡음’ 표시","호커센터에서 휴지가 놓인 자리는 누가 맡아 둔 거예요.","t"],
+  ["🚇","지하철(MRT)에서 먹고 마시면 벌금","물도 안 돼요. 두리안은 들고 탈 수 없어요.","p"],
+  ["🚯","길에 쓰레기·담배는 벌금","지정 구역 밖 흡연, 쓰레기 버리기는 벌금을 내요.","p"],
+  ["🍬","껌은 판매·수입 금지","챙겨 가지 않는 게 좋아요.","pg"],
+  ["📇","명함은 두 손으로","받은 명함은 잠깐 읽어 보고 넣어요.","b"]]},
+ {id:"id",f:"🇮🇩",n:"발리·인도네시아",l:"발리·인니",re:/발리|인도네시아|인니|자카르타|롬복/,m:[
+  ["💸","팁은 의무는 아니에요","계산서에 서비스료가 붙는 곳이 많아요.","t"],
+  ["🤲","오른손으로 주고받기","왼손은 깨끗하지 않다고 여겨요. 먹을 때도 오른손을 써요.","tb"],
+  ["🛕","사원은 사롱(허리 천)을 두르고","입구에서 사롱을 빌려주는 곳이 많아요. 어깨도 가려요.","p"],
+  ["🌸","길에 놓인 꽃 바구니(차낭) 밟지 않기","매일 올리는 공물이에요. 피해서 걸어요.","p"],
+  ["🙆","머리는 만지지 않기","머리를 귀하게 여겨요.","b"]]},
+ {id:"au",f:"🇦🇺",n:"호주",l:"호주",re:/호주|시드니|멜버른|브리즈번|골드코스트|퍼스/,m:[
+  ["💸","팁은 꼭 안 줘도 돼요","아주 만족하면 10% 정도 두기도 해요. 일요일·공휴일엔 추가 요금(Surcharge)이 붙는 식당이 있어요.","t"],
+  ["🍎","음식은 입국할 때 꼭 신고","검역이 엄격해서 음식·약 등은 입국 신고서에 적어요. 신고하지 않으면 벌금이에요.","pg"],
+  ["🏖","바다는 빨강·노랑 깃발 사이에서만","안전요원이 지키는 구역이에요.","p"],
+  ["😊","처음 만나도 이름 부르기","편하게 이름을 부르는 게 보통이에요.","b"]]},
+ {id:"gb",f:"🇬🇧",n:"영국",l:"영국",re:/영국|런던|맨체스터|에든버러|리버풀/,m:[
+  ["🧾","식당 팁은 서비스료부터 확인","계산서에 ‘Service charge(보통 12.5%)’가 있으면 안 줘도 돼요. 없으면 10~15% 정도를 많이 줘요.","t"],
+  ["🍺","펍은 바에서 직접 주문","보통 자리에서 주문받지 않아요. 바에서 주문하고 바로 계산해요. 팁은 따로 안 줘도 돼요.","t"],
+  ["🚶","줄 서기는 꼭 지키기","새치기는 큰 실례예요. 런던 지하철 에스컬레이터는 오른쪽에 서요.","p"],
+  ["🙏","‘Please·Thank you·Sorry’를 자주","작은 일에도 고맙다·미안하다를 말하는 게 보통이에요.","b"]]},
+ {id:"fr",f:"🇫🇷",n:"프랑스",l:"프랑스",re:/프랑스|파리|니스|리옹|마르세유/,m:[
+  ["🧾","메뉴 가격에 봉사료가 포함돼 있어요","‘Service compris’라서 팁은 의무가 아니에요. 만족하면 잔돈이나 몇 유로를 두는 정도예요.","t"],
+  ["👋","가게에 들어가면 ‘봉주르’ 먼저","인사 없이 들어가면 무례하게 볼 수 있어요. 나올 땐 ‘오르부아’.","bt"],
+  ["🙋","직원을 큰 소리로 부르지 않기","눈을 맞추거나 손을 살짝 들어요. 계산서는 달라고 해야 가져다줘요.","t"],
+  ["💐","국화는 선물하지 않기","국화는 장례·성묘 때 쓰는 꽃이에요.","g"],
+  ["⛪","성당은 조용히, 모자 벗기","미사 중에는 관람을 삼가요.","p"]]},
+ {id:"de",f:"🇩🇪",n:"독일",l:"독일",re:/독일|베를린|뮌헨|프랑크푸르트|함부르크/,m:[
+  ["💶","팁은 계산할 때 말로","테이블에 두기보다 ‘○○유로로 해 주세요’처럼 낼 금액을 직원에게 말해요. 보통 5~10% 정도예요.","t"],
+  ["💳","현금만 받는 가게도 있어요","작은 식당·빵집은 카드가 안 되기도 해요.","t"],
+  ["🛒","일요일·공휴일은 대부분 가게가 닫아요","마트도 쉬어요. 기차역·공항 안 가게는 열기도 해요.","p"],
+  ["🚲","붉은 길은 자전거 도로","보도 옆 붉은색 길로 걷지 않아요.","p"],
+  ["⏱","약속 시간은 정확히","업무 약속에 늦는 건 큰 실례예요. 처음엔 성으로 불러요(Herr·Frau + 성).","b"],
+  ["🚫","나치 상징·경례는 불법","장난으로라도 하면 처벌받을 수 있어요.","pb"]]},
+ {id:"it",f:"🇮🇹",n:"이탈리아",l:"이탈리아",re:/이탈리아|이태리|로마|밀라노|피렌체|베네치아|나폴리/,m:[
+  ["🧾","계산서의 ‘코페르토’는 팁이 아니에요","자릿세(Coperto)가 붙는 식당이 많아요. 팁은 꼭 안 줘도 되고, 만족하면 잔돈을 두는 정도예요.","t"],
+  ["☕","바에서 서서 마시면 더 싸요","카페는 서서 마실 때와 앉을 때 값이 다를 수 있어요.","t"],
+  ["⛪","성당은 어깨·무릎 가리기","바티칸·큰 성당은 민소매·짧은 바지면 입장을 거절당할 수 있어요.","p"],
+  ["⛲","유적·분수에 앉거나 들어가지 않기","로마는 스페인 계단에 앉기, 분수에 들어가기에 벌금을 매겨요.","p"]]},
+ {id:"tr",f:"🇹🇷",n:"튀르키예",l:"튀르키예",re:/튀르키예|터키|이스탄불|카파도키아|안탈리아/,m:[
+  ["💸","식당 팁은 5~10% 정도","계산서에 서비스료가 없으면 이 정도를 많이 줘요.","t"],
+  ["🕌","모스크는 어깨·무릎 가리고 신발 벗기","여성은 머리도 가려요. 기도 시간에는 관광객 입장을 막기도 해요.","p"],
+  ["🚫","국부 아타튀르크·국기를 모욕하지 않기","법으로 처벌받을 수 있어요.","pb"],
+  ["🍬","선물은 단 것(로쿰·초콜릿)이 무난해요","집에 초대받으면 빈손보다 디저트를 들고 가요. 술은 상대가 마시는지 먼저 봐요.","g"]]}
+];
+
+/* ── 이 기기에 남기는 것: 확인한 체크리스트 ── */
+var KEY="cf-manner-v1", ST={};
+function load(){ try{ ST=JSON.parse(localStorage.getItem(KEY)||"{}")||{}; }catch(e){ ST={}; } if(!ST.c) ST.c="ae"; if(!ST.s) ST.s="t"; if(!ST.log) ST.log=[]; }
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){} }
+var M={step:1,ck:[false,false,false],tm:[]};
+function ctry(){ return C.filter(function(x){ return x.id===ST.c; })[0]||C[0]; }
+function sit(){ return SIT.filter(function(x){ return x[0]===ST.s; })[0]||SIT[0]; }
+function pick(){ var c=ctry(), s=ST.s, a=c.m.filter(function(x){ return x[3].indexOf(s)>=0; });
+  c.m.forEach(function(x){ if(a.length<3&&a.indexOf(x)<0) a.push(x); }); return a.slice(0,3); }
+function extra(){ var sh=pick(), r=ctry().m.filter(function(x){ return sh.indexOf(x)<0; }); return r.filter(function(x){ return x[3].indexOf(ST.s)>=0; })[0]||r[0]||null; }
+function clr(){ M.tm.forEach(clearTimeout); M.tm=[]; }
+function go(n){ clr(); M.step=n;
+  if(n===2) M.tm.push(setTimeout(function(){ go(3); },1300));
+  if(n===4) M.tm.push(setTimeout(function(){ M.ck=[true,true,true]; keep(); go(5); },950));
+  draw(); try{ window.scrollTo(0,0); }catch(e){} }
+function keep(){ ST.log=ST.log.filter(function(x){ return !(x.c===ST.c&&x.s===ST.s); }); ST.log.push({c:ST.c,s:ST.s,at:Date.now()}); if(ST.log.length>12) ST.log=ST.log.slice(-12); save(); }
+
+function draw(){
+  var n=M.step, c=ctry(), s=sit();
+  $("prog").innerHTML=LBL.map(function(x,i){ var k=i+1, on=n>=k, dn=n>k||n===5;
+    return '<div class="stp'+(on?" on":"")+'"><b>'+(dn?chk(16):k)+'</b><span>'+x+'</span></div>'+(i<4?'<div class="ln'+(n>k?" on":"")+'"></div>':''); }).join("");
+  var h="";
+  if(n===1){
+    h='<div class="hero"><div class="k">✦ '+esc(c.l)+' · '+esc(s[1].replace(/^\S+ /,""))+'</div><h2>'+esc(c.n)+' '+({t:"식당에서",g:"선물할 때",b:"사람 만날 때",p:"다닐 때"})[ST.s]+'<br>어떻게 해야 할까요?</h2><p>팁부터 건네는 손까지, 포도야에게 물어보세요.</p></div>'
+     +'<p class="lab">어디 가요?</p><div class="chips">'+C.map(function(x){ return '<button type="button" data-c="'+x.id+'" class="'+(x.id===ST.c?"on":"")+'">'+x.f+' '+esc(x.l)+'</button>'; }).join("")+'</div>'
+     +'<p class="lab">어떤 상황이에요?</p><div class="chips">'+SIT.map(function(x){ return '<button type="button" data-s="'+x[0]+'" class="'+(x[0]===ST.s?"on":"")+'">'+x[1]+'</button>'; }).join("")+'</div>'
+     +'<div class="ask"><input id="mQ" maxlength="60" placeholder="직접 물어보기 · 예) 일본 선물 뭐 조심해?" aria-label="직접 물어보기"><button type="button" class="mic" id="mMic">🎙 말로</button></div>'
+     +'<button class="go" id="mGo"><span>포도야, '+esc(c.n)+'에서<br>'+esc(s[3])+'</span><span class="ar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span></button>'
+     +'<p class="note">나라와 상황을 고르고 버튼을 누르면 바로 정리해 줘요.</p>'
+     +(ST.log.length?'<div class="hist"><p>✅ 이 폰에 저장한 체크리스트</p><div class="chips">'+ST.log.slice(-4).reverse().map(function(x){ var cc=C.filter(function(y){ return y.id===x.c; })[0], ss=SIT.filter(function(y){ return y[0]===x.s; })[0]; return cc&&ss?'<button type="button" data-re="'+x.c+'|'+x.s+'">'+cc.f+' '+esc(cc.n)+' · '+esc(ss[2])+'</button>':''; }).join("")+'</div></div>':'');
+  } else if(n===2){
+    h='<div class="load"><div class="ring"><i></i><span>🌍</span></div><h2>나라별 매너 확인 중...</h2><p>'+esc(c.n)+' '+esc(TAG[ST.s])+' 문화 + 금기 확인<br>'+esc(s[2])+' 기준으로 정리하고 있어요.</p><div class="bar"><i></i></div></div>';
+  } else if(n===3||n===4){
+    var L=pick(), cnt=M.ck.filter(Boolean).length;
+    h='<div class="rh"><div><p>'+esc(c.n)+' · '+esc(s[2])+'</p><h2>이렇게 하면 돼요</h2></div><span>'+cnt+'/'+L.length+' 확인</span></div>'
+     +L.map(function(x,i){ return '<button type="button" class="card c'+i+(M.ck[i]?" on":"")+'" data-k="'+i+'" aria-pressed="'+(M.ck[i]?"true":"false")+'"><span class="ic">'+x[0]+'</span><span class="bd"><span class="tg"><i></i>'+esc(TAG[x[3].charAt(0)])+'</span><span class="tt">'+esc(x[1])+'</span><span class="ds">'+esc(x[2])+'</span></span><span class="ck">'+chk(14)+'</span></button>'; }).join("")
+     +'<div class="foot">'+(n===3?'<button class="ok" id="mOk">이렇게 할게 '+chk(19)+'</button>':'<div class="ok"><span class="sp"></span> 매너를 정리하고 있어요...</div>')
+     +'<button class="soft" id="mBack">‹ 다른 나라·상황 고르기</button></div>';
+  } else {
+    var L5=pick(), ex=extra();
+    h='<div class="done"><div class="v">'+chk(30)+'</div><h2>매너 체크리스트 완료</h2><p>'+esc(c.n)+' '+esc(s[2])+' '+L5.length+'가지를 확인했어요.<br>자신 있게 다녀오세요!</p></div>'
+     +'<div class="list"><ul>'+L5.map(function(x){ return '<li><b>✓</b><span>'+esc(x[1])+'</span></li>'; }).join("")+'</ul></div>'
+     +(ex?'<div class="more"><span class="ic">'+ex[0]+'</span><div><p class="k">하나 더 알아 두면 좋아요 · '+esc(c.n)+'</p><p class="t">'+esc(ex[1])+'</p><p class="d">'+esc(ex[2])+'</p></div></div>':'')
+     +'<div class="pills"><span>'+c.f+' '+esc(c.n)+' 완료</span><span>📱 이 폰에 저장됨</span></div>'
+     +'<div class="foot"><button class="again" id="mNew"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg> 다른 나라도 물어보기</button></div>';
+  }
+  $("view").innerHTML=h;
+}
+
+/* ── 말·글로 물어보기: 나라·상황만 알아들어요 ── */
+function parse(q){ q=String(q||""); var c=C.filter(function(x){ return x.re.test(q); })[0], s=SIT.filter(function(x){ return x[4].test(q); })[0];
+  if(c) ST.c=c.id; if(s) ST.s=s[0]; save(); return {c:c,s:s}; }
+function ask(q){ var r=parse(q); if(!r.c){ toast("그 나라는 아직 준비 중이에요 — 위에서 골라 주세요"); draw(); return; } start(); }
+function start(){ M.ck=[false,false,false]; go(2); }
+var REC=null;
+function mic(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ toast("이 화면에서는 말하기가 안 돼요 — 칸에 적어 주세요"); return; }
+  if(REC){ try{ REC.stop(); }catch(e){} return; }
+  var r=new SR(), got=""; REC=r; r.lang="ko-KR"; r.interimResults=true; var b=$("mMic"); if(b){ b.classList.add("on"); b.textContent="🎙 듣는 중"; }
+  r.onresult=function(ev){ var s=""; for(var i=0;i<ev.results.length;i++) s+=ev.results[i][0].transcript; got=s; var q=$("mQ"); if(q) q.value=s; };
+  r.onerror=function(){ toast("잘 못 들었어요 — 칸에 적어 주세요"); };
+  r.onend=function(){ REC=null; var b2=$("mMic"); if(b2){ b2.classList.remove("on"); b2.textContent="🎙 말로"; } if(got) ask(got); };
+  try{ r.start(); }catch(e){ REC=null; draw(); }
+}
+
+document.addEventListener("click",function(e){
+  var b=e.target.closest("button"); if(!b) return; var id=b.id;
+  if(id==="close"){ try{ if(window.parent!==window&&window.parent.cfPageClose){ window.parent.cfPageClose(); return; } }catch(x){} location.href="/"; return; }
+  if(b.hasAttribute("data-c")){ ST.c=b.getAttribute("data-c"); save(); return draw(); }
+  if(b.hasAttribute("data-s")){ ST.s=b.getAttribute("data-s"); save(); return draw(); }
+  if(b.hasAttribute("data-re")){ var p=b.getAttribute("data-re").split("|"); ST.c=p[0]; ST.s=p[1]; save(); M.ck=[true,true,true]; return go(3); }
+  if(id==="mMic") return mic();
+  if(id==="mGo"){ var q=$("mQ"); if(q&&q.value.trim()) return ask(q.value); return start(); }
+  if(b.hasAttribute("data-k")){ if(M.step!==3) return; var k=+b.getAttribute("data-k"); M.ck[k]=!M.ck[k]; return draw(); }
+  if(id==="mOk") return go(4);
+  if(id==="mBack"||id==="mNew") return go(1);
+});
+document.addEventListener("keydown",function(e){ if(e.key==="Enter"&&e.target.id==="mQ"){ e.preventDefault(); if(e.target.value.trim()) ask(e.target.value); } });
+
+load(); draw();
+try{ var Q=new URLSearchParams(location.search).get("q"); if(Q){ history.replaceState(null,"",location.pathname); ask(Q); } }catch(e){}
+})();
+</script>
+</body>
+</html>
