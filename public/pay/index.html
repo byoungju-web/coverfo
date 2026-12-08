@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<title>💱 해외 결제 비서 · coverfo</title>
+<!-- coverfo 💱 해외 결제 비서 — public/pay/index.html (v627 · 🤖 포도야 비서 · 보내 주신 시안 디자인 기준)
+     © 2026 coverfo All Rights Reserved
+     5단계: ① "포도야, 일본에서 이거 사면 얼마야?" → ② 환율 + 수수료 확인 중 → ③ 현금 / 카드 / 면세 환급 비교
+            → ④ "현금으로 살게" (내는 법) → ⑤ 아낀 금액 + 남은 외화 팁 + 이 폰에 지출 기록
+     · 환율: 새 /api/fx (유럽중앙은행 기준환율 · Frankfurter · 무료 · 로그인 없이) — 실제 은행·카드 적용 환율과 다르다고 화면에 적음
+     · 수수료: 은행·카드마다 달라서 내가 고르거나 적은 % 로만 계산 (예시값은 "예시"라고 표시)
+     · 일본 면세: 2026-11-01부터 리펀드 방식(세금 포함 가격 결제 → 출국 때 공항 세관 확인 후 환급) · 같은 가게 하루 세전 5,000엔 이상일 때만
+       다른 나라는 조건이 달라 숫자를 만들지 않고 "가게에 확인"만 안내
+     · coverfo는 결제·환전을 하지 않음 · 이 기기에만 저장: 통화·수수료 설정·지출 기록 (localStorage cf-pay-v1) -->
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#EEF0F2;color:#0F172A;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+svg{display:block}
+.app{max-width:430px;min-height:100dvh;margin:0 auto;background:#fff;display:flex;flex-direction:column;box-shadow:0 0 0 1px #E8E8E8}
+header{padding:20px 20px 16px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.badge{display:inline-flex;align-items:center;gap:6px;border-radius:99px;background:#FFF3C9;padding:6px 12px;font-size:12px;font-weight:700;color:#7A5B00}
+.x{border:0;border-radius:99px;background:#F1F5F9;padding:6px 12px;font-size:12px;font-weight:800;color:#475569}
+h1{margin:20px 0 0;font-size:28px;font-weight:900;line-height:1.15;letter-spacing:-.03em}
+.sub{margin:8px 0 0;font-size:14px;line-height:1.7;color:#64748B;overflow-wrap:anywhere}
+.lbs{margin-top:20px;display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:#64748B}.lbs span{padding:4px 2px}.lbs span.on{color:#0F172A}
+.pb{margin-top:6px;height:10px;border-radius:99px;background:#F1F5F9;overflow:hidden}.pb i{display:block;height:100%;border-radius:99px;background:#8EC8FF;transition:width .5s}
+.sec{flex:1;padding:4px 20px 20px}
+.box{border-radius:28px;background:#F7F8FA;padding:16px}
+.box .h{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#475569}
+.cur{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.cur button{border:0;border-radius:99px;background:#fff;padding:7px 11px;font-size:13px;font-weight:700;color:#475569;box-shadow:inset 0 0 0 1.5px #E2E8F0}.cur button.on{background:#173E63;color:#fff;box-shadow:none}
+.amt{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:14px}
+.amt .in{display:flex;align-items:baseline;gap:6px;min-width:0;flex:1}.amt input{width:100%;min-width:0;border:0;border-bottom:2px solid #CBD5E1;background:transparent;font-size:26px;font-weight:900;padding:2px 0}
+.amt input:focus{outline:none;border-color:#8EC8FF}.amt b{font-size:20px;font-weight:900;flex:none}
+.amt span.c{flex:none;border-radius:99px;background:#fff;padding:6px 12px;font-size:12px;font-weight:700;color:#475569}
+.nm{margin-top:10px;width:100%;border:0;border-radius:12px;background:#fff;padding:10px 12px;font-size:14px;box-shadow:inset 0 0 0 1.5px #E2E8F0}
+.hint{margin:8px 0 0;font-size:12px;line-height:1.55;color:#94A3B8}
+.mic{display:inline-flex;align-items:center;gap:6px;margin-top:12px;border:0;border-radius:99px;background:#fff;padding:8px 14px;font-size:13px;font-weight:800;color:#2F7FC7;box-shadow:inset 0 0 0 1.5px #E2E8F0}.mic.on{background:#2F7FC7;color:#fff}
+.go{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:72px;margin-top:16px;border:0;border-radius:24px;background:#CDEAFF;padding:16px 20px;text-align:left;font-size:19px;font-weight:900;line-height:1.45;color:#173E63;box-shadow:0 6px 0 #A9D5FF}
+.go:active{transform:translateY(4px);box-shadow:none}.go .ar{flex:none;width:44px;height:44px;border-radius:50%;background:#fff;display:grid;place-items:center}
+.go.c{justify-content:center;min-height:64px;font-size:18px;box-shadow:0 5px 0 #A9D5FF}.go.g{justify-content:center;min-height:68px;background:#B9E7C9;color:#17452A;box-shadow:0 5px 0 #8ED0A6}
+.note{margin:14px 0 0;text-align:center;font-size:12px;line-height:1.6;color:#94A3B8}
+.load{padding-top:32px;text-align:center}.sp{margin:0 auto;width:88px;height:88px;border-radius:28px;background:#E8F6FF;display:grid;place-items:center;color:#2F7FC7}.sp svg{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.load h2{margin:24px 0 0;font-size:24px;font-weight:900}
+.lb{margin:24px auto 0;max-width:330px;border-radius:24px;background:#F7F8FA;padding:20px;text-align:left}.lb b{display:block;font-size:17px;overflow-wrap:anywhere}.lb p{margin:8px 0 0;font-size:14px;color:#64748B;line-height:1.6}
+.lb .bar{margin-top:16px;height:8px;border-radius:99px;background:#E2E8F0;overflow:hidden}.lb .bar i{display:block;width:66%;height:100%;border-radius:99px;background:#8EC8FF;animation:pl 2s infinite}@keyframes pl{50%{opacity:.5}}
+h2.t{margin:4px 0 0;font-size:24px;font-weight:900;line-height:1.35;overflow-wrap:anywhere}
+.opt{display:block;width:100%;text-align:left;margin-top:12px;border:2px solid transparent;border-radius:24px;padding:16px}
+.opt .r{display:flex;align-items:center;justify-content:space-between;gap:8px}.opt .r span{display:flex;align-items:center;gap:8px;font-weight:900}
+.opt .tag{border-radius:99px;background:#1D9A5B;padding:4px 10px;font-size:11px;font-weight:900;color:#fff}
+.opt .won{display:block;margin-top:10px;font-size:28px;font-weight:900}.opt small{display:block;font-size:13px;line-height:1.55;color:#64748B;overflow-wrap:anywhere}
+.k-cash{background:#EFFFF3}.k-card{background:#F4F1FF}.k-tax{background:#FFF3E8}.opt.on{border-color:#1D9A5B}
+.fee{margin-top:12px;border-radius:20px;background:#F7F8FA;padding:14px 16px}.fee summary{cursor:pointer;list-style:none;font-size:13.5px;font-weight:800;color:#2F7FC7}.fee summary::-webkit-details-marker{display:none}
+.fee h4{margin:12px 0 6px;font-size:12.5px;font-weight:800;color:#475569}.fee .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.fee .row button{border:0;border-radius:99px;background:#fff;padding:6px 10px;font-size:12.5px;font-weight:700;color:#475569;box-shadow:inset 0 0 0 1.5px #E2E8F0}.fee .row button.on{background:#173E63;color:#fff;box-shadow:none}
+.fee input{width:70px;border:0;border-radius:10px;background:#fff;padding:6px 8px;font-size:14px;box-shadow:inset 0 0 0 1.5px #E2E8F0}.fee p{margin:6px 0 0;font-size:11.5px;line-height:1.55;color:#94A3B8}
+.big{margin-top:16px;border-radius:24px;padding:20px}.big p.l{margin:0;font-size:13px;font-weight:700;color:#1D7A48}.big b{display:block;margin-top:8px;font-size:30px;font-weight:900}.big p.d{margin:8px 0 0;font-size:14px;line-height:1.65;color:#475569;overflow-wrap:anywhere}
+ul.st{list-style:none;margin:14px 0 0;padding:0}ul.st li{margin-top:8px;border-radius:16px;background:#F8FAFC;padding:14px;font-size:14px;line-height:1.6;color:#475569;overflow-wrap:anywhere}
+.done{text-align:center;padding-top:8px}.done .ok{margin:0 auto;width:82px;height:82px;border-radius:50%;background:#D9F4E3;color:#157347;display:grid;place-items:center}.done h2{margin:20px 0 0;font-size:28px;font-weight:900}
+.save{margin-top:20px;border-radius:28px;background:#FFF3C9;padding:20px}.save p.l{margin:0;font-size:13px;font-weight:700;color:#7A5B00}.save b{display:block;margin-top:8px;font-size:34px;font-weight:900;line-height:1.1;overflow-wrap:anywhere}.save p.d{margin:12px 0 0;font-size:15px;font-weight:700;line-height:1.6;overflow-wrap:anywhere}
+.rec{margin-top:12px;border-radius:20px;background:#EEFBF2;padding:14px 16px;text-align:left}.rec .h{display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:800;color:#23744A}
+.rec ul{list-style:none;margin:10px 0 0;padding:0;font-size:13px;color:#475569}.rec li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px dashed #CDEBD8}.rec li span{overflow-wrap:anywhere}.rec li b{flex:none}
+.rec .sum{display:flex;justify-content:space-between;margin-top:6px;font-size:14px;font-weight:900;color:#17452A}.rec button{margin-top:8px;border:0;background:none;font-size:12px;font-weight:700;color:#64748B;text-decoration:underline}
+.tip2{margin-top:12px;border-radius:20px;background:#FFF3E8;padding:14px 16px;text-align:left;font-size:13.5px;line-height:1.65;color:#7C4A16;overflow-wrap:anywhere}
+.again{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:60px;margin-top:20px;border:0;border-radius:22px;background:#0F172A;color:#fff;font-size:17px;font-weight:900}
+.soft{display:block;width:100%;margin-top:10px;border:0;border-radius:16px;background:none;padding:10px;font-size:14px;font-weight:700;color:#64748B}
+footer{border-top:1px solid #F1F5F9;padding:14px 20px calc(14px + env(safe-area-inset-bottom));text-align:center;font-size:11px;line-height:1.6;color:#94A3B8}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#0F172A;color:#fff;border-radius:14px;padding:10px 14px;font-size:13px;max-width:88%;z-index:90;opacity:0;pointer-events:none;transition:opacity .2s}.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<main class="app">
+  <header>
+    <div class="top"><span class="badge">✦ COVERFO · 포도야</span><button class="x" id="close" aria-label="닫기">✕ 닫기</button></div>
+    <h1>포도야<br>- 해외 결제 비서</h1>
+    <p class="sub" id="sub"></p>
+    <div id="prog"></div>
+  </header>
+  <section class="sec" id="view"></section>
+  <footer id="foot">환율은 유럽중앙은행(ECB) 기준환율이에요. 은행·카드사가 실제 적용하는 환율·수수료와 다를 수 있어요.<br>포도야는 결제·환전을 하지 않아요.</footer>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+(function(){
+"use strict";
+var $=function(id){ return document.getElementById(id); };
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+var tt=null; function toast(m){ var t=$("toast"); t.textContent=m; t.classList.add("on"); clearTimeout(tt); tt=setTimeout(function(){ t.classList.remove("on"); },2800); }
+var LBL=["질문","환율 확인","비교","선택","완료"];
+function I(n,s){ s=s||24; var P={
+  arrow:'<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>', store:'<path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M2 7h20"/>',
+  load:'<path d="M21 12a9 9 0 1 1-6.219-8.56"/>', coins:'<circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/>',
+  card:'<rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/>', plane:'<path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>',
+  badge:'<path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m9 12 2 2 4-4"/>',
+  receipt:'<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M14 8H8"/><path d="M16 12H8"/>', reset:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>' }[n]||"";
+  return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+P+'</svg>'; }
+
+/* ── 통화 (ECB 기준환율이 있는 것만) ── [코드, 나라, 단위, 알아듣는 말, 소수 자리] */
+var CUR=[["JPY","일본","엔",/엔|일본|도쿄|오사카|후쿠오카/,0],["USD","미국","달러",/달러|미국|불\b|괌|하와이/,2],["EUR","유럽","유로",/유로|유럽|프랑스|독일|이탈리아|스페인/,2],["CNY","중국","위안",/위안|중국|상하이|베이징/,2],
+  ["HKD","홍콩","홍콩달러",/홍콩/,2],["THB","태국","바트",/바트|태국|방콕|치앙마이|푸켓/,2],["SGD","싱가포르","싱가포르달러",/싱가포르/,2],["PHP","필리핀","페소",/페소|필리핀|세부|마닐라/,2],
+  ["AUD","호주","호주달러",/호주|시드니/,2],["GBP","영국","파운드",/파운드|영국|런던/,2],["CAD","캐나다","캐나다달러",/캐나다|밴쿠버|토론토/,2]];
+
+/* ── 이 기기에 남기는 것: 통화·수수료 설정·지출 기록 ── */
+var KEY="cf-pay-v1", ST={};
+function load(){ try{ ST=JSON.parse(localStorage.getItem(KEY)||"{}")||{}; }catch(e){ ST={}; } if(!ST.cur) ST.cur="JPY"; if(ST.cashFee==null) ST.cashFee=1.75; if(ST.cardFee==null) ST.cardFee=1.5; if(!ST.log) ST.log=[]; if(!ST.now) ST.now={step:1,amt:"",name:""}; }
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){} }
+function N(){ return ST.now; }
+var MEM={fx:null,pick:"cash",food:false};
+function cur(){ return CUR.filter(function(c){ return c[0]===ST.cur; })[0]||CUR[0]; }
+function amt(){ var v=parseFloat(String(N().amt||"").replace(/[^\d.]/g,"")); return v>0?Math.min(v,1e9):0; }
+function won(v){ return Math.round(v).toLocaleString("ko-KR")+"원"; }
+function fam(v){ var c=cur(); return (c[4]?(+v).toLocaleString("ko-KR",{maximumFractionDigits:2}):Math.round(v).toLocaleString("ko-KR"))+c[2]; }
+function go(n){ N().step=n; save(); draw(); try{ window.scrollTo(0,0); }catch(e){} }
+
+/* ── 계산 (기준환율 × (1 + 내가 정한 수수료 %)) ── */
+function calc(){ var a=amt(), r=MEM.fx?MEM.fx.rate:0, base=a*r;
+  var o={a:a,r:r,base:base,cash:base*(1+ST.cashFee/100),card:base*(1+ST.cardFee/100)};
+  if(ST.cur==="JPY"){ var tx=MEM.food?0.08:0.10, ex=a/(1+tx); o.jp={tx:tx,ex:ex,ok:ex>=5000,back:(a-ex)*r,backJ:a-ex,need:Math.ceil(5000*(1+tx))}; }
+  return o; }
+
+function draw(){
+  var n=N().step, c=cur();
+  $("sub").textContent=c[1]+"에서 사기 전에, 어떻게 내면 덜 드는지 바로 계산해 줄게요.";
+  $("prog").innerHTML='<div class="lbs" aria-label="진행 상황 '+n+'단계 / 5단계">'+LBL.map(function(x,i){ return '<span class="'+(i+1===n?"on":"")+'">'+(i+1)+' '+x+'</span>'; }).join("")+'</div><div class="pb"><i style="width:'+(n*20)+'%"></i></div>';
+  var h="", o=calc();
+  if(n===1){
+    h='<div class="box"><div class="h">'+I("store",17)+' 지금 보고 있는 물건</div>'
+     +'<div class="cur">'+CUR.map(function(x){ return '<button type="button" data-cur="'+x[0]+'" class="'+(x[0]===ST.cur?"on":"")+'">'+(x[2].indexOf(x[1])===0?x[2]:x[1]+' '+x[2])+'</button>'; }).join("")+'</div>'
+     +'<div class="amt"><div class="in"><input id="pAmt" inputmode="decimal" placeholder="5000" value="'+esc(N().amt)+'" aria-label="가격"><b>'+esc(c[2])+'</b></div><span class="c">'+c[0]+'</span></div>'
+     +'<input class="nm" id="pName" maxlength="20" placeholder="무엇인지 (예: 기념품 과자) · 적지 않아도 돼요" value="'+esc(N().name)+'">'
+     +'<p class="hint">가격표에 적힌 현지 가격을 넣어요.'+(ST.cur==="JPY"?' 일본은 보통 세금 포함 가격(税込)으로 적어요.':'')+'</p>'
+     +'<button type="button" class="mic" id="pMic">🎙 말로 하기 · “일본에서 5000엔”</button></div>'
+     +'<button class="go" id="pGo"><span>포도야, '+esc(c[1])+'에서<br>이거 사면 얼마야?</span><span class="ar">'+I("arrow",22)+'</span></button>'
+     +'<p class="note">버튼 하나면 환율부터 수수료까지 계산해 줄게요.</p>';
+  } else if(n===2){
+    h='<div class="load"><div class="sp">'+I("load",38)+'</div><h2>환율 + 수수료 확인 중...</h2>'
+     +'<div class="lb"><b>'+esc(fam(o.a))+(MEM.fx?' = '+won(o.base):' = 계산 중')+'</b><p>'+(MEM.fx?'기준환율 1'+esc(c[2])+' = '+esc(MEM.fx.rate.toFixed(MEM.fx.rate<10?3:2))+'원 · '+esc(MEM.fx.date)+' 기준':'유럽중앙은행 기준환율을 받는 중이에요')+'</p><div class="bar"><i></i></div></div>'
+     +'<p class="note">현금·카드'+(ST.cur==="JPY"?'·면세 환급':'')+'을 비교하고 있어요.</p></div>';
+  } else if(n===3){
+    var cheap=o.cash<=o.card?"cash":"card", diff=Math.abs(o.card-o.cash);
+    h='<h2 class="t">이렇게 달라져요.<br>'+(diff<1?"현금·카드가 같아요.":cheap==="cash"?"현금이 "+won(diff)+" 덜 들어요.":"카드가 "+won(diff)+" 덜 들어요.")+'</h2><p class="hint" style="margin-top:6px">지금 넣은 수수료 기준이에요. 아래 ⚙️에서 내 은행·카드 조건으로 바꿀 수 있어요.</p>'
+     +'<button type="button" class="opt k-cash'+(MEM.pick==="cash"?" on":"")+'" data-pick="cash"><span class="r"><span>'+I("coins",20)+' 현금으로 사면</span>'+(cheap==="cash"&&diff>=1?'<span class="tag">추천</span>':'')+'</span><span class="won">'+won(o.cash)+'</span><small>'+esc(fam(o.a))+' · 미리 환전할 때 수수료 '+ST.cashFee+'% 반영</small></button>'
+     +'<button type="button" class="opt k-card'+(MEM.pick==="card"?" on":"")+'" data-pick="card"><span class="r"><span>'+I("card",20)+' 카드로 사면</span>'+(cheap==="card"&&diff>=1?'<span class="tag">추천</span>':'')+'</span><span class="won">'+won(o.card)+'</span><small>해외 결제 수수료 '+ST.cardFee+'% 반영'+(diff>=1&&cheap==="cash"?' · '+won(diff)+' 더 내는 셈':'')+'</small></button>'
+     +(o.jp?'<div class="opt k-tax"><span class="r"><span>'+I("plane",20)+' 면세 환급 (일본)</span></span>'
+        +(o.jp.ok?'<span class="won">약 '+won(o.jp.back)+' 돌려받아요</span><small>소비세 '+Math.round(o.jp.tx*100)+'% 상당 '+esc(fam(o.jp.backJ))+' · 2026년 11월부터는 세금 포함 가격으로 내고 출국 때 공항에서 환급받아요. 환급 수수료가 붙는 가게도 있어요.</small>'
+          :'<span class="won" style="font-size:20px">이 금액은 환급 안 돼요</span><small>같은 가게에서 하루 세전 5,000엔(세금 포함 약 '+esc(o.jp.need.toLocaleString("ko-KR"))+'엔) 이상 사야 환급돼요. 면세 매장인지도 확인해요.</small>')
+        +'<small style="margin-top:6px"><label><input type="checkbox" id="pFood"'+(MEM.food?" checked":"")+'> 먹거리(소비세 8%)예요</label></small></div>'
+       :'<div class="opt k-tax"><span class="r"><span>'+I("plane",20)+' 면세 (택스 리펀드)</span></span><small style="margin-top:8px">나라·가게마다 조건(최소 금액·절차)이 달라 숫자로 계산하지 않았어요. 가게에 “택스 프리(Tax Free) 되나요?”라고 물어보세요.</small></div>')
+     +'<details class="fee"><summary>⚙️ 내 수수료로 바꾸기 (지금: 현금 '+ST.cashFee+'% · 카드 '+ST.cardFee+'%)</summary>'
+     +'<h4>💵 환전 수수료 (현금)</h4><div class="row">'+[0,0.5,1,1.75].map(function(v){ return '<button type="button" data-cf="'+v+'" class="'+(ST.cashFee===v?"on":"")+'">'+v+'%</button>'; }).join("")+'<input id="pCf" inputmode="decimal" value="'+ST.cashFee+'" aria-label="환전 수수료">%</div>'
+     +'<p>환전할 때 붙는 수수료예요. 은행·앱·환율 우대마다 달라요. 1.75%는 예시값이에요 — 내 조건으로 바꿔 주세요.</p>'
+     +'<h4>💳 해외 결제 수수료 (카드)</h4><div class="row">'+[0,1,1.5,2].map(function(v){ return '<button type="button" data-kf="'+v+'" class="'+(ST.cardFee===v?"on":"")+'">'+v+'%</button>'; }).join("")+'<input id="pKf" inputmode="decimal" value="'+ST.cardFee+'" aria-label="카드 수수료">%</div>'
+     +'<p>카드사·브랜드 수수료를 합친 값이에요. 카드마다 달라요(해외 수수료가 없는 카드는 0%). 카드사 앱에서 확인해 주세요.</p></details>'
+     +'<button class="go c" id="pTo4">'+(MEM.pick==="cash"?"현금으로":"카드로")+' 사는 법 보기 '+I("arrow",20)+'</button><button class="soft" id="pBack">‹ 가격 다시 넣기</button>';
+  } else if(n===4){
+    var me=MEM.pick==="cash"?o.cash:o.card, other=MEM.pick==="cash"?o.card:o.cash, d4=other-me;
+    h='<h2 class="t">'+(MEM.pick==="cash"?"현금으로":"카드로")+' 살게,<br>이렇게 하면 돼요.</h2>'
+     +'<div class="big k-cash"><p class="l">선택한 결제</p><b>'+(MEM.pick==="cash"?"현금":"카드")+' '+won(me)+'</b><p class="d">'+(d4>=1?(MEM.pick==="cash"?"카드":"현금")+'보다 <strong>'+won(d4)+'</strong> 덜 들어요.':d4<=-1?(MEM.pick==="cash"?"카드":"현금")+'보다 '+won(-d4)+' 더 들지만, 편한 쪽으로 골랐어요.':'두 방법 금액이 같아요.')+'</p></div>'
+     +'<ul class="st">'+(MEM.pick==="cash"
+        ?'<li>① 계산대에서 “현금으로 낼게요”라고 말하기</li><li>② '+esc(fam(o.a))+' 건네고, 거스름돈 확인하기</li><li>③ 영수증 받기'+(o.jp&&o.jp.ok?' — 면세 환급할 거면 여권도 보여 줘요':'')+'</li>'
+        :'<li>① 결제할 때 “원화(KRW)로 결제할까요?” 물으면 <b>거절하고 현지 통화('+c[0]+')로</b> — 원화 결제는 수수료가 더 붙어요</li><li>② 해외 결제가 되는 카드인지 확인하기</li><li>③ 영수증 받기'+(o.jp&&o.jp.ok?' — 면세 환급할 거면 여권도 보여 줘요':'')+'</li>')+'</ul>'
+     +'<button class="go g" id="pOk">'+(MEM.pick==="cash"?"현금으로":"카드로")+' 살게 '+I("badge",22)+'</button><button class="soft" id="pTo3">‹ 다시 비교하기</button>';
+  } else {
+    var me5=MEM.pick==="cash"?o.cash:o.card, oth5=MEM.pick==="cash"?o.card:o.cash, sv=oth5-me5, tot=ST.log.reduce(function(s,x){ return s+(x.krw||0); },0);
+    h='<div class="done"><div class="ok">'+I("badge",42)+'</div><h2>'+(MEM.pick==="cash"?"현금으로":"카드로")+' 결정!</h2>'
+     +'<div class="save"><p class="l">'+(sv>=1?(MEM.pick==="cash"?"카드":"현금")+' 대신 '+(MEM.pick==="cash"?"현금으로":"카드로")+' 아끼는 금액':"예상 금액")+'</p><b>'+(sv>=1?"절약 "+won(sv):won(me5))+'</b>'
+     +'<p class="d">'+(MEM.pick==="cash"?"남은 동전은 한국 은행에서 바꾸기 어려워요.<br>현지에서 먼저 써요.":"카드 앱의 해외 결제 알림을 켜 두면<br>실제 청구 금액을 바로 볼 수 있어요.")+'</p></div>'
+     +(o.jp&&o.jp.ok?'<div class="tip2">✈️ <b>면세 환급 잊지 마세요</b> — 출국하는 날 공항에서 수하물을 맡기기 전에 면세 수속(여권 확인)부터 해요. 세관 확인을 안 받으면 돌려받지 못해요. 구매일로부터 90일 안에 출국해야 해요.</div>':'')
+     +'<div class="rec"><div class="h">'+I("receipt",18)+' 이 폰에 지출 기록했어요</div><ul>'+ST.log.slice(-4).reverse().map(function(x){ return '<li><span>'+esc(x.name||"물건")+' · '+esc(x.fam)+' · '+(x.how==="cash"?"현금":"카드")+'</span><b>'+won(x.krw)+'</b></li>'; }).join("")+'</ul>'
+     +'<div class="sum"><span>기록한 '+ST.log.length+'건 합계 (예상)</span><span>'+won(tot)+'</span></div><button type="button" id="pClr">기록 모두 지우기</button></div>'
+     +'<p class="note">금액은 기준환율과 내가 정한 수수료로 낸 예상값이에요. 실제 청구 금액은 카드 명세서·환전 영수증을 확인해요.</p>'
+     +'<button class="again" id="pNew">'+I("reset",19)+' 다른 물건도 물어보기</button></div>';
+  }
+  $("view").innerHTML=h;
+}
+
+/* ── 환율 받기 (/api/fx · 무료) ── */
+function start(){
+  readForm(); if(!amt()){ toast("가격을 넣어 주세요"); var i=$("pAmt"); if(i) i.focus(); return; }
+  MEM.fx=null; MEM.pick="cash"; go(2);
+  var t0=Date.now();
+  fetch("/api/fx?from="+ST.cur).then(function(r){ return r.json().catch(function(){ return {}; }); })
+  .then(function(j){ if(!j||!j.ok||!(j.rate>0)) throw 0; MEM.fx={rate:+j.rate,date:String(j.date||""),src:j.src||""}; draw();
+      setTimeout(function(){ if(N().step!==2) return; var o=calc(); MEM.pick=o.cash<=o.card?"cash":"card"; go(3); },Math.max(0,1400-(Date.now()-t0))); })
+  .catch(function(){ toast("환율을 받지 못했어요 — 잠시 뒤 다시 해 주세요"); go(1); });
+}
+function readForm(){ var a=$("pAmt"), nm=$("pName"); if(a) N().amt=String(a.value||"").replace(/[^\d.,]/g,"").slice(0,12); if(nm) N().name=String(nm.value||"").trim().slice(0,20); save(); }
+function setFee(k,v){ v=parseFloat(v); if(!(v>=0&&v<=20)) return; ST[k]=Math.round(v*100)/100; save(); draw(); var d=document.querySelector(".fee"); if(d) d.open=true; }
+function parse(s){ s=String(s||""); var c=CUR.filter(function(x){ return x[3].test(s); })[0]; if(c) ST.cur=c[0];
+  var m=/(\d[\d,]*(?:\.\d+)?)\s*(만|천)?/.exec(s.replace(/\s+(?=\d)/g,"")); if(m){ var v=parseFloat(m[1].replace(/,/g,"")); if(m[2]==="만") v*=10000; else if(m[2]==="천") v*=1000; if(v>0) N().amt=String(v); }
+  save(); return !!(c||m); }
+var REC=null;
+function mic(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ toast("이 화면에서는 말하기가 안 돼요 — 칸에 넣어 주세요"); return; }
+  if(REC){ try{ REC.stop(); }catch(e){} return; }
+  readForm(); var r=new SR(), got=""; REC=r; r.lang="ko-KR"; r.interimResults=true; var b=$("pMic"); if(b){ b.classList.add("on"); b.textContent="🎙 듣고 있어요…"; }
+  r.onresult=function(ev){ var s=""; for(var i=0;i<ev.results.length;i++) s+=ev.results[i][0].transcript; got=s; };
+  r.onerror=function(){ toast("잘 못 들었어요 — 칸에 넣어 주세요"); };
+  r.onend=function(){ REC=null; if(got) toast(parse(got)?"💱 "+cur()[1]+" · "+(amt()?fam(amt()):"가격을 넣어 주세요"):"못 알아들었어요 — 칸에 넣어 주세요"); draw(); };
+  try{ r.start(); }catch(e){ REC=null; draw(); }
+}
+
+document.addEventListener("click",function(e){
+  var b=e.target.closest("button"); if(!b) return; var id=b.id;
+  if(id==="close"){ try{ if(window.parent!==window&&window.parent.cfPageClose){ window.parent.cfPageClose(); return; } }catch(x){} location.href="/"; return; }
+  if(b.hasAttribute("data-cur")){ readForm(); ST.cur=b.getAttribute("data-cur"); save(); return draw(); }
+  if(id==="pMic") return mic();
+  if(id==="pGo") return start();
+  if(b.hasAttribute("data-pick")){ MEM.pick=b.getAttribute("data-pick"); return draw(); }
+  if(b.hasAttribute("data-cf")) return setFee("cashFee",b.getAttribute("data-cf"));
+  if(b.hasAttribute("data-kf")) return setFee("cardFee",b.getAttribute("data-kf"));
+  if(id==="pTo4") return go(4);
+  if(id==="pTo3") return go(3);
+  if(id==="pBack") return go(1);
+  if(id==="pOk"){ var o=calc(); ST.log.push({name:N().name,fam:fam(o.a),how:MEM.pick,krw:Math.round(MEM.pick==="cash"?o.cash:o.card),at:Date.now()}); if(ST.log.length>50) ST.log=ST.log.slice(-50); return go(5); }
+  if(id==="pClr"){ ST.log=[]; save(); draw(); toast("기록을 지웠어요"); return; }
+  if(id==="pNew"){ N().amt=""; N().name=""; MEM.fx=null; return go(1); }
+});
+document.addEventListener("change",function(e){ var t=e.target;
+  if(t.id==="pCf") return setFee("cashFee",t.value);
+  if(t.id==="pKf") return setFee("cardFee",t.value);
+  if(t.id==="pFood"){ MEM.food=!!t.checked; draw(); }
+});
+document.addEventListener("keydown",function(e){ if(e.key==="Enter"&&e.target.id==="pAmt"){ e.preventDefault(); start(); } });
+
+load(); N().step=1; save(); draw();
+try{ var Q=new URLSearchParams(location.search).get("q"); if(Q){ history.replaceState(null,"",location.pathname); parse(Q); draw(); if(amt()) start(); } }catch(e){}
+})();
+</script>
+</body>
+</html>
