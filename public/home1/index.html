@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<title>🏠 첫 자취 비서 · coverfo</title>
+<!-- coverfo 🏠 첫 자취 비서 + 자취 후기 — public/home1/index.html (v633 · 🤖 포도야 비서 · 보내 주신 시안 디자인 기준)
+     © 2026 coverfo All Rights Reserved
+     5단계: ① "포도야, 다음 달부터 자취해" (입주일·월세·관리비를 내가 적음) → ② 집 계약 + 인터넷 + 생활비 확인 중
+            → ③ 집 계약 체크리스트 · 입주 전후 신청 순서(내 입주일로 날짜 계산) · 먼저 살 것 3개 → ④ 이 순서대로 + 날짜 알림 → ⑤ 체크리스트 + 한 달 합계 + 특약 예시
+     · 법·제도 안내는 널리 알려진 사실만: 등기부등본(인터넷등기소) · 전입신고(14일 안) + 확정일자 · 대항력은 전입신고 다음 날 0시부터
+       · 전월세 신고(보증금 6천만 원 초과 또는 월세 30만 원 초과 · 수도권·광역시·세종·제주·도의 시 지역 · 계약 30일 안)
+     · 금액은 내가 적은 것만 더함 (시안의 "85만원 예시" 같은 숫자를 만들지 않음) · 특약 문구는 "예시"라고 표시
+     · 알림: 기존 /api/hub remind_add (로그인 필요 · 무료)
+     · 자취 후기: 🎟️ 티켓팅·💜 덕질 후기와 같은 /api/ticket (board=home1) — 나라 언어 글자로만 · 욕설·부정적인 말·양도·연락처·링크 막음
+     · 이 기기에만 저장: 입주 정보·체크 (localStorage cf-home1-v1) -->
+<style>
+:root{--ink:#222;--muted:#6B6B6B;--pink:#FF6F91}
+*{box-sizing:border-box}
+body{margin:0;background:#F2F1F0;color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+svg{display:block}
+.app{max-width:430px;min-height:100dvh;margin:0 auto;background:#fff;padding:0 20px 32px;box-shadow:0 0 0 1px #E8E6E3,0 18px 50px rgba(0,0,0,.08);overflow-x:clip}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:20px 0 16px}
+.me{display:flex;align-items:center;gap:8px}.me i{font-style:normal;width:36px;height:36px;border-radius:50%;background:#FFE7EE;display:grid;place-items:center;font-size:17px}.me b{font-size:13px}
+.x{border:0;border-radius:99px;background:#F3F1EF;padding:5px 10px;font-size:12px;font-weight:800;color:#777}
+.tip{display:flex;gap:10px;align-items:flex-start;border-radius:22px;background:#FFF7E8;padding:12px 16px;font-size:13px;line-height:1.6;color:#5B4A24}
+.steps{display:flex;gap:6px;margin-top:20px}.steps div{flex:1}.steps i{display:block;height:8px;border-radius:99px;background:#EEE}.steps i.on{background:var(--pink)}
+.steps p{margin:6px 0 0;text-align:center;font-size:10px;font-weight:800;color:#AAA}.steps p.cur{color:var(--ink)}.steps p.past{color:#B76B80}
+h1{margin:22px 0 0;font-size:26px;font-weight:900;line-height:1.25;letter-spacing:-.02em;overflow-wrap:anywhere}
+.lead{margin:8px 0 0;font-size:14px;line-height:1.7;color:var(--muted);overflow-wrap:anywhere}
+.sec{margin-top:22px}
+.ask{border-radius:24px;background:#FFEEF3;padding:20px}
+.ask .q{margin:0;font-size:15px;font-weight:800;line-height:1.6}.ask .s{margin:8px 0 0;font-size:13px;line-height:1.6;color:#7A5A66}
+.lab{display:block;margin:14px 0 6px;font-size:12.5px;font-weight:800;color:#5A4A52}
+.in{width:100%;min-width:0;border:1px solid #EBDDE2;border-radius:14px;background:#fff;padding:11px 12px;font-size:15px}
+.in:focus{outline:none;border-color:#FF9EB5}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.won{position:relative}.won span{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:13px;font-weight:700;color:#999;pointer-events:none}.won .in{padding-right:40px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{border:0;border-radius:99px;background:#fff;padding:7px 12px;font-size:13px;font-weight:800;color:#5A4A52;box-shadow:inset 0 0 0 1px #EBDDE2}.chips button.on{background:var(--ink);color:#fff;box-shadow:none}
+.hint{margin:6px 0 0;font-size:11.5px;line-height:1.55;color:#9A8A90}
+.go{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:18px;border:0;border-radius:18px;background:var(--pink);padding:16px 20px;font-size:17px;font-weight:900;color:#fff;box-shadow:0 8px 20px rgba(255,111,145,.28)}
+.go:active{transform:scale(.99)}.go.k{background:var(--ink);box-shadow:none;font-size:16px}
+.alt{display:block;width:100%;margin-top:8px;border:0;border-radius:18px;background:#F3F1EF;padding:14px;font-size:14px;font-weight:800}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;text-align:center}.three div{border-radius:16px;background:#F8F7F5;padding:12px 6px;font-size:12px;font-weight:800}.three em{display:block;font-style:normal;font-size:20px}
+.load{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:260px;border-radius:24px;background:#EEF7FF;padding:40px 24px;text-align:center}
+.load .sp{width:40px;height:40px;border-radius:50%;border:4px solid #CFE6FF;border-top-color:#5AA6FF;animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.load b{display:block;margin-top:20px;font-size:18px;line-height:1.6}.load p{margin:6px 0 0;font-size:13px;color:#5A6A7D}
+.dots{display:flex;gap:6px;margin-top:20px}.dots i{width:8px;height:8px;border-radius:50%;background:#5AA6FF;animation:bo 1s infinite}.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}@keyframes bo{50%{transform:translateY(-6px)}}
+.cd{margin-top:12px;border-radius:22px;border:1px solid;padding:16px}
+.cd .t{display:flex;align-items:center;gap:8px}.cd .t i{font-style:normal;flex:none;width:36px;height:36px;border-radius:12px;background:#fff;display:grid;place-items:center;font-size:18px}
+.cd h2{margin:0;font-size:16px;font-weight:900;overflow-wrap:anywhere}.cd .t p{margin:2px 0 0;font-size:12px}
+.c1{border-color:#F3D9C8;background:#FFF6EF}.c1 .t p,.c1 .tk{color:#8A6A58}.c2{border-color:#D6ECFF;background:#F0F8FF}.c2 .t p{color:#5A6A7D}.c3{border-color:#D8EAD6;background:#F1F8EF}.c3 .t p{color:#5A6A5A}
+.ck{display:flex;gap:8px;align-items:flex-start;width:100%;margin-top:8px;border:0;background:none;padding:0;text-align:left;font-size:13px;line-height:1.6}
+.ck .bx{flex:none;margin-top:2px;width:18px;height:18px;border-radius:6px;border:2px solid #E0A080;display:grid;place-items:center;color:transparent}.ck.on .bx{background:#E07A4A;border-color:#E07A4A;color:#fff}
+.ck span{overflow-wrap:anywhere}.ck.on span{color:#9A8A80;text-decoration:line-through}
+.ck small{display:block;font-size:11.5px;color:#9A8A80;text-decoration:none}
+.lk{color:#2F6FD0;font-weight:800;text-decoration:none}
+.ol{list-style:none;margin:10px 0 0;padding:0}.ol li{display:flex;gap:8px;padding:5px 0;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+.ol li em{flex:none;font-style:normal;width:20px;height:20px;border-radius:50%;background:#2F8FFF;color:#fff;font-size:11px;font-weight:900;display:grid;place-items:center;margin-top:1px}
+.ol li .d{display:block;font-size:11.5px;font-weight:800;color:#2F6FD0}
+.buy{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;text-align:center}.buy div{border-radius:16px;background:#fff;padding:12px 4px;font-size:13px;font-weight:800}.buy em{display:block;font-style:normal;font-size:24px}
+.cd .n{margin:10px 0 0;font-size:12px;line-height:1.6;color:#5A6A5A}
+.plan{border-radius:24px;background:#F6F2FF;padding:20px}.plan p.h{margin:0;font-size:13px;font-weight:800;color:#7A5FC0}
+.plan ol{margin:10px 0 0;padding:0;list-style:none}.plan li{padding:4px 0;font-size:14px;font-weight:800;line-height:1.6;overflow-wrap:anywhere}
+.al{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;border-radius:14px;background:#fff;padding:10px 12px}
+.al b{display:block;font-size:13.5px;overflow-wrap:anywhere}.al small{font-size:11.5px;color:#888}
+.sw{position:relative;flex:none;width:48px;height:28px;border:0;border-radius:99px;background:#D6D9E2}.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}.sw.on{background:var(--pink)}.sw.on::after{left:23px}
+.res{margin-top:10px;border-radius:14px;padding:10px 12px;font-size:13px;font-weight:800;line-height:1.55;overflow-wrap:anywhere}.res.ok{background:#E8FDF0;color:#1F9D5A}.res.no{background:#FFF7ED;color:#C2410C}
+.done{border-radius:24px;background:#E8FDF0;padding:20px}
+.done .t{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:900}.done .t i{font-style:normal;width:36px;height:36px;border-radius:50%;background:#fff;display:grid;place-items:center;color:#1F9D5A}
+.done p{margin:10px 0 0;font-size:13px;line-height:1.6;color:#3F6A52}
+.sum{margin-top:14px;border-radius:18px;background:#fff;padding:16px}.sum p.l{margin:0;font-size:12px;font-weight:800;color:#777}.sum b{display:block;margin-top:4px;font-size:28px;font-weight:900;letter-spacing:-.02em}
+.sum ul{list-style:none;margin:8px 0 0;padding:0}.sum li{display:flex;justify-content:space-between;padding:3px 0;font-size:12.5px;color:#666}
+.sum p.s{margin:6px 0 0;font-size:11.5px;color:#999}
+.tk2{margin-top:12px;border-radius:22px;background:#FFF7E8;padding:16px}.tk2 h2{margin:0;font-size:15px;font-weight:900}
+.tk2 ol{margin:10px 0 0;padding-left:18px;font-size:13px;line-height:1.7;overflow-wrap:anywhere}.tk2 p{margin:8px 0 0;font-size:11.5px;line-height:1.6;color:#8A6A2A}
+.cp{margin-top:10px;border:0;border-radius:99px;background:#fff;padding:8px 14px;font-size:12.5px;font-weight:900;color:#C07800}
+/* 자취 후기 */
+.cm{margin-top:36px;border-top:1px solid #EEE;padding-top:24px}
+.cm .hd2{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+.cm h2{margin:0;font-size:20px;font-weight:900}.cm .hd2 p{margin:4px 0 0;font-size:12px;color:#999}
+.cnt{flex:none;font-size:12px;font-weight:800;color:#999}
+.tabs{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}.tabs button{border:0;border-radius:99px;background:#F3F1EF;padding:7px 12px;font-size:12.5px;font-weight:800;color:#777}.tabs button.on{background:var(--ink);color:#fff}
+.comp{margin-top:12px;border-radius:20px;border:1px solid #E5E5E5;padding:12px}
+.comp .rw{display:flex;align-items:flex-start;gap:8px}
+.av{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:900;background:#FFE7EE}
+.comp textarea{flex:1;min-width:0;border:1px solid #E5E5E5;border-radius:14px;background:#FAFAFA;padding:10px 12px;font-size:14px;line-height:1.6;resize:none}
+.comp textarea:focus{outline:none;border-color:#FF9EB5;background:#fff}
+.comp .ft{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding-left:40px}.comp .ft span{font-size:11px;color:#999}
+.post{display:flex;align-items:center;gap:6px;min-height:40px;border:0;border-radius:14px;background:var(--pink);padding:0 16px;font-size:14px;font-weight:900;color:#fff}.post:disabled{opacity:.4}
+.rule{margin:8px 0 0;padding-left:40px;font-size:11.5px;line-height:1.6;color:#999;overflow-wrap:anywhere}
+.msg{margin:8px 0 0;padding-left:40px;font-size:12.5px;font-weight:800;line-height:1.5;overflow-wrap:anywhere}.msg.ok{color:#1F9D5A}.msg.no{color:#C2410C}
+.sug{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding-left:40px}.sug button{border:0;border-radius:99px;background:#FFE7EE;padding:6px 10px;font-size:12px;font-weight:800;color:#B76B80;text-align:left}
+.prof{margin-top:8px;padding-left:40px}.prof .in{margin-top:4px;font-size:14px;padding:10px 12px}.prof label{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12.5px;font-weight:700}
+.list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:12px}
+.it{border-radius:20px;background:#FAF9F8;padding:16px}
+.it .h{display:flex;align-items:center;gap:8px}.it .h .n{flex:1;min-width:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.it .h b{font-size:13px;overflow-wrap:anywhere}.it .h small{font-size:11px;color:#999}
+.lkb{flex:none;display:flex;align-items:center;gap:4px;border:0;border-radius:99px;background:#fff;padding:6px 10px;font-size:12px;font-weight:800;color:#777}.lkb.on{background:#FFE7EE;color:#FF3D6B}
+.mn{flex:none;border:0;background:none;padding:4px;font-size:15px;color:#999}
+.it p{margin:10px 0 0;font-size:13.5px;line-height:1.7;color:#444;white-space:pre-wrap;overflow-wrap:anywhere}
+.mo{display:block;width:100%;margin-top:4px;border:0;border-radius:16px;background:#F3F1EF;padding:12px;font-size:13px;font-weight:800;color:#777}
+.empty{border-radius:20px;background:#FAF9F8;padding:20px;text-align:center;font-size:13.5px;line-height:1.6;color:#999}
+.foot{margin:16px 0 0;font-size:11.5px;line-height:1.65;color:#999}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:14px;padding:10px 14px;font-size:13px;max-width:88%;z-index:90;opacity:0;pointer-events:none;transition:opacity .2s}.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<main class="app">
+  <header><div class="me"><i aria-hidden="true">🏠</i><b>포도야 · 첫 자취 비서</b></div><button class="x" id="close" aria-label="닫기">✕ 닫기</button></header>
+  <div class="tip"><span aria-hidden="true">✨</span><span>자취를 앞두고 있다면, 계약부터 생활 준비까지 순서대로 정리해 드릴게요.</span></div>
+  <nav aria-label="진행 단계"><div class="steps" id="prog"></div></nav>
+  <h1 id="ttl"></h1>
+  <p class="lead" id="lead"></p>
+  <div id="view"></div>
+
+  <section class="cm" aria-label="자취 후기">
+    <div class="hd2"><div><h2>자취 후기</h2><p id="cmSub">먼저 자취한 사람들의 이야기예요</p></div><span class="cnt" id="cmCnt">0개</span></div>
+    <div class="tabs" id="cmTabs"></div>
+    <div class="comp" id="comp"></div>
+    <ul class="list" id="cmList"></ul>
+    <p class="foot">✦ 후기는 접속한 나라의 언어(글자)로 써야 올라가요. 욕설·비하, 부정적인 말, 양도·판매, 연락처·링크는 올라가지 않아요. 신고가 3번 쌓이면 숨겨지고 관리자가 확인해요.</p>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+(function(){
+"use strict";
+var $=function(id){ return document.getElementById(id); };
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+var tt=null; function toast(m){ var t=$("toast"); t.textContent=m; t.classList.add("on"); clearTimeout(tt); tt=setTimeout(function(){ t.classList.remove("on"); },3000); }
+var CK='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+var LBL=["시작","확인 중","결과","결정","완료"];
+var TTL={1:"첫 자취, 어디부터 시작할까요?",2:"첫 자취 준비를 확인하고 있어요",3:"포도야가 정리한 첫 자취 순서",4:"이 순서대로 진행할까요?",5:"첫 자취 준비가 정리됐어요"};
+var LEAD={1:"입주일과 금액을 적고 버튼을 눌러 보세요. 필요한 준비를 한 번에 모아 드릴게요.",2:"계약, 신청 순서, 생활비를 함께 살펴보고 있어요.",3:"먼저 확인할 것부터 정리했어요. 끝낸 것은 눌러서 지워 가요.",4:"아래 순서를 그대로 따라가면 돼요. 날짜 알림도 맞출 수 있어요.",5:"체크리스트가 정리됐어요. 계약 전에 금액과 특약을 다시 확인해 보세요."};
+var KINDS=["월세","전세","반전세"];
+/* ① 집 계약 체크리스트 (널리 알려진 사실만) — [id, 할 일, 덧붙임, 링크 이름, 링크] */
+var CONTRACT=[["reg","등기부등본으로 집주인·근저당 확인하기","계약 전과 잔금 날 한 번 더 떼 보면 좋아요","인터넷등기소","https://www.iros.go.kr"],
+  ["own","등기부상 집주인과 직접 계약하기","대리인이면 위임장과 인감증명서를 확인해요"],
+  ["dep","보증금 반환 조건과 날짜 확인하기","돌려받는 날을 계약서에 날짜로 적어요"],
+  ["fee","관리비에 들어가는 항목과 따로 내는 항목 나누기","인터넷·수도·가스가 포함인지 물어봐요"],
+  ["spc","특약은 말이 아니라 계약서에 적기","아래 완료 화면에 특약 예시가 있어요"]];
+var KEY="cf-home1-v1", ST={};
+function load(){ try{ ST=JSON.parse(localStorage.getItem(KEY)||"{}")||{}; }catch(e){ ST={}; }
+  var d=ST; if(!d.kind) d.kind="월세"; ["move","rent","fee","deposit","life"].forEach(function(k){ if(d[k]==null) d[k]=""; }); if(!d.done) d.done={}; if(!d.rem) d.rem={net:true,day:true,rep:true}; }
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){} }
+var M={step:1,busy:false,rem:null};
+function num(v){ var n=parseFloat(String(v||"").replace(/[^\d.]/g,"")); return n>0?n:0; }
+function man(n){ return (Math.round(n*10)/10).toLocaleString("ko-KR")+"만 원"; }
+function moveD(){ if(!/^\d{4}-\d{2}-\d{2}$/.test(ST.move)) return null; var p=ST.move.split("-"); return new Date(+p[0],+p[1]-1,+p[2]); }
+function addD(d,k){ var x=new Date(d.getTime()); x.setDate(x.getDate()+k); return x; }
+function dstr(d){ return (d.getMonth()+1)+"월 "+d.getDate()+"일("+"일월화수목금토"[d.getDay()]+")"; }
+/* 전월세 신고 대상인지 (금액만으로 · 지역은 화면에 적어 둠) */
+function needReport(){ return num(ST.deposit)>6000||num(ST.rent)>30; }
+function go(n){ M.step=n; draw(); try{ window.scrollTo(0,0); }catch(e){} }
+
+/* ② 신청 순서 — 입주일로 날짜 계산 */
+function plan(){ var d=moveD();
+  return [["인터넷","입주 1~2주 전에 설치 날짜 예약",d?addD(d,-14):null,"설치 기사 방문이 필요해 미리 잡아야 입주 날 쓸 수 있어요"],
+    ["전기","입주 당일 계량기 숫자 사진 찍기",d,"한전 고객센터(123)·한전ON에서 명의 변경을 신청해요"],
+    ["수도","입주 당일 계량기 확인 + 누수 확인",d,"관리사무소나 지역 상수도 사업소에 사용자 변경을 알려요"],
+    ["가스","입주 전에 도시가스 개통 예약",d?addD(d,-3):null,"안전 점검 기사가 방문해야 열어 줘요"],
+    ["전입신고","입주하고 14일 안에 (되도록 당일) + 확정일자",d,"정부24나 주민센터에서 해요. 대항력은 전입신고 다음 날 0시부터 생겨요"]]; }
+
+function draw(){
+  var n=M.step;
+  $("prog").innerHTML=LBL.map(function(x,i){ var k=i+1; return '<div><i class="'+(n>=k?"on":"")+'"></i><p class="'+(n===k?"cur":n>k?"past":"")+'">'+k+'. '+x+'</p></div>'; }).join("");
+  $("ttl").textContent=TTL[n]; $("lead").textContent=LEAD[n];
+  var h="";
+  if(n===1){
+    h='<div class="sec"><div class="ask"><p class="q">곧 자취해요.<br>무엇부터 해야 할까요?</p><p class="s">집 계약 · 인터넷 · 생활비<br>세 가지를 한 번에 확인할게요.</p>'
+     +'<label class="lab" for="hMove">입주 예정일</label><input class="in" id="hMove" type="date" value="'+esc(ST.move)+'">'
+     +'<span class="lab">계약 종류</span><div class="chips">'+KINDS.map(function(k){ return '<button type="button" data-kind="'+k+'" class="'+(k===ST.kind?"on":"")+'">'+k+'</button>'; }).join("")+'</div>'
+     +'<div class="g2"><div><label class="lab" for="hDep">보증금</label><div class="won"><input class="in" id="hDep" inputmode="decimal" placeholder="1000" value="'+esc(ST.deposit)+'"><span>만 원</span></div></div>'
+     +'<div><label class="lab" for="hRent">월세</label><div class="won"><input class="in" id="hRent" inputmode="decimal" placeholder="'+(ST.kind==="전세"?"0":"50")+'" value="'+esc(ST.rent)+'"><span>만 원</span></div></div></div>'
+     +'<div class="g2"><div><label class="lab" for="hFee">관리비</label><div class="won"><input class="in" id="hFee" inputmode="decimal" placeholder="7" value="'+esc(ST.fee)+'"><span>만 원</span></div></div>'
+     +'<div><label class="lab" for="hLife">한 달 생활비</label><div class="won"><input class="in" id="hLife" inputmode="decimal" placeholder="식비·통신비" value="'+esc(ST.life)+'"><span>만 원</span></div></div></div>'
+     +'<p class="hint">금액은 적은 만큼만 더해요. 몰라도 비워 두고 시작할 수 있어요.</p>'
+     +'<button class="go" id="hGo">포도야, 곧 자취해 ➜</button></div>'
+     +'<div class="three"><div><em>🏡</em>계약</div><div><em>🔌</em>신청</div><div><em>💰</em>생활비</div></div></div>';
+  } else if(n===2){
+    h='<div class="sec" aria-live="polite"><div class="load"><div class="sp" aria-hidden="true"></div><b>집 계약 + 인터넷 + 생활비<br>확인 중...</b><p>조금만 기다려 주세요.</p><div class="dots" aria-hidden="true"><i></i><i></i><i></i></div></div></div>';
+  } else if(n===3){
+    var P=plan(), dn=ST.done;
+    h='<div class="sec">'
+     +'<article class="cd c1"><div class="t"><i>🏡</i><div><h2>집 계약 체크리스트</h2><p>등기부 · 보증금 · 관리비 · 특약</p></div></div>'
+     +CONTRACT.map(function(c){ return '<button type="button" class="ck'+(dn[c[0]]?" on":"")+'" data-done="'+c[0]+'" aria-pressed="'+(dn[c[0]]?"true":"false")+'"><span class="bx">'+CK+'</span><span>'+esc(c[1])+'<small>'+esc(c[2])+'</small></span></button>'
+       +(c[4]?'<a class="lk" href="'+c[4]+'" target="_blank" rel="noopener" style="display:inline-block;margin:2px 0 0 26px;font-size:12px">'+esc(c[3])+' 열기 ↗</a>':''); }).join("")
+     +(needReport()?'<button type="button" class="ck'+(dn.rep?" on":"")+'" data-done="rep"><span class="bx">'+CK+'</span><span>계약하고 30일 안에 전월세 신고하기<small>보증금 6천만 원 초과 또는 월세 30만 원 초과면 대상이에요 (수도권·광역시·세종·제주·도의 시 지역). 신고하면 확정일자도 함께 받아요</small></span></button><a class="lk" href="https://rtms.molit.go.kr" target="_blank" rel="noopener" style="display:inline-block;margin:2px 0 0 26px;font-size:12px">부동산거래관리시스템 열기 ↗</a>':'')
+     +(ST.kind!=="월세"?'<button type="button" class="ck'+(dn.hug?" on":"")+'" data-done="hug"><span class="bx">'+CK+'</span><span>전세보증금 반환보증 가입 알아보기<small>집주인이 보증금을 못 돌려줄 때를 대비하는 보험이에요. 가입 조건은 기관마다 달라요</small></span></button>':'')
+     +'</article>'
+     +'<article class="cd c2"><div class="t"><i>🔌</i><div><h2>인터넷 + 전기 + 수도 + 가스 순서</h2><p>'+(moveD()?esc(dstr(moveD()))+' 입주 기준':"입주일을 넣으면 날짜를 계산해요")+'</p></div></div><ol class="ol">'
+     +P.map(function(p,i){ return '<li><em>'+(i+1)+'</em><span>'+(p[2]?'<span class="d">'+esc(dstr(p[2]))+'</span>':'')+'<b>'+esc(p[0])+'</b> · '+esc(p[1])+'<br><span style="font-size:11.5px;color:#5A6A7D">'+esc(p[3])+'</span></span></li>'; }).join("")+'</ol></article>'
+     +'<article class="cd c3"><div class="t"><i>🛒</i><div><h2>먼저 살 것 3개</h2><p>첫날 밤부터 바로 써요</p></div></div>'
+     +'<div class="buy"><div><em>🛏️</em>이불</div><div><em>🍲</em>냄비</div><div><em>🧹</em>청소 도구</div></div><p class="n">이불이 없으면 첫날이 제일 힘들어요. 나머지는 살아 보면서 채워도 돼요.</p></article>'
+     +'<button class="go k" id="hTo4">다음으로 ➜</button></div>';
+  } else if(n===4){
+    var d=moveD(), r=M.rem;
+    var RM=[["net","인터넷 설치 예약하기",d?addD(d,-14):null],["day","입주 날: 전입신고·확정일자·계량기 사진",d],["rep","전월세 신고 했는지 확인 (계약일부터 30일 안)",d&&needReport()?addD(d,1):null]];
+    h='<div class="sec"><div class="plan"><p class="h">이렇게 진행할게요</p><ol><li>1 · 계약 특약과 등기부부터 확인하기</li><li>2 · 인터넷 → 가스 → 전기·수도 → 전입신고</li><li>3 · 이불 · 냄비 · 청소 도구 준비하기</li></ol>'
+     +'<p class="h" style="margin-top:14px">날짜 알림 (오전 10시)</p>'
+     +RM.filter(function(x){ return x[2]; }).map(function(x){ return '<div class="al"><div><b>'+esc(x[1])+'</b><small>'+esc(dstr(x[2]))+' 오전 10시</small></div><button type="button" class="sw'+(ST.rem[x[0]]?" on":"")+'" data-rem="'+x[0]+'" aria-pressed="'+(ST.rem[x[0]]?"true":"false")+'" aria-label="'+esc(x[1])+' 알림"></button></div>'; }).join("")
+     +(d?'':'<p style="margin:8px 0 0;font-size:12.5px;color:#888">입주일을 넣으면 날짜 알림을 맞출 수 있어요.</p>')
+     +(r?'<div class="res '+(r.ok?"ok":"no")+'">'+esc(r.txt)+'</div>':'')+'</div>'
+     +'<button class="go" id="hOk"'+(M.busy?" disabled":"")+'>'+(M.busy?"알림 맞추는 중…":"이 순서대로 할게 ✓")+'</button><button class="alt" id="hB3">결과 다시 보기</button></div>';
+  } else {
+    var R=num(ST.rent), F=num(ST.fee), L=num(ST.life), tot=R+F+L, cnt=Object.keys(ST.done).filter(function(k){ return ST.done[k]; }).length;
+    h='<div class="sec"><div class="done"><div class="t"><i>'+CK.replace(/12/g,"18")+'</i>체크리스트 저장 완료</div><p>계약 · 신청 · 준비 목록을 이 폰에 남겼어요. 끝낸 일 '+cnt+'개.</p>'
+     +'<div class="sum"><p class="l">월세 + 관리비 + 생활비 · 한 달 합계</p><b>'+(tot?man(tot):"금액을 적으면 보여 줘요")+'</b>'
+     +(tot?'<ul>'+(R?'<li><span>월세</span><span>'+man(R)+'</span></li>':'')+(F?'<li><span>관리비</span><span>'+man(F)+'</span></li>':'')+(L?'<li><span>생활비</span><span>'+man(L)+'</span></li>':'')+'</ul>':'')
+     +'<p class="s">내가 적은 금액만 더했어요. 전기·가스·수도 요금은 쓰는 만큼 따로 나와요.</p></div></div>'
+     +'<div class="tk2"><h2>⚠️ 계약할 때 이런 특약을 넣어 보세요 (예시)</h2><ol id="spc"><li>임대인은 계약 종료일에 보증금을 임차인에게 반환한다.</li><li>통상적인 사용으로 생긴 마모·노후는 원상복구 범위에서 제외한다.</li><li>관리비에는 (　　　) 항목이 포함된다.</li><li>임대인은 잔금일 다음 날까지 근저당 등 새 권리를 설정하지 않는다.</li></ol>'
+     +'<p>예시 문구예요. 내 상황에 맞게 고친 뒤 집주인과 합의해서 계약서에 적어요. 걱정되는 계약은 공인중개사나 법률 상담(대한법률구조공단 132)에 물어봐요.</p><button type="button" class="cp" id="hCopy">📋 특약 예시 복사</button></div>'
+     +'<button class="go k" id="hNew">↺ 처음부터 다시 보기</button></div>';
+  }
+  $("view").innerHTML=h;
+}
+function readForm(){ var g=function(id){ var e=$(id); return e?e.value:null; }, v;
+  if((v=g("hMove"))!==null) ST.move=v; if((v=g("hDep"))!==null) ST.deposit=v.replace(/[^\d.]/g,"").slice(0,7); if((v=g("hRent"))!==null) ST.rent=v.replace(/[^\d.]/g,"").slice(0,5);
+  if((v=g("hFee"))!==null) ST.fee=v.replace(/[^\d.]/g,"").slice(0,5); if((v=g("hLife"))!==null) ST.life=v.replace(/[^\d.]/g,"").slice(0,5); save(); }
+function start(){ readForm(); go(2); setTimeout(function(){ if(M.step===2) go(3); },1500); }
+
+/* ── 서버 (알림·후기 · 로그인 필요) ── */
+function token(){
+  try{ var c=window.__cfSbClient||(window.parent&&window.parent!==window?window.parent.__cfSbClient:null); if(c&&c.auth&&c.auth.getSession) return c.auth.getSession().then(function(r){ var s=r&&r.data&&r.data.session; return s?s.access_token:null; }); }catch(e){}
+  try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var t=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)); if(t) return Promise.resolve(t); } } }catch(e){}
+  return Promise.resolve(null);
+}
+function post(path,body){
+  return token().then(function(t){ if(!t) throw {login:1};
+    return fetch(path,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify(body)})
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(r.status===401) throw {login:1,msg:j.error}; if(!r.ok||j.error) throw {msg:j.error||("오류 "+r.status),j:j}; return j; }); }); });
+}
+function getJ(path){ return token().then(function(t){ var h={}; if(t) h.Authorization="Bearer "+t; return fetch(path,{headers:h}).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok||j.error) throw {msg:j.error||("오류 "+r.status)}; return j; }); }); }); }
+function setRem(){
+  var d=moveD(), now=new Date(), jobs=[];
+  var at10=function(x){ var y=new Date(x.getTime()); y.setHours(10,0,0,0); return y; };
+  if(d){
+    if(ST.rem.net){ var a=at10(addD(d,-14)); if(a>now) jobs.push([a,"🏠 인터넷 설치 예약하기 — "+dstr(d)+" 입주"]); }
+    if(ST.rem.day){ var b=at10(d); if(b>now) jobs.push([b,"🏠 입주 날 — 전입신고·확정일자·계량기 사진"]); }
+    if(ST.rem.rep&&needReport()){ var c=at10(addD(d,1)); if(c>now) jobs.push([c,"🏠 전월세 신고했는지 확인 (계약일부터 30일 안)"]); }
+  }
+  if(!jobs.length){ go(5); return; }
+  M.busy=true; M.rem=null; draw();
+  var ok=0, fail=null;
+  jobs.reduce(function(p,j){ return p.then(function(){ return post("/api/hub",{op:"remind_add",text:j[1].slice(0,80),kind:"once",at:j[0].toISOString(),off:-new Date().getTimezoneOffset(),hh:10,mm:0}).then(function(){ ok++; },function(e){ fail=e; }); }); },Promise.resolve())
+  .then(function(){ M.busy=false;
+    if(ok){ M.rem={ok:true,txt:"🔔 알림 "+ok+"개 넣음"}; draw(); setTimeout(function(){ if(M.step===4) go(5); },800); }
+    else { M.rem={ok:false,txt:fail&&fail.login?"로그인하면 알림을 넣을 수 있어요 — 알림 없이 다음으로 가려면 한 번 더 눌러요":"알림을 넣지 못했어요 — "+((fail&&fail.msg)||"잠시 뒤 다시 해 주세요")}; M.failed=true; draw(); } });
+}
+function copySpc(){ var t=Array.prototype.map.call(document.querySelectorAll("#spc li"),function(li,i){ return (i+1)+". "+li.textContent; }).join("\n");
+  try{ navigator.clipboard.writeText(t).then(function(){ toast("📋 특약 예시를 복사했어요"); },function(){ toast("복사가 안 돼요 — 길게 눌러 복사해 주세요"); }); }catch(e){ toast("복사가 안 돼요 — 길게 눌러 복사해 주세요"); } }
+
+/* ── 자취 후기 (/api/ticket · board=home1) ── */
+var LF={ko:"🇰🇷",ja:"🇯🇵",zh:"🇨🇳",th:"🇹🇭",vi:"🇻🇳",latin:"🌐"};
+var SUG={ko:["이불부터 사길 잘했어요","특약은 꼭 계약서에 적으세요","전입신고는 입주 날 바로 했어요"],ja:["最初に布団を買って正解でした","契約内容は必ず書面に残しましょう"],zh:["先买被子真的很对","合同条款一定要写进去"],th:["ซื้อผ้าห่มก่อนเป็นเรื่องดีมาก","เงื่อนไขพิเศษต้องเขียนในสัญญา"],vi:["Mua chăn trước là quyết định đúng","Điều khoản nhớ ghi vào hợp đồng"],latin:["Buying bedding first was the best idea","Put every promise in the contract"]};
+var C={view:"me",sort:"new",items:[],me:null,more:false,busy:false,msg:null,loaded:false,err:""};
+function ago(s){ var t=Date.parse(s); if(!t) return ""; var m=Math.floor((Date.now()-t)/6e4); if(m<1) return "방금"; if(m<60) return m+"분 전"; var h=Math.floor(m/60); if(h<24) return h+"시간 전"; var d=Math.floor(h/24); return d<7?d+"일 전":new Date(t).toLocaleDateString("ko-KR"); }
+function loadC(more){
+  var q="/api/ticket?op=list&board=home1&view="+C.view+"&sort="+C.sort+(more&&C.items.length&&C.sort==="new"?"&before="+C.items[C.items.length-1].id:"");
+  return getJ(q).then(function(j){ C.me=j.me||C.me; C.items=more?C.items.concat(j.items||[]):(j.items||[]); C.more=!!j.more; if(j.view) C.view=j.view; C.loaded=true; C.err=""; drawC(); },
+    function(e){ C.loaded=true; C.err=(e&&e.msg)||"후기를 불러오지 못했어요"; drawC(); });
+}
+function drawC(){
+  var me=C.me||{}, need=me.need;
+  $("cmCnt").textContent=C.items.length+(C.more?"+":"")+"개";
+  $("cmSub").textContent=need?(me.country_name||"지금 나라")+"에서는 "+need.label+"로 쓴 후기를 먼저 보여 줘요":"먼저 자취한 사람들의 이야기예요";
+  $("cmTabs").innerHTML=(need?'<button type="button" data-view="me" class="'+(C.view==="me"?"on":"")+'">'+(LF[need.code]||"")+' '+esc(need.label.replace(/\(.*\)/,""))+'</button><button type="button" data-view="all" class="'+(C.view==="all"?"on":"")+'">🌍 모든 나라</button>':'')
+    +'<button type="button" data-sort="new" class="'+(C.sort==="new"?"on":"")+'">최신순</button><button type="button" data-sort="top" class="'+(C.sort==="top"?"on":"")+'">좋아요순</button>';
+  var comp="";
+  if(!me.login) comp='<div class="rw"><span class="av">나</span><div class="empty" style="flex:1;padding:12px;text-align:left">로그인하면 자취 후기를 쓰고 좋아요를 누를 수 있어요.</div></div>';
+  else if(!me.has_profile||me.age_ok===null) comp='<div class="rw"><span class="av">나</span><div style="flex:1;font-size:13.5px;font-weight:800;line-height:1.5">후기에 보일 닉네임을 정해 주세요<br><span style="font-weight:600;color:#999;font-size:12px">누리트립·티켓팅·덕질 후기와 같은 닉네임을 써요</span></div></div>'
+    +'<div class="prof"><input class="in" id="cNick" maxlength="12" placeholder="한글·영문·숫자 2~12글자"><label><input type="checkbox" id="cAge"> 만 14세 이상이에요</label><button type="button" class="post" id="cProf" style="margin-top:8px">닉네임 정하기</button></div>';
+  else if(me.age_ok===false) comp='<div class="empty">만 14세 미만은 후기·좋아요를 할 수 없어요. 후기는 볼 수 있어요.</div>';
+  else { var sg=SUG[need?need.code:"ko"]||SUG.ko;
+    comp='<label for="cBody" style="font-size:13px;font-weight:800">내 후기 남기기</label><div class="rw" style="margin-top:8px"><span class="av">'+esc(String(me.nick||"나").slice(0,1))+'</span><textarea id="cBody" rows="2" maxlength="120" placeholder="'+(need&&need.code!=="ko"?"":"처음 자취할 때 가장 먼저 한 일을 적어 보세요")+'"></textarea></div>'
+     +'<div class="sug">'+sg.map(function(s){ return '<button type="button" data-sug="'+esc(s)+'">'+esc(s)+'</button>'; }).join("")+'</div>'
+     +'<div class="ft"><span id="cLen">0/120</span><button type="button" class="post" id="cPost"'+(C.busy?" disabled":"")+'>➤ 남기기</button></div>'
+     +(need?'<p class="rule">'+esc(me.country_name||"이 나라")+'에서는 '+esc(need.label)+'로 써야 올라가요.</p>':'');
+  }
+  if(C.msg) comp+='<p class="msg '+(C.msg.ok?"ok":"no")+'" role="status">'+esc(C.msg.t)+'</p>';
+  var keep=$("cBody")?$("cBody").value:""; $("comp").innerHTML=comp; if($("cBody")&&keep){ $("cBody").value=keep; $("cLen").textContent=keep.length+"/120"; }
+  $("cmList").innerHTML=!C.loaded?'<li class="empty">후기를 불러오는 중…</li>':C.err&&!C.items.length?'<li class="empty">'+esc(C.err)+'</li>':!C.items.length?'<li class="empty">아직 후기가 없어요. 첫 후기를 남겨 주세요!</li>'
+    :C.items.map(function(x){ return '<li class="it"><div class="h"><span class="av">'+esc(String(x.nick||"?").slice(0,1))+'</span><div class="n"><b>'+esc(x.nick)+(C.view==="all"&&LF[x.lang]?' '+LF[x.lang]:'')+'</b><small>'+esc(ago(x.at))+'</small></div>'
+      +'<button type="button" class="lkb'+(x.liked?" on":"")+'" data-like="'+x.id+'" aria-pressed="'+(x.liked?"true":"false")+'" aria-label="'+esc(x.nick)+' 후기 좋아요 '+x.likes+'개"><svg width="15" height="15" viewBox="0 0 24 24" fill="'+(x.liked?"currentColor":"none")+'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>'+x.likes+'</button>'
+      +'<button type="button" class="mn" data-'+(x.mine?"del":"rep")+'="'+x.id+'" aria-label="'+(x.mine?"내 후기 지우기":"신고하기")+'">'+(x.mine?"🗑":"⋯")+'</button></div><p>'+esc(x.body)+'</p></li>'; }).join("")
+    +(C.more?'<li><button type="button" class="mo" id="cMore">후기 더 보기</button></li>':'');
+}
+function addC(){
+  var e=$("cBody"); var t=e?e.value.trim():""; if(!t){ C.msg={ok:false,t:"후기를 먼저 입력해 주세요."}; return drawC(); }
+  C.busy=true; C.msg=null; drawC(); $("cBody").value=t;
+  post("/api/ticket",{op:"add",board:"home1",body:t}).then(function(j){ C.busy=false; C.items.unshift(j.item); C.msg={ok:true,t:"후기를 올렸어요"}; var b=$("cBody"); if(b) b.value=""; drawC(); },
+    function(er){ C.busy=false; C.msg={ok:false,t:er.login?"로그인하면 후기를 쓸 수 있어요":(er.msg||"올리지 못했어요")}; if(er.j&&er.j.profile&&C.me) C.me.has_profile=false; drawC(); });
+}
+
+document.addEventListener("click",function(e){
+  var b=e.target.closest("button"); if(!b) return; var id=b.id;
+  if(id==="close"){ try{ if(window.parent!==window&&window.parent.cfPageClose){ window.parent.cfPageClose(); return; } }catch(x){} location.href="/"; return; }
+  if(b.hasAttribute("data-kind")){ readForm(); ST.kind=b.getAttribute("data-kind"); if(ST.kind==="전세") ST.rent=""; save(); return draw(); }
+  if(id==="hGo") return start();
+  if(b.hasAttribute("data-done")){ var k=b.getAttribute("data-done"); ST.done[k]=!ST.done[k]; save(); return draw(); }
+  if(id==="hTo4"){ M.rem=null; M.failed=false; return go(4); }
+  if(b.hasAttribute("data-rem")){ var r=b.getAttribute("data-rem"); ST.rem[r]=!ST.rem[r]; save(); return draw(); }
+  if(id==="hOk"){ if(M.failed) return go(5); return setRem(); }
+  if(id==="hB3") return go(3);
+  if(id==="hCopy") return copySpc();
+  if(id==="hNew") return go(1);
+  if(b.hasAttribute("data-view")){ C.view=b.getAttribute("data-view"); C.loaded=false; drawC(); return loadC(); }
+  if(b.hasAttribute("data-sort")){ C.sort=b.getAttribute("data-sort"); C.loaded=false; drawC(); return loadC(); }
+  if(b.hasAttribute("data-sug")){ var tb=$("cBody"); if(tb){ tb.value=b.getAttribute("data-sug"); $("cLen").textContent=tb.value.length+"/120"; tb.focus(); } return; }
+  if(id==="cPost") return addC();
+  if(id==="cMore") return loadC(true);
+  if(id==="cProf"){ var nk=($("cNick").value||"").trim(), ag=!!$("cAge").checked;
+    post("/api/trip",{op:"profile",nick:nk,age14:ag}).then(function(j){ C.me.has_profile=true; C.me.nick=j.nick; C.me.age_ok=!!j.age_ok; C.msg=null; drawC(); },function(er){ C.msg={ok:false,t:er.msg||"닉네임을 정하지 못했어요"}; drawC(); }); return; }
+  if(b.hasAttribute("data-like")){ var lid=+b.getAttribute("data-like");
+    post("/api/ticket",{op:"like",id:lid}).then(function(j){ C.items.forEach(function(x){ if(x.id===lid){ x.liked=j.liked; x.likes=j.likes; } }); drawC(); },function(er){ toast(er.login?"로그인하면 좋아요를 누를 수 있어요":(er.msg||"좋아요를 못 눌렀어요")); }); return; }
+  if(b.hasAttribute("data-del")){ var did=+b.getAttribute("data-del"); if(!confirm("내 후기를 지울까요?")) return;
+    post("/api/ticket",{op:"del",id:did}).then(function(){ C.items=C.items.filter(function(x){ return x.id!==did; }); drawC(); toast("지웠어요"); },function(er){ toast(er.msg||"지우지 못했어요"); }); return; }
+  if(b.hasAttribute("data-rep")){ var rid=+b.getAttribute("data-rep");
+    var rr=prompt("신고 이유를 골라 번호를 적어 주세요\n1 욕설·비하\n2 부정적인 말·괴롭힘\n3 양도·판매·광고\n4 개인정보 노출\n5 기타","1"); if(rr==null) return;
+    var reason=({"1":"욕설·비하","2":"부정적·괴롭힘","3":"양도·판매·광고","4":"개인정보 노출","5":"기타"})[String(rr).trim()]||"기타";
+    post("/api/ticket",{op:"report",id:rid,reason:reason}).then(function(j){ if(j.hidden) C.items=C.items.filter(function(x){ return x.id!==rid; }); drawC(); toast(j.hidden?"신고가 쌓여 숨겼어요":"신고했어요 — 고마워요"); },function(er){ toast(er.login?"로그인하면 신고할 수 있어요":(er.msg||"신고하지 못했어요")); }); return; }
+});
+document.addEventListener("input",function(e){ var t=e.target;
+  if(t.id==="cBody"){ var l=$("cLen"); if(l) l.textContent=t.value.length+"/120"; if(C.msg){ C.msg=null; var m=document.querySelector(".msg"); if(m) m.remove(); } }
+});
+document.addEventListener("change",function(e){ if(/^h(Move|Dep|Rent|Fee|Life)$/.test(e.target.id)) readForm(); });
+
+load(); draw(); loadC();
+})();
+</script>
+</body>
+</html>
