@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F3F1EA">
+<title>🏃 운동·건강 비서 · coverfo</title>
+<!-- coverfo 🏃 운동·건강 비서 — public/move/index.html (v623 · 🤖 포도야 비서 ⑪ · 보내 주신 시안 디자인 기준)
+     © 2026 coverfo All Rights Reserved
+     5단계: ① "소리야, 오늘 운동 뭐 할까?" → ② 어제 걸음 수 + 병원 기록 확인 중 → ③ 운동 3개 (걷기 / 스트레칭 10분 / 오늘은 쉬기) + 몸 상태 이유
+            → ④ "20분 걷기로 할게" → ⑤ 운동 설정 + 내일 아침 알림 + "무릎 아프면 바로 멈춰"
+     · 걸음 수: 웹은 폰 걸음 수를 읽을 수 없어서 내가 건강 앱에서 보고 적음 (모르면 비워 둠)
+     · 병원 기록: 이 폰의 🏥 병원·약 비서 기록(localStorage cf-clinic-v1)을 이 폰 안에서만 읽음 — 3일 안 기록만, 끌 수 있음
+     · 운동 추천: 내가 적은 걸음 수·몸 상태·아픈 곳 + 날씨(비·미세먼지)로 이 폰에서 정해진 규칙으로 고름 (AI·서버로 건강 정보 안 보냄 · 진단 아님)
+     · 날씨: 기존 /api/tour op:'wx' (기상청 단기예보 · 에어코리아 · 로그인 필요) — 위치만 보냄 · 실패해도 날씨 없이 진행
+     · 알림: 기존 /api/hub remind_add (로그인 필요 · 무료) — 알림 글에는 몸 상태를 넣지 않음
+     · 이 기기에만 저장: 걸음 수·몸 상태·고른 운동 기록·알림 시각 (localStorage cf-move-v1) -->
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#F3F1EA;color:#202923;font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+svg{display:block}
+.app{max-width:430px;min-height:100dvh;margin:0 auto;background:#fff;padding:0 0 calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+@media(min-width:460px){.app{min-height:calc(100dvh - 32px);margin:16px auto;border-radius:2rem;box-shadow:0 18px 55px rgba(45,55,45,.16);overflow:hidden}}
+header{padding:20px 24px 12px}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:8px}.hd p{margin:0;font-size:13px;font-weight:700;color:#6A746B}
+.x{border:0;border-radius:999px;background:#F1F2EF;padding:6px 12px;font-size:12px;font-weight:800;color:#59615A}
+.dots{margin-top:16px;display:flex;justify-content:space-between}.dots span{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:15px;font-weight:800;background:#EDEEEA;color:#9AA098;transition:.2s}
+.dots span.now{background:#222B24;color:#fff;box-shadow:0 4px 10px rgba(0,0,0,.18)}.dots span.past{background:#CDEEDD;color:#1F5E3F}
+.pb{margin-top:8px;height:8px;border-radius:99px;background:#EDEEEA;overflow:hidden}.pb i{display:block;height:100%;border-radius:99px;background:#8FD7AE;transition:width .5s}
+.pl{margin-top:8px;display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:#8A918B}.pl span.on{color:#222B24}
+.sec{flex:1;display:flex;flex-direction:column;padding:8px 24px 8px}
+.hero{margin:8px auto 0;width:96px;height:96px;border-radius:2rem;background:#FFF0D6;display:grid;place-items:center;font-size:48px}
+h1{margin:20px 0 0;font-size:clamp(25px,7.4vw,30px);font-weight:800;line-height:1.28;letter-spacing:-.03em;overflow-wrap:anywhere}
+h1.c{text-align:center}
+.lead{margin:10px 0 0;font-size:15px;line-height:1.6;color:#6E776F;overflow-wrap:anywhere}.lead.c{text-align:center}
+.box{margin-top:16px;border-radius:1.3rem;background:#F4F7F3;padding:14px 16px}
+.box h3{margin:0;font-size:14px;font-weight:800;color:#34463A}.box p{margin:6px 0 0;font-size:12.5px;line-height:1.55;color:#7A837B}
+.row{display:flex;align-items:center;gap:8px;margin-top:10px}
+.row input{flex:1;min-width:0;border:1.5px solid #E1E6E0;border-radius:12px;background:#fff;padding:10px 12px;font-size:16px;font-weight:700}
+.row span{font-size:14px;font-weight:700;color:#59615A}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chips button{border:1.5px solid #E1E6E0;background:#fff;border-radius:99px;padding:8px 12px;font-size:13.5px;font-weight:700;color:#59615A}
+.chips button.on{border-color:#8FD7AE;background:#DFF5E7;color:#173E2B}
+.clin{margin-top:12px;border-radius:1.3rem;background:#FFF1F1;padding:14px 16px;display:flex;gap:10px;align-items:flex-start}
+.clin .t{flex:1;min-width:0}.clin b{display:block;font-size:14px;font-weight:800;color:#6F2F29;overflow-wrap:anywhere}.clin small{display:block;margin-top:4px;font-size:12px;line-height:1.5;color:#8A5A55}
+.sw{flex:none;width:48px;height:28px;border:0;border-radius:99px;background:#D8D8D8;position:relative;padding:3px}.sw i{display:block;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}.sw.on{background:#3DBB78}.sw.on i{transform:translateX(20px)}
+.mic{display:inline-flex;align-items:center;gap:6px;margin-top:14px;border:0;border-radius:99px;background:#F1F2EF;padding:8px 14px;font-size:13px;font-weight:800;color:#34463A;align-self:center}.mic.on{background:#3DBB78;color:#fff}
+.big{display:block;width:100%;margin-top:20px;border:0;border-radius:1.4rem;background:#CDEEDD;padding:20px;font-size:19px;font-weight:800;line-height:1.35;color:#173E2B;box-shadow:0 8px 0 #9FD9BC}
+.big:active{transform:translateY(4px);box-shadow:none}
+.soft{display:block;width:100%;margin-top:12px;border:0;border-radius:1.2rem;background:#fff;padding:13px;font-size:15px;font-weight:700;color:#687069;box-shadow:inset 0 0 0 1px #E3E6E2}
+.note{margin:12px 0 0;text-align:center;font-size:12px;line-height:1.6;color:#9AA098}
+.load{margin-top:24px;border-radius:1.5rem;background:#F4F7F3;padding:18px}
+.li{display:flex;align-items:center;gap:12px;padding:8px 0}.li+.li{border-top:1px solid #E6EBE5}
+.li .ic{flex:none;width:44px;height:44px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:20px}
+.li .t{min-width:0}.li b{display:block;font-size:15px;font-weight:800;overflow-wrap:anywhere}.li small{display:block;margin-top:2px;font-size:13px;color:#6E776F}
+.bnc{display:flex;gap:6px;margin-top:14px}.bnc i{width:10px;height:10px;border-radius:50%;background:#8FD7AE;animation:bo .9s ease-in-out infinite}.bnc i:nth-child(2){animation-delay:.18s}.bnc i:nth-child(3){animation-delay:.36s}
+@keyframes bo{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+.card{display:block;width:100%;text-align:left;border:0;border-radius:1.4rem;padding:16px;margin-top:12px}.card:active{transform:scale(.99)}
+.card .tp{display:flex;gap:12px;align-items:flex-start}.card .ic{flex:none;width:48px;height:48px;border-radius:1rem;background:rgba(255,255,255,.8);display:grid;place-items:center;font-size:24px}
+.card .tx{min-width:0}.card b{display:block;font-size:18px;font-weight:800;overflow-wrap:anywhere}.card em{display:block;margin-top:2px;font-style:normal;font-size:13px;font-weight:700;color:#667067}
+.card .rs{display:block;margin-top:8px;font-size:14px;line-height:1.6;color:#4C574F;overflow-wrap:anywhere}
+.card .dt{display:block;margin-top:12px;border-radius:.8rem;background:rgba(255,255,255,.65);padding:8px 12px;font-size:13px;line-height:1.55;color:#4C574F;overflow-wrap:anywhere}
+.tag{display:inline-block;margin-left:6px;vertical-align:2px;border-radius:99px;background:#222B24;color:#fff;padding:2px 8px;font-size:11px;font-weight:800}
+.k-walk{background:#DFF5E7}.k-stretch{background:#FFF0D6}.k-rest{background:#E7EAFD}
+.tip{margin-top:14px;border-radius:1.2rem;background:#F4F7F3;padding:12px 14px;font-size:13px;line-height:1.6;color:#5E6860}
+.pick{margin-top:16px;border-radius:1.5rem;padding:20px}.pick .tp{display:flex;gap:12px;align-items:center}.pick .ic{flex:none;width:48px;height:48px;border-radius:1rem;background:rgba(255,255,255,.8);display:grid;place-items:center;font-size:24px}
+.pick b{display:block;font-size:21px;font-weight:800;overflow-wrap:anywhere}.pick em{display:block;font-style:normal;font-size:13px;font-weight:700;color:#667067}.pick p{margin:14px 0 0;font-size:15px;line-height:1.6;color:#4C574F;overflow-wrap:anywhere}
+.ok{margin:8px auto 0;width:64px;height:64px;border-radius:50%;background:#CDEEDD;display:grid;place-items:center;color:#173E2B}
+.today{margin:8px 0 0;text-align:center;font-size:16px;font-weight:700;color:#526057;overflow-wrap:anywhere}
+.al{margin-top:20px;border-radius:1.3rem;background:#FFF0D6;padding:16px}.al .h{display:flex;align-items:center;gap:10px}.al .h svg{flex:none;color:#B97724}.al .h b{font-size:16px;font-weight:800;color:#4A3520;overflow-wrap:anywhere}
+.al .r{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}.al input[type=time]{border:0;border-radius:10px;background:#fff;padding:8px;font-size:15px;width:120px}
+.al label{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#6B5233}
+.al button{border:0;border-radius:10px;background:#B97724;color:#fff;padding:9px 14px;font-size:14px;font-weight:800}.al button:disabled{background:#D8B98F}
+.al small{display:block;margin-top:8px;font-size:12px;line-height:1.5;color:#8A7355}
+.stop{margin-top:12px;border-radius:1.3rem;background:#FFE6E3;padding:16px;display:flex;gap:10px;align-items:flex-start}.stop svg{flex:none;color:#C85B50;margin-top:2px}.stop b{display:block;font-size:16px;font-weight:800;line-height:1.5;color:#6F2F29;overflow-wrap:anywhere}.stop small{display:block;margin-top:4px;font-size:12.5px;line-height:1.5;color:#8A5A55}
+.again{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:20px;border:0;border-radius:1.4rem;background:#E7EAFD;padding:16px;font-size:17px;font-weight:800;color:#303B74}
+footer{margin:16px 24px 0;border-top:1px solid #EEF0EC;padding-top:12px;font-size:11px;line-height:1.6;color:#9AA098}
+footer b{color:#C85B50}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#222B24;color:#fff;border-radius:14px;padding:10px 14px;font-size:13px;max-width:88%;z-index:90;opacity:0;pointer-events:none;transition:opacity .2s}.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<main class="app">
+  <header>
+    <div class="hd"><p>소리야 - 운동 + 건강</p><button class="x" id="close" aria-label="닫기">✕ 닫기</button></div>
+    <div id="prog"></div>
+  </header>
+  <section class="sec" id="view"></section>
+  <footer>⚠️ 소리야는 의료 진단을 하지 않아요. 운동 중 <b>가슴이 아프거나 숨이 너무 차거나 어지러우면 바로 멈추고</b>, 심하면 <b>119</b>에 전화하세요.<br>🔒 걸음 수·몸 상태·병원 기록은 이 폰에만 있고 서버·AI로 보내지 않아요. <span id="src"></span></footer>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+(function(){
+"use strict";
+var $=function(id){ return document.getElementById(id); };
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+var tt=null; function toast(m){ var t=$("toast"); t.textContent=m; t.classList.add("on"); clearTimeout(tt); tt=setTimeout(function(){ t.classList.remove("on"); },2800); }
+var LBL=["물어보기","확인 중","골라보기","정하기","완료"];
+try{ var GP=window.parent; if(GP&&GP!==window){ ["__cfSbClient"].forEach(function(k){ if(GP[k]) window[k]=GP[k]; }); } }catch(e){}
+function I(n,s){ s=s||24; var P={
+  check:'<path d="M20 6 9 17l-5-5"/>',
+  bell:'<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M22 8c0-2.3-.8-4.3-2-6"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/><path d="M4 2C2.8 3.7 2 5.7 2 8"/>',
+  warn:'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  reset:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>' }[n]||"";
+  return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+P+'</svg>'; }
+
+/* ── 이 기기에 남기는 것: 걸음 수·몸 상태·고른 운동 기록·알림 시각 (날씨는 남기지 않음) ── */
+var KEY="cf-move-v1", ST={};
+function fresh(){ return {step:1,steps:"",feel:"",parts:[],useClin:true,at:Date.now()}; }
+function load(){ try{ ST=JSON.parse(localStorage.getItem(KEY)||"{}")||{}; }catch(e){ ST={}; } if(!ST.cur) ST.cur=fresh(); if(!ST.log) ST.log={}; if(!ST.rem) ST.rem={at:"08:00",daily:false}; }
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){} }
+function C(){ return ST.cur; }
+var MEM={wx:null,wxNote:"",cards:[],sel:-1,busy:false};
+function ymd(d){ return d.getFullYear()+("0"+(d.getMonth()+1)).slice(-2)+("0"+d.getDate()).slice(-2); }
+function dayKey(off){ var d=new Date(); d.setDate(d.getDate()+(off||0)); return ymd(d); }
+function go(n){ C().step=n; save(); draw(); try{ window.scrollTo(0,0); }catch(e){} }
+function num(v){ var n=parseInt(String(v==null?"":v).replace(/[^\d]/g,""),10); return isNaN(n)?null:Math.min(n,200000); }
+
+/* ── 아픈 곳 ── */
+var PARTS=["목","어깨","허리","무릎","발목","손목","감기 기운"];
+var JOINT=["허리","무릎","발목"];
+function partsIn(t){ t=String(t||""); var r=[];
+  [["목",/목(?!소리)(?!구멍)|뒷목|거북목/],["어깨",/어깨|오십견/],["허리",/허리|디스크/],["무릎",/무릎/],["발목",/발목|삐|접질/],["손목",/손목/],["감기 기운",/감기|기침|콧물|열\s*(이|나|있)|몸살|목구멍|편도/]]
+    .forEach(function(p){ if(p[1].test(t)) r.push(p[0]); });
+  return r; }
+
+/* ── 🏥 병원·약 비서 기록 (이 폰 안에서만 읽음 · 3일 안 기록만) ── */
+function clinic(){
+  try{ var j=JSON.parse(localStorage.getItem("cf-clinic-v1")||"null"), c=j&&j.cur; if(!c||!c.text||!c.at) return null;
+    var a=new Date(c.at), t=new Date(); a.setHours(0,0,0,0); t.setHours(0,0,0,0); var days=Math.round((t-a)/864e5);
+    if(days<0||days>2) return null;
+    return {text:String(c.text).slice(0,40),dept:String(c.dept||""),days:days,parts:partsIn(c.text)};
+  }catch(e){ return null; } }
+function iga(w){ var c=String(w).charCodeAt(String(w).length-1)-0xAC00; return c>=0&&c<11172&&c%28?"이":"가"; }
+function dWord(d){ return d===0?"오늘":d===1?"어제":"그저께"; }
+function CK(){ var k=clinic(); return k&&C().useClin?k:null; }
+function allParts(){ var p=(C().parts||[]).slice(), k=CK(); if(k) k.parts.forEach(function(x){ if(p.indexOf(x)<0) p.push(x); }); return p; }
+
+/* ── 날씨 (오늘 남은 시간) ── */
+function hoursLeft(){ var k=dayKey(0), H=new Date().getHours(), W=MEM.wx; return (W&&W.hours||[]).filter(function(x){ return x.d===k&&+x.h>=H; }); }
+function rainy(){ var h=hoursLeft(); return h.some(function(x){ return (x.pty||0)>0||(x.pop||0)>=60; }); }
+function popMax(){ return hoursLeft().reduce(function(m,x){ return Math.max(m,x.pop||0); },0); }
+function dustBad(){ var D=MEM.wx&&MEM.wx.dust; if(!D||D.err) return ""; var g=Math.max(D.g10||0,D.g25||0); return g>=4?"매우나쁨":g>=3?"나쁨":""; }
+function today(){ var k=dayKey(0), W=MEM.wx; return W&&(W.days||[]).filter(function(x){ return x.d===k; })[0]||null; }
+
+/* ── 운동 3개: 내가 적은 것 + 병원 기록 + 날씨로, 정해진 규칙으로 고름 (진단 아님) ── */
+var DETAIL={목:"목을 세게 당기지 말고, 천천히 좌우로 기울였다가 돌아와요.",어깨:"어깨를 천천히 올렸다 내리고, 앞뒤로 크게 돌려요.",허리:"누워서 무릎을 가슴 쪽으로 천천히 당겼다 놓아요. 아프면 바로 멈춰요.",무릎:"의자에 앉아 다리를 천천히 폈다 굽혀요. 무릎에 체중을 싣지 않아요.",발목:"앉아서 발목을 천천히 돌려요. 체중은 싣지 않아요.",손목:"손목을 천천히 돌리고, 손가락을 폈다 쥐어요.",전신:"목·어깨·허리·다리를 차례로, 반동 없이 15초씩 천천히 늘려요."};
+function makeCards(){
+  var c=C(), S=num(c.steps), F=c.feel, P=allParts(), K=CK(), fromK=function(p){ return K&&K.parts.indexOf(p)>=0&&(c.parts||[]).indexOf(p)<0; };
+  var sick=P.indexOf("감기 기운")>=0, joint=P.filter(function(p){ return JOINT.indexOf(p)>=0; })[0]||"", tgt=P.filter(function(p){ return DETAIL[p]; })[0]||"전신";
+  var rain=rainy(), dust=dustBad(), indoor=!!(rain||dust);
+  /* 걷기 */
+  var mins=joint?10:S==null?20:S<3000?20:S<7000?30:40; if(F==="tired"||K||sick) mins=Math.min(mins,20);
+  var wr=[];
+  var lim=!!(joint||F==="tired"||K||sick);   /* 줄여야 할 이유가 있으면 걸음 수로 늘리지 않음 */
+  if(S!=null) wr.push("어제 "+S.toLocaleString("ko-KR")+"보"+(lim?" 걸었어요.":S<3000?"라, 몸을 가볍게 깨워요.":S<7000?"였으니, 평소만큼 걸어요.":"로 많이 걸었으니, 오늘도 이어가요."));
+  else wr.push("어제 걸음 수를 몰라서 기본 20분으로 잡았어요.");
+  if(joint) wr.push(joint+iga(joint)+" 아프다고 해서 평지로 짧게만 걸어요."); else if(F==="tired") wr.push("피곤하다고 해서 20분을 넘기지 않아요.");
+  if(K&&!joint) wr.push("병원·약 비서 기록이 "+dWord(K.days)+"라 무리하지 않게 잡았어요.");
+  if(rain) wr.push("오늘 비 예보가 있어(강수확률 최대 "+popMax()+"%) 실내에서 걸어요."); else if(dust) wr.push("미세먼지 "+dust+"이라 실내에서 걸어요.");
+  var walk={id:"walk",ic:"👟",title:(indoor?"실내 ":"")+mins+"분 "+(joint?"천천히 ":"")+"걷기",time:(indoor?"집·건물 안":"밖에서")+" · "+(mins>=40?"조금 빠르게":"가볍게")+" · "+mins+"분",
+    reason:wr.join(" "),detail:indoor?"집 안·복도·큰 건물 안을 걸어도 돼요. 옆 사람과 말할 수 있을 만큼의 속도로 걸어요.":"평지 위주로, 옆 사람과 말할 수 있을 만큼의 속도로 걸어요."};
+  /* 스트레칭 */
+  var sr=tgt==="전신"?(F==="tired"?"피곤하다고 해서, 몸 전체를 가볍게 풀어 주기만 해요.":"걷기 전후나 쉬는 날에도 하기 좋은, 몸 전체를 푸는 운동이에요.")
+    :(fromK(tgt)?"병원·약 비서 기록("+dWord(K.days)+" · "+tgt+") 때문에, ":"아픈 곳("+tgt+")이 있다고 해서, ")+tgt+" 주변을 세게 하지 말고 부드럽게 풀어요.";
+  var stretch={id:"stretch",ic:"🧘",title:"가벼운 스트레칭 10분",time:(tgt==="허리"?"바닥에 누워서":"의자에서")+" · 10분",reason:sr,detail:DETAIL[tgt]};
+  /* 쉬기 */
+  var rr=K?"병원·약 비서 기록이 "+dWord(K.days)+"라, 몸이 회복할 시간을 주는 것도 방법이에요.":sick?"감기 기운이 있다고 해서, 오늘은 쉬면서 몸을 살펴요.":F==="pain"?"아픈 곳이 있다고 해서, 하루 쉬면서 괜찮아지는지 살펴요.":F==="tired"?"피곤하다고 해서, 잠을 충분히 자는 것도 몸을 챙기는 거예요.":"매일 운동하지 않아도 돼요. 쉬는 날도 필요해요.";
+  var rest={id:"rest",ic:"🌙",title:"오늘은 쉬기",time:"무리 없이 · 하루",reason:rr,detail:"잠을 충분히 자고 물을 자주 마셔요. 몸의 신호를 먼저 살펴요."};
+  var first=sick||(K&&!K.parts.length)?"rest":(F==="pain"||P.length)?"stretch":"walk";
+  var all=[walk,stretch,rest]; all.sort(function(a,b){ return (a.id===first?0:1)-(b.id===first?0:1); });
+  all[0].best=true;
+  return all;
+}
+function stopLine(id){ var P=allParts(), j=P.filter(function(p){ return JOINT.indexOf(p)>=0||p==="목"||p==="어깨"||p==="손목"; })[0];
+  if(id==="rest") return ["쉬어도 계속 아프거나 심해지면 병원에 가요","🏥 병원·약 비서에서 가까운 병원을 찾을 수 있어요."];
+  if(j) return [j+" 아프면 바로 멈춰",j+"에 통증이 오면 참지 말고 그 자리에서 쉬어요."];
+  return ["아프거나 어지러우면 바로 멈춰","숨이 너무 차거나 가슴이 아프면 그 자리에서 쉬어요."]; }
+
+function draw(){
+  var n=C().step;
+  $("prog").innerHTML='<div class="dots" aria-label="진행 '+n+'단계 / 전체 5단계">'+[1,2,3,4,5].map(function(i){ return '<span class="'+(i===n?"now":i<n?"past":"")+'"'+(i===n?' aria-current="step"':'')+'>'+(i<n?I("check",18):i)+'</span>'; }).join("")+'</div>'
+    +'<div class="pb"><i style="width:'+(n*20)+'%"></i></div><div class="pl">'+LBL.map(function(x,i){ return '<span class="'+(i+1===n?"on":"")+'">'+x+'</span>'; }).join("")+'</div>';
+  var c=C(), h="", K=clinic();
+  if(n===1){
+    var yl=ST.log[dayKey(-1)];
+    h='<div class="hero" aria-hidden="true">🌿</div><h1 class="c">오늘 몸은 어때요?<br>운동을 골라볼까요?</h1>'
+     +'<p class="lead c">무리하지 않게, 오늘 몸 상태에 맞는<br>운동을 함께 골라요.</p>'
+     +'<div class="box"><h3>👣 어제 걸음 수</h3><div class="row"><input id="mSteps" inputmode="numeric" placeholder="예: 3000" value="'+esc(c.steps)+'" aria-label="어제 걸음 수"><span>보</span></div>'
+     +'<p>웹에서는 폰 걸음 수를 읽을 수 없어요. 폰의 건강 앱에서 보고 적어 주세요. 모르면 비워 둬도 돼요.</p></div>'
+     +'<div class="box"><h3>🙂 오늘 몸 상태</h3><div class="chips">'+[["ok","괜찮아요"],["tired","조금 피곤해요"],["pain","아픈 곳 있어요"]].map(function(f){ return '<button type="button" data-feel="'+f[0]+'" class="'+(c.feel===f[0]?"on":"")+'">'+f[1]+'</button>'; }).join("")+'</div>'
+     +(c.feel==="pain"||(c.parts||[]).length?'<div class="chips">'+PARTS.map(function(p){ return '<button type="button" data-part="'+esc(p)+'" class="'+((c.parts||[]).indexOf(p)>=0?"on":"")+'">'+esc(p)+'</button>'; }).join("")+'</div>':'')+'</div>'
+     +(K?'<div class="clin"><div class="t"><b>🏥 병원·약 비서 기록 · '+dWord(K.days)+'</b><small>“'+esc(K.text)+'”'+(K.dept?' ('+esc(K.dept)+')':'')+'<br>이 폰에 남은 기록이에요. 운동을 고를 때 함께 볼까요?</small></div><button type="button" class="sw'+(c.useClin?" on":"")+'" id="mClin" aria-label="병원 기록 반영 켜기 또는 끄기"><i></i></button></div>':'')
+     +'<button type="button" class="mic" id="mMic">🎙 말로 하기 · “어제 3000보, 목이 아파”</button>'
+     +'<button class="big" id="mGo">소리야, 오늘 운동 뭐 할까?</button>'
+     +'<p class="note">'+(yl?"어제 고른 운동: "+esc(yl)+" · ":"")+'추천은 정해진 규칙으로 이 폰에서 골라요. 진단이 아니에요.</p>';
+  } else if(n===2){
+    var S2=num(c.steps), P2=allParts(), d0=today();
+    h='<h1 class="c" style="margin-top:28px">어제 기록을<br>확인하고 있어요</h1><div class="load" aria-live="polite">'
+     +'<div class="li"><span class="ic">👣</span><span class="t"><b>'+(S2!=null?"어제 "+S2.toLocaleString("ko-KR")+"보":"어제 걸음 수 모름")+'</b><small>'+(S2!=null?"내가 적은 걸음 수":"기본 운동량으로 골라요")+'</small></span></div>'
+     +'<div class="li"><span class="ic">'+(CK()?"🏥":"🙂")+'</span><span class="t"><b>'+(CK()?esc(dWord(CK().days)+" 병원·약 비서 기록 · "+CK().text):c.feel==="tired"?"조금 피곤해요":c.feel==="pain"||P2.length?"아픈 곳 있어요":"몸 상태 괜찮아요")+'</b><small>'+(P2.length?"아픈 곳: "+esc(P2.join(", ")):"아픈 곳 없음")+'</small></span></div>'
+     +'<div class="li"><span class="ic">🌦</span><span class="t"><b>'+(MEM.wx?(d0?d0.lo+"~"+d0.hi+"° · ":"")+(rainy()?"오늘 비 예보":"오늘 비 소식 없음")+(dustBad()?" · 미세먼지 "+dustBad():""):MEM.wxNote?"날씨 없이 골라요":"오늘 날씨 확인 중...")+'</b><small>'+(MEM.wx?"기상청 단기예보 · 에어코리아":MEM.wxNote?esc(MEM.wxNote):"비·미세먼지면 실내 운동으로 바꿔요")+'</small></span></div>'
+     +(MEM.busy?'<div class="bnc" aria-hidden="true"><i></i><i></i><i></i></div>':'')+'</div>'
+     +(MEM.busy?'':'<button class="big" id="mTo3">운동 3개 보기 →</button>');
+  } else if(n===3){
+    if(!MEM.cards.length) MEM.cards=makeCards();
+    h='<h1>오늘은 이 중에서<br>골라볼까요?</h1><p class="lead">몸 상태에 맞는 이유를 함께 적어뒀어요.</p>'
+     +MEM.cards.map(function(a,i){ return '<button type="button" class="card k-'+a.id+'" data-cd="'+i+'"><span class="tp"><span class="ic" aria-hidden="true">'+a.ic+'</span><span class="tx"><b>'+esc(a.title)+(a.best?'<span class="tag">추천</span>':'')+'</b><em>'+esc(a.time)+'</em><span class="rs">'+esc(a.reason)+'</span></span></span><span class="dt">→ '+esc(a.detail)+'</span></button>'; }).join("")
+     +'<div class="tip">📏 세계보건기구(WHO, 2020)는 성인에게 일주일에 150분 이상 중간 강도 운동(빠르게 걷기 등)을 권해요. 하루에 다 채우지 않아도 돼요.</div>'
+     +'<button class="soft" id="mBack">‹ 처음으로</button>';
+  } else if(n===4){
+    var a=MEM.cards[MEM.sel]; if(!a){ c.step=1; return draw(); }
+    h='<h1>이 운동으로 할까요?</h1><div class="pick k-'+a.id+'"><div class="tp"><span class="ic" aria-hidden="true">'+a.ic+'</span><span><b>'+esc(a.title)+'</b><em>'+esc(a.time)+'</em></span></div><p>'+esc(a.reason)+'</p></div>'
+     +'<div class="tip">바꾸고 싶으면 아래에서 다른 운동을 골라보세요.</div>'
+     +'<button class="big" id="mOk">'+esc(a.id==="rest"?"오늘은 쉬기로 할게":a.title+"로 할게")+'</button><button class="soft" id="mTo3">다른 운동 보기</button>';
+  } else {
+    var a5=MEM.cards[MEM.sel]||{id:c.pickId||"walk",title:c.pick||""}, sl=stopLine(a5.id), rs=c.remSet;
+    h='<div class="ok">'+I("check",36)+'</div><h1 class="c" style="margin-top:14px">'+(a5.id==="rest"?"오늘은 쉬어요!":"운동 설정 완료!")+'</h1>'
+     +'<p class="today">오늘의 운동: '+esc(a5.title)+'</p>'
+     +'<div class="al"><div class="h">'+I("bell")+'<b>'+(rs?"✓ "+esc(rs):"내일 아침 "+esc(hmTxt(ST.rem.at))+" 알림")+'</b></div>'
+     +'<div class="r"><input type="time" id="mAt" value="'+esc(ST.rem.at)+'" aria-label="알림 시각"><label><input type="checkbox" id="mDaily"'+(ST.rem.daily?" checked":"")+'> 매일</label><button id="mRem"'+(rs?" disabled":"")+'>'+(rs?"알림 넣음":"🔔 알림 넣기")+'</button></div>'
+     +'<small>알림 글에는 몸 상태를 넣지 않아요: “🏃 운동 시간이에요 — 소리야가 오늘 몸에 맞게 골라 줄게요”</small></div>'
+     +'<div class="stop">'+I("warn")+'<div><b>'+esc(sl[0])+'</b><small>'+esc(sl[1])+'</small></div></div>'
+     +(a5.id==="rest"?'<button class="soft" id="mClinGo">🏥 병원·약 비서 열기</button>':'')
+     +'<div class="tip" style="text-align:center">오늘은 가볍게 시작하고, 몸이 보내는 신호를 먼저 챙겨요.</div>'
+     +'<button class="again" id="mNew">'+I("reset",20)+' 처음으로 돌아가기</button>';
+  }
+  $("view").innerHTML=h;
+}
+function hmTxt(t){ var m=/^(\d{2}):(\d{2})$/.exec(t||"")||[0,"08","00"], H=+m[1]; return (H<12?"오전 ":"오후 ")+(H%12||12)+"시"+(+m[2]?" "+(+m[2])+"분":""); }
+
+/* ── 서버 (날씨·알림만 · 로그인 필요) ── */
+function token(){
+  try{ var c=window.__cfSbClient; if(c&&c.auth&&c.auth.getSession) return c.auth.getSession().then(function(r){ var s=r&&r.data&&r.data.session; return s?s.access_token:null; }); }catch(e){}
+  try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var t=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)); if(t) return Promise.resolve(t); } } }catch(e){}
+  return Promise.resolve(null);
+}
+function post(path,body){
+  return token().then(function(t){ if(!t) throw {login:1};
+    return fetch(path,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify(body)})
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(r.status===401) throw {login:1}; if(!r.ok||j.error) throw {msg:j.error||("오류 "+r.status)}; return j; }); }); });
+}
+function start(){
+  readInputs();
+  MEM.wx=null; MEM.wxNote=""; MEM.cards=[]; MEM.sel=-1; MEM.busy=true; go(2);
+  var t0=Date.now();
+  var where=new Promise(function(ok){ if(!navigator.geolocation){ ok(null); return; } navigator.geolocation.getCurrentPosition(function(p){ ok({x:p.coords.longitude,y:p.coords.latitude}); },function(){ ok(null); },{timeout:8000,maximumAge:600000}); });
+  where.then(function(loc){ return post("/api/tour",loc?{op:"wx",x:loc.x,y:loc.y}:{op:"wx",approx:true}); })
+  .then(function(j){ if(!j.ok||!j.wx||!(j.wx.hours||[]).length) throw {msg:"날씨를 받지 못했어요"}; MEM.wx=j.wx; if(j.src) $("src").textContent="날씨: "+j.src; },
+    function(e){ MEM.wxNote=e&&e.login?"로그인하면 비·미세먼지도 함께 봐요":"날씨를 받지 못했어요"; })
+  .then(function(){ setTimeout(function(){ MEM.busy=false; if(C().step!==2) return; MEM.cards=makeCards(); go(3); },Math.max(0,1600-(Date.now()-t0))); });
+  draw();
+}
+function readInputs(){ var s=$("mSteps"); if(s){ C().steps=num(s.value)==null?"":String(num(s.value)); save(); } }
+
+/* ── 말로 하기 / ?q= ── */
+function parse(s){ s=String(s||""); var c=C(), m=/(\d[\d,]*)\s*(천)?\s*(보|걸음)/.exec(s)||/(\d)\s*천\s*(보|걸음)/.exec(s), p=partsIn(s);
+  if(m){ var v=num(m[1]); if(v!=null){ if(m[2]==="천"||(/천/.test(m[0])&&v<100)) v*=1000; c.steps=String(v); } }
+  if(p.length){ c.parts=p; c.feel="pain"; } else if(/피곤|졸려|힘들|지쳐/.test(s)) c.feel="tired"; else if(/괜찮|좋아|개운/.test(s)) c.feel="ok";
+  save(); return !!(m||p.length||c.feel); }
+var REC=null;
+function mic(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ toast("이 화면에서는 말하기가 안 돼요 — 칸에 넣어 주세요"); return; }
+  if(REC){ try{ REC.stop(); }catch(e){} return; }
+  readInputs();
+  var r=new SR(), got=""; REC=r; r.lang="ko-KR"; r.interimResults=true; var b=$("mMic"); if(b){ b.classList.add("on"); b.textContent="🎙 듣고 있어요…"; }
+  r.onresult=function(ev){ var s=""; for(var i=0;i<ev.results.length;i++) s+=ev.results[i][0].transcript; got=s; };
+  r.onerror=function(){ toast("잘 못 들었어요 — 다시 말하거나 칸에 넣어 주세요"); };
+  r.onend=function(){ REC=null; if(got&&parse(got)) toast("👂 “"+got.slice(0,30)+"” — 칸을 채웠어요"); else if(got) toast("걸음 수나 몸 상태를 못 알아들었어요"); draw(); };
+  try{ r.start(); }catch(e){ REC=null; draw(); }
+}
+
+/* ── 알림 (기존 /api/hub · 몸 상태는 글에 넣지 않음) ── */
+var MTXT="🏃 운동 시간이에요 — 소리야가 오늘 몸에 맞게 골라 줄게요";
+function remind(){
+  var t=String(($("mAt")||{}).value||""), m=/^(\d{2}):(\d{2})$/.exec(t); if(!m){ toast("시각을 골라 주세요"); return; }
+  var daily=!!($("mDaily")||{}).checked, d=new Date(); d.setDate(d.getDate()+1); d.setHours(+m[1],+m[2],0,0);
+  ST.rem.at=t; ST.rem.daily=daily; save();
+  var b=$("mRem"); if(b) b.disabled=true;
+  /* 같은 글의 예전 알림은 지우고 새로 넣음 (두 번 울리지 않게) */
+  post("/api/hub",{op:"remind_list"}).then(function(j){
+    var ids=(j.items||[]).filter(function(x){ return x&&x.text===MTXT; }).map(function(x){ return x.id; });
+    return ids.reduce(function(p,id){ return p.then(function(){ return post("/api/hub",{op:"remind_del",id:id}); }); },Promise.resolve());
+  }).then(function(){ return post("/api/hub",{op:"remind_add",text:MTXT,kind:daily?"daily":"once",at:d.toISOString(),off:-new Date().getTimezoneOffset(),hh:+m[1],mm:+m[2]}); })
+  .then(function(j){ C().remSet=(daily?"내일부터 매일 ":"내일 ")+hmTxt(t)+" 알림 넣음"; save(); draw(); toast("🔔 "+C().remSet+(j&&j.subs===0?" (🔔 알림 허용을 켜 주세요)":"")); },
+    function(e){ if(b) b.disabled=false; toast(e&&e.login?"🔑 로그인하면 알림을 넣을 수 있어요":"알림을 넣지 못했어요"); });
+}
+
+document.addEventListener("click",function(e){
+  var b=e.target.closest("button"); if(!b) return; var id=b.id, c=C();
+  if(id==="close"){ try{ if(window.parent!==window&&window.parent.cfPageClose){ window.parent.cfPageClose(); return; } }catch(x){} location.href="/"; return; }
+  if(b.hasAttribute("data-feel")){ readInputs(); var f=b.getAttribute("data-feel"); c.feel=c.feel===f?"":f; if(c.feel!=="pain") c.parts=[]; save(); return draw(); }
+  if(b.hasAttribute("data-part")){ readInputs(); var p=b.getAttribute("data-part"), i=c.parts.indexOf(p); if(i>=0) c.parts.splice(i,1); else c.parts.push(p); save(); return draw(); }
+  if(id==="mClin"){ readInputs(); c.useClin=!c.useClin; save(); return draw(); }
+  if(id==="mMic") return mic();
+  if(id==="mGo") return start();
+  if(id==="mTo3") return go(3);
+  if(id==="mBack") return go(1);
+  if(b.hasAttribute("data-cd")){ MEM.sel=+b.getAttribute("data-cd"); return go(4); }
+  if(id==="mOk"){ var a=MEM.cards[MEM.sel]; if(a){ c.pick=a.title; c.pickId=a.id; ST.log[dayKey(0)]=a.title; var ks=Object.keys(ST.log).sort(); while(ks.length>30) delete ST.log[ks.shift()]; } c.remSet=""; return go(5); }
+  if(id==="mRem") return remind();
+  if(id==="mClinGo"){ location.href="/clinic/"; return; }
+  if(id==="mNew"){ ST.cur=fresh(); MEM.cards=[]; MEM.sel=-1; MEM.wx=null; save(); return draw(); }
+});
+document.addEventListener("input",function(e){ if(e.target.id==="mSteps"){ C().steps=e.target.value.replace(/[^\d,]/g,"").slice(0,8); save(); } });
+
+load();
+/* 날씨·추천은 저장하지 않으니 열 때마다 1단계부터 · 하루 지난 몸 상태는 새로 */
+if(Date.now()-(C().at||0)>864e5) ST.cur=fresh();
+C().step=1; C().remSet=""; save(); draw();
+try{ var Q=new URLSearchParams(location.search).get("q"); if(Q){ history.replaceState(null,"",location.pathname); parse(Q); draw(); start(); } }catch(e){}
+})();
+</script>
+</body>
+</html>
