@@ -22,7 +22,7 @@
 //   · 결제·크레딧 코드는 건드리지 않음 (댓글은 무료)
 
 const PAGE = 30, HIDE_AT = 3, MAX_LEN = 120, GAP_SEC = 20, MAX_DAY = 30;
-const BOARDS = ['ticket', 'fan', 'home1', 'due', 'brag', 'short', 'ootd', 'meme', 'taste', 'roulette', 'duet', 'cheer'];
+const BOARDS = ['ticket', 'fan', 'home1', 'due', 'brag', 'short', 'ootd', 'meme', 'taste', 'roulette', 'duet', 'cheer', 'room'];
 const ANON = new Set(['cheer']);   // v642 💌 익명 응원 — 다른 사람에게는 닉네임 대신 '익명' (서버에는 신고·삭제 확인용으로 그대로 저장)   // v632 · v633 🏠 자취 후기 · v634 ⏰ 마감 후기 · v635 🏆 자랑 배틀판 · v636 🎬 숏폼 후기 · v637 👗 코디 배틀판 · v638 😂 밈 게시판 · v639 🍇 취향 게시판 · v640 🎡 챌린지 후기 · v641 🎤 듀엣 게시판 · v642 💌 익명 응원(닉네임 대신 '익명')
 function boardOf(v) { return BOARDS.includes(String(v || '')) ? String(v) : 'ticket'; }
 
