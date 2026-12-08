@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#EEF0F3">
+<title>🐶 반려동물 비서 · coverfo</title>
+<!-- coverfo 🐶 반려동물 비서 — public/pet/index.html (v624 · 🤖 포도야 비서 ⑫ · 보내 주신 시안 디자인 기준 · 아이는 빼고 반려동물만)
+     © 2026 coverfo All Rights Reserved
+     5단계: ① "포도야, 오늘 뽀미 챙겨줘" → ② 병원·접종 일정 + 산책 기록 + 사료 잔량 확인 중 → ③ 할 일 3개 (병원 / 산책 / 사료 남은 날)
+            → ④ "다 챙겨줘" (알림 넣는 중) → ⑤ 병원 알림 + 산책 알림 + 사료 다시 사기 알림 + 쿠팡에서 사료 찾기
+     · 병원·접종 일정, 산책 시간, 사료(한 봉 무게·하루 양·뜯은 날)는 내가 적은 것만 씀 — 지어내지 않음
+     · 사료 남은 날 = (한 봉 g − 하루 양 × 뜯은 뒤 지난 날) ÷ 하루 양 (이 폰에서 계산)
+     · 산책: 기존 /api/tour op:'wx' (기상청 단기예보 · 에어코리아 · 로그인 필요) — 위치만 보냄 · 실패해도 날씨 없이 진행
+     · 병원 예약: coverfo가 대신 잡지 않음 — 원하면 기존 📞 AI 전화(/call/?ask=) 화면을 열어 줌
+     · 사료 주문: coverfo가 주문·결제하지 않음 — 기존 쿠팡 파트너스 /api/shop-link 검색 링크만 · 도착 날짜는 쇼핑몰에서 확인
+     · 알림: 기존 /api/hub remind_add (로그인 필요 · 무료)
+     · 이 기기에만 저장: 반려동물 이름·종류·일정·산책 기록·사료 정보 (localStorage cf-pet-v1) -->
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#EEF0F3;color:#23242A;font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+svg{display:block}
+.app{max-width:430px;min-height:100dvh;margin:0 auto;background:#fff;display:flex;flex-direction:column;overflow-x:clip}
+@media(min-width:460px){.app{min-height:calc(100dvh - 40px);margin:20px auto;border-radius:32px;box-shadow:0 18px 60px rgba(30,35,45,.14)}}
+header{padding:22px 20px 14px}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:8px}.hd p{margin:0;font-size:11px;font-weight:600;letter-spacing:.08em;color:#8B8E99}
+.x{border:0;border-radius:999px;background:#F1F2F5;padding:6px 12px;font-size:12px;font-weight:800;color:#55575F}
+h1{margin:10px 0 0;font-size:27px;font-weight:800;line-height:1.25;letter-spacing:-.03em;overflow-wrap:anywhere}
+.sub{margin:8px 0 0;font-size:13px;line-height:1.6;color:#777984;overflow-wrap:anywhere}
+nav{padding:0 20px}
+.st{display:flex;align-items:center}.st .w{display:flex;flex:1;align-items:center}.st .w:last-child{flex:none}
+.st b{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800;background:#F1F2F5;color:#8B8E99}.st b.on{background:#23242A;color:#fff}
+.st i{flex:1;min-width:12px;height:6px;margin:0 4px;border-radius:99px;background:#F1F2F5}.st i.on{background:#23242A}
+.sl{margin-top:8px;display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:#777984}.sl span.on{color:#23242A}
+.sn{margin:6px 0 0;text-align:right;font-size:11px;color:#9A9DA8}
+.sec{flex:1;display:flex;flex-direction:column;padding:16px 20px 12px}
+.hero{border-radius:28px;background:#FFF4E8;padding:28px 20px;text-align:center}
+.hero .ic{margin:0 auto 14px;width:80px;height:80px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:40px;box-shadow:0 1px 2px rgba(0,0,0,.05);animation:bob 2.2s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.hero b{display:block;font-size:19px;font-weight:800;line-height:1.4;overflow-wrap:anywhere}.hero p{margin:8px 0 0;font-size:13px;line-height:1.6;color:#777984}
+.pills{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:16px}.pills span{border-radius:99px;background:#fff;padding:7px 12px;font-size:11px;font-weight:700;color:#8B8E99}
+.set{margin-top:14px;border:1px solid #F0F1F3;border-radius:22px;padding:14px 16px}
+.set summary{list-style:none;cursor:pointer;font-size:15px;font-weight:800;display:flex;justify-content:space-between;gap:8px}.set summary::-webkit-details-marker{display:none}.set summary small{font-size:12px;font-weight:600;color:#9A9DA8}
+.set h4{margin:14px 0 6px;font-size:12.5px;font-weight:800;color:#55575F}
+.fr{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.fr input,.fr select{min-width:0;border:1.5px solid #E6E8EC;border-radius:12px;background:#fff;padding:9px 10px;font-size:15px}
+.fr input.n{width:84px}.fr input.w{flex:1}.fr span{font-size:13px;font-weight:700;color:#777984}
+.seg{display:flex;gap:6px}.seg button{border:1.5px solid #E6E8EC;background:#fff;border-radius:99px;padding:8px 14px;font-size:14px;font-weight:700;color:#777984}.seg button.on{border-color:#9ACDF1;background:#E8F5FF;color:#174F75}
+.hint{margin:6px 0 0;font-size:11.5px;line-height:1.55;color:#9A9DA8}
+.big{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:64px;margin-top:16px;border:0;border-radius:20px;background:#CFEEFF;padding:14px 18px;font-size:18px;font-weight:800;color:#174F75;box-shadow:0 6px 0 #9ACDF1}
+.big:active{transform:translateY(4px);box-shadow:none}.big.y{background:#FFE4A8;color:#664912;box-shadow:0 6px 0 #EDC566}
+.load{flex:1;border-radius:28px;background:#EEF7F1;padding:32px 22px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.load.y{background:#FFF7D8}
+.dots{display:flex;gap:8px;margin-bottom:22px}.dots i{width:12px;height:12px;border-radius:50%;background:#17805F;animation:pd 1s ease-in-out infinite}.dots i:nth-child(2){animation-delay:.18s}.dots i:nth-child(3){animation-delay:.36s}
+@keyframes pd{0%,100%{opacity:.25;transform:scale(.85)}50%{opacity:1;transform:scale(1.15)}}
+.load h2{margin:0;font-size:21px;font-weight:800;line-height:1.5;overflow-wrap:anywhere}.load>p{margin:10px 0 0;font-size:13px;color:#777984}
+.rows{margin-top:24px;width:100%;text-align:left}.rows div{margin-top:8px;border-radius:16px;background:#fff;padding:12px 14px;font-size:13px;font-weight:700;color:#486055;overflow-wrap:anywhere}.rows div small{display:block;margin-top:2px;font-weight:600;color:#8B8E99}
+h2.t{margin:0;font-size:20px;font-weight:800;line-height:1.35;overflow-wrap:anywhere}.ts{margin:4px 0 0;font-size:13px;color:#777984}
+.card{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin-top:12px;border:1px solid #F0F1F3;border-radius:24px;background:#fff;padding:16px;box-shadow:0 4px 18px rgba(30,35,45,.05)}
+.card.off{opacity:.55}
+.card .ic{flex:none;width:56px;height:56px;border-radius:16px;display:grid;place-items:center;font-size:26px}
+.card .tx{flex:1;min-width:0}.card em{display:block;font-style:normal;font-size:11px;font-weight:800}.card b{display:block;margin-top:2px;font-size:17px;font-weight:800;line-height:1.3;overflow-wrap:anywhere}.card small{display:block;margin-top:4px;font-size:12px;line-height:1.55;color:#777984;overflow-wrap:anywhere}
+.card .ck{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid #D6D8DE;display:grid;place-items:center;color:#fff}.card.sel .ck{background:#23242A;border-color:#23242A}
+.mint{background:#D9F4E8;color:#17805F}.sky{background:#DCEEFF;color:#24649F}.peach{background:#FFE6D8;color:#9F4A24}
+.done{border-radius:28px;background:#E8F8EF;padding:24px 20px;text-align:center}.done .ok{margin:0 auto 12px;width:56px;height:56px;border-radius:50%;background:#17805F;color:#fff;display:grid;place-items:center}.done h2{margin:0;font-size:22px;font-weight:800;overflow-wrap:anywhere}.done p{margin:4px 0 0;font-size:13px;color:#4F655A}
+.res{margin-top:12px;border-radius:22px;background:#F7F8FA;padding:16px}.res .h{display:flex;gap:12px;align-items:flex-start}.res .h>span{flex:none;font-size:22px;line-height:1.2}
+.res b{display:block;font-size:15px;font-weight:800;overflow-wrap:anywhere}.res small{display:block;margin-top:2px;font-size:12px;line-height:1.55;color:#777984;overflow-wrap:anywhere}
+.res .bt{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.res .bt button{border:0;border-radius:12px;background:#fff;padding:9px 12px;font-size:13px;font-weight:800;box-shadow:inset 0 0 0 1px #E6E8EC}
+.dis{margin-top:8px;font-size:11px;line-height:1.55;color:#9A9DA8}
+.tip{margin-top:12px;display:flex;align-items:center;gap:8px;border-radius:20px;background:#FFF0B8;padding:12px 16px;font-size:13px;font-weight:700;color:#664912;overflow-wrap:anywhere}
+.again{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:56px;margin-top:16px;border:0;border-radius:18px;background:#23242A;color:#fff;font-size:16px;font-weight:800}
+.soft{display:block;width:100%;margin-top:10px;border:0;border-radius:16px;background:#F1F2F5;padding:13px;font-size:14px;font-weight:700;color:#55575F}
+footer{padding:4px 20px 18px;text-align:center;font-size:11px;line-height:1.6;color:#A1A3AD}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#23242A;color:#fff;border-radius:14px;padding:10px 14px;font-size:13px;max-width:88%;z-index:90;opacity:0;pointer-events:none;transition:opacity .2s}.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<main class="app">
+  <header>
+    <div class="hd"><p>COVERFO · 포도야 반려동물 비서</p><button class="x" id="close" aria-label="닫기">✕ 닫기</button></div>
+    <h1>포도야 - 반려동물</h1>
+    <p class="sub" id="sub"></p>
+  </header>
+  <nav aria-label="진행 단계" id="prog"></nav>
+  <section class="sec" id="view"></section>
+  <footer>🔒 반려동물 이름·일정·사료 정보는 이 폰에만 저장돼요. 포도야는 병원 예약·사료 주문을 대신 하지 않아요.<br><span id="src"></span></footer>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+(function(){
+"use strict";
+var $=function(id){ return document.getElementById(id); };
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+var tt=null; function toast(m){ var t=$("toast"); t.textContent=m; t.classList.add("on"); clearTimeout(tt); tt=setTimeout(function(){ t.classList.remove("on"); },2800); }
+var LBL=["요청","확인 중","결과","챙기기","완료"];
+try{ var GP=window.parent; if(GP&&GP!==window){ ["__cfSbClient"].forEach(function(k){ if(GP[k]) window[k]=GP[k]; }); } }catch(e){}
+function CHK(s){ return '<svg width="'+(s||18)+'" height="'+(s||18)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>'; }
+
+/* ── 이 기기에 남기는 것: 이름·종류·병원 일정·산책 기록·사료 정보 (날씨는 남기지 않음) ── */
+var KEY="cf-pet-v1", ST={};
+function load(){ try{ ST=JSON.parse(localStorage.getItem(KEY)||"{}")||{}; }catch(e){ ST={}; }
+  if(!ST.pet) ST.pet={name:"",kind:"dog"}; if(!ST.vac) ST.vac={date:"",time:"",what:""}; if(!ST.walk) ST.walk={mins:30,at:"18:00",last:0};
+  if(!ST.food) ST.food={name:"",kg:"",g:"",open:""}; if(!ST.cur) ST.cur={step:1}; }
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){} }
+function C(){ return ST.cur; }
+var MEM={wx:null,wxNote:"",busy:false,res:{},sel:{vac:true,walk:true,food:true}};
+function nm(){ return ST.pet.name||"반려동물"; }
+function wa(w){ var c=String(w).charCodeAt(String(w).length-1)-0xAC00; return c>=0&&c<11172&&c%28?"과":"와"; }
+function rang(w){ var c=String(w).charCodeAt(String(w).length-1)-0xAC00; return c>=0&&c<11172&&c%28?"이랑":"랑"; }
+function iga(w){ var c=String(w).charCodeAt(String(w).length-1)-0xAC00; return c>=0&&c<11172&&c%28?"이":"가"; }
+function isDog(){ return ST.pet.kind!=="cat"; }
+function pad(n){ return ("0"+n).slice(-2); }
+function ymd(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+function day0(d){ var x=new Date(d); x.setHours(0,0,0,0); return x; }
+function dayDiff(a,b){ return Math.round((day0(b)-day0(a))/864e5); }
+function hmTxt(d){ var H=d.getHours(), M=d.getMinutes(); return (H<12?"오전 ":"오후 ")+(H%12||12)+"시"+(M?" "+M+"분":""); }
+function dTxt(d){ var k=dayDiff(new Date(),d); return k===0?"오늘":k===1?"내일":k===2?"모레":(d.getMonth()+1)+"월 "+d.getDate()+"일"; }
+function go(n){ C().step=n; save(); draw(); try{ window.scrollTo(0,0); }catch(e){} }
+
+/* ── ① 병원·접종 일정 (내가 적은 날짜·시각) ── */
+function vacAt(){ var v=ST.vac; if(!/^\d{4}-\d{2}-\d{2}$/.test(v.date||"")) return null; var m=/^(\d{2}):(\d{2})$/.exec(v.time||"")||[0,"10","00"], p=v.date.split("-");
+  return new Date(+p[0],+p[1]-1,+p[2],+m[1],+m[2],0,0); }
+function vacInfo(){ var d=vacAt(); if(!d) return {has:false};
+  var past=d<new Date(), k=dayDiff(new Date(),d);
+  return {has:true,d:d,past:past,title:past?"지난 일정이에요":(k===0?"오늘 "+hmTxt(d)+" 병원":"D-"+k+" · "+dTxt(d)+" "+hmTxt(d)+" 병원"),detail:(ST.vac.what?ST.vac.what+" · ":"")+(ST.vac.time?"":"시각 없음(오전 10시로 봐요) · ")+"내가 적은 일정"}; }
+
+/* ── ② 사료 남은 날 = (한 봉 g − 하루 양 × 지난 날) ÷ 하루 양 ── */
+function foodInfo(){ var f=ST.food, kg=parseFloat(f.kg), g=parseFloat(f.g); if(!(kg>0)||!(g>0)||!/^\d{4}-\d{2}-\d{2}$/.test(f.open||"")) return {has:false};
+  var p=f.open.split("-"), op=new Date(+p[0],+p[1]-1,+p[2]), used=Math.max(0,dayDiff(op,new Date()))*g, left=Math.max(0,kg*1000-used), days=Math.floor(left/g), out=new Date(); out.setDate(out.getDate()+days);
+  return {has:true,days:days,left:Math.round(left),out:out}; }
+
+/* ── ③ 산책 (강아지) · 놀이 (고양이) ── */
+function hoursAhead(n){ var W=MEM.wx; if(!W) return []; var now=new Date(), k=ymd(now).replace(/-/g,""), H=now.getHours(); return (W.hours||[]).filter(function(x){ return x.d===k&&+x.h>=H&&+x.h<H+n; }); }
+function dustG(){ var D=MEM.wx&&MEM.wx.dust; if(!D||D.err) return 0; return Math.max(D.g10||0,D.g25||0); }
+function walkInfo(){
+  var base=Math.max(5,Math.min(180,parseInt(ST.walk.mins,10)||30)), last=ST.walk.last?new Date(ST.walk.last):null;
+  var lastTxt=last?"마지막 산책: "+dTxt(last)+" "+hmTxt(last):"산책 기록 없음";
+  if(!isDog()) return {mins:15,title:"15분 놀아주기",detail:"장난감으로 짧게 여러 번 놀아 줘요 · "+lastTxt.replace("산책","놀이"),why:""};
+  if(!MEM.wx) return {mins:base,title:base+"분 다녀오기",detail:(MEM.wxNote||"날씨 없이")+" · 평소 "+base+"분 · "+lastTxt,why:""};
+  var h=hoursAhead(3), rain=h.some(function(x){ return (x.pty||0)>0||(x.pop||0)>=60; }), t=h.length?Math.round(h[0].tmp):null, g=dustG(), m=base, why;
+  if(rain){ m=Math.min(base,10); why="3시간 안에 비 예보가 있어요 — 비 그친 뒤 짧게"; }
+  else if(g>=3){ m=Math.min(base,10); why="미세먼지 "+(g>=4?"매우나쁨":"나쁨")+" — 짧게 다녀와요"; }
+  else if(t!=null&&t>=28){ m=Math.min(base,15); why=t+"°로 더워요 — 선선할 때, 뜨거운 바닥은 피해요"; }
+  else if(t!=null&&t<=-5){ m=Math.min(base,10); why=t+"°로 추워요 — 짧게 다녀와요"; }
+  else why=(t!=null?t+"° · ":"")+"미세먼지 "+(["","좋음","보통"][g]||"정보 없음")+" — 평소처럼 다녀와요";
+  return {mins:m,title:m+"분 다녀오기",detail:why+" · "+lastTxt,why:why}; }
+
+function draw(){
+  var n=C().step;
+  $("sub").textContent=nm()+"의 오늘 일정을 한 번에 챙길게요.";
+  $("prog").innerHTML='<div class="st" aria-hidden="true">'+LBL.map(function(x,i){ return '<div class="w"><b class="'+(n>i?"on":"")+'">'+(i+1)+'</b>'+(i<4?'<i class="'+(n>i+1?"on":"")+'"></i>':'')+'</div>'; }).join("")+'</div>'
+    +'<div class="sl">'+LBL.map(function(x,i){ return '<span class="'+(n===i+1?"on":"")+'">'+x+'</span>'; }).join("")+'</div><p class="sn">'+n+' / 5단계</p>';
+  var h="", P=nm(), dog=isDog();
+  if(n===1){
+    var set=!!ST.pet.name;
+    h='<div class="hero"><div class="ic" aria-hidden="true">'+(dog?"🐶":"🐱")+'</div><b>오늘 '+esc(P)+',<br>뭐부터 챙길까요?</b><p>병원 일정 · '+(dog?"산책":"놀이")+' · 사료를<br>한 번에 확인할게요.</p>'
+     +'<div class="pills"><span>병원·접종일</span><span>'+(dog?"산책 기록":"놀이 기록")+'</span><span>사료 남은 양</span></div></div>'
+     +'<details class="set"'+(set?"":" open")+'><summary>🐾 '+esc(set?P+" 정보":"반려동물 정보 적기")+' <small>'+(set?"바꾸기":"처음 한 번만")+'</small></summary>'
+     +'<h4>이름 · 종류</h4><div class="fr"><input class="w" id="pName" maxlength="12" placeholder="예: 뽀미" value="'+esc(ST.pet.name)+'"><div class="seg"><button type="button" data-kind="dog" class="'+(dog?"on":"")+'">🐶 강아지</button><button type="button" data-kind="cat" class="'+(dog?"":"on")+'">🐱 고양이</button></div></div>'
+     +'<h4>다음 병원·접종 일정</h4><div class="fr"><input type="date" id="vDate" value="'+esc(ST.vac.date)+'"><input type="time" id="vTime" value="'+esc(ST.vac.time)+'"><input class="w" id="vWhat" maxlength="20" placeholder="예: 종합백신" value="'+esc(ST.vac.what)+'"></div>'
+     +'<p class="hint">병원에서 받은 날짜를 적어요. 모르면 비워 두고, 다니는 동물병원에 물어봐요.</p>'
+     +(dog?'<h4>평소 산책</h4><div class="fr"><input class="n" id="wMins" inputmode="numeric" value="'+esc(ST.walk.mins)+'"><span>분 · 알림</span><input type="time" id="wAt" value="'+esc(ST.walk.at)+'"></div>'
+          :'<h4>놀이 알림 시각</h4><div class="fr"><input type="time" id="wAt" value="'+esc(ST.walk.at)+'"></div>')
+     +'<h4>사료</h4><div class="fr"><input class="w" id="fName" maxlength="30" placeholder="사료 이름 (쿠팡 검색용)" value="'+esc(ST.food.name)+'"></div>'
+     +'<div class="fr" style="margin-top:6px"><input class="n" id="fKg" inputmode="decimal" placeholder="2" value="'+esc(ST.food.kg)+'"><span>kg 한 봉 ·</span><input class="n" id="fG" inputmode="numeric" placeholder="80" value="'+esc(ST.food.g)+'"><span>g 하루</span></div>'
+     +'<div class="fr" style="margin-top:6px"><span>뜯은 날</span><input type="date" id="fOpen" value="'+esc(ST.food.open)+'"></div>'
+     +'<p class="hint">하루 양은 사료 봉지에 적힌 급여량이나 평소 주는 양을 적어요. 남은 날은 이 숫자로만 계산해요.</p></details>'
+     +'<button class="big" id="pGo">🐾 포도야, 오늘 '+esc(P)+' 챙겨줘</button>';
+  } else if(n===2){
+    var v=vacInfo(), f=foodInfo(), w=walkInfo();
+    h='<div class="load">'+(MEM.busy?'<div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>':'')
+     +'<h2>병원 일정 + '+(dog?"산책":"놀이")+' 기록<br>+ 사료 남은 양 '+(MEM.busy?"확인 중...":"확인 완료")+'</h2><p>'+esc(P)+'의 오늘 기록을 모으고 있어요.</p>'
+     +'<div class="rows" aria-live="polite"><div>병원·접종일<small>'+esc(v.has?v.title:"적어 둔 일정 없음")+'</small></div>'
+     +'<div>'+(dog?"산책":"놀이")+' 기록'+(dog?' · 날씨':'')+'<small>'+esc(dog&&MEM.busy?"날씨 확인 중…":w.detail)+'</small></div>'
+     +'<div>사료 남은 양<small>'+esc(f.has?"약 "+f.left.toLocaleString("ko-KR")+"g · "+f.days+"일 남음":"사료 정보 없음")+'</small></div></div>'
+     +(MEM.busy?'':'<button class="big" id="pTo3" style="margin-top:18px">결과 보기 →</button>')+'</div>';
+  } else if(n===3){
+    var v3=vacInfo(), f3=foodInfo(), w3=walkInfo(), S=MEM.sel;
+    if(!v3.has||v3.past) S.vac=false; if(!f3.has) S.food=false;
+    var cards=[
+      ["vac","mint","💉","병원·접종",v3.has?v3.title:"적어 둔 병원 일정 없음",v3.has?(v3.past?"다음 날짜를 적으면 알림을 넣어요":v3.detail):"다음 접종일을 모르면 동물병원에 물어봐요 · AI 전화로 물어볼 수 있어요",v3.has&&!v3.past],
+      ["walk","sky",dog?"🦮":"🧶",dog?"산책":"놀이",w3.title,w3.detail,true],
+      ["food","peach","🛍️","사료",f3.has?(f3.days<=0?"사료가 다 떨어질 때예요":f3.days+"일 남음 · "+(f3.days<=3?"지금 사 둘 때":"다시 사기 알림")):"사료 정보 없음",f3.has?"약 "+f3.left.toLocaleString("ko-KR")+"g · "+dTxt(f3.out)+"쯤 떨어져요 (하루 "+ST.food.g+"g 기준)":"① 화면에서 한 봉 무게·하루 양·뜯은 날을 적으면 계산해요",f3.has]];
+    h='<h2 class="t">'+esc(P)+' 오늘 할 일 3가지</h2><p class="ts">눌러서 챙길 것만 골라요.</p>'
+     +cards.map(function(c){ var on=c[6]&&S[c[0]]; return '<button type="button" class="card'+(on?" sel":"")+(c[6]?"":" off")+'" data-sel="'+c[0]+'"'+(c[6]?"":" disabled")+'><span class="ic '+c[1]+'" aria-hidden="true">'+c[2]+'</span><span class="tx"><em class="'+c[1]+'" style="background:none">'+c[3]+'</em><b>'+esc(c[4])+'</b><small>'+esc(c[5])+'</small></span><span class="ck">'+(on?CHK(16):"")+'</span></button>'; }).join("")
+     +'<button class="big y" id="pAll">다 챙겨줘 ›</button><button class="soft" id="pBack">‹ 정보 고치기</button>';
+  } else if(n===4){
+    h='<div class="load y"><div class="dots" aria-hidden="true"><i style="background:#A97716"></i><i style="background:#A97716"></i><i style="background:#A97716"></i></div><h2>'+esc(P)+' 일정 챙기는 중...</h2><p>알림을 넣고 있어요.</p></div>';
+  } else {
+    var R=MEM.res, v5=vacInfo(), f5=foodInfo(), w5=walkInfo();
+    h='<div class="done"><div class="ok">'+CHK(30)+'</div><h2>오늘 '+esc(P)+' 다 챙겼어요!</h2><p>'+esc(P+wa(P))+' 좋은 하루 보내세요.</p></div>'
+     +'<div class="res"><div class="h"><span>📅</span><div><b>'+esc(R.vac||(v5.has&&!v5.past?"병원 알림은 넣지 않았어요":"병원 일정이 없어요"))+'</b><small>'+(v5.has&&!v5.past?esc(dTxt(v5.d)+" "+hmTxt(v5.d)+" · "+(ST.vac.what||"병원")):"예약은 포도야가 대신 잡지 않아요. 원하면 AI 전화로 동물병원에 물어봐요.")+'</small></div></div>'
+       +'<div class="bt"><button id="pCall">📞 동물병원에 AI 전화로 묻기</button></div></div>'
+     +'<div class="res"><div class="h"><span>🔔</span><div><b>'+esc(R.walk||(dog?"산책 알림은 넣지 않았어요":"놀이 알림은 넣지 않았어요"))+'</b><small>'+esc(w5.detail)+'</small></div></div>'
+       +'<div class="bt"><button id="pWalked">🐾 방금 '+(dog?"산책":"놀이")+' 했어요</button></div></div>'
+     +'<div class="res"><div class="h"><span>🛍️</span><div><b>'+esc(R.food||(f5.has?(f5.days<=3?"사료가 "+f5.days+"일 남았어요 — 지금 사 둘 때예요":"사료 알림은 넣지 않았어요"):"사료 정보가 없어요"))+'</b><small>'+(f5.has?esc(dTxt(f5.out)+"쯤 떨어져요 (하루 "+ST.food.g+"g 기준)"):"한 봉 무게·하루 양·뜯은 날을 적으면 남은 날을 계산해요")+'</small></div></div>'
+       +'<div class="bt">'+(ST.food.name?'<button id="pShop">🛒 쿠팡에서 “'+esc(ST.food.name)+'” 찾기</button>':'')+'<button id="pOpen">🍚 오늘 새 봉지 뜯었어요</button></div>'
+       +'<p class="dis">포도야는 주문·결제를 하지 않아요. 도착 날짜는 쇼핑몰 화면에서 확인해요.'+(ST.food.name?'<br>쿠팡 링크는 쿠팡 파트너스 활동의 일환으로 일정액의 수수료를 받을 수 있어요.':'')+'</p></div>'
+     +(dog&&w5.why?'<div class="tip">☀️ <span>'+esc(w5.why)+'</span></div>':'')
+     +'<button class="again" id="pNew">↺ 처음으로</button>';
+  }
+  $("view").innerHTML=h;
+}
+
+/* ── 서버 (날씨·알림만 · 로그인 필요) ── */
+function token(){
+  try{ var c=window.__cfSbClient; if(c&&c.auth&&c.auth.getSession) return c.auth.getSession().then(function(r){ var s=r&&r.data&&r.data.session; return s?s.access_token:null; }); }catch(e){}
+  try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var t=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)); if(t) return Promise.resolve(t); } } }catch(e){}
+  return Promise.resolve(null);
+}
+function post(path,body){
+  return token().then(function(t){ if(!t) throw {login:1};
+    return fetch(path,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify(body)})
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(r.status===401) throw {login:1}; if(!r.ok||j.error) throw {msg:j.error||("오류 "+r.status)}; return j; }); }); });
+}
+function readForm(){
+  var g=function(id){ var e=$(id); return e?String(e.value||"").trim():null; }, v;
+  if((v=g("pName"))!==null) ST.pet.name=v.slice(0,12);
+  if((v=g("vDate"))!==null) ST.vac.date=v; if((v=g("vTime"))!==null) ST.vac.time=v; if((v=g("vWhat"))!==null) ST.vac.what=v.slice(0,20);
+  if((v=g("wMins"))!==null) ST.walk.mins=Math.max(5,Math.min(180,parseInt(v,10)||30)); if((v=g("wAt"))!==null&&/^\d{2}:\d{2}$/.test(v)) ST.walk.at=v;
+  if((v=g("fName"))!==null) ST.food.name=v.slice(0,30); if((v=g("fKg"))!==null) ST.food.kg=v.replace(/[^\d.]/g,"").slice(0,5);
+  if((v=g("fG"))!==null) ST.food.g=v.replace(/[^\d.]/g,"").slice(0,5); if((v=g("fOpen"))!==null) ST.food.open=v;
+  save(); }
+function start(){
+  readForm(); MEM.wx=null; MEM.wxNote=""; MEM.busy=true; MEM.sel={vac:true,walk:true,food:true}; go(2);
+  var t0=Date.now(), done=function(){ setTimeout(function(){ MEM.busy=false; if(C().step===2) go(3); },Math.max(0,1600-(Date.now()-t0))); };
+  if(!isDog()){ done(); return; }
+  var where=new Promise(function(ok){ if(!navigator.geolocation){ ok(null); return; } navigator.geolocation.getCurrentPosition(function(p){ ok({x:p.coords.longitude,y:p.coords.latitude}); },function(){ ok(null); },{timeout:8000,maximumAge:600000}); });
+  where.then(function(loc){ return post("/api/tour",loc?{op:"wx",x:loc.x,y:loc.y}:{op:"wx",approx:true}); })
+  .then(function(j){ if(!j.ok||!j.wx||!(j.wx.hours||[]).length) throw {msg:1}; MEM.wx=j.wx; if(j.src) $("src").textContent="날씨: "+j.src; },
+    function(e){ MEM.wxNote=e&&e.login?"로그인하면 날씨도 봐요":"날씨를 받지 못했어요"; })
+  .then(done);
+}
+
+/* ── ④ 다 챙겨줘: 고른 것만 알림 (기존 /api/hub · once) ── */
+function addRem(text,at){ return post("/api/hub",{op:"remind_add",text:text.slice(0,80),kind:"once",at:at.toISOString(),off:-new Date().getTimezoneOffset(),hh:at.getHours(),mm:at.getMinutes()}); }
+function doAll(){
+  var S=MEM.sel, P=nm(), now=new Date(), R={}, jobs=[], v=vacInfo(), f=foodInfo(), w=walkInfo(), dog=isDog();
+  if(S.vac&&v.has&&!v.past){ var a=new Date(v.d.getTime()-36e5); if(a<=now) a=new Date(Math.min(v.d.getTime()-6e5,now.getTime()+6e4)); if(a>now) jobs.push(["vac","💉 "+P+" "+(ST.vac.what||"병원")+" — "+hmTxt(v.d)+"까지 가요",a,"병원 알림 넣음 — "+dTxt(a)+" "+hmTxt(a)]); else R.vac="병원 시간이 너무 가까워 알림을 넣지 않았어요"; }
+  if(S.walk){ var m=/^(\d{2}):(\d{2})$/.exec(ST.walk.at)||[0,"18","00"], b=new Date(); b.setHours(+m[1],+m[2],0,0); if(b<=now) b.setDate(b.getDate()+1);
+    jobs.push(["walk",(dog?"🦮 "+P+" 산책 시간이에요 ("+w.mins+"분)":"🧶 "+P+rang(P)+" 놀아 줄 시간이에요"),b,(dog?"산책":"놀이")+" 알림 넣음 — "+dTxt(b)+" "+hmTxt(b)]); }
+  if(S.food&&f.has){ var c=new Date(f.out); c.setDate(c.getDate()-3); c.setHours(10,0,0,0);
+    if(c>now) jobs.push(["food","🛍️ "+P+" 사료가 3일쯤 남았어요 — 미리 사 둬요",c,"사료 다시 사기 알림 — "+dTxt(c)+" 오전 10시"]);
+    else R.food="사료가 "+Math.max(0,f.days)+"일 남았어요 — 지금 사 둘 때예요"; }
+  go(4);
+  var fail=null;
+  jobs.reduce(function(p,j){ return p.then(function(){ return addRem(j[1],j[2]).then(function(){ R[j[0]]=j[3]; },function(e){ fail=e; R[j[0]]=e&&e.login?"🔑 로그인하면 알림을 넣을 수 있어요":"알림을 넣지 못했어요"; }); }); },Promise.resolve())
+  .then(function(){ setTimeout(function(){ MEM.res=R; go(5); if(fail) toast(fail.login?"🔑 로그인하면 알림을 넣을 수 있어요":"알림 일부를 넣지 못했어요"); },900); });
+}
+
+/* ── 쿠팡 검색 (기존 쿠팡 파트너스 /api/shop-link · 실패하면 그냥 검색 주소) ── */
+function shop(name){
+  var u="https://www.coupang.com/np/search?q="+encodeURIComponent(name);
+  var w=null; try{ w=window.open("about:blank","_blank"); }catch(e){}
+  fetch("/api/shop-link",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:u})}).then(function(r){ return r.json(); }).catch(function(){ return {}; }).then(function(j){
+    var g=(j&&/^https:\/\/link\.coupang\.com\//.test(j.url||""))?j.url:u;
+    if(w){ try{ w.location.href=g; return; }catch(e){} }
+    try{ location.href=g; }catch(e){}
+  });
+}
+function callVet(){ var v=vacInfo(), q=(v.has&&!v.past?dTxt(v.d)+" "+hmTxt(v.d)+" ":"")+"동물병원 "+(ST.vac.what||"예방접종")+" 예약 가능한지 물어봐 줘";
+  var u="/call/?ask="+encodeURIComponent(q); try{ if(window.parent!==window&&window.parent.pageGo){ window.parent.pageGo(u); return; } }catch(e){} location.href=u; }
+
+document.addEventListener("input",function(e){ if(e.target.id==="pName"){ var v=String(e.target.value||"").trim()||"반려동물", g=$("pGo"); if(g) g.textContent="🐾 포도야, 오늘 "+v+" 챙겨줘"; } });
+document.addEventListener("click",function(e){
+  var b=e.target.closest("button"); if(!b) return; var id=b.id;
+  if(id==="close"){ try{ if(window.parent!==window&&window.parent.cfPageClose){ window.parent.cfPageClose(); return; } }catch(x){} location.href="/"; return; }
+  if(b.hasAttribute("data-kind")){ readForm(); ST.pet.kind=b.getAttribute("data-kind"); save(); draw(); var d=document.querySelector(".set"); if(d) d.open=true; return; }
+  if(id==="pGo") return start();
+  if(id==="pTo3") return go(3);
+  if(id==="pBack") return go(1);
+  if(b.hasAttribute("data-sel")){ var k=b.getAttribute("data-sel"); MEM.sel[k]=!MEM.sel[k]; return draw(); }
+  if(id==="pAll"){ if(!MEM.sel.vac&&!MEM.sel.walk&&!MEM.sel.food){ toast("챙길 것을 하나 이상 골라요"); return; } return doAll(); }
+  if(id==="pCall") return callVet();
+  if(id==="pWalked"){ ST.walk.last=Date.now(); save(); draw(); toast("🐾 기록했어요 — 다음엔 이 시각을 보여 줘요"); return; }
+  if(id==="pShop") return shop(ST.food.name);
+  if(id==="pOpen"){ ST.food.open=ymd(new Date()); save(); MEM.res.food=""; draw(); toast("🍚 오늘 뜯은 새 봉지로 다시 계산했어요"); return; }
+  if(id==="pNew"){ MEM.res={}; return go(1); }
+});
+
+load(); C().step=1; save(); draw();
+try{ if(new URLSearchParams(location.search).get("q")){ history.replaceState(null,"",location.pathname); if(ST.pet.name) start(); } }catch(e){}
+})();
+</script>
+</body>
+</html>
