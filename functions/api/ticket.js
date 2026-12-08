@@ -22,7 +22,8 @@
 //   · 결제·크레딧 코드는 건드리지 않음 (댓글은 무료)
 
 const PAGE = 30, HIDE_AT = 3, MAX_LEN = 120, GAP_SEC = 20, MAX_DAY = 30;
-const BOARDS = ['ticket', 'fan', 'home1', 'due', 'brag', 'short', 'ootd', 'meme', 'taste', 'roulette', 'duet', 'cheer', 'room', 'playlist'];
+const BOARDS = ['ticket', 'fan', 'home1', 'due', 'brag', 'short', 'ootd', 'meme', 'taste', 'roulette', 'duet', 'cheer', 'room', 'playlist', 'kortrip'];
+const ANYLANG = new Set(['kortrip']);   // v645 ✈️ 한국 여행 후기 — 한국에 온 외국인이 쓰므로 접속 나라 언어 대신 어느 언어든(욕설·부정적인 말·판매 막기는 그대로)
 const ANON = new Set(['cheer']);   // v642 💌 익명 응원 — 다른 사람에게는 닉네임 대신 '익명' (서버에는 신고·삭제 확인용으로 그대로 저장)   // v632 · v633 🏠 자취 후기 · v634 ⏰ 마감 후기 · v635 🏆 자랑 배틀판 · v636 🎬 숏폼 후기 · v637 👗 코디 배틀판 · v638 😂 밈 게시판 · v639 🍇 취향 게시판 · v640 🎡 챌린지 후기 · v641 🎤 듀엣 게시판 · v642 💌 익명 응원(닉네임 대신 '익명')
 function boardOf(v) { return BOARDS.includes(String(v || '')) ? String(v) : 'ticket'; }
 
@@ -107,7 +108,7 @@ export async function onRequestGet(context) {
   const url = new URL(request.url);
   const uid = await userId(request, c);
   const country = countryOf(request);
-  const need = COUNTRY[country] || '';
+  const need = ANYLANG.has(boardOf(url.searchParams.get('board'))) ? '' : (COUNTRY[country] || '');
   const p = uid ? await profile(c, uid) : null;
   const me = { login: !!uid, nick: p ? p.nick : '', has_profile: !!p, age_ok: p ? !!p.age_ok : null, country, country_name: CNAME[country] || '', need: need ? { code: need, label: LANGS[need] } : null };
   const view = url.searchParams.get('view') === 'all' || !need ? 'all' : 'me';
@@ -152,7 +153,7 @@ export async function onRequestPost(context) {
     if (!body) return json({ error: '댓글을 적어 주세요' }, 400);
     if (body.length > MAX_LEN) return json({ error: `${MAX_LEN}글자까지 쓸 수 있어요` }, 400);
     const country = countryOf(request);
-    const L = langOk(country, body);
+    const L = langOk(ANYLANG.has(boardOf(b.board)) ? '' : country, body);
     if (!L.ok) {
       const nm = CNAME[country] || '이 나라';
       const msg = L.why === 'letters' ? '글자로 된 댓글만 올릴 수 있어요'
