@@ -124,14 +124,15 @@ textarea.in{resize:none;line-height:1.6}
 .adm li{list-style:none;margin-top:10px;border:1px solid #EEEAF8;border-radius:18px;padding:12px;font-size:13px;line-height:1.55;overflow-wrap:anywhere}.adm ul{margin:0;padding:0}
 .adm .bt{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.adm .bt button{border:0;border-radius:12px;padding:8px 12px;font-size:12.5px;font-weight:900;cursor:pointer}
 .st{display:inline-block;border-radius:99px;padding:2px 8px;font-size:11px;font-weight:900}.st.pending{background:#FFF5D6;color:#9A7410}.st.approved{background:#D9F4E4;color:#16794D}.st.rejected{background:#FFF0E8;color:#A94A22}.st.ended{background:#EEE;color:#666}
+[hidden]{display:none!important}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:14px;padding:10px 14px;font-size:13px;max-width:88%;z-index:90;opacity:0;pointer-events:none;transition:opacity .2s}.toast.on{opacity:1}
 </style>
 </head>
 <body>
 <main class="app">
   <header>
-    <div class="top"><div><p class="k">COVERFO 제휴</p><h1>🤝 포도야 - 국가 파트너</h1></div><div class="r"><button class="x" id="close" aria-label="닫기">✕ 닫기</button></div></div>
-    <p style="margin:8px 0 0;font-size:14px;line-height:1.6;color:var(--muted)">담당 국가에서 coverfo 를 알리고, 소개한 이용자의 크레딧 매출에서 약정서대로 수수료를 받아요.</p>
+    <div class="top"><div><p class="k">COVERFO 제휴</p><h1 id="hT">🤝 제휴</h1></div><div class="r"><button class="x" id="close" aria-label="닫기">✕ 닫기</button></div></div>
+    <p id="hS" style="margin:8px 0 0;font-size:14px;line-height:1.6;color:var(--muted)"></p>
     <nav class="stp" aria-label="진행 단계" id="stp"></nav>
   </header>
   <div id="admTop" hidden style="margin-top:12px"></div>
@@ -155,7 +156,8 @@ var LBL=["신청","심사 중","코드 발급","대시보드","정산 리포트"
 var CTRY=[["US","미국"],["JP","일본"],["VN","베트남"],["TH","태국"],["PH","필리핀"],["ID","인도네시아"],["CA","캐나다"],["AU","호주"]];
 function cname(c){ for(var i=0;i<CTRY.length;i++) if(CTRY[i][0]===c) return CTRY[i][1]; return c||""; }
 var TIER={start:["스타트","5%"],silver:["실버","7%"],gold:["골드","10%"]};
-var S={me:null,step:1,read:false,draft:{},busy:false,err:"",adm:null};
+var MAIL="hasin7jk@gmail.com";
+var S={view:"home",me:null,step:1,read:false,draft:{},busy:false,err:"",adm:null};
 try{ S.draft=JSON.parse(localStorage.getItem("cf_partner_draft")||"{}")||{}; }catch(e){}
 function saveDraft(){ try{ localStorage.setItem("cf_partner_draft",JSON.stringify(S.draft)); }catch(e){} }
 
@@ -182,7 +184,20 @@ function load(){
     .then(function(){ var p=S.me&&S.me.partner, r=reach(); if(r===1) S.step=1; else if(p&&/^(approved|ended)$/.test(p.status)){ if(S.step<3) S.step=3; } else if(S.step!==1||p.status!=="rejected") S.step=2; draw(); if(S.me&&S.me.admin) loadAdm(); });
 }
 function closedView(){ var me=S.me||{}; return me.open===false&&!me.admin&&!me.partner; }
+function drawHome(){
+  var me=S.me||{}, op=me.open!==false, can=op||me.admin||!!me.partner;
+  $("hT").textContent="🤝 제휴"; $("hS").textContent="coverfo 와 함께할 분을 기다려요.";
+  $("stp").hidden=true; $("aside").hidden=true; $("agAll").hidden=true; $("adm").hidden=true; $("admTop").hidden=true; $("admTop").innerHTML="";
+  var h='<div class="tip2" style="background:#F7F4FF;margin-top:0"><b>📮 제휴 문의</b>제휴·협업 문의는 아래 이메일로 보내 주세요.<div class="lnk" style="margin-top:10px"><a href="mailto:'+MAIL+'" style="flex:1;min-width:0;display:flex;align-items:center;border:1.5px solid #E7E2F8;border-radius:16px;background:#fff;padding:12px;font-size:15px;font-weight:900;color:#4C33B8;text-decoration:none;overflow-wrap:anywhere">✉️ '+MAIL+'</a><button type="button" id="mCopy">복사</button></div></div>';
+  h+=can?'<button type="button" class="agb" data-pv="1" style="margin-top:12px;border-style:solid;background:#fff"><span class="ic2">🤝</span><span style="flex:1;min-width:0"><b>파트너</b><small>담당 국가에서 coverfo 를 알리고 소개 수수료를 받는 국가 파트너 프로그램'+(me.partner?' · 내 신청 보기':'')+(!op?' · 🔒 지금 닫혀 있음 (관리자에게만 보여요)':'')+'</small></span><span style="font-size:20px;color:#8A83A5">›</span></button>'
+    :'<div class="agb" style="margin-top:12px;border-style:solid;background:#F4F3F7;cursor:default"><span class="ic2">🔒</span><span><b>파트너</b><small>지금은 파트너 신청을 받지 않아요. 다시 열리면 여기서 신청할 수 있어요.</small></span></div>';
+  if(me.admin) h+='<div class="tr" style="gap:10px"><div><small>🛠 관리자 · 파트너</small><b>'+(op?'🔓 열림':'🔒 닫힘')+'</b><small>'+(op?'누구나 파트너 내용을 보고 신청할 수 있어요':'신청한 적 없는 사람에게는 파트너 내용이 안 보여요 · 새 신청·새 귀속도 받지 않아요')+'</small></div><button type="button" class="go '+(op?'dk':'v')+'" id="pOpen" style="width:auto;margin:0;padding:12px 16px;flex:none">'+(op?'닫기':'열기')+'</button></div>';
+  $("view").innerHTML=h;
+}
 function draw(){
+  if(S.view==="home") return drawHome();
+  $("hT").textContent="🤝 포도야 - 국가 파트너"; $("hS").innerHTML='<button type="button" id="pBack" style="border:0;border-radius:99px;background:#F1EEFB;padding:6px 12px;font-size:12.5px;font-weight:900;color:#4C33B8;cursor:pointer">← 제휴</button> 담당 국가에서 coverfo 를 알리고, 소개한 이용자의 크레딧 매출에서 약정서대로 수수료를 받아요.';
+  if(S.me&&S.me.admin&&S.adm) drawAdm(true);
   var cl=closedView(); $("stp").hidden=cl; $("aside").hidden=cl; $("agAll").hidden=cl;
   if(cl){ $("view").innerHTML='<div class="box" style="background:#F1EEFB"><div class="bi">🔒</div><b class="t2">지금은 제휴 신청을 받지 않아요</b><p>제휴가 다시 열리면 이 화면에서 신청할 수 있어요.</p></div>'; return; }
   drawStp();
@@ -255,11 +270,12 @@ function apply(){
 }
 /* ── 관리자 ── */
 function loadAdm(){ post("/api/partner",{op:"admin_list"}).then(function(j){ S.adm=j.list||[]; drawAdm(); },function(){}); }
-function drawAdm(){
+function drawAdm(inDraw){
+  if(S.view==="home"){ if(!inDraw) drawHome(); return; }
   var a=$("adm"); a.hidden=false;
   var op=!(S.me&&S.me.open===false);
   var tp=$("admTop"); tp.hidden=false;
-  tp.innerHTML='<div class="tr" style="margin:0;gap:10px"><div><small>🛠 관리자 · 제휴 화면</small><b>'+(op?'🔓 열림':'🔒 닫힘')+'</b><small>'+(op?'누구나 내용을 보고 신청할 수 있어요':'신청한 적 없는 사람에게는 내용이 안 보여요 · 새 신청·새 귀속도 받지 않아요')+'</small></div><button type="button" class="go '+(op?'dk':'v')+'" id="pOpen" style="width:auto;margin:0;padding:12px 16px;flex:none">'+(op?'제휴 닫기':'제휴 열기')+'</button></div>';
+  tp.innerHTML='<div class="tr" style="margin:0;gap:10px"><div><small>🛠 관리자 · 파트너</small><b>'+(op?'🔓 열림':'🔒 닫힘')+'</b><small>'+(op?'누구나 내용을 보고 신청할 수 있어요':'신청한 적 없는 사람에게는 내용이 안 보여요 · 새 신청·새 귀속도 받지 않아요')+'</small></div><button type="button" class="go '+(op?'dk':'v')+'" id="pOpen" style="width:auto;margin:0;padding:12px 16px;flex:none">'+(op?'파트너 닫기':'파트너 열기')+'</button></div>';
   a.innerHTML='<h2>🛠 관리자 · 파트너 신청 '+S.adm.length+'건</h2><ul>'+S.adm.map(function(x){ return '<li><span class="st '+esc(x.status)+'">'+esc(x.status)+'</span> <b>'+esc(x.name)+'</b> · '+esc(cname(x.country))+(x.code?' · <b>'+esc(x.code)+'</b>':'')+'<br>'+esc(x.email)+' · '+esc(String(x.created_at||"").slice(0,10))+(x.quit_req_at?'<br>⚠️ 해지 요청 '+esc(String(x.quit_req_at).slice(0,10)):'')+'<br><span style="color:#6F6A83">'+esc(x.plan)+'</span>'
     +'<div class="bt">'+(x.status!=="approved"?'<button type="button" data-dec="approved" data-id="'+x.id+'" style="background:#D9F4E4;color:#16794D">허가 + 코드</button>':'')+(x.status==="pending"?'<button type="button" data-dec="rejected" data-id="'+x.id+'" style="background:#FFF0E8;color:#A94A22">거절</button>':'')+(x.status==="approved"?'<button type="button" data-dec="ended" data-id="'+x.id+'" style="background:#EEE;color:#444">해지</button>':'')+'</div></li>'; }).join("")+'</ul>';
 }
@@ -270,9 +286,12 @@ document.addEventListener("click",function(e){
   if(id==="agX") return closeAg(false);
   if(id==="agOk") return closeAg(true);
   if(b.hasAttribute("data-go")){ keep(); S.step=+b.getAttribute("data-go"); draw(); try{ window.scrollTo(0,0); }catch(x){} return; }
+  if(b.hasAttribute("data-pv")){ S.view="partner"; draw(); try{ window.scrollTo(0,0); }catch(x){} return; }
+  if(id==="pBack"){ keep(); S.view="home"; draw(); try{ window.scrollTo(0,0); }catch(x){} return; }
+  if(id==="mCopy"){ (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(MAIL):Promise.reject()).then(function(){ b.textContent="복사됐어요"; setTimeout(function(){ b.textContent="복사"; },1800); },function(){ toast(MAIL); }); return; }
   if(id==="pApply") return apply();
-  if(id==="pOpen"){ var to=S.me&&S.me.open===false; if(!confirm(to?"제휴를 열까요? 누구나 내용을 보고 신청할 수 있어요.":"제휴를 닫을까요? 신청한 적 없는 사람에게는 내용이 안 보이고, 새 신청을 받지 않아요.")) return;
-    post("/api/partner",{op:"admin_open",open:to}).then(function(j){ S.me.open=j.open; toast(j.open?"제휴를 열었어요":"제휴를 닫았어요"); drawAdm(); draw(); },function(er){ toast(er.msg||"바꾸지 못했어요"); }); return; }
+  if(id==="pOpen"){ var to=S.me&&S.me.open===false; if(!confirm(to?"파트너를 열까요? 누구나 내용을 보고 신청할 수 있어요.":"파트너를 닫을까요? 신청한 적 없는 사람에게는 내용이 안 보이고, 새 신청을 받지 않아요.")) return;
+    post("/api/partner",{op:"admin_open",open:to}).then(function(j){ S.me.open=j.open; toast(j.open?"파트너를 열었어요":"파트너를 닫았어요"); draw(); },function(er){ toast(er.msg||"바꾸지 못했어요"); }); return; }
   if(id==="pRef"){ toast("확인하고 있어요…"); return load(); }
   if(id==="pCopy"){ var v=$("pLink").value; (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(v):Promise.reject()).then(function(){ b.textContent="복사됐어요"; setTimeout(function(){ b.textContent="복사"; },1800); },function(){ $("pLink").select(); toast("길게 눌러 복사해 주세요"); }); return; }
   if(id==="pQuit"){ if(!confirm("파트너 해지를 요청할까요? 약정서 제9조에 따라 운영자가 처리해요.")) return; post("/api/partner",{op:"quit"}).then(function(){ toast("해지 요청을 보냈어요"); load(); },function(er){ toast(er.msg||"보내지 못했어요"); }); return; }
