@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<title>🌍 시차 비서 · coverfo</title>
+<!-- coverfo 🌍 시차 비서 — public/tz/index.html (v626 · 🤖 포도야 비서 · 보내 주신 시안 디자인 기준)
+     © 2026 coverfo All Rights Reserved
+     5단계: ① "포도야, 뉴욕 친구랑 회의 잡아줘" → ② 시차 확인 중 (지금 내 시각 = 그 도시 시각) → ③ 두 도시 모두 편한 시간 3개
+            → ④ "첫 번째로 잡아줘" → ⑤ 시간 확정 + 내 알림 + 친구에게 보낼 메시지(그 도시 시각으로) + 캘린더 파일 + 끝나면 정리 알림
+     · 시각 계산: 브라우저에 들어 있는 세계 시간대 정보(Intl · IANA)로 이 폰에서 계산 — 서머타임도 그 날짜 기준으로 반영 · AI·서버 안 씀
+     · "편한 시간" 기준: 두 곳 모두 오전 8시~밤 11시 안에 회의가 끝나는 시간, 그중 두 곳 모두 오전 9시~밤 9시면 추천
+     · coverfo는 상대에게 연락하거나 회의를 예약·녹음하지 않음 — 친구에게 보낼 메시지·캘린더(.ics) 파일만 만들어 줌
+     · 알림: 기존 /api/hub remind_add (로그인 필요 · 무료) — 내 폰에만 울림
+     · 이 기기에만 저장: 고른 도시·회의 길이 (localStorage cf-tz-v1) -->
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:#23243A;font-family:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;-webkit-text-size-adjust:100%}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+svg{display:block}
+.app{max-width:430px;min-height:100dvh;margin:0 auto;padding:0 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+.hd{display:flex;justify-content:space-between;align-items:center;padding-top:20px}.hd span{font-size:12px;font-weight:700;letter-spacing:.08em;color:#6F7286}
+.x{border:0;border-radius:999px;background:#EEF0FF;padding:5px 11px;font-size:11px;font-weight:800;color:#5B5ECF}
+h1{margin:26px 0 0;font-size:clamp(28px,8vw,36px);font-weight:900;line-height:1.15;letter-spacing:-.04em;overflow-wrap:anywhere}h1 em{font-style:normal;color:#7B7EE8}
+.sub{margin:8px 0 0;font-size:15px;line-height:1.6;color:#6F7286;overflow-wrap:anywhere}
+.prog{margin-top:26px}.bars{display:flex;gap:6px}.bars i{flex:1;height:8px;border-radius:99px;background:#ECEEF5;transition:background .3s}.bars i.on{background:#7B7EE8}
+.lbs{margin-top:10px;display:flex;justify-content:space-between}.lbs span{font-size:11px;font-weight:700;color:#A9ADBD}.lbs span.on{color:#5558C7}
+.sec{margin-top:24px;flex:1;display:flex;flex-direction:column}.sec.end{justify-content:flex-end}
+.card{border-radius:28px;background:#F3F1FF;padding:20px}
+.card .ic{width:48px;height:48px;border-radius:16px;background:#fff;display:grid;place-items:center;color:#6C6FE0;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.card b.t{display:block;margin-top:16px;font-size:22px;font-weight:800;line-height:1.4;overflow-wrap:anywhere}.card p{margin:8px 0 0;font-size:14px;line-height:1.6;color:#6F7286}
+.f{margin-top:14px}.f h4{margin:0 0 6px;font-size:12.5px;font-weight:800;color:#5B5ECF}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{border:0;border-radius:99px;background:#fff;padding:8px 12px;font-size:13.5px;font-weight:700;color:#55587A;box-shadow:inset 0 0 0 1.5px #E3E4F5}.chips button.on{background:#7B7EE8;color:#fff;box-shadow:none}
+.f select,.f input{border:0;border-radius:12px;background:#fff;padding:9px 10px;font-size:15px;box-shadow:inset 0 0 0 1.5px #E3E4F5;max-width:100%}
+.mic{display:inline-flex;align-items:center;gap:6px;margin-top:14px;border:0;border-radius:99px;background:#fff;padding:8px 14px;font-size:13px;font-weight:800;color:#5B5ECF;box-shadow:inset 0 0 0 1.5px #E3E4F5}.mic.on{background:#7B7EE8;color:#fff}
+.go{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:72px;margin-top:16px;border:0;border-radius:24px;background:#8F93F0;padding:12px 22px;text-align:left;font-size:19px;font-weight:800;color:#fff;box-shadow:0 14px 28px rgba(122,126,226,.28)}
+.go:active{transform:translateY(2px)}.go span{overflow-wrap:anywhere}.go svg{flex:none}
+.go.mint{justify-content:center;min-height:68px;background:#9DD6C3;color:#123F31;box-shadow:none;font-size:19px}
+.load{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 0}
+.pg{position:relative;width:96px;height:96px;display:grid;place-items:center}.pg:before{content:"";position:absolute;inset:0;border-radius:50%;background:#D9DBFF;animation:ping 1s cubic-bezier(0,0,.2,1) infinite}
+@keyframes ping{75%,100%{transform:scale(2);opacity:0}}
+.pg span{position:relative;width:80px;height:80px;border-radius:50%;background:#E8E9FF;display:grid;place-items:center;color:#5B5ECF}
+.load h2{margin:32px 0 0;font-size:24px;font-weight:900}
+.eq{margin-top:12px;border-radius:16px;background:#F5F6FB;padding:12px 16px;font-size:17px;font-weight:800;line-height:1.6;overflow-wrap:anywhere}.eq i{font-style:normal;color:#7B7EE8}
+.load p{margin:12px 0 0;font-size:14px;line-height:1.6;color:#83869A;overflow-wrap:anywhere}
+h2.t{margin:0;font-size:22px;font-weight:900;line-height:1.4;overflow-wrap:anywhere}.ts{margin:6px 0 0;font-size:13px;color:#83869A;line-height:1.55}
+.opt{display:block;width:100%;text-align:left;margin-top:12px;border:2px solid transparent;border-radius:24px;background:#F6F7FB;padding:16px}
+.opt.on{border-color:#7B7EE8;background:#F4F4FF;box-shadow:0 10px 24px rgba(122,126,226,.14)}
+.opt .r{display:flex;justify-content:space-between;align-items:center;gap:8px}.opt .tag{border-radius:99px;background:#fff;padding:4px 10px;font-size:11px;font-weight:800;color:#777B94}.opt.on .tag{background:#7B7EE8;color:#fff}
+.opt .ck{width:24px;height:24px;border-radius:50%;background:#7B7EE8;color:#fff;display:none;place-items:center}.opt.on .ck{display:grid}
+.opt b{display:block;margin-top:12px;font-size:18px;font-weight:800;line-height:1.55;overflow-wrap:anywhere}.opt b i{font-style:normal;color:#7B7EE8}
+.opt small{display:block;margin-top:4px;font-size:13.5px;font-weight:700;color:#666A82;overflow-wrap:anywhere}
+.own{margin-top:12px;border-radius:20px;background:#F6F7FB;padding:14px 16px}.own summary{cursor:pointer;list-style:none;font-size:14px;font-weight:800;color:#5B5ECF}.own summary::-webkit-details-marker{display:none}
+.own .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}.own input{border:0;border-radius:12px;background:#fff;padding:9px 10px;font-size:15px;box-shadow:inset 0 0 0 1.5px #E3E4F5;max-width:100%}
+.own button{border:0;border-radius:12px;background:#7B7EE8;color:#fff;padding:9px 14px;font-size:14px;font-weight:800}.own p{margin:8px 0 0;font-size:13px;color:#666A82;overflow-wrap:anywhere}
+.soft{display:block;width:100%;min-height:44px;margin-top:8px;border:0;border-radius:16px;background:none;font-size:14px;font-weight:700;color:#83869A}
+.done{border-radius:28px;background:#E7F8EF;padding:20px}.done .ck{width:48px;height:48px;border-radius:50%;background:#28A878;color:#fff;display:grid;place-items:center}
+.done h2{margin:16px 0 0;font-size:26px;font-weight:900;line-height:1.25}.done p{margin:8px 0 0;font-size:17px;font-weight:800;line-height:1.6;overflow-wrap:anywhere}.done p i{font-style:normal;color:#299A6C}
+.box{margin-top:12px;border-radius:24px;background:#F6F7FB;padding:18px}.box .h{display:flex;align-items:center;gap:8px;font-weight:800}.box .h svg{color:#7B7EE8;flex:none}
+.box ul{list-style:none;margin:14px 0 0;padding:0}.box li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;font-size:15px;line-height:1.5}.box li span{color:#71748A;flex:none}.box li strong{text-align:right;overflow-wrap:anywhere}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.btns button{flex:1 1 140px;border:0;border-radius:14px;background:#fff;padding:11px 12px;font-size:14px;font-weight:800;color:#3D3F66;box-shadow:inset 0 0 0 1.5px #E3E4F5}.btns button.p{background:#7B7EE8;color:#fff;box-shadow:none}.btns button:disabled{opacity:.6}
+.box small.n{display:block;margin-top:10px;font-size:12px;line-height:1.55;color:#8A8DA0}
+.sum{margin-top:12px;display:flex;gap:12px;align-items:flex-start;border-radius:24px;background:#FFF3D9;padding:18px}.sum svg{flex:none;color:#D99116;margin-top:2px}
+.sum b{display:block;font-size:17px;font-weight:800;overflow-wrap:anywhere}.sum p{margin:4px 0 0;font-size:13.5px;line-height:1.6;color:#74694E}
+.sw{flex:none;width:48px;height:28px;border:0;border-radius:99px;background:#D8D8D8;position:relative;padding:3px;margin-left:auto}.sw i{display:block;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}.sw.on{background:#28A878}.sw.on i{transform:translateX(20px)}
+.sum .row{display:flex;align-items:center;gap:10px}
+.again{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:60px;margin-top:16px;border:0;border-radius:22px;background:#2D2F45;color:#fff;font-size:17px;font-weight:800}
+footer{margin-top:24px;border-top:1px solid #EEF0F5;padding-top:14px;text-align:center;font-size:11px;line-height:1.6;color:#9A9DAA}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#2D2F45;color:#fff;border-radius:14px;padding:10px 14px;font-size:13px;max-width:88%;z-index:90;opacity:0;pointer-events:none;transition:opacity .2s}.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<main class="app">
+  <div class="hd"><span>COVERFO</span><button class="x" id="close" aria-label="닫기">✕ 닫기</button></div>
+  <h1>포도야<em> - </em>시차 비서</h1>
+  <p class="sub" id="sub"></p>
+  <div class="prog" id="prog"></div>
+  <section class="sec" id="view"></section>
+  <footer>시각은 이 폰에 들어 있는 세계 시간대 정보로 계산해요(서머타임 포함).<br>포도야는 상대에게 연락하거나 회의를 대신 예약·녹음하지 않아요.</footer>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+(function(){
+"use strict";
+var $=function(id){ return document.getElementById(id); };
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+var tt=null; function toast(m){ var t=$("toast"); t.textContent=m; t.classList.add("on"); clearTimeout(tt); tt=setTimeout(function(){ t.classList.remove("on"); },2800); }
+var LBL=["요청","시차 확인","시간 찾기","정하기","완료"];
+try{ var GP=window.parent; if(GP&&GP!==window){ ["__cfSbClient"].forEach(function(k){ if(GP[k]) window[k]=GP[k]; }); } }catch(e){}
+function I(n,s){ s=s||24; var P={
+  clock:'<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16.5 12"/>', arrow:'<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>', check:'<path d="M20 6 9 17l-5-5"/>',
+  moon:'<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9"/><path d="M20 3v4"/><path d="M22 5h-4"/>',
+  bell:'<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>',
+  spark:'<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>',
+  reset:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>' }[n]||"";
+  return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+P+'</svg>'; }
+
+/* ── 도시 → 시간대 (IANA) ── [이름, 시간대, 알아듣는 말] */
+var CITY=[["뉴욕","America/New_York",/뉴욕|new\s*york|보스턴|워싱턴|마이애미|미국\s*동부/i],["LA","America/Los_Angeles",/LA|엘에이|로스앤젤레스|샌프란|실리콘밸리|시애틀|미국\s*서부/i],["시카고","America/Chicago",/시카고|텍사스|댈러스|휴스턴/i],
+  ["토론토","America/Toronto",/토론토|몬트리올/i],["밴쿠버","America/Vancouver",/밴쿠버/i],["하와이","Pacific/Honolulu",/하와이|호놀룰루/i],
+  ["런던","Europe/London",/런던|영국/i],["파리","Europe/Paris",/파리|프랑스/i],["베를린","Europe/Berlin",/베를린|독일|프랑크푸르트|뮌헨/i],["두바이","Asia/Dubai",/두바이|아랍에미리트/i],
+  ["방콕","Asia/Bangkok",/방콕|태국/i],["호치민","Asia/Ho_Chi_Minh",/호치민|하노이|베트남|다낭/i],["싱가포르","Asia/Singapore",/싱가포르/i],["마닐라","Asia/Manila",/마닐라|필리핀|세부/i],
+  ["상하이","Asia/Shanghai",/상하이|베이징|중국/i],["홍콩","Asia/Hong_Kong",/홍콩/i],["타이베이","Asia/Taipei",/타이베이|대만/i],["도쿄","Asia/Tokyo",/도쿄|오사카|일본|후쿠오카/i],
+  ["시드니","Australia/Sydney",/시드니|호주|멜버른/i],["오클랜드","Pacific/Auckland",/오클랜드|뉴질랜드/i]];
+var MYTZ=(function(){ try{ return Intl.DateTimeFormat().resolvedOptions().timeZone||"Asia/Seoul"; }catch(e){ return "Asia/Seoul"; } })();
+var MYNAME=MYTZ==="Asia/Seoul"?"한국":(CITY.filter(function(c){ return c[1]===MYTZ; })[0]||[MYTZ.split("/").pop().replace(/_/g," ")])[0];
+
+/* ── 이 기기에 남기는 것: 고른 도시·회의 길이·사람 (회의 내용은 안 남김) ── */
+var KEY="cf-tz-v1", ST={};
+function load(){ try{ ST=JSON.parse(localStorage.getItem(KEY)||"{}")||{}; }catch(e){ ST={}; } if(!ST.city) ST.city="뉴욕"; if(!ST.dur) ST.dur=60; if(ST.who==null) ST.who="친구"; if(!ST.cur) ST.cur={step:1}; }
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){} }
+function C(){ return ST.cur; }
+var MEM={opts:[],sel:0,pick:null,set:{},endOn:true};
+function jong(w){ var c=String(w).charCodeAt(String(w).length-1)-0xAC00; return c>=0&&c<11172&&c%28>0; }
+function wa(w){ return w+(jong(w)?"과":"와"); }
+function rang(w){ return w+(jong(w)?"이랑":"랑"); }
+function iga(w){ return w+(jong(w)?"이":"가"); }
+function city(){ return CITY.filter(function(c){ return c[0]===ST.city; })[0]||CITY[0]; }
+function go(n){ C().step=n; save(); draw(); try{ window.scrollTo(0,0); }catch(e){} }
+
+/* ── 시각 계산 (Intl) ── */
+function parts(d,tz){ var o={}; new Intl.DateTimeFormat("en-US",{timeZone:tz,hourCycle:"h23",year:"numeric",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric",weekday:"short"}).formatToParts(d).forEach(function(p){ o[p.type]=p.value; });
+  return {y:+o.year,m:+o.month,d:+o.day,h:+o.hour%24,mi:+o.minute,wd:o.weekday}; }
+var WD={Sun:"일",Mon:"월",Tue:"화",Wed:"수",Thu:"목",Fri:"금",Sat:"토"};
+function hm(p){ var H=p.h; return (H===0?"밤 ":H===12?"낮 ":H<12?"오전 ":"오후 ")+(H%12||12)+"시"+(p.mi?" "+p.mi+"분":""); }
+function dayLbl(d,tz){ var p=parts(d,tz), t=parts(new Date(),tz), a=Date.UTC(p.y,p.m-1,p.d), b=Date.UTC(t.y,t.m-1,t.d), k=Math.round((a-b)/864e5);
+  return k===0?"오늘":k===1?"내일":k===2?"모레":k===-1?"어제":p.m+"/"+p.d+"("+WD[p.wd]+")"; }
+function full(d,tz){ return dayLbl(d,tz)+" "+hm(parts(d,tz)); }
+function band(h){ return h<6?"새벽":h<9?"아침":h<12?"오전":h<18?"오후":h<22?"저녁":"밤"; }
+function offH(d,tz){ var p=parts(d,tz); return (Date.UTC(p.y,p.m-1,p.d,p.h,p.mi)-Math.floor(d.getTime()/6e4)*6e4)/36e5; }
+function gapTxt(d){ var g=offH(d,MYTZ)-offH(d,city()[1]); if(Math.abs(g)<0.01) return "시차 없음"; var a=Math.abs(g); return iga(MYNAME)+" "+(a%1?a.toFixed(1):a)+"시간 "+(g>0?"빨라요":"늦어요"); }
+
+/* ── 두 곳 모두 편한 시간 3개 (앞으로 48시간 · 30분 간격) ── */
+function okRange(p,dur,a,b){ var s=p.h+p.mi/60, e=s+dur/60; return s>=a&&e<=b; }
+function findOpts(){
+  var tz=city()[1], dur=ST.dur, now=new Date(), t=new Date(Math.ceil((now.getTime()+30*6e4)/(30*6e4))*30*6e4), c=[];
+  for(var i=0;i<96;i++){ var d=new Date(t.getTime()+i*30*6e4), a=parts(d,MYTZ), b=parts(d,tz);
+    var sc=(okRange(a,dur,8,23)&&okRange(b,dur,8,23)?1:0)+(okRange(a,dur,9,21)&&okRange(b,dur,9,21)?1:0);
+    if(sc) c.push({d:d,sc:sc}); }
+  c.sort(function(x,y){ return y.sc-x.sc||x.d-y.d; });
+  var out=[]; c.forEach(function(x){ if(out.length<3&&out.every(function(o){ return Math.abs(o.d-x.d)>=3*36e5; })) out.push(x); });
+  out.sort(function(x,y){ return y.sc-x.sc||x.d-y.d; });
+  return out.map(function(x,i){ var a=parts(x.d,MYTZ), b=parts(x.d,tz);
+    return {d:x.d,tag:i===0?"추천":"대안 "+i,note:x.sc===2?MYNAME+" "+band(a.h)+" · "+ST.city+" "+band(b.h)+" — 둘 다 깨어 있는 시간":MYNAME+" "+band(a.h)+" · "+ST.city+" "+band(b.h)+" — 한쪽은 조금 이르거나 늦어요"}; }); }
+
+function draw(){
+  var n=C().step, v=n===4?3:n, c=city();
+  $("sub").textContent=ST.city+" "+wa(ST.who||"상대")+"의 회의, 두 도시 모두 편한 시간으로 찾아줄게요.";
+  $("prog").innerHTML='<div class="bars" aria-hidden="true">'+LBL.map(function(x,i){ return '<i class="'+(i+1<=v?"on":"")+'"></i>'; }).join("")+'</div><div class="lbs">'+LBL.map(function(x,i){ return '<span class="'+(i+1<=v?"on":"")+'">'+(i+1)+'. '+x+'</span>'; }).join("")+'</div>';
+  $("prog").setAttribute("aria-label","진행 "+n+"단계 / 5단계");
+  var h="", sv=$("view"); sv.className="sec";
+  if(n===1){
+    sv.className="sec end";
+    h='<div class="card"><div class="ic">'+I("clock")+'</div><b class="t">지금 말하면,<br>바로 시간을 맞춰볼게요.</b><p>'+esc(wa(MYNAME))+' '+esc(ST.city)+', 두 곳의 낮과 밤을 함께 확인할게요.</p>'
+     +'<div class="f"><h4>상대가 있는 도시</h4><div class="chips">'+CITY.map(function(x){ return '<button type="button" data-city="'+esc(x[0])+'" class="'+(x[0]===ST.city?"on":"")+'">'+esc(x[0])+'</button>'; }).join("")+'</div></div>'
+     +'<div class="f"><h4>누구와 · 회의 길이</h4><div class="chips" style="align-items:center"><input id="tWho" maxlength="10" value="'+esc(ST.who)+'" style="width:110px" aria-label="상대">'+[30,60,90].map(function(m){ return '<button type="button" data-dur="'+m+'" class="'+(ST.dur===m?"on":"")+'">'+m+'분</button>'; }).join("")+'</div></div>'
+     +'<button type="button" class="mic" id="tMic">🎙 말로 하기 · “런던 거래처랑 회의”</button></div>'
+     +'<button class="go" id="tGo"><span>포도야, '+esc(ST.city)+' '+esc(rang(ST.who||"상대"))+' 회의 잡아줘</span>'+I("arrow")+'</button>';
+  } else if(n===2){
+    var now=new Date();
+    h='<div class="load" aria-live="polite"><div class="pg"><span>'+I("moon",34)+'</span></div><h2>시차 확인 중...</h2>'
+     +'<p class="eq">'+esc(MYNAME)+' '+esc(hm(parts(now,MYTZ)))+' <i>=</i> '+esc(ST.city)+' '+esc(band(parts(now,c[1]).h)+" "+hm(parts(now,c[1])).replace(/^(오전|오후|밤|낮) /,""))+'</p>'
+     +'<p>'+esc(gapTxt(now))+'. '+(okRange(parts(now,c[1]),0,8,23)&&okRange(parts(now,MYTZ),0,8,23)?"지금은 두 곳 모두 깨어 있는 시간이에요.":"지금은 한쪽이 쉬는 시간이라, 더 좋은 시간을 찾고 있어요.")+'</p></div>';
+  } else if(n===3||n===4){
+    var o=MEM.opts;
+    h='<h2 class="t">두 도시 모두<br>편한 시간 '+(o.length||"")+'개 찾았어요</h2><p class="ts">'+esc(ST.dur)+'분 회의가 두 곳 모두 오전 8시~밤 11시 안에 끝나는 시간이에요. 앞으로 이틀 안에서 골랐어요.</p>'
+     +(o.length?'<div role="radiogroup" aria-label="회의 시간 후보">'+o.map(function(x,i){ return '<button type="button" role="radio" aria-checked="'+(MEM.sel===i)+'" class="opt'+(MEM.sel===i?" on":"")+'" data-opt="'+i+'"><span class="r"><span class="tag">'+x.tag+'</span><span class="ck">'+I("check",15)+'</span></span>'
+         +'<b>'+esc(MYNAME+" "+full(x.d,MYTZ))+' <i>=</i> '+esc(ST.city+" "+full(x.d,c[1]))+'</b><small>'+esc(x.note)+'</small></button>'; }).join("")+'</div>'
+       :'<p class="ts" style="margin-top:14px">앞으로 이틀 안에 두 곳 모두 편한 시간이 없어요. 아래에서 직접 골라 보세요.</p>')
+     +'<details class="own"><summary>🕒 시간 직접 고르기 ('+esc(MYNAME)+' 시각으로)</summary><div class="row"><input type="datetime-local" id="tOwn"><button type="button" id="tOwnGo">이 시간 보기</button></div><p id="tOwnOut"></p></details>'
+     +(o.length?'<button class="go mint" id="tPick">'+(MEM.sel===0?"첫 번째로 잡아줘":"선택한 시간으로 잡아줘")+' '+I("arrow",22)+'</button>':'')
+     +'<button class="soft" id="tBack">처음부터 다시 물어보기</button>';
+  } else {
+    var P=MEM.pick; if(!P){ C().step=1; return draw(); }
+    var rem=new Date(P.d.getTime()-30*6e4), end=new Date(P.d.getTime()+ST.dur*6e4), S=MEM.set;
+    h='<div class="done"><div class="ck">'+I("check",26)+'</div><h2>회의 시간 정했어요</h2><p>'+esc(MYNAME+" "+full(P.d,MYTZ))+' <i>=</i> '+esc(ST.city+" "+full(P.d,c[1]))+'</p></div>'
+     +'<div class="box"><div class="h">'+I("bell",19)+' 두 나라 시간으로 알림</div><ul>'
+     +'<li><span>'+esc(MYNAME)+' 알림 (30분 전)</span><strong>'+esc(full(rem,MYTZ))+'</strong></li>'
+     +'<li><span>'+esc(ST.city)+' 시각으로는</span><strong>'+esc(full(rem,c[1]))+'</strong></li>'
+     +'<li><span>회의 길이</span><strong>'+esc(ST.dur)+'분 · '+esc(hm(parts(end,MYTZ)))+' 끝</strong></li></ul>'
+     +'<div class="btns"><button class="p" id="tRem"'+(S.rem?" disabled":"")+'>'+(S.rem?"✓ 내 알림 넣음":"🔔 내 폰에 알림 넣기")+'</button><button id="tShare">📨 '+esc(ST.who||"상대")+'에게 보내기</button><button id="tIcs">📅 캘린더 파일</button></div>'
+     +'<small class="n">알림은 내 폰에만 울려요. '+esc(ST.who||"상대")+'에게는 '+esc(ST.city)+' 시각이 적힌 메시지나 캘린더 파일을 보내 주세요 — 캘린더 앱이 각자 시간대로 바꿔 보여 줘요.</small></div>'
+     +'<div class="sum">'+I("spark",22)+'<div style="flex:1;min-width:0"><div class="row"><b>회의 끝나면 정리 알림</b><button type="button" class="sw'+(MEM.endOn?" on":"")+'" id="tEnd" aria-label="끝나면 정리 알림 켜기 또는 끄기"><i></i></button></div>'
+     +'<p>'+esc(hm(parts(end,MYTZ)))+'에 알려 줄게요. 회의 메모를 붙여 넣으면 📚 업무 비서가 핵심 3줄로 정리해 줘요. (포도야는 회의를 녹음하지 않아요)</p>'
+     +'<div class="btns" style="margin-top:10px"><button id="tWork">📚 업무 비서로 정리하기</button></div></div></div>'
+     +'<button class="again" id="tNew">'+I("reset",19)+' 다른 회의도 잡아보기</button>';
+  }
+  sv.innerHTML=h;
+}
+
+/* ── 서버 (알림만 · 로그인 필요) ── */
+function token(){
+  try{ var c=window.__cfSbClient; if(c&&c.auth&&c.auth.getSession) return c.auth.getSession().then(function(r){ var s=r&&r.data&&r.data.session; return s?s.access_token:null; }); }catch(e){}
+  try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var t=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)); if(t) return Promise.resolve(t); } } }catch(e){}
+  return Promise.resolve(null);
+}
+function post(path,body){
+  return token().then(function(t){ if(!t) throw {login:1};
+    return fetch(path,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify(body)})
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(r.status===401) throw {login:1}; if(!r.ok||j.error) throw {msg:j.error||("오류 "+r.status)}; return j; }); }); });
+}
+function addRem(text,at){ var p=parts(at,MYTZ); return post("/api/hub",{op:"remind_add",text:text.slice(0,80),kind:"once",at:at.toISOString(),off:-at.getTimezoneOffset(),hh:p.h,mm:p.mi}); }
+function remind(){
+  var P=MEM.pick, now=new Date(); if(!P) return;
+  var a=new Date(P.d.getTime()-30*6e4), end=new Date(P.d.getTime()+ST.dur*6e4), jobs=[];
+  if(a>now) jobs.push(addRem("🌍 30분 뒤 "+ST.city+" "+wa(ST.who||"상대")+" 회의 ("+ST.city+" "+hm(parts(P.d,city()[1]))+")",a));
+  if(MEM.endOn&&end>now) jobs.push(addRem("📝 회의 끝 — 메모를 붙여 넣으면 핵심 3줄로 정리해 줄게요",end));
+  if(!jobs.length){ toast("이미 지난 시각이라 알림을 넣지 않았어요"); return; }
+  var b=$("tRem"); if(b) b.disabled=true;
+  Promise.all(jobs).then(function(r){ MEM.set.rem=true; draw(); toast("🔔 알림을 넣었어요"+(r[0]&&r[0].subs===0?" (🔔 알림 허용을 켜 주세요)":"")); },
+    function(e){ if(b) b.disabled=false; toast(e&&e.login?"🔑 로그인하면 알림을 넣을 수 있어요":"알림을 넣지 못했어요"); });
+}
+function msg(){ var P=MEM.pick, c=city(), ab=function(tz){ var p=parts(P.d,tz); return p.m+"/"+p.d+"("+WD[p.wd]+") "+hm(p); }; return "회의 시간 정리했어요 ("+ST.dur+"분)\n· "+ST.city+": "+ab(c[1])+"\n· "+MYNAME+": "+ab(MYTZ); }
+function share(){ var t=msg();
+  if(navigator.share){ navigator.share({text:t}).catch(function(){}); return; }
+  try{ navigator.clipboard.writeText(t).then(function(){ toast("📋 메시지를 복사했어요 — 메신저에 붙여 넣어요"); },function(){ toast(t); }); }catch(e){ toast(t); } }
+function ics(){ var P=MEM.pick, f=function(d){ return d.toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,""); }, end=new Date(P.d.getTime()+ST.dur*6e4);
+  var s=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//coverfo//tz//KO","BEGIN:VEVENT","UID:"+P.d.getTime()+"-tz@coverfo","DTSTAMP:"+f(new Date()),"DTSTART:"+f(P.d),"DTEND:"+f(end),
+    "SUMMARY:"+wa(ST.who||"상대")+" 회의 ("+ST.city+")","DESCRIPTION:"+msg().replace(/\n/g,"\\n"),"BEGIN:VALARM","TRIGGER:-PT30M","ACTION:DISPLAY","DESCRIPTION:회의 30분 전","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n");
+  try{ var u=URL.createObjectURL(new Blob([s],{type:"text/calendar"})), a=document.createElement("a"); a.href=u; a.download="meeting.ics"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u); },4000); toast("📅 캘린더 파일을 만들었어요"); }catch(e){ toast("이 화면에서는 파일을 받을 수 없어요"); } }
+
+function start(){ readForm(); go(2); setTimeout(function(){ MEM.opts=findOpts(); MEM.sel=0; if(C().step===2) go(3); },1500); }
+function readForm(){ var w=$("tWho"); if(w){ ST.who=String(w.value||"").trim().slice(0,10); save(); } }
+function parse(s){ s=String(s||""); var hit=CITY.filter(function(c){ return c[2].test(s); })[0]; if(hit) ST.city=hit[0];
+  var m=/(친구|거래처|팀|동료|가족|엄마|아빠|형|누나|언니|오빠|동생|손님|교수님|선생님|파트너|고객)/.exec(s); if(m) ST.who=m[1];
+  var d=/(\d{2,3})\s*분/.exec(s); if(d&&[30,60,90].indexOf(+d[1])>=0) ST.dur=+d[1]; else if(/한\s*시간\s*반/.test(s)) ST.dur=90; else if(/한\s*시간/.test(s)) ST.dur=60;
+  save(); return !!hit; }
+var REC=null;
+function mic(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ toast("이 화면에서는 말하기가 안 돼요 — 도시를 눌러 주세요"); return; }
+  if(REC){ try{ REC.stop(); }catch(e){} return; }
+  readForm(); var r=new SR(), got=""; REC=r; r.lang="ko-KR"; r.interimResults=true; var b=$("tMic"); if(b){ b.classList.add("on"); b.textContent="🎙 듣고 있어요…"; }
+  r.onresult=function(ev){ var s=""; for(var i=0;i<ev.results.length;i++) s+=ev.results[i][0].transcript; got=s; };
+  r.onerror=function(){ toast("잘 못 들었어요 — 도시를 눌러 주세요"); };
+  r.onend=function(){ REC=null; if(got) toast(parse(got)?"🌍 "+ST.city+" · "+(ST.who||"상대")+" · "+ST.dur+"분":"도시를 못 알아들었어요 — 아래에서 눌러 주세요"); draw(); };
+  try{ r.start(); }catch(e){ REC=null; draw(); }
+}
+
+document.addEventListener("click",function(e){
+  var b=e.target.closest("button"); if(!b) return; var id=b.id;
+  if(id==="close"){ try{ if(window.parent!==window&&window.parent.cfPageClose){ window.parent.cfPageClose(); return; } }catch(x){} location.href="/"; return; }
+  if(b.hasAttribute("data-city")){ readForm(); ST.city=b.getAttribute("data-city"); save(); return draw(); }
+  if(b.hasAttribute("data-dur")){ readForm(); ST.dur=+b.getAttribute("data-dur"); save(); return draw(); }
+  if(id==="tMic") return mic();
+  if(id==="tGo") return start();
+  if(b.hasAttribute("data-opt")){ MEM.sel=+b.getAttribute("data-opt"); return draw(); }
+  if(id==="tOwnGo"){ var v=($("tOwn")||{}).value||"", m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(v); if(!m){ toast("날짜와 시각을 골라 주세요"); return; }
+    var d=new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5]), c=city(), pb=parts(d,c[1]);
+    MEM.opts.unshift({d:d,tag:"직접",note:MYNAME+" "+band(parts(d,MYTZ).h)+" · "+ST.city+" "+band(pb.h)+(okRange(pb,ST.dur,8,23)?"":" — "+ST.city+"은 쉬는 시간이에요")});
+    MEM.opts=MEM.opts.slice(0,4); MEM.sel=0; return draw(); }
+  if(id==="tPick"){ MEM.pick=MEM.opts[MEM.sel]; MEM.set={}; if(!MEM.pick) return; C().step=4; draw(); setTimeout(function(){ go(5); },350); return; }
+  if(id==="tBack"){ return go(1); }
+  if(id==="tRem") return remind();
+  if(id==="tShare") return share();
+  if(id==="tIcs") return ics();
+  if(id==="tEnd"){ MEM.endOn=!MEM.endOn; return draw(); }
+  if(id==="tWork"){ var u="/work/?q="+encodeURIComponent("회의 내용 정리해줘"); location.href=u; return; }
+  if(id==="tNew"){ MEM.pick=null; MEM.opts=[]; return go(1); }
+});
+
+load(); C().step=1; save(); draw();
+try{ var Q=new URLSearchParams(location.search).get("q"); if(Q){ history.replaceState(null,"",location.pathname); parse(Q); draw(); start(); } }catch(e){}
+})();
+</script>
+</body>
+</html>
