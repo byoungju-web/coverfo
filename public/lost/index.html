@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<title>🔍 잃어버린 물건 비서 · coverfo</title>
+<!-- coverfo 🔍 잃어버린 물건 비서 — public/lost/index.html (v630 · 🤖 포도야 비서 · 보내 주신 시안 디자인 기준)
+     © 2026 coverfo All Rights Reserved
+     5단계: ① "포도야, 에어팟 잃어버렸어" → ② 마지막 위치 정리 (내가 적은 곳 · 위치 찾기 앱 바로가기)
+            → ③ 찾는 방법 3가지 (맡겨졌을 곳 연락 · 문의 글 · 물건별 할 일) → ④ 문의 글 보내기 (내 메일 앱·복사·공유) → ⑤ 완료 + 다시 확인 알림
+     · coverfo는 물건 위치를 알 수 없음 — 위치는 내가 적은 곳만 쓰고, 이어폰·휴대폰은 애플 '나의 찾기'·구글 '내 기기 찾기'·삼성 '스마트싱스 파인드'로 연결
+     · 전화번호·배송비를 지어내지 않음 — 보관처 연락처는 그곳 누리집·안내데스크 확인으로 안내, 경찰청 LOST112(유실물 통합 포털) 링크
+     · 메일은 coverfo가 보내지 않음 — 내 폰의 메일 앱(mailto)·복사·공유로 내가 직접 보냄
+     · 가게에 물어볼 땐 기존 📞 AI 전화(/call/?ask=) 화면을 열어 줌
+     · 알림: 기존 /api/hub remind_add (로그인 필요 · 무료)
+     · 이 기기에만 저장: 분실 기록 (localStorage cf-lost-v1) -->
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#EEF0F5;color:#172033;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+svg{display:block}
+.app{max-width:430px;min-height:100dvh;margin:0 auto;background:#fff;display:flex;flex-direction:column;padding:0 20px 24px;box-shadow:0 0 0 1px #eee}
+header{padding-top:20px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.top p{margin:0;font-size:13px;font-weight:800;color:#6B7280}
+.x{border:0;border-radius:99px;background:#F3F4F6;padding:6px 12px;font-size:12px;font-weight:800;color:#5B6278}
+h1{margin:8px 0 0;font-size:28px;font-weight:900;line-height:1.15;letter-spacing:-.025em;overflow-wrap:anywhere}
+.sub{margin:8px 0 0;font-size:13px;line-height:1.6;color:#6B7280}
+.prog{margin-top:22px}
+.prog .r{display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:#6B7280}
+.prog .b{display:flex;gap:6px;margin-top:8px}.prog .b i{flex:1;height:10px;border-radius:99px;background:#EEF0FF}.prog .b i.on{background:#7C8CFF}
+.prog .n{display:flex;justify-content:space-between;margin-top:6px;font-size:11px;font-weight:700;color:#9AA0B0}.prog .n span.on{color:#4B55C4}
+.sec{flex:1;margin-top:22px;display:flex;flex-direction:column;gap:14px}
+.box{border-radius:24px;background:#F4F6FF;padding:18px}
+.box .h{margin:0;font-size:15px;font-weight:800;color:#2B3247}.box .d{margin:4px 0 0;font-size:14px;line-height:1.6;color:#5B6278;overflow-wrap:anywhere}
+.lab{margin:14px 0 8px;font-size:13px;font-weight:800;color:#5B6278}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:0;border-radius:99px;background:#fff;padding:7px 11px;font-size:13px;font-weight:700;color:#333A4F;box-shadow:inset 0 0 0 1.5px #DBE0F5}
+.chips button.on{background:#4B55C4;color:#fff;box-shadow:none}
+.in{width:100%;border:0;border-radius:14px;background:#fff;padding:11px 12px;font-size:14px;box-shadow:inset 0 0 0 1.5px #DBE0F5}
+.in:focus{outline:none;box-shadow:inset 0 0 0 2px #7C8CFF}
+textarea.in{resize:none;line-height:1.55}
+.row2{display:flex;gap:8px;margin-top:8px}.row2 .in{flex:1;min-width:0}
+.mic{flex:none;border:0;border-radius:14px;background:#fff;padding:0 12px;font-size:13px;font-weight:800;color:#4B55C4;box-shadow:inset 0 0 0 1.5px #DBE0F5}.mic.on{background:#4B55C4;color:#fff}
+.sum{display:flex;align-items:center;gap:8px;margin-top:14px;border-radius:16px;background:#fff;padding:12px;font-size:14px;font-weight:700;color:#333A4F;overflow-wrap:anywhere}
+.sum i{font-style:normal;flex:none;width:36px;height:36px;border-radius:50%;background:#FFE8EF;display:grid;place-items:center;font-size:18px}
+.big{width:100%;border:0;border-radius:22px;background:#CFE3FF;padding:20px;font-size:19px;font-weight:900;color:#172A5C;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.big:active{transform:scale(.99)}.big.g{background:#D8F5D0;color:#244D20;font-size:18px;padding:16px}.big.p{background:#FFD8E2;color:#652033}
+.back{width:100%;border:0;border-radius:16px;background:#F3F4F6;padding:12px;font-size:14px;font-weight:800;color:#5B6278}
+.note{margin:0;text-align:center;font-size:12px;line-height:1.6;color:#9AA0B0}
+.loc{border-radius:24px;border:2px solid #E8ECFF;padding:18px}
+.loc .t{display:flex;align-items:center;gap:12px}.loc .t i{font-style:normal;flex:none;width:48px;height:48px;border-radius:50%;background:#FFF3C9;display:grid;place-items:center;color:#B67A00}
+.loc .t b{display:block;font-size:17px;font-weight:900;overflow-wrap:anywhere}.loc .t span{display:block;margin-top:2px;font-size:14px;color:#5B6278;overflow-wrap:anywhere}
+.bar{margin-top:16px;height:8px;border-radius:99px;background:#EEF0FF;overflow:hidden}.bar i{display:block;width:66%;height:100%;border-radius:99px;background:#7C8CFF;animation:pl 1.4s infinite}@keyframes pl{50%{opacity:.5}}
+.okline{margin:16px 0 0;border-radius:16px;background:#EEF9EE;padding:12px;font-size:14px;font-weight:800;color:#2F6B2F;line-height:1.55;overflow-wrap:anywhere}
+.finds{margin-top:12px;display:grid;gap:8px}
+.lnk{display:flex;align-items:center;justify-content:space-between;gap:8px;border-radius:14px;background:#fff;padding:12px 14px;font-size:14px;font-weight:800;color:#244D7A;text-decoration:none;box-shadow:inset 0 0 0 1.5px #DBE0F5;overflow-wrap:anywhere}
+.card{display:flex;gap:12px;border-radius:22px;padding:16px}
+.card .ic{flex:none;width:44px;height:44px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:20px}
+.card .bd{flex:1;min-width:0}.card h2{margin:0;font-size:16px;font-weight:900;overflow-wrap:anywhere}.card p{margin:4px 0 0;font-size:14px;line-height:1.6;overflow-wrap:anywhere}
+.k1{background:#FFF4D6}.k1 h2{color:#2B2110}.k1 p{color:#66562F}
+.k2{background:#E9F4FF;display:block}.k2 h2{color:#162B48}.k2 p{color:#435E7D}
+.k3{background:#F3EAFF}.k3 h2{color:#2F214A}.k3 p{color:#5A4B78}
+.mini{display:inline-flex;align-items:center;gap:6px;margin-top:10px;border:0;border-radius:99px;background:#fff;padding:8px 12px;font-size:13px;font-weight:800;color:#4B55C4;text-decoration:none}
+.prev{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:12px;border:0;border-radius:16px;background:#fff;padding:12px;text-align:left;font-size:14px;font-weight:800;color:#244D7A}
+.mail{margin-top:8px;border-radius:16px;background:#fff;padding:12px;font-size:13px;line-height:1.65;color:#3C4760;white-space:pre-wrap;overflow-wrap:anywhere}
+.ck{display:flex;align-items:flex-start;gap:8px;margin-top:10px;font-size:13px;font-weight:700;color:#435E7D;line-height:1.5}.ck input{margin-top:3px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.acts button{border:0;border-radius:16px;background:#F4F6FF;padding:12px 8px;font-size:13.5px;font-weight:800;color:#4B55C4}
+.done{border-radius:24px;background:#EEF9EE;padding:20px;text-align:center}
+.done .v{margin:0 auto;width:48px;height:48px;color:#2F8A3E}
+.done h2{margin:12px 0 0;font-size:20px;font-weight:900;color:#1F4A27}.done p{margin:8px 0 0;font-size:14px;line-height:1.6;color:#3F5A44;overflow-wrap:anywhere}
+.done .q{margin-top:12px;border-radius:16px;background:#fff;padding:12px;font-size:15px;font-weight:800;color:#244D20}
+.alarm{border-radius:24px;border:1px solid #E8ECFF;padding:16px}
+.alarm .t{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.alarm .t>div{display:flex;align-items:center;gap:12px;min-width:0}
+.alarm .t i{font-style:normal;flex:none;width:44px;height:44px;border-radius:50%;background:#FFF3C9;display:grid;place-items:center;font-size:20px}
+.alarm b{display:block;font-size:15px;font-weight:900}.alarm small{display:block;font-size:13px;color:#6B7280;line-height:1.5}
+.sw{position:relative;flex:none;width:56px;height:32px;border:0;border-radius:99px;background:#D6D9E2}.sw::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.15);transition:left .15s}
+.sw.on{background:#7C8CFF}.sw.on::after{left:28px}
+.alarm .st{margin:12px 0 0;border-radius:16px;background:#F4F6FF;padding:10px 12px;font-size:13px;font-weight:800;color:#4B55C4;line-height:1.5}
+.todo{border-radius:20px;background:#F7F8FA;padding:12px 16px}.todo p{margin:0;font-size:13px;font-weight:800;color:#5B6278}
+.todo ul{list-style:none;margin:6px 0 0;padding:0}.todo li{padding:5px 0;font-size:14px;line-height:1.55;color:#333A4F;overflow-wrap:anywhere}
+.again{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;border-radius:22px;background:#172033;padding:16px;font-size:16px;font-weight:900;color:#fff}
+footer{padding-top:20px;text-align:center;font-size:11px;line-height:1.6;color:#9AA0B0;overflow-wrap:anywhere}
+footer a{color:#6B7280}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#172033;color:#fff;border-radius:14px;padding:10px 14px;font-size:13px;max-width:88%;z-index:90;opacity:0;pointer-events:none;transition:opacity .2s}.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<main class="app">
+  <header>
+    <div class="top"><p>포도야 · 잃어버린 물건 비서</p><button class="x" id="close" aria-label="닫기">✕ 닫기</button></div>
+    <h1 id="ttl"></h1>
+    <p class="sub">포도야는 물건 위치를 직접 알 수 없어요. 내가 적은 곳을 바탕으로 찾는 방법을 정리해요.</p>
+    <div class="prog" id="prog"></div>
+  </header>
+  <section class="sec" id="view"></section>
+  <footer>습득물 검색·분실 신고: <a href="https://www.lost112.go.kr" target="_blank" rel="noopener">경찰청 LOST112</a><br>포도야는 메일을 대신 보내지 않아요. 내 폰의 메일·메시지 앱에서 직접 보내요.</footer>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+(function(){
+"use strict";
+var $=function(id){ return document.getElementById(id); };
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+var tt=null; function toast(m){ var t=$("toast"); t.textContent=m; t.classList.add("on"); clearTimeout(tt); tt=setTimeout(function(){ t.classList.remove("on"); },2800); }
+var LBL=["말하기","위치 정리","방법 찾기","문의 보내기","완료"];
+/* 받침 있으면 첫째, 없으면 둘째 */
+function jo(w,a,b){ var c=String(w||"").trim().slice(-1).charCodeAt(0); if(c>=0xAC00&&c<=0xD7A3) return w+((c-0xAC00)%28?a:b); return w+b; }
+
+/* ── 물건 ── [코드, 이모지, 이름, 알아듣는 말, 위치 찾기 앱] */
+var ITEM=[["pods","🎧","에어팟·이어폰",/에어팟|이어폰|버즈|헤드폰/,1],["phone","📱","휴대폰",/휴대폰|핸드폰|폰|아이폰|갤럭시/,1],["wallet","👛","지갑·카드",/지갑|카드|신분증|면허증/,0],
+  ["bag","🎒","가방",/가방|백팩|캐리어/,0],["umb","☂️","우산",/우산/,0],["etc","📦","다른 물건",/$^/,0]];
+/* ── 장소 ── [코드, 이모지, 이름, 알아듣는 말] */
+var PLACE=[["air","✈️","공항",/공항|비행기|기내/],["sub","🚇","지하철·기차",/지하철|전철|기차|ktx|srt|역/i],["bus","🚌","버스·택시",/버스|택시/],
+  ["shop","☕","카페·식당·가게",/카페|식당|가게|매장|편의점|마트|음식점|술집|호텔/],["street","🚶","길·공원·기타",/길|공원|거리|화장실/],["abroad","🌏","해외",/해외|여행지|외국/]];
+
+var KEY="cf-lost-v1", ST={};
+function load(){ try{ ST=JSON.parse(localStorage.getItem(KEY)||"{}")||{}; }catch(e){ ST={}; } if(!ST.log) ST.log=[]; if(!ST.now) ST.now={}; var n=ST.now;
+  if(!n.item) n.item="pods"; if(!n.place) n.place="air"; if(n.what==null) n.what=""; if(n.where==null) n.where=""; if(n.when==null) n.when=""; if(n.memo==null) n.memo=""; if(n.ship==null) n.ship=true; }
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){} }
+function N(){ return ST.now; }
+var M={step:1,busy:false,open:false,rem:null,tm:null};
+function it(){ return ITEM.filter(function(x){ return x[0]===N().item; })[0]||ITEM[0]; }
+function pl(){ return PLACE.filter(function(x){ return x[0]===N().place; })[0]||PLACE[0]; }
+function iname(){ return N().item==="etc"?(N().what||"물건"):(N().what||it()[2].split("·")[0]); }
+function wname(){ return N().where||pl()[2]; }
+function go(n){ M.step=n; clearTimeout(M.tm); if(n===2){ M.busy=true; M.tm=setTimeout(function(){ M.busy=false; draw(); },1600); } draw(); try{ window.scrollTo(0,0); }catch(e){} }
+
+/* ── 문의 글 (사실만 · 내가 적은 내용으로) ── */
+function mail(){ var n=N(), w=wname(), i=iname();
+  var subj=w+"에서 "+i+" 분실 문의";
+  var body="안녕하세요.\n"+(n.when?n.when+"에 ":"")+w+"에서 "+jo(i,"을","를")+" 잃어버렸습니다.\n"+(n.memo?"특징: "+n.memo+"\n":"")+"혹시 맡겨진 물건이 있는지 확인 부탁드립니다."+(n.ship?"\n찾으시면 택배로 받을 수 있는지, 받는 방법도 알려 주시면 감사하겠습니다.":"")+"\n\n연락처: (내 번호를 적어 주세요)";
+  return {subj:subj,body:body}; }
+
+/* ── ③ 맡겨졌을 곳 (번호는 지어내지 않음) ── */
+function contact(){ var p=N().place;
+  return ({air:["공항 유실물센터","공항 누리집의 ‘유실물’ 안내나 안내데스크에서 맡겨졌는지 확인해요. 비행기 안에서 잃어버렸다면 항공사에 물어요."],
+    sub:["지하철·철도 유실물센터","타고 간 노선을 운영하는 곳의 유실물센터에 물어요. 몇 시쯤, 몇 번째 칸이었는지 알면 찾기 쉬워요."],
+    bus:["버스·택시 회사","버스는 노선 번호로 버스 회사를, 택시는 카드 결제 내역이나 호출 앱 이용 기록으로 택시를 찾아 물어요."],
+    shop:["그 가게에 바로 물어보기","손님이 두고 간 물건은 가게에서 잠시 보관하는 경우가 많아요. 가게에 전화해 물어요."],
+    street:["경찰서·지구대","주운 사람이 경찰에 맡기면 LOST112에 올라와요. 가까운 지구대에 물어도 돼요."],
+    abroad:["호텔·현지 경찰","묵은 호텔·가게에 먼저 묻고, 현지 경찰에 신고해 분실 확인서(Police report)를 받아 두면 여행자 보험을 청구할 때 쓸 수 있어요."]})[p]; }
+function third(){ var c=it();
+  if(c[4]) return ["📍","위치 찾기 앱으로 확인","애플은 ‘나의 찾기’, 안드로이드는 ‘내 기기 찾기’, 삼성은 ‘스마트싱스 파인드’에서 마지막 위치를 볼 수 있어요. 미리 켜 둔 경우에만 돼요.",1];
+  if(c[0]==="wallet") return ["💳","카드부터 정지하기","카드사 앱이나 고객센터에서 분실 신고를 하면 남이 쓰는 걸 막을 수 있어요. 신분증은 정부24에서 분실 신고를 해요.",0];
+  return ["🔎","LOST112에서 습득물 찾기","경찰청 유실물 통합 포털에서 주운 물건을 검색하고, 분실 신고도 할 수 있어요.",2]; }
+function finds(){ return '<div class="finds"><a class="lnk" href="https://www.icloud.com/find" target="_blank" rel="noopener"><span>🍎 애플 ‘나의 찾기’ 열기</span><span>↗</span></a>'
+  +'<a class="lnk" href="https://www.google.com/android/find" target="_blank" rel="noopener"><span>🤖 구글 ‘내 기기 찾기’ 열기</span><span>↗</span></a>'
+  +'<a class="lnk" href="https://smartthingsfind.samsung.com" target="_blank" rel="noopener"><span>🌌 삼성 ‘스마트싱스 파인드’ 열기</span><span>↗</span></a></div>'; }
+
+function draw(){
+  var n=M.step, c=it(), p=pl();
+  $("ttl").textContent=n+"단계 · "+(n===1?jo(iname(),"을","를")+" 잃어버렸나요?":n===2?"마지막 위치를 정리하고 있어요":n===3?"찾을 수 있는 방법 3가지":n===4?"문의 글을 보낼까요?":"문의 준비가 끝났어요");
+  $("prog").innerHTML='<div class="r" aria-label="진행 상황 '+n+'단계 / 5단계"><span>진행 '+n+' / 5</span><span>'+LBL[n-1]+'</span></div><div class="b" aria-hidden="true">'+[1,2,3,4,5].map(function(k){ return '<i class="'+(k<=n?"on":"")+'"></i>'; }).join("")+'</div><div class="n">'+[1,2,3,4,5].map(function(k){ return '<span class="'+(k===n?"on":"")+'">'+k+'</span>'; }).join("")+'</div>';
+  var h="";
+  if(n===1){
+    h='<div class="box"><p class="h">잃어버린 물건을 말하면,</p><p class="d">포도야가 찾을 곳과 연락 방법을 한 번에 정리해 드릴게요.</p>'
+     +'<p class="lab">무엇을 잃어버렸어요?</p><div class="chips">'+ITEM.map(function(x){ return '<button type="button" data-i="'+x[0]+'" class="'+(x[0]===N().item?"on":"")+'">'+x[1]+' '+x[2]+'</button>'; }).join("")+'</div>'
+     +(N().item==="etc"?'<input class="in" id="lWhat" style="margin-top:8px" maxlength="20" placeholder="물건 이름 (예: 노트북)" value="'+esc(N().what)+'">':'')
+     +'<p class="lab">마지막으로 어디서 가지고 있었어요?</p><div class="chips">'+PLACE.map(function(x){ return '<button type="button" data-p="'+x[0]+'" class="'+(x[0]===N().place?"on":"")+'">'+x[1]+' '+x[2]+'</button>'; }).join("")+'</div>'
+     +'<div class="row2"><input class="in" id="lWhere" maxlength="30" placeholder="자세한 곳 (예: 공항 1터미널 카페)" value="'+esc(N().where)+'"><button type="button" class="mic" id="lMic">🎙 말로</button></div>'
+     +'<input class="in" id="lWhen" style="margin-top:8px" maxlength="20" placeholder="언제쯤 (예: 오늘 오후 3시쯤) · 적지 않아도 돼요" value="'+esc(N().when)+'">'
+     +'<div class="sum"><i>'+c[1]+'</i><span>물건: '+esc(iname())+' · 장소: '+esc(wname())+'</span></div></div>'
+     +'<button class="big" id="lGo">포도야, '+esc(jo(iname(),"을","를"))+' 잃어버렸어</button>'
+     +'<p class="note">버튼을 누르면 찾는 방법 정리를 시작해요.</p>'
+     +(ST.log.length?'<div class="todo"><p>📒 이 폰에 남긴 분실 기록</p><ul>'+ST.log.slice(-3).reverse().map(function(x){ return '<li>'+esc(x.d)+' · '+esc(x.i)+' · '+esc(x.w)+'</li>'; }).join("")+'</ul></div>':'');
+  } else if(n===2){
+    h='<div class="loc"><div class="t"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg></i><div><b>'+(M.busy?"마지막 위치 정리 중...":"마지막으로 가지고 있던 곳")+'</b><span>'+esc(wname())+(N().when?' · '+esc(N().when):'')+'</span></div></div>'
+     +(M.busy?'<div class="bar" aria-label="정리 중"><i></i></div>'
+       :'<p class="okline">'+esc(wname())+' 근처를 먼저 찾아봐요.'+(c[4]?'<br>'+esc(jo(iname(),"은","는"))+' 위치 찾기 앱을 켜 두었다면 마지막 위치를 볼 수 있어요.':'')+'</p>'+(c[4]?finds():''))+'</div>'
+     +'<button class="big g" id="lTo3"'+(M.busy?' disabled style="opacity:.6"':'')+'>'+(M.busy?"조금만 기다려 주세요":"찾는 방법 보기")+'</button><button class="back" id="lB1">이전으로</button>';
+  } else if(n===3){
+    var k=contact(), t3=third(), m=mail(), canCall=["air","sub","bus","shop"].indexOf(N().place)>=0;
+    h='<article class="card k1"><span class="ic">📞</span><div class="bd"><h2>'+esc(k[0])+'</h2><p>'+esc(k[1])+'</p>'
+     +(canCall?'<button type="button" class="mini" id="lCall">📞 AI 전화로 물어보기</button>':N().place==="street"?'<a class="mini" href="https://www.lost112.go.kr" target="_blank" rel="noopener">🔎 LOST112 열기 ↗</a>':'')+'</div></article>'
+     +'<article class="card k2"><div style="display:flex;gap:12px"><span class="ic" style="flex:none;width:44px;height:44px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:20px">✉️</span><div class="bd"><h2>문의 글 준비됨</h2><p>제목과 내용을 내가 적은 대로 정리했어요.</p></div></div>'
+     +'<button type="button" class="prev" id="lPrev" aria-expanded="'+(M.open?"true":"false")+'">문의 글 미리보기 <span>'+(M.open?"▲":"▼")+'</span></button>'
+     +(M.open?'<div class="mail"><b>제목: '+esc(m.subj)+'</b>\n\n'+esc(m.body)+'</div>':'')
+     +'<label class="ck"><input type="checkbox" id="lShip"'+(N().ship?" checked":"")+'> 찾으면 택배로 받을 수 있는지도 물어보기 (배송비·방법은 보관처마다 달라요)</label></article>'
+     +'<article class="card k3"><span class="ic">'+t3[0]+'</span><div class="bd"><h2>'+esc(t3[1])+'</h2><p>'+esc(t3[2])+'</p>'
+     +(t3[3]===2?'<a class="mini" href="https://www.lost112.go.kr" target="_blank" rel="noopener">🔎 LOST112 열기 ↗</a>':t3[3]===0?'<a class="mini" href="https://www.gov.kr" target="_blank" rel="noopener">🏛 정부24 열기 ↗</a>':'')+'</div></article>'
+     +(t3[3]===1?finds():'')
+     +'<button class="big" id="lTo4">문의 글 보내기 단계로</button><button class="back" id="lB2">이전으로</button>';
+  } else if(n===4){
+    var m4=mail();
+    h='<div class="box"><p class="h">보낼 문의 글 미리보기</p><div class="mail" style="margin-top:12px"><b>받는 곳:</b> '+esc(contact()[0])+'\n<b>제목:</b> '+esc(m4.subj)+'\n\n'+esc(m4.body)+'</div>'
+     +'<p class="lab">추가로 전할 말 (이 기기에만 저장돼요)</p><textarea class="in" id="lMemo" rows="2" maxlength="80" placeholder="예: 흰색 케이스에 스티커가 있어요">'+esc(N().memo)+'</textarea>'
+     +'<p class="sub" style="margin-top:8px">받는 메일 주소는 보관처 누리집에서 확인해 메일 앱에 넣어요. 연락처 줄에는 내 번호를 적어요.</p></div>'
+     +'<button class="big p" id="lMail">이메일 보낼게</button>'
+     +'<div class="acts"><button type="button" id="lCopy">📋 글 복사하기</button><button type="button" id="lShare">💬 문자·카톡으로</button></div>'
+     +'<button class="back" id="lB3">이전으로</button>';
+  } else {
+    var r=M.rem;
+    h='<div class="done"><svg class="v" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg><h2>문의 글을 넘겼어요</h2><p>내 메일·메시지 앱에서 보내기를 누르면 전달돼요.<br>답이 오면 받는 방법을 정하면 돼요.</p>'
+     +(N().ship?'<div class="q">📦 문의 글에 ‘택배로 받을 수 있는지’도 넣었어요</div>':'')+'</div>'
+     +'<div class="alarm"><div class="t"><div><i>🔔</i><div><b>내일 다시 확인 알림</b><small>내일 오전 10시에 답이 왔는지 확인하라고 알려 줘요.</small></div></div>'
+     +'<button type="button" class="sw'+(r&&r.ok?" on":"")+'" id="lRem" aria-pressed="'+(r&&r.ok?"true":"false")+'" aria-label="다시 확인 알림 켜기 또는 끄기"></button></div>'
+     +'<p class="st" aria-live="polite">'+(!r?"알림 꺼짐 · 켜면 내일 오전 10시에 알려 줘요":r.busy?"알림을 넣는 중…":r.ok?"알림 켜짐 · "+esc(r.txt):esc(r.txt))+'</p></div>'
+     +'<div class="todo"><p>✅ 이어서 할 일</p><ul><li>☐ 보관처 답 기다리기 — 메일·전화</li><li>☐ <a href="https://www.lost112.go.kr" target="_blank" rel="noopener">LOST112</a>에 올라왔는지 확인하기</li>'+(c[0]==="wallet"?'<li>☐ 카드 정지·신분증 분실 신고했는지 확인하기</li>':'')+(c[4]?'<li>☐ 위치 찾기 앱에서 다시 확인하기</li>':'')+'</ul></div>'
+     +'<button class="again" id="lNew">↺ 처음부터 다시 하기</button>';
+  }
+  $("view").innerHTML=h;
+}
+
+function readForm(){ var g=function(id){ var e=$(id); return e?String(e.value||"").trim():null; }, v;
+  if((v=g("lWhat"))!==null) N().what=v.slice(0,20); if((v=g("lWhere"))!==null) N().where=v.slice(0,30); if((v=g("lWhen"))!==null) N().when=v.slice(0,20); if((v=g("lMemo"))!==null) N().memo=v.slice(0,80); save(); }
+function parse(q){ q=String(q||""); var i=ITEM.filter(function(x){ return x[3].test(q); })[0], p=PLACE.filter(function(x){ return x[3].test(q); })[0];
+  if(i){ N().item=i[0]; N().what=""; } if(p) N().place=p[0];
+  var m=/(.{1,20}?)(?:에서|에)\s/.exec(q+" "); if(p&&m) N().where=m[1].replace(/^(포도야|나|저)[,\s]*/,"").trim().slice(0,30);
+  save(); return !!(i||p); }
+function msgText(){ var m=mail(); return m.subj+"\n\n"+m.body; }
+function copy(){ var s=msgText(); try{ navigator.clipboard.writeText(s).then(function(){ toast("📋 복사했어요 — 메일·문자에 붙여 넣어요"); },function(){ toast("복사가 안 돼요 — 길게 눌러 복사해 주세요"); }); }catch(e){ toast("복사가 안 돼요 — 길게 눌러 복사해 주세요"); } }
+function share(){ var s=msgText(); if(navigator.share){ navigator.share({text:s}).then(function(){ go(5); keep(); },function(){}); } else copy(); }
+function keep(){ var d=new Date(); ST.log.push({d:(d.getMonth()+1)+"/"+d.getDate(),i:iname(),w:wname()}); if(ST.log.length>10) ST.log=ST.log.slice(-10); save(); }
+function callAsk(){ var q=wname()+"에 "+jo(iname(),"을","를")+" 두고 왔는데 맡겨진 거 있는지 물어봐 줘"+(N().memo?" (특징: "+N().memo+")":"");
+  var u="/call/?ask="+encodeURIComponent(q); try{ if(window.parent!==window&&window.parent.pageGo){ window.parent.pageGo(u); return; } }catch(e){} location.href=u; }
+
+/* ── 서버 (알림만 · 로그인 필요) ── */
+function token(){
+  try{ var c=window.__cfSbClient||(window.parent&&window.parent!==window?window.parent.__cfSbClient:null); if(c&&c.auth&&c.auth.getSession) return c.auth.getSession().then(function(r){ var s=r&&r.data&&r.data.session; return s?s.access_token:null; }); }catch(e){}
+  try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var t=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)); if(t) return Promise.resolve(t); } } }catch(e){}
+  return Promise.resolve(null);
+}
+function post(path,body){
+  return token().then(function(t){ if(!t) throw {login:1};
+    return fetch(path,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify(body)})
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(r.status===401) throw {login:1}; if(!r.ok||j.error) throw {msg:j.error||("오류 "+r.status)}; return j; }); }); });
+}
+function remToggle(){
+  var r=M.rem;
+  if(r&&r.ok){ var id=r.id; M.rem=null; draw(); if(id) post("/api/hub",{op:"remind_del",id:id}).catch(function(){}); toast("알림을 껐어요"); return; }
+  if(r&&r.busy) return;
+  var at=new Date(); at.setDate(at.getDate()+1); at.setHours(10,0,0,0);
+  M.rem={busy:true}; draw();
+  post("/api/hub",{op:"remind_add",text:("🔍 "+iname()+" 찾기 — 답이 왔는지, LOST112에 올라왔는지 확인해요").slice(0,80),kind:"once",at:at.toISOString(),off:-new Date().getTimezoneOffset(),hh:10,mm:0})
+  .then(function(j){ M.rem={ok:true,id:j.id||(j.item&&j.item.id)||null,txt:(at.getMonth()+1)+"월 "+at.getDate()+"일 오전 10시에 알려 줘요"}; draw(); })
+  .catch(function(e){ M.rem={ok:false,txt:e&&e.login?"로그인하면 알림을 넣을 수 있어요":"알림을 넣지 못했어요 — 잠시 뒤 다시 해 주세요"}; draw(); });
+}
+var REC=null;
+function mic(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ toast("이 화면에서는 말하기가 안 돼요 — 칸에 적어 주세요"); return; }
+  if(REC){ try{ REC.stop(); }catch(e){} return; }
+  readForm(); var r=new SR(), got=""; REC=r; r.lang="ko-KR"; r.interimResults=true; var b=$("lMic"); if(b){ b.classList.add("on"); b.textContent="🎙 듣는 중"; }
+  r.onresult=function(ev){ var s=""; for(var i=0;i<ev.results.length;i++) s+=ev.results[i][0].transcript; got=s; };
+  r.onerror=function(){ toast("잘 못 들었어요 — 칸에 적어 주세요"); };
+  r.onend=function(){ REC=null; if(got) toast(parse(got)?"🔍 "+iname()+" · "+wname():"못 알아들었어요 — 칸에 적어 주세요"); draw(); };
+  try{ r.start(); }catch(e){ REC=null; draw(); }
+}
+
+document.addEventListener("click",function(e){
+  var b=e.target.closest("button"); if(!b) return; var id=b.id;
+  if(id==="close"){ try{ if(window.parent!==window&&window.parent.cfPageClose){ window.parent.cfPageClose(); return; } }catch(x){} location.href="/"; return; }
+  if(b.hasAttribute("data-i")){ readForm(); N().item=b.getAttribute("data-i"); N().what=""; save(); return draw(); }
+  if(b.hasAttribute("data-p")){ readForm(); N().place=b.getAttribute("data-p"); N().where=""; save(); return draw(); }
+  if(id==="lMic") return mic();
+  if(id==="lGo"){ readForm(); if(N().item==="etc"&&!N().what){ toast("물건 이름을 적어 주세요"); var w=$("lWhat"); if(w) w.focus(); return; } M.open=false; M.rem=null; return go(2); }
+  if(id==="lTo3"){ if(M.busy) return; return go(3); }
+  if(id==="lB1") return go(1);
+  if(id==="lPrev"){ M.open=!M.open; return draw(); }
+  if(id==="lCall") return callAsk();
+  if(id==="lTo4") return go(4);
+  if(id==="lB2") return go(2);
+  if(id==="lB3"){ readForm(); return go(3); }
+  if(id==="lMail"){ readForm(); var m=mail(); keep(); go(5); try{ location.href="mailto:?subject="+encodeURIComponent(m.subj)+"&body="+encodeURIComponent(m.body); }catch(x){} return; }
+  if(id==="lCopy"){ readForm(); return copy(); }
+  if(id==="lShare"){ readForm(); return share(); }
+  if(id==="lRem") return remToggle();
+  if(id==="lNew"){ N().what=""; N().where=""; N().when=""; N().memo=""; M.rem=null; return go(1); }
+});
+document.addEventListener("change",function(e){ var t=e.target; if(t.id==="lShip"){ N().ship=!!t.checked; save(); draw(); } });
+document.addEventListener("input",function(e){ var t=e.target; if(t.id==="lWhere"||t.id==="lWhat"){ readForm(); var s=document.querySelector(".sum span"); if(s) s.textContent="물건: "+iname()+" · 장소: "+wname(); } });
+
+load(); draw();
+try{ var Q=new URLSearchParams(location.search).get("q"); if(Q){ history.replaceState(null,"",location.pathname); parse(Q); draw(); } }catch(e){}
+})();
+</script>
+</body>
+</html>
