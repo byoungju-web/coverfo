@@ -1,10 +1,11 @@
 // functions/api/ticket.js — coverfo 🎟️ 티켓팅 비서 · 후기 댓글 (v631) · v632 💜 덕질 후기도 같은 규칙으로 (board=fan)
 // © 2026 coverfo All Rights Reserved
 //
-//   v632 board=ticket(기본) | fan | home1(v633 🏠 자취 후기) | due(v634 ⏰ 마감 후기) — 게시판 나눔 (GET 은 ?board= · POST add 는 {board}) · 필요한 것: sql/cf_ticket_v2.sql 1회 실행
+//   v632 board=ticket(기본) | fan | home1(v633 🏠 자취 후기) | due(v634 ⏰ 마감 후기) | brag(v635 🏆 자랑 배틀판) — 게시판 나눔 (GET 은 ?board= · POST add 는 {board}) · 필요한 것: sql/cf_ticket_v2.sql 1회 실행
 //   GET  /api/ticket?op=list&view=me|all&sort=new|top&before=   → { ok, items, me }
 //        · view=me  : 내가 있는 나라의 언어로 쓴 댓글만 (기본)  · view=all : 모든 언어
 //        · me = { login, nick, has_profile, age_ok, country, need:{code,label} }
+//        · v635 &span=day : 최근 24시간 안에 올라온 글만 (자랑 배틀 순위 = sort=top&span=day)
 //   POST /api/ticket {op:'add', body}            → 댓글 올리기 (로그인 + 닉네임 + 만 14세 이상)
 //   POST /api/ticket {op:'del', id}              → 내 댓글(또는 관리자) 지우기
 //   POST /api/ticket {op:'like', id}             → 좋아요 켜기·끄기 (1명 1번)
@@ -21,7 +22,7 @@
 //   · 결제·크레딧 코드는 건드리지 않음 (댓글은 무료)
 
 const PAGE = 30, HIDE_AT = 3, MAX_LEN = 120, GAP_SEC = 20, MAX_DAY = 30;
-const BOARDS = ['ticket', 'fan', 'home1', 'due'];   // v632 · v633 🏠 자취 후기 · v634 ⏰ 마감 후기
+const BOARDS = ['ticket', 'fan', 'home1', 'due', 'brag'];   // v632 · v633 🏠 자취 후기 · v634 ⏰ 마감 후기 · v635 🏆 자랑 배틀판
 function boardOf(v) { return BOARDS.includes(String(v || '')) ? String(v) : 'ticket'; }
 
 /* ── 나라 → 써야 하는 글자 ── */
@@ -114,6 +115,7 @@ export async function onRequestGet(context) {
   const board = boardOf(url.searchParams.get('board'));
   let q = `cf_ticket_comments?status=eq.live&board=eq.${board}&select=id,user_id,nick,lang,body,likes,created_at`;
   if (view === 'me') q += need === 'vi' || need === 'latin' ? '&lang=in.(vi,latin)' : `&lang=eq.${need}`;
+  if (url.searchParams.get('span') === 'day') q += `&created_at=gte.${new Date(Date.now() - 864e5).toISOString()}`;   // v635 최근 24시간
   if (before && sort === 'new') q += `&id=lt.${before}`;
   q += sort === 'top' ? `&order=likes.desc,id.desc&limit=${PAGE}` : `&order=id.desc&limit=${PAGE}`;
   const rows = (await get(c, q)) || [];
