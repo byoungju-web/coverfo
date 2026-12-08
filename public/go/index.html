@@ -7,7 +7,7 @@
 <title>🚇 교통·약속 비서 · coverfo</title>
 <!-- coverfo 🚇 교통·약속 비서 — public/go/index.html (v622 · 🤖 포도야 비서 ⑬ · 보내 주신 시안 디자인 기준)
      © 2026 coverfo All Rights Reserved
-     5단계: ① "소리야, 3시 약속 늦지 않게 챙겨줘"(시간·장소) → ② 교통 + 날씨 확인 중 (약속 장소 좌표 · 약속 시각 날씨)
+     5단계: ① "포도야, 3시 약속 늦지 않게 챙겨줘"(시간·장소) → ② 교통 + 날씨 확인 중 (약속 장소 좌표 · 약속 시각 날씨)
             → ③ 택시 / 지하철 / 버스 — 걸리는 시간은 지도 앱(카카오맵) 길찾기에서 확인해 넣음 → ④ "지하철로 갈게"
             → ⑤ "2시 25분에 출발해" + 출발 10분 전 알림 + 출발 알림
      · coverfo는 길찾기 경로·요금을 계산하는 서비스가 없어서 걸리는 시간·노선·요금을 지어내지 않음 → 지도 앱에서 본 시간을 넣으면 출발 시각을 계산
@@ -138,7 +138,7 @@ function mapUrl(){ var g=MEM.geo, p=C().place; return g?"https://map.kakao.com/l
 function head(n){
   var a=appt();
   $("hd").innerHTML=(n>1&&n<5?'<button class="hb back" id="gPrev" aria-label="이전 단계로">'+I("left",22)+'</button>':'<span class="hb" aria-hidden="true">🎀</span>')
-   +'<div style="min-width:0"><h1>소리야 - 교통 + 약속</h1><p>'+(a?esc(hmShort(a))+" 약속, 늦지 않게 같이 챙길게요":"약속, 늦지 않게 같이 챙길게요")+'</p></div>'
+   +'<div style="min-width:0"><h1>포도야 - 교통 + 약속</h1><p>'+(a?esc(hmShort(a))+" 약속, 늦지 않게 같이 챙길게요":"약속, 늦지 않게 같이 챙길게요")+'</p></div>'
    +(a?'<span class="badge"><i></i> '+esc(dayWord(a)===("오늘")?hmShort(a):dayWord(a)+" "+hmShort(a))+' 약속</span>':'<button class="badge" id="close" aria-label="닫기">✕ 닫기</button>');
   if(a){ $("hd").insertAdjacentHTML("beforeend",'<button class="hb back" id="close" aria-label="닫기" style="width:32px;height:32px;font-size:14px">✕</button>'); }
   var h='<div class="dots" aria-label="5단계 중 '+n+'단계">';
@@ -156,7 +156,7 @@ function draw(){
      +'<div class="f"><div class="two"><div><label for="gAt">약속 시간</label><input type="datetime-local" id="gAt" value="'+esc(a?localIso(a):"")+'"></div><div><label for="gPl">약속 장소</label><input id="gPl" maxlength="40" placeholder="예) 강남역" value="'+esc(c.place)+'"></div></div></div>'
      +'<button type="button" class="mic" id="gMic">🎙 말로 하기 · “3시 약속 강남역”</button>'
      +'<div class="mini"><div class="m1"><p>약속 시간</p><b>'+(a?esc(hmShort(a)):"-")+'</b></div><div class="m2"><p>날씨</p><b>'+(w?(w.wet?I("umb",15)+(w.snow?" 눈":" 비"):I("sun",15)+" 맑음/흐림"):"확인 전")+'</b></div><div class="m3"><p>목표</p><b>여유 도착</b></div></div>'
-     +'<button class="cta" id="gGo"'+(a&&c.place?'':' disabled')+'>소리야, '+(a?esc(hmShort(a)):"")+' 약속<br>늦지 않게 챙겨줘</button>'
+     +'<button class="cta" id="gGo"'+(a&&c.place?'':' disabled')+'>포도야, '+(a?esc(hmShort(a)):"")+' 약속<br>늦지 않게 챙겨줘</button>'
      +'<p class="note">눌러서 약속 장소 + 날씨를 한 번에 확인할게요</p>';
   } else if(n===2){
     var w2=wxAt(a), left=a?a-new Date():0;

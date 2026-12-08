@@ -7,7 +7,7 @@
 <title>👕 날씨·옷 비서 · coverfo</title>
 <!-- coverfo 👕 날씨·옷 비서 — public/wear/index.html (v621 · 🤖 포도야 비서 ⑨ · 보내 주신 시안 디자인 기준)
      © 2026 coverfo All Rights Reserved
-     5단계: ① "소리야, 오늘 뭐 입어?" → ② 오늘 날씨 확인 중 (최저~최고 · 오후 비) → ③ 옷 조합 3개 + "어제 입은 옷과 겹치지 않음"
+     5단계: ① "포도야, 오늘 뭐 입어?" → ② 오늘 날씨 확인 중 (최저~최고 · 오후 비) → ③ 옷 조합 3개 + "어제 입은 옷과 겹치지 않음"
             → ④ "이걸로 입을게" → ⑤ 고른 옷 + ☂️ 우산 챙기기(비 소식이 있을 때만 · 알림) + 내일 날씨 미리보기
      · 날씨: 기존 /api/tour op:'wx' (기상청 단기예보 · 에어코리아 미세먼지 · 로그인 필요 · 무료) — 위치는 폰 위치(없으면 접속 지역 대략)
      · 옷 조합: 흔히 쓰는 '기온별 옷차림' 기준 + 내 옷장(이 폰에서 고른 옷) + 어제 입은 옷 기록으로 이 폰에서 고름 (AI·서버 안 씀)
@@ -65,9 +65,9 @@ footer{margin-top:20px;display:flex;justify-content:space-between;gap:8px;border
 </head>
 <body>
 <main class="app">
-  <div class="hd"><p>COVERFO · 소리야 날씨·옷 비서</p><button class="x" id="close" aria-label="닫기">✕ 닫기</button></div>
-  <h1>소리야 -<br>날씨 + 옷</h1>
-  <p class="sub">오늘 날씨에 맞는 옷, 소리야가 골라줄게.</p>
+  <div class="hd"><p>COVERFO · 포도야 날씨·옷 비서</p><button class="x" id="close" aria-label="닫기">✕ 닫기</button></div>
+  <h1>포도야 -<br>날씨 + 옷</h1>
+  <p class="sub">오늘 날씨에 맞는 옷, 포도야가 골라줄게.</p>
   <div class="prog" id="prog"></div>
   <section class="sec" id="view"></section>
   <footer><span id="src">날씨: 기상청 단기예보 · 미세먼지: 에어코리아</span><span>✦ COVERFO</span></footer>
@@ -152,7 +152,7 @@ function draw(){
     v.className="sec mid";
     var y=ST.worn[dayKey(-1)];
     h='<div class="hello"><div class="ic" aria-hidden="true">☁️</div><b>오늘은 어떤 하루일까?</b><p>버튼 하나면 날씨 확인부터<br>옷 조합까지 한 번에 끝.</p></div>'
-     +'<button class="big" id="wGo">소리야, 오늘 뭐 입어?</button>'
+     +'<button class="big" id="wGo">포도야, 오늘 뭐 입어?</button>'
      +'<p class="note">'+(y?"어제 입은 옷("+esc(y.ids.map(function(z){ return ALL[z]?ALL[z][1]:""; }).filter(Boolean).join(", "))+")은 피해서 골라줘.":"옷을 정하면 기록해 두고, 내일은 그 옷을 피해서 골라줘.")+'</p>'
      +'<details class="closet"><summary>👚 내 옷장 고르기 <small style="color:#999;font-weight:600">— 없는 옷은 눌러서 빼요</small></summary>'
      +[["outer","겉옷"],["top","상의"],["bottom","하의"]].map(function(g){ return '<h4>'+g[1]+'</h4><div class="cl">'+CL[g[0]].map(function(x){ var on=ST.off.indexOf(x[0])<0; return '<button type="button" data-cl="'+x[0]+'" class="'+(on?"on":"")+'">'+x[2]+' '+x[1]+'</button>'; }).join("")+'</div>'; }).join("")+'</details>';
@@ -221,7 +221,7 @@ function start(){
   }).catch(function(e){ toast(e&&e.login?"🔑 로그인하면 날씨를 받아 올 수 있어요":(e&&e.msg)||"날씨를 받지 못했어요"); go(1); });
 }
 /* ── 알림 (기존 /api/hub) ── */
-var MTXT="👕 오늘 뭐 입지? 소리야가 날씨 보고 골라 줄게요";
+var MTXT="👕 오늘 뭐 입지? 포도야가 날씨 보고 골라 줄게요";
 function umbrella(){
   var t=String(($("wUt")||{}).value||""), m=/^(\d{2}):(\d{2})$/.exec(t); if(!m){ toast("시각을 골라 주세요"); return; }
   var d=new Date(); d.setHours(+m[1],+m[2],0,0); if(d<=new Date()){ toast("이미 지난 시각이에요"); return; }
@@ -238,7 +238,7 @@ function mornOn(){
 }
 function mornOff(quiet){
   return post("/api/hub",{op:"remind_list"}).then(function(j){
-    var ids=(j.items||[]).filter(function(x){ return x&&x.text===MTXT; }).map(function(x){ return x.id; });
+    var ids=(j.items||[]).filter(function(x){ return x&&(x.text===MTXT||x.text===MTXT.replace("포도야","소리야")); }).map(function(x){ return x.id; });
     return ids.reduce(function(p,id){ return p.then(function(){ return post("/api/hub",{op:"remind_del",id:id}); }); },Promise.resolve());
   }).then(function(){ if(!quiet){ ST.morn.on=false; save(); draw(); toast("아침 알림을 껐어요"); } },function(e){ if(quiet) throw e; toast("알림을 끄지 못했어요"); });
 }

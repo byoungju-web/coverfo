@@ -7,7 +7,7 @@
 <title>🌍 외국어 비서 · coverfo</title>
 <!-- coverfo 🌍 외국어 비서 — public/lang/index.html (v617 · 🤖 포도야 비서 8가지 중 ⑧)
      © 2026 coverfo All Rights Reserved
-     5단계: ① 말하기("소리야, 일본어로 말해줘") + 하고 싶은 말 3개까지(식당: 맵지 않게 · 땅콩 알레르기 · 계산서 …)
+     5단계: ① 말하기("포도야, 일본어로 말해줘") + 하고 싶은 말 3개까지(식당: 맵지 않게 · 땅콩 알레르기 · 계산서 …)
             → ② 번역 중 → ③ 결과 카드 + 🗣 발음 보기(한글 읽기·로마자) + 🔊 듣기(폰 목소리 · 무료)
             → ④ "직원에게 보여줘" (보여 줄 카드 고르기) → ⑤ 번역 카드 전체 화면(뒤집기·넘기기) + 🔄 실시간 통역 시작
      · 번역: /api/podoya op:'tool' kind:'lang' (v617 · 1크레딧 · 실패하면 돌려줌 · 넣은 글은 서버에 남기지 않음)
@@ -123,7 +123,7 @@ h1{font-size:30px;font-weight:900;line-height:1.15;margin:8px 0;letter-spacing:-
 <body>
 <div class="wrap">
   <div class="top"><button class="x" id="close" aria-label="닫기">✕</button><div><b>🌍 외국어 비서</b><small>말만 해요. 바꾸고, 읽어 주고, 보여 주고.</small></div><em>번역 카드</em></div>
-  <div class="sori"><img id="me" alt=""><div><b id="say">어느 나라 말로 할까요?</b><span>소리야가 그 나라 말로 바꿔서 직원에게 크게 보여 줘요</span></div></div>
+  <div class="sori"><img id="me" alt=""><div><b id="say">어느 나라 말로 할까요?</b><span>포도야가 그 나라 말로 바꿔서 직원에게 크게 보여 줘요</span></div></div>
   <div class="prog"><div class="track"><i id="bar"></i></div><div class="lbl" id="lbl"></div></div>
   <div id="view"></div>
   <p class="foot">⚠️ AI 번역이라 틀릴 수 있어요. 알레르기·약처럼 중요한 말은 직원이 알아들었는지 꼭 확인하세요.<br>번역 카드는 이 폰에만 저장돼요.</p>
@@ -178,9 +178,9 @@ function draw(){
   $("lbl").innerHTML=LBL.map(function(x,i){ return '<span class="'+(i+1===n?"on":i+1<n?"dn":"")+'"><b>'+(i+1<n?"✓":i+1)+'</b>'+x+'</span>'; }).join("");
   var h="";
   if(n===1){
-    h='<div class="eye">STEP 01 · 말로 시작해요</div><h1>외국에선,<br><em>말만 하면 돼요.</em></h1><p class="lead">“소리야, 일본어로 말해줘”처럼 말하거나 아래에서 골라 주세요.</p>'
+    h='<div class="eye">STEP 01 · 말로 시작해요</div><h1>외국에선,<br><em>말만 하면 돼요.</em></h1><p class="lead">“포도야, 일본어로 말해줘”처럼 말하거나 아래에서 골라 주세요.</p>'
      +'<div class="wave" id="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>'
-     +'<button class="big" id="lMic">🎙 소리야, 일본어로 말해줘</button><p class="note" id="lNote">누르면 말할 수 있어요 · 말한 내용은 이 폰에만</p>'
+     +'<button class="big" id="lMic">🎙 포도야, 일본어로 말해줘</button><p class="note" id="lNote">누르면 말할 수 있어요 · 말한 내용은 이 폰에만</p>'
      +'<div class="q"><h2>🌍 어느 나라 말로?</h2><div class="lc">'+TOP.map(function(k){ var x=LG(k); return '<button type="button" data-to="'+k+'" class="'+(c.to===k?"on":"")+'"><span>'+x[2]+'</span>'+x[1]+'</button>'; }).join("")+'</div>'
      +'<select class="more" id="lMore"><option value="">🌐 다른 나라 말 고르기</option>'+LANGS.filter(function(x){ return TOP.indexOf(x[0])<0; }).map(function(x){ return '<option value="'+x[0]+'"'+(c.to===x[0]?" selected":"")+'>'+x[2]+' '+x[1]+'</option>'; }).join("")+'</select></div>'
      +'<div class="q warm"><h2>💬 하고 싶은 말 (3개까지)</h2><div class="tabs">'+SIT.map(function(s,i){ return '<button type="button" data-sit="'+i+'" class="'+(c.sit===i?"on":"")+'">'+s[0]+'</button>'; }).join("")+'</div>'

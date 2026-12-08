@@ -7,7 +7,7 @@
 <title>🍳 냉장고·요리 비서 · coverfo</title>
 <!-- coverfo 🍳 냉장고·요리 비서 — public/fridge/index.html (v619 · v620 디자인 시안 기준으로 다시 그림 · 🤖 포도야 비서 ⑩)
      © 2026 coverfo All Rights Reserved
-     5단계: ① "소리야, 냉장고 사진 찍었어"(사진 · 또는 말·적기) → ② 재료 확인 중 → 찾은 재료(틀린 건 빼기 · 포장 날짜 넣기)
+     5단계: ① "포도야, 냉장고 사진 찍었어"(사진 · 또는 말·적기) → ② 재료 확인 중 → 찾은 재료(틀린 건 빼기 · 포장 날짜 넣기)
             → ③ 있는 재료로 딱 3가지 + "두부 오늘까지!"(내가 넣은 날짜·사진에서 읽은 날짜로만) → ④ "김치찌개 레시피 보여줘"
             → ⑤ 레시피 3단계 + 💰 아낀 저녁 비용(내가 적은 금액으로만 계산) + 🛒 장 볼 것(쿠팡 검색 · 파트너스 안내)
      · 재료·요리: /api/podoya op:'tool' kind:'pantry' (1크레딧 · 실패하면 돌려줌 · 사진·글은 서버에 남기지 않음)
@@ -71,7 +71,7 @@ footer{margin-top:auto;border-top:1px solid #f1e8e4;padding-top:12px;text-align:
 </head>
 <body>
 <div class="app">
-  <header><p class="brand">COVERFO</p><h1>소리야 - 냉장고 + 요리</h1><p class="sub">냉장고 사진 한 장이면, 오늘 저녁이 정해져요.</p><button class="x" id="close" aria-label="닫기">✕</button></header>
+  <header><p class="brand">COVERFO</p><h1>포도야 - 냉장고 + 요리</h1><p class="sub">냉장고 사진 한 장이면, 오늘 저녁이 정해져요.</p><button class="x" id="close" aria-label="닫기">✕</button></header>
   <section class="prog" id="prog"></section>
   <div id="view" style="flex:1;display:flex;flex-direction:column"></div>
   <footer>재료는 사진에 보이는 것만 AI가 찾아요. 틀리면 고쳐 주세요. 날짜가 지났거나 상한 것 같은 재료는 먹지 마세요.<br>사진은 저장하지 않아요.</footer>
@@ -128,7 +128,7 @@ function draw(){
     h='<section class="sec mid"><div class="hero"><span style="color:var(--coral)">'+I("fridge",48)+'</span><h2>냉장고 문만<br>열어 보여주세요.</h2><p>사진을 찍으면 있는 재료로 만들 수 있는 저녁을 찾아줄게요. 사진 대신 재료를 적어도 돼요.</p>'
      +'<div class="tags">'+["계란","김치","돼지고기","두부"].map(function(x){ return '<span>#'+x+'</span>'; }).join("")+'</div></div>'
      +(MEM.img?'<img class="photo" src="'+MEM.img+'" alt="냉장고 사진">':'')
-     +'<label class="cta" for="fPic">'+I("camera")+' '+(MEM.img?"사진 다시 찍기":"소리야, 냉장고 사진 찍었어")+'</label><input type="file" id="fPic" accept="image/*" capture="environment" hidden>'
+     +'<label class="cta" for="fPic">'+I("camera")+' '+(MEM.img?"사진 다시 찍기":"포도야, 냉장고 사진 찍었어")+'</label><input type="file" id="fPic" accept="image/*" capture="environment" hidden>'
      +'<div class="row"><input id="fTxt" maxlength="300" placeholder="또는 재료 적기 (예: 계란 2개, 김치, 두부)" value="'+esc(c.text)+'"><button id="fMic" aria-label="말하기">🎙</button></div>'
      +'<div class="ppl">🍚 몇 명?'+[1,2,3,4].map(function(k){ return '<button type="button" data-ppl="'+k+'" class="'+(c.people===k?"on":"")+'">'+k+(k===4?"명+":"명")+'</button>'; }).join("")+'</div>'
      +'<button class="cta mint" id="fRun"'+(MEM.img||c.text?'':' disabled')+'>'+I("spark")+' 재료 확인하기</button>'

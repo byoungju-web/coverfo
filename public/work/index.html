@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!-- coverfo 📚 업무 비서 — public/work/index.html (v615 · 🤖 포도야 비서 8가지 중 ⑥ · "공부·일" → "업무")
      © 2026 coverfo All Rights Reserved
-     5단계: ① 요청("소리야, 회의 자료 정리해줘") → ② 자료 모으기(📧 이메일 · 📄 문서 · 📝 회의록 — 붙여 넣기·파일) → ③ 핵심 3줄 + 결정·할 일 + 📊 PPT / 🧊 3D 그래프 / 🎤 대본 고르기
+     5단계: ① 요청("포도야, 회의 자료 정리해줘") → ② 자료 모으기(📧 이메일 · 📄 문서 · 📝 회의록 — 붙여 넣기·파일) → ③ 핵심 3줄 + 결정·할 일 + 📊 PPT / 🧊 3D 그래프 / 🎤 대본 고르기
             → ④ "PPT로 만들까?"(장표 미리보기) → ⑤ PPT 완성(.pptx 내려받기 · 3D 막대그래프 장 · 장마다 발표자 메모=대본) + 대본 .txt · 복사 · 소리로 듣기 · 공유
      · 정리: 기존 /api/podoya op:'tool' kind:'meet' (v615 추가 · 1크레딧 · 실패하면 돌려줌 · 넣은 글은 서버에 남기지 않음)
      · PPT 파일은 이 폰에서 PptxGenJS 4.0.1(MIT · /lib/pptxgen.bundle.js 로 coverfo 에 함께 둠)로 만듦 — 서버로 보내지 않음
@@ -84,7 +84,7 @@ details{margin-top:10px;background:#fff;border-radius:14px;padding:10px 12px;fon
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><button class="ib" id="back" aria-label="이전 단계">‹</button><div class="brand">📚 업무 <b>소리야</b></div><button class="ib" id="close" aria-label="닫기">✕</button></div>
+  <div class="top"><button class="ib" id="back" aria-label="이전 단계">‹</button><div class="brand">📚 업무 <b>포도야</b></div><button class="ib" id="close" aria-label="닫기">✕</button></div>
   <div class="prog"><div class="pl"><span id="plT">업무 정리</span><strong id="plN">1 / 5</strong></div><div class="bars" id="bars"></div><div class="names" id="names"></div></div>
   <div class="ac"><img id="me" alt=""><div><b id="say">오늘은 내가 다 챙길게</b><span>자료 모으기부터 PPT까지, 옆에서 같이 정리해요</span></div></div>
   <div id="view"></div>
@@ -129,11 +129,11 @@ function draw(){
   $("names").innerHTML=NAMES.map(function(x,i){ return '<span class="'+(i+1===n?"now":"")+'">'+x+'</span>'; }).join("");
   var h="", B=S.brief;
   if(n===1){
-    h='<h1>소리야,<br><span>회의 자료 정리해줘</span></h1><p class="sub">이메일, 문서, 회의록이 여기저기 흩어져 있어도 괜찮아요. 핵심 3줄 → PPT → 발표 대본까지 같이 만들어요.</p>'
+    h='<h1>포도야,<br><span>회의 자료 정리해줘</span></h1><p class="sub">이메일, 문서, 회의록이 여기저기 흩어져 있어도 괜찮아요. 핵심 3줄 → PPT → 발표 대본까지 같이 만들어요.</p>'
      +'<div class="box"><div class="mic"><button type="button" id="wMic" aria-label="말로 하기">🎙</button><input id="wGoal" maxlength="120" placeholder="예) 내일 10시 제품 회의 · 발표 5분 · 가격안 비교" value="'+esc(S.goal)+'"></div>'
      +'<div class="lb">발표 시간</div><div class="chips">'+["3","5","10"].map(function(m){ return '<button type="button" data-mn="'+m+'" class="'+(S.mins===m?"on":"")+'">'+m+'분</button>'; }).join("")+'</div>'
      +'<div class="lb">PPT 장 수</div><div class="chips">'+["5","8","10"].map(function(m){ return '<button type="button" data-sl="'+m+'" class="'+(S.slides===m?"on":"")+'">'+m+'장</button>'; }).join("")+'</div>'
-     +'<button class="cta" id="wTo2">소리야, 회의 자료 정리해줘 →</button></div>'
+     +'<button class="cta" id="wTo2">포도야, 회의 자료 정리해줘 →</button></div>'
      +'<p class="note">다음 단계에서 이메일·문서·회의록을 넣어요</p>';
   } else if(n===2){
     var sz=size();
@@ -254,7 +254,7 @@ var LAST=null;
 function build(){
   var B=S.brief, plan=deckPlan();
   return lib().then(function(){
-    var P=new window.PptxGenJS(); P.layout="LAYOUT_16x9"; P.title=B.title; P.company="coverfo"; P.author="coverfo 소리야";
+    var P=new window.PptxGenJS(); P.layout="LAYOUT_16x9"; P.title=B.title; P.company="coverfo"; P.author="coverfo 포도야";
     var F="Malgun Gothic", C1="3D6BFF", C2="7B54FF", DK="1A1F36";
     plan.forEach(function(s,i){
       var sl=P.addSlide();
@@ -263,7 +263,7 @@ function build(){
         sl.addShape(P.ShapeType.rect,{x:0,y:4.9,w:10,h:0.73,fill:{color:C2}});
         sl.addText(s.title,{x:0.6,y:1.5,w:8.8,h:1.4,fontFace:F,fontSize:34,bold:true,color:"FFFFFF",valign:"bottom"});
         sl.addText(s.sub||"",{x:0.6,y:3.0,w:8.8,h:0.8,fontFace:F,fontSize:16,color:"C9CFE6"});
-        sl.addText(new Date().toLocaleDateString("ko-KR")+" · coverfo 소리야",{x:0.6,y:4.95,w:8.8,h:0.6,fontFace:F,fontSize:12,color:"FFFFFF"});
+        sl.addText(new Date().toLocaleDateString("ko-KR")+" · coverfo 포도야",{x:0.6,y:4.95,w:8.8,h:0.6,fontFace:F,fontSize:12,color:"FFFFFF"});
       } else if(s.chart){
         sl.background={color:"F5F7FF"};
         sl.addText(s.title,{x:0.5,y:0.3,w:9,h:0.7,fontFace:F,fontSize:24,bold:true,color:DK});

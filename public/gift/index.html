@@ -156,7 +156,7 @@ function draw(){
   } else if(n===3){
     var S=sets(), sel=c.sel||0, g=S[sel], col=COLORS[c.col||0];
     h='<h2 style="text-align:left;margin-top:16px">이 중에 뭐가 좋을까?</h2><p class="sub" style="text-align:left">'+esc(c.lastNote||"")+'</p>'
-      +S.map(function(x,i){ return '<button type="button" class="gift'+(i===sel?" on":"")+'" data-gi="'+i+'"><span class="e">'+x[0]+'</span><span class="t"><b>'+esc(x[1])+(i===0?'<span class="pick">소리야 PICK</span>':'')+'</b><small>'+esc(x[2])+'</small></span><span class="p">'+esc(x[3])+'<em>'+esc(x[4])+'</em></span></button>'; }).join("")
+      +S.map(function(x,i){ return '<button type="button" class="gift'+(i===sel?" on":"")+'" data-gi="'+i+'"><span class="e">'+x[0]+'</span><span class="t"><b>'+esc(x[1])+(i===0?'<span class="pick">포도야 PICK</span>':'')+'</b><small>'+esc(x[2])+'</small></span><span class="p">'+esc(x[3])+'<em>'+esc(x[4])+'</em></span></button>'; }).join("")
       +'<button class="btn sk" id="gMore">🔄 다른 선물 보기</button>'
       +'<div class="wrapbox"><b style="font-size:13px;color:var(--dp)">🎀 포장 미리보기</b><div class="box" style="--bx:'+col[1]+'"><span class="bow">🎀</span></div><div class="rib">'+esc(c.ribbon||"")+'</div>'
       +'<div class="cols">'+COLORS.map(function(x,i){ return '<button type="button" data-col="'+i+'" class="'+(i===(c.col||0)?"on":"")+'" style="background:'+x[1]+'" aria-label="'+x[0]+'"></button>'; }).join("")+'</div>'
@@ -242,7 +242,7 @@ function mic(){
   r.onend=function(){ REC=null; var b=$("gMic"); if(b) b.classList.remove("rec"); };
   try{ r.start(); }catch(e){ REC=null; }
 }
-/* "소리야, 엄마 생일 챙겨줘" → "엄마 생일" */
+/* "포도야, 엄마 생일 챙겨줘" → "엄마 생일" */
 function fill(s){ var t=String(s||"").replace(/소리야|포도야|[,.!?]/g," ").replace(/(선물\s*)?(챙겨|준비해|골라)\s*(줘|주세요|줄래)?|선물\s*(추천)?\s*(해\s*줘)?/g," ").replace(/\s+/g," ").trim(); var w=$("gWho"); if(w) w.value=t.slice(0,30);
   var m=(DAYS||[]).filter(function(x){ return x.md&&x.title&&(t.indexOf(x.title)>=0||x.title.indexOf(t)>=0); })[0]; if(m){ var y=new Date(nextOf(m.md)), dEl=$("gDate"); if(dEl) dEl.value=y.getUTCFullYear()+"-"+m.md; } }
 

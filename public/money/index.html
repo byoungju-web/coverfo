@@ -85,7 +85,7 @@ h1{font-size:26px;font-weight:900;line-height:1.2;margin:16px 0 0;letter-spacing
 <body>
 <div class="wrap">
   <div class="top"><button class="x" id="close" aria-label="닫기">✕</button><div><b>💰 돈 찾아주기 비서</b><small>놓친 환급금·포인트·안 쓰는 구독까지 한 번에</small></div></div>
-  <div class="sori"><img id="me" alt=""><div><b>소리야</b><span id="say">오늘은 내가 다 챙길게</span></div><em>무료</em></div>
+  <div class="sori"><img id="me" alt=""><div><b>포도야</b><span id="say">오늘은 내가 다 챙길게</span></div><em>무료</em></div>
   <div class="prog"><div class="hd"><b id="stN">1 / 5 단계</b><span id="stL">말하기</span></div><div class="bars" id="bars"></div></div>
   <div id="view"></div>
   <p class="foot">🔒 coverfo는 내 이메일·카드·계좌를 들여다보지 않아요. 조회·신청은 정부·협회 공식 사이트에서 본인 인증으로 직접 해요.<br>“돈 찾아 줄게요” 하며 수수료나 개인정보를 요구하면 사기예요.</p>
@@ -134,7 +134,7 @@ function unused(){ return ST.subs.filter(function(s){ return s.un; }); }
 function subYear(){ return unused().reduce(function(a,s){ return a+(+s.p||0)*12; },0); }
 function found(){ var r=C().res||{}, a=0; Object.keys(r).forEach(function(k){ if(k!=="sub"&&r[k]&&r[k].ok) a+=(+r[k].amt||0); }); return a; }
 
-/* ── 내 캐릭터 (소리야 · 내가 고른 것) ── */
+/* ── 내 캐릭터 (포도야 · 내가 고른 것) ── */
 var CUBE=["01_blue","02_green","03_yellow","04_pink","05_purple","06_mint","07_orange","08_galaxy"];
 (function(){ var v=0,pic=""; try{ v=parseInt(localStorage.getItem("cf_sori_char")||"0",10)||0; pic=localStorage.getItem("cf_sori_pic")||""; }catch(e){}
   $("me").src=(v===9&&/^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+\/]+=*$/.test(pic))?pic:"/sori-char/cube/"+CUBE[(v>=1&&v<=8?v:5)-1]+"_speak.svg"; })();
@@ -147,9 +147,9 @@ function draw(){
   $("bars").innerHTML=LBL.map(function(x,i){ return '<i class="'+(i<n?"on":"")+'"></i>'; }).join("");
   var h="";
   if(n===1){
-    h='<h1>소리야에게 맡기기</h1><p class="lead">말만 하면 돼. 통신비·카드 포인트·잊은 계좌·보험금·구독까지, 돈이 잠자기 쉬운 곳을 소리야가 순서대로 챙겨 줄게.</p>'
-     +'<div class="card talk"><button class="mic" id="mMic" aria-label="말하기">🎙</button><b style="font-size:12px;color:var(--pu);margin-top:10px">눌러서 말하기</b><q>“소리야, 놓친 돈 찾아줘”</q>'
-     +'<button class="btn ink" id="mGo">소리야, 놓친 돈 찾아줘 →</button><div class="safe">🛡 주민번호·계좌번호는 여기에 적지 않아요</div></div>'
+    h='<h1>포도야에게 맡기기</h1><p class="lead">말만 하면 돼. 통신비·카드 포인트·잊은 계좌·보험금·구독까지, 돈이 잠자기 쉬운 곳을 포도야가 순서대로 챙겨 줄게.</p>'
+     +'<div class="card talk"><button class="mic" id="mMic" aria-label="말하기">🎙</button><b style="font-size:12px;color:var(--pu);margin-top:10px">눌러서 말하기</b><q>“포도야, 놓친 돈 찾아줘”</q>'
+     +'<button class="btn ink" id="mGo">포도야, 놓친 돈 찾아줘 →</button><div class="safe">🛡 주민번호·계좌번호는 여기에 적지 않아요</div></div>'
      +'<div class="g3"><div><b>통신비</b><small>미환급금</small></div><div><b>포인트</b><small>카드·잊은 계좌</small></div><div><b>구독</b><small>안 쓰는 것</small></div></div>';
   } else if(n===2){
     h='<h1>놓친 돈 찾는 중</h1><div class="dark scan"><div class="hd">SORIYA SCAN<span id="pct">0%</span></div><div class="now" id="now">…</div><div class="bar"><i id="bar" style="width:0"></i></div>'
@@ -164,12 +164,12 @@ function draw(){
      +'<button class="btn pk" id="mToDo"'+(c.sel.length?'':' disabled')+'>고른 곳으로 계속하기 →</button>'+(c.sel.length?'':'<p class="safe" style="text-align:center">하나 이상 골라 줘.</p>');
   } else if(n===4){
     var L=c.sel.map(spot).filter(Boolean);
-    h='<h1>하나씩 열어서 신청하자</h1><p class="lead">공식 사이트를 열고 본인 인증만 하면 돼. 찾은 금액을 적고 [✓ 했어요]를 누르면 소리야가 합계를 내 줄게.</p>'
+    h='<h1>하나씩 열어서 신청하자</h1><p class="lead">공식 사이트를 열고 본인 인증만 하면 돼. 찾은 금액을 적고 [✓ 했어요]를 누르면 포도야가 합계를 내 줄게.</p>'
      +L.map(doBox).join("")
      +'<button class="btn gr" id="mToEnd">다 했어 ✓</button><button class="btn wh" id="mBack">← 고른 곳 다시 고르기</button>';
   } else {
     var f=found(), y5=subYear(), L5=c.sel.map(spot).filter(Boolean), okN=L5.filter(function(x){ return x.id==="sub"?unused().some(function(s){ return s.done; }):(c.res[x.id]&&c.res[x.id].ok); }).length;
-    h='<h1>다 챙겼어!</h1><div class="dark"><div class="stars">✦ ✧ ✦</div><div style="font-size:13.5px;font-weight:800;color:#CDBFF8;margin-top:6px">수고했어. 나머지는 소리야가 기억할게.</div>'
+    h='<h1>다 챙겼어!</h1><div class="dark"><div class="stars">✦ ✧ ✦</div><div style="font-size:13.5px;font-weight:800;color:#CDBFF8;margin-top:6px">수고했어. 나머지는 포도야가 기억할게.</div>'
      +'<div class="big">총 '+won(f)+'원 찾았어</div>'+(y5?'<div style="font-size:14.5px;font-weight:800;color:#8FF2D5;margin-top:4px">+ 구독 정리로 1년 '+won(y5)+'원 아껴</div>':'')
      +'<div class="g3d"><div><b>'+L5.length+'곳</b><small>살펴봄</small></div><div><b>'+okN+'곳</b><small>신청 완료</small></div><div class="y"><b>'+(L5.length?Math.round(okN/L5.length*100):0)+'%</b><small>다 챙김</small></div></div></div>'
      +'<div class="card" style="padding:16px"><b style="font-size:14px">내역</b>'

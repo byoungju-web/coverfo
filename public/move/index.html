@@ -7,7 +7,7 @@
 <title>🏃 운동·건강 비서 · coverfo</title>
 <!-- coverfo 🏃 운동·건강 비서 — public/move/index.html (v623 · 🤖 포도야 비서 ⑪ · 보내 주신 시안 디자인 기준)
      © 2026 coverfo All Rights Reserved
-     5단계: ① "소리야, 오늘 운동 뭐 할까?" → ② 어제 걸음 수 + 병원 기록 확인 중 → ③ 운동 3개 (걷기 / 스트레칭 10분 / 오늘은 쉬기) + 몸 상태 이유
+     5단계: ① "포도야, 오늘 운동 뭐 할까?" → ② 어제 걸음 수 + 병원 기록 확인 중 → ③ 운동 3개 (걷기 / 스트레칭 10분 / 오늘은 쉬기) + 몸 상태 이유
             → ④ "20분 걷기로 할게" → ⑤ 운동 설정 + 내일 아침 알림 + "무릎 아프면 바로 멈춰"
      · 걸음 수: 웹은 폰 걸음 수를 읽을 수 없어서 내가 건강 앱에서 보고 적음 (모르면 비워 둠)
      · 병원 기록: 이 폰의 🏥 병원·약 비서 기록(localStorage cf-clinic-v1)을 이 폰 안에서만 읽음 — 3일 안 기록만, 끌 수 있음
@@ -83,11 +83,11 @@ footer b{color:#C85B50}
 <body>
 <main class="app">
   <header>
-    <div class="hd"><p>소리야 - 운동 + 건강</p><button class="x" id="close" aria-label="닫기">✕ 닫기</button></div>
+    <div class="hd"><p>포도야 - 운동 + 건강</p><button class="x" id="close" aria-label="닫기">✕ 닫기</button></div>
     <div id="prog"></div>
   </header>
   <section class="sec" id="view"></section>
-  <footer>⚠️ 소리야는 의료 진단을 하지 않아요. 운동 중 <b>가슴이 아프거나 숨이 너무 차거나 어지러우면 바로 멈추고</b>, 심하면 <b>119</b>에 전화하세요.<br>🔒 걸음 수·몸 상태·병원 기록은 이 폰에만 있고 서버·AI로 보내지 않아요. <span id="src"></span></footer>
+  <footer>⚠️ 포도야는 의료 진단을 하지 않아요. 운동 중 <b>가슴이 아프거나 숨이 너무 차거나 어지러우면 바로 멈추고</b>, 심하면 <b>119</b>에 전화하세요.<br>🔒 걸음 수·몸 상태·병원 기록은 이 폰에만 있고 서버·AI로 보내지 않아요. <span id="src"></span></footer>
 </main>
 <div class="toast" id="toast"></div>
 <script>
@@ -193,7 +193,7 @@ function draw(){
      +(c.feel==="pain"||(c.parts||[]).length?'<div class="chips">'+PARTS.map(function(p){ return '<button type="button" data-part="'+esc(p)+'" class="'+((c.parts||[]).indexOf(p)>=0?"on":"")+'">'+esc(p)+'</button>'; }).join("")+'</div>':'')+'</div>'
      +(K?'<div class="clin"><div class="t"><b>🏥 병원·약 비서 기록 · '+dWord(K.days)+'</b><small>“'+esc(K.text)+'”'+(K.dept?' ('+esc(K.dept)+')':'')+'<br>이 폰에 남은 기록이에요. 운동을 고를 때 함께 볼까요?</small></div><button type="button" class="sw'+(c.useClin?" on":"")+'" id="mClin" aria-label="병원 기록 반영 켜기 또는 끄기"><i></i></button></div>':'')
      +'<button type="button" class="mic" id="mMic">🎙 말로 하기 · “어제 3000보, 목이 아파”</button>'
-     +'<button class="big" id="mGo">소리야, 오늘 운동 뭐 할까?</button>'
+     +'<button class="big" id="mGo">포도야, 오늘 운동 뭐 할까?</button>'
      +'<p class="note">'+(yl?"어제 고른 운동: "+esc(yl)+" · ":"")+'추천은 정해진 규칙으로 이 폰에서 골라요. 진단이 아니에요.</p>';
   } else if(n===2){
     var S2=num(c.steps), P2=allParts(), d0=today();
@@ -220,7 +220,7 @@ function draw(){
      +'<p class="today">오늘의 운동: '+esc(a5.title)+'</p>'
      +'<div class="al"><div class="h">'+I("bell")+'<b>'+(rs?"✓ "+esc(rs):"내일 아침 "+esc(hmTxt(ST.rem.at))+" 알림")+'</b></div>'
      +'<div class="r"><input type="time" id="mAt" value="'+esc(ST.rem.at)+'" aria-label="알림 시각"><label><input type="checkbox" id="mDaily"'+(ST.rem.daily?" checked":"")+'> 매일</label><button id="mRem"'+(rs?" disabled":"")+'>'+(rs?"알림 넣음":"🔔 알림 넣기")+'</button></div>'
-     +'<small>알림 글에는 몸 상태를 넣지 않아요: “🏃 운동 시간이에요 — 소리야가 오늘 몸에 맞게 골라 줄게요”</small></div>'
+     +'<small>알림 글에는 몸 상태를 넣지 않아요: “🏃 운동 시간이에요 — 포도야가 오늘 몸에 맞게 골라 줄게요”</small></div>'
      +'<div class="stop">'+I("warn")+'<div><b>'+esc(sl[0])+'</b><small>'+esc(sl[1])+'</small></div></div>'
      +(a5.id==="rest"?'<button class="soft" id="mClinGo">🏥 병원·약 비서 열기</button>':'')
      +'<div class="tip" style="text-align:center">오늘은 가볍게 시작하고, 몸이 보내는 신호를 먼저 챙겨요.</div>'
@@ -273,7 +273,7 @@ function mic(){
 }
 
 /* ── 알림 (기존 /api/hub · 몸 상태는 글에 넣지 않음) ── */
-var MTXT="🏃 운동 시간이에요 — 소리야가 오늘 몸에 맞게 골라 줄게요";
+var MTXT="🏃 운동 시간이에요 — 포도야가 오늘 몸에 맞게 골라 줄게요";
 function remind(){
   var t=String(($("mAt")||{}).value||""), m=/^(\d{2}):(\d{2})$/.exec(t); if(!m){ toast("시각을 골라 주세요"); return; }
   var daily=!!($("mDaily")||{}).checked, d=new Date(); d.setDate(d.getDate()+1); d.setHours(+m[1],+m[2],0,0);
@@ -281,7 +281,7 @@ function remind(){
   var b=$("mRem"); if(b) b.disabled=true;
   /* 같은 글의 예전 알림은 지우고 새로 넣음 (두 번 울리지 않게) */
   post("/api/hub",{op:"remind_list"}).then(function(j){
-    var ids=(j.items||[]).filter(function(x){ return x&&x.text===MTXT; }).map(function(x){ return x.id; });
+    var ids=(j.items||[]).filter(function(x){ return x&&(x.text===MTXT||x.text===MTXT.replace("포도야","소리야")); }).map(function(x){ return x.id; });
     return ids.reduce(function(p,id){ return p.then(function(){ return post("/api/hub",{op:"remind_del",id:id}); }); },Promise.resolve());
   }).then(function(){ return post("/api/hub",{op:"remind_add",text:MTXT,kind:daily?"daily":"once",at:d.toISOString(),off:-new Date().getTimezoneOffset(),hh:+m[1],mm:+m[2]}); })
   .then(function(j){ C().remSet=(daily?"내일부터 매일 ":"내일 ")+hmTxt(t)+" 알림 넣음"; save(); draw(); toast("🔔 "+C().remSet+(j&&j.subs===0?" (🔔 알림 허용을 켜 주세요)":"")); },

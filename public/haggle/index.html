@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!-- coverfo 💬 AI 흥정·문의 비서 — public/haggle/index.html (v614 · 🤖 포도야 비서 8가지 중 ⑤ · 5단계로 새로 만듦)
      © 2026 coverfo All Rights Reserved
-     5단계: ① 요청("소리야, 이 옷 깎아줘" · 상품·가격·물어볼 것 💰가격/🚚배송비/🎁혜택) → ② 판매자 문의 중(AI가 쓴 문장 → 내 문자·채팅 앱으로 보내기 → 답장 붙여 넣기)
+     5단계: ① 요청("포도야, 이 옷 깎아줘" · 상품·가격·물어볼 것 💰가격/🚚배송비/🎁혜택) → ② 판매자 문의 중(AI가 쓴 문장 → 내 문자·채팅 앱으로 보내기 → 답장 붙여 넣기)
             → ③ 결과(상대가 준 조건 카드 최대 3개 · 한 번만 더 흥정) → ④ "이걸로 살까?"(영수증 · 아끼는 금액) → ⑤ 흥정 성공 + 수락 메시지 + 결제는 내가 직접 + 절약 금액·누적
      · 문장 만들기·답장 정리: 기존 /api/haggle (draft · reply · 한 번 0.1크레딧 · 실패하면 돌려줌) — v614 reply 에 offers(조건 카드) 추가
      · coverfo는 대신 보내거나 결제하지 않음: 보내기는 내 문자·채팅 앱, 결제는 판매처 안내대로 내가 직접 (다른 사이트 자동 전송은 약관 문제)
@@ -93,11 +93,11 @@ h1 span{color:transparent;background:linear-gradient(90deg,#FF2E7E,#7B54FF,#00A2
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><button class="ib" id="back" aria-label="이전 단계">‹</button><div class="brand">💬 흥정·문의 <b>소리야</b></div><button class="ib" id="close" aria-label="닫기">✕</button></div>
+  <div class="top"><button class="ib" id="back" aria-label="이전 단계">‹</button><div class="brand">💬 흥정·문의 <b>포도야</b></div><button class="ib" id="close" aria-label="닫기">✕</button></div>
   <div class="prog"><div class="pl"><span id="plT">흥정 준비</span><strong id="plN">1 / 5</strong></div><div class="bars" id="bars"></div><div class="names" id="names"></div></div>
   <div class="ac"><img id="me" alt=""><div><b id="say">오늘은 내가 다 챙길게</b><span>가격 · 배송 · 혜택까지 한 번에 물어볼게</span></div><em id="live">LIVE</em></div>
   <div id="view"></div>
-  <p class="foot">🔒 소리야는 문장만 써 줘요. 보내기는 내 문자·채팅 앱에서, 결제는 판매처 안내대로 내가 직접 해요.<br>문장 만들기·답장 정리 한 번에 0.1크레딧 (실패하면 돌려줘요)</p>
+  <p class="foot">🔒 포도야는 문장만 써 줘요. 보내기는 내 문자·채팅 앱에서, 결제는 판매처 안내대로 내가 직접 해요.<br>문장 만들기·답장 정리 한 번에 0.1크레딧 (실패하면 돌려줘요)</p>
 </div>
 <div class="toast" id="toast"></div>
 <script>
@@ -151,30 +151,30 @@ function draw(){
   $("names").innerHTML=NAMES.map(function(x,i){ return '<span class="'+(i+1===n?"now":"")+'">'+x+'</span>'; }).join("");
   var h="", K=KINDS.filter(function(k){ return k[0]===S.kind; })[0]||KINDS[0];
   if(n===1){
-    h='<h1>소리야, 이거<br><span>깎아줘</span></h1><p class="sub">마음에 든 물건, 부담 없이 물어봐. 소리야가 정중한 문장으로 예쁘게 전해줄게.</p>'
+    h='<h1>포도야, 이거<br><span>깎아줘</span></h1><p class="sub">마음에 든 물건, 부담 없이 물어봐. 포도야가 정중한 문장으로 예쁘게 전해줄게.</p>'
      +'<div class="mic"><button type="button" id="hMic" aria-label="말로 하기">🎙</button><input id="hSay" maxlength="60" placeholder="예) 이 셔츠 32,000원인데 깎아줘"></div>'
-     +'<div class="card" style="margin-top:12px"><div class="vis"><span class="tag">소리야 PICK</span>'+K[1]+'</div><div class="pi"><span class="cat">'+K[2]+'</span>'
+     +'<div class="card" style="margin-top:12px"><div class="vis"><span class="tag">포도야 PICK</span>'+K[1]+'</div><div class="pi"><span class="cat">'+K[2]+'</span>'
      +'<input id="hWhat" maxlength="40" placeholder="무엇을? (예: 오버핏 셔츠 아이보리)" value="'+esc(S.what)+'">'
      +'<div class="pr"><label>지금 가격 (원)<input id="hPrice" inputmode="numeric" placeholder="32,000" value="'+(num(S.price)?num(S.price).toLocaleString("ko-KR"):"")+'"></label><label>바라는 가격 (선택)<input id="hWant" inputmode="numeric" placeholder="30,000" value="'+(num(S.want)?num(S.want).toLocaleString("ko-KR"):"")+'"></label></div>'
      +'<div class="row"><b>어디서 사요?</b><div class="chips">'+KINDS.map(function(k){ return '<button type="button" data-kd="'+k[0]+'" class="'+(S.kind===k[0]?"on":"")+'">'+k[1]+' '+k[2]+'</button>'; }).join("")+'</div></div>'
      +'<div class="row"><b>물어볼 것</b><div class="chips">'+WANTS.map(function(w){ return '<button type="button" data-wt="'+w[0]+'" class="'+(S.wants.indexOf(w[0])>=0?"on":"")+'">'+w[1]+'</button>'; }).join("")+'</div></div>'
      +'<div class="row"><b>받는 사람 · 내 이름 (선택)</b><input class="f" id="hTarget" maxlength="40" placeholder="예) 당근 판매자님, OO호텔" value="'+esc(S.target)+'"><input class="f" id="hMe" maxlength="12" placeholder="내 이름 (적으면 문장에 넣어요)" value="'+esc(S.me)+'"></div>'
      +'</div></div>'
-     +'<button class="cta" id="hGo">소리야, 깎아줘 →</button><p class="note">문장 만들기 0.1크레딧 · 정중·친근·단호 3가지로 써 줘요</p>'
-     +'<div class="rules"><b>소리야 흥정 규칙</b> · AI 비서가 대신 쓴 문의라고 밝혀요 · 이름 말고 카드·계좌·주민번호는 안 넣어요 · 거절하면 정중히 끝내요 · 흥정은 한 번만 더 · 결제는 내가 직접</div>'
+     +'<button class="cta" id="hGo">포도야, 깎아줘 →</button><p class="note">문장 만들기 0.1크레딧 · 정중·친근·단호 3가지로 써 줘요</p>'
+     +'<div class="rules"><b>포도야 흥정 규칙</b> · AI 비서가 대신 쓴 문의라고 밝혀요 · 이름 말고 카드·계좌·주민번호는 안 넣어요 · 거절하면 정중히 끝내요 · 흥정은 한 번만 더 · 결제는 내가 직접</div>'
      +'<a class="alt" href="/call/?kind=ask&ask='+encodeURIComponent((S.what||"")+" 가격 할인이나 혜택 되는지 물어봐 줘")+'"><span>📞</span><div><b>가게·숙소라면 → AI 전화로 바로 물어보기</b><small>포도야가 전화로 대신 물어봐요 (AI 전화 요금)</small></div></a>'
      +hist();
   } else if(n===2){
     var D=S.drafts||{}, msg=D[S.tone]||D.polite||"";
     h='<h1>판매자에게<br><span>정중히 문의 중</span></h1><p class="sub">'+(S.sentAt?"보냈어! 판매자님 답장이 오면 아래에 붙여 넣어 줘.":"이 문장을 내 문자·채팅 앱으로 보내 줘. 말투는 골라도 돼.")+'</p>'
      +'<div class="chat"><div class="bb sel"><span>'+esc(S.target||"판매자")+'</span>안녕하세요! 어떤 걸 도와드릴까요?</div>'
-     +'<div class="bb sr"><span>소리야 · 내가 보낼 말</span>'+esc(S.countered&&S.counterMsg?S.counterMsg:msg)+'</div>'
+     +'<div class="bb sr"><span>포도야 · 내가 보낼 말</span>'+esc(S.countered&&S.counterMsg?S.counterMsg:msg)+'</div>'
      +(S.countered?'':'<div class="tones">'+[["polite","정중하게"],["casual","친근하게"],["firm","간결하게"]].map(function(t){ return '<button type="button" data-tn="'+t[0]+'" class="'+(S.tone===t[0]?"on":"")+'">'+t[1]+'</button>'; }).join("")+'</div>')
      +'<div class="acts"><button type="button" id="hCopy">📋 복사</button><a href="sms:?&body='+encodeURIComponent(S.countered&&S.counterMsg?S.counterMsg:msg)+'" id="hSms" target="_top">💬 문자로</a><button type="button" id="hShare" class="p">📤 채팅앱으로</button></div>'
      +(S.dup?'<div class="warn">⚠️ 같은 상대에게 24시간 안에 또 보내려고 해요. 너무 자주 보내면 실례일 수 있어요.</div>':'')
      +(S.sentAt?'<div class="typing"><i></i><i></i><i></i><span>판매자님 답장을 기다리는 중…</span></div>':'')
      +'<div class="rep"><b>📥 받은 답장 붙여 넣기</b><textarea id="hReply" maxlength="600" placeholder="판매자님이 보낸 답장을 그대로 붙여 넣어 줘">'+esc(S.reply)+'</textarea>'
-     +'<button class="cta dk" id="hRead" style="margin-top:10px">답장 정리하기 →</button><p class="note">정리 0.1크레딧 · 소리야가 조건을 카드로 나눠 줘요</p></div></div>';
+     +'<button class="cta dk" id="hRead" style="margin-top:10px">답장 정리하기 →</button><p class="note">정리 0.1크레딧 · 포도야가 조건을 카드로 나눠 줘요</p></div></div>';
   } else if(n===3){
     var r=S.r||{}, O=offers();
     h='<h1>'+(r.type==="reject"?'이번엔<br><span>어렵대</span>':r.type==="question"?'판매자님이<br><span>되물었어</span>':'이렇게<br><span>조율됐어!</span>')+'</h1><p class="sub">'+(r.type==="reject"?"아쉽지만 정중히 마무리하자.":"판매자님이 준 답을 모아봤어. 원하는 걸 골라줘 (여러 개 가능).")+'</p>'
@@ -199,11 +199,11 @@ function draw(){
     } else {
       h='<h1>흥정 성공!<br><span>'+(S.paid?"구매 완료":"이제 결제만")+'</span></h1><p class="sub">'+(sv5?"아낀 금액은 이 폰에 차곡차곡 모아둘게.":"조건을 받아냈어! 결제는 판매처 안내대로 직접 해 줘.")+'</p>'
        +'<div class="ring">✅<span>🎉</span></div>'
-       +'<div class="saved"><small>이번에 절약한 금액</small><strong>'+won(sv5)+'</strong><span>지금까지 소리야로 아낀 돈 '+won(tot)+'</span></div>'
+       +'<div class="saved"><small>이번에 절약한 금액</small><strong>'+won(sv5)+'</strong><span>지금까지 포도야로 아낀 돈 '+won(tot)+'</span></div>'
        +'<div class="cl"><div><span class="e">🤝</span><div class="x"><b>흥정 성공</b><small>'+esc(pk.map(function(o){ return o.title; }).join(" · "))+'</small></div><span class="ok">✓</span></div>'
        +'<div><span class="e">💬</span><div class="x"><b>수락 메시지 보내기</b><small>이 문장을 판매자님께 보내면 확정돼요</small><div class="msg">'+esc(am||"좋아요, 그 조건으로 구매할게요. 감사합니다!")+'</div>'
        +'<div class="acts" style="margin-top:6px"><button type="button" id="hCopy2">📋 복사</button><a href="sms:?&body='+encodeURIComponent(am||"좋아요, 그 조건으로 구매할게요. 감사합니다!")+'" target="_top" id="hSms2">💬 문자로</a><button type="button" id="hShare2" class="p">📤 채팅앱</button></div></div>'+(S.acceptSent?'<span class="ok">✓</span>':'')+'</div>'
-       +'<div><span class="e">💳</span><div class="x"><b>결제는 판매처에서 직접</b><small>'+(pr5&&sv5&&pr5>sv5?"예상 "+won(pr5-sv5)+" · ":"")+'카드·계좌번호는 소리야에게 말하지 않아요</small></div><button type="button" class="sw'+(S.paid?" on":"")+'" id="hPaid">'+(S.paid?"✓ 구매 완료":"결제했어요")+'</button></div></div>';
+       +'<div><span class="e">💳</span><div class="x"><b>결제는 판매처에서 직접</b><small>'+(pr5&&sv5&&pr5>sv5?"예상 "+won(pr5-sv5)+" · ":"")+'카드·계좌번호는 포도야에게 말하지 않아요</small></div><button type="button" class="sw'+(S.paid?" on":"")+'" id="hPaid">'+(S.paid?"✓ 구매 완료":"결제했어요")+'</button></div></div>';
     }
     h+='<button class="cta" id="hNew">다른 것도 흥정해보기 ✨</button>'+(sv5?'<button class="gh" id="hBrag">📤 아낀 돈 자랑하기</button>':'')+hist();
   }
@@ -229,7 +229,7 @@ function draft(){
   api({op:"draft",kind:S.kind,ask:askText(),target:S.target,price:S.price,want:S.want,me:S.me}).then(function(j){
     S.drafts=j.drafts; S.sentAt=0; S.sentText=""; S.reply=""; S.r=null; S.sel=[]; S.countered=false; S.counterMsg=""; S.acceptSent=false; S.paid=false; S.rec=false; S.how="";
     var k=recvKey(), t=store.sent[k]; S.dup=!!(t&&Date.now()-t<864e5); go(2);
-  }).catch(function(e){ b.disabled=false; b.textContent="소리야, 깎아줘 →"; toast(e.message); });
+  }).catch(function(e){ b.disabled=false; b.textContent="포도야, 깎아줘 →"; toast(e.message); });
 }
 function cur(){ var D=S.drafts||{}; return S.countered&&S.counterMsg?S.counterMsg:(D[S.tone]||D.polite||""); }
 function sent(){ if(!S.sentAt){ S.sentAt=Date.now(); S.sentText=cur(); store.sent[recvKey()]=S.sentAt; keep(); setTimeout(draw,400); } }
@@ -295,7 +295,7 @@ document.addEventListener("click",function(e){
   if(b.hasAttribute("data-cp")) return copy(b.getAttribute("data-cp"));
   if(b.hasAttribute("data-sh")) return share(b.getAttribute("data-sh"));
   if(id==="hPaid"){ S.paid=!S.paid; keep(); draw(); if(S.paid) toast("🎉 구매 완료로 표시했어요"); return; }
-  if(id==="hBrag"){ var o=offers(), sv=S.sel.map(function(i){ return o[i]; }).filter(Boolean).reduce(function(a,x){ return a+(x.save||0); },0); share("coverfo AI 비서 소리야로 "+won(sv)+" 아꼈어요! 🎉 "+(S.what||"")); return; }
+  if(id==="hBrag"){ var o=offers(), sv=S.sel.map(function(i){ return o[i]; }).filter(Boolean).reduce(function(a,x){ return a+(x.save||0); },0); share("coverfo AI 비서 포도야로 "+won(sv)+" 아꼈어요! 🎉 "+(S.what||"")); return; }
   if(id==="hNew"){ store.cur=S=fresh(); keep(); draw(); return; }
 });
 $("back").onclick=function(){ if(S.step>1&&S.step<5) go(S.step-1); else if(S.step===5){ store.cur=S=fresh(); keep(); draw(); } };

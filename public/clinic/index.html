@@ -7,7 +7,7 @@
 <title>🏥 병원·약 비서 · coverfo</title>
 <!-- coverfo 🏥 병원·약 비서 — public/clinic/index.html (v613 · 🤖 포도야 비서 8가지 중 ④)
      © 2026 coverfo All Rights Reserved
-     5단계: ① 말하기("소리야, 목 아파") → ② 증상 2가지 질문(언제부터 · 열) → 근처 병원 찾는 중
+     5단계: ① 말하기("포도야, 목 아파") → ② 증상 2가지 질문(언제부터 · 열) → 근처 병원 찾는 중
             → ③ 병원 3곳(거리 · 도보 · 진료 가능·대기는 전화로) → ④ "예약할까?" (AI 전화가 진료 가능·대기·접수를 물음)
             → ⑤ 결과 + 가는 길(카카오맵 도보) + 💊 약 알림(아침·저녁 2번 · 내일 아침부터 매일 · 끌 수 있음)
      · 진단·처방은 하지 않음. 증상 → 진료과는 일반 안내 · 숨 가쁨·가슴 통증·의식 흐림 같은 말이 있으면 119 안내를 먼저 보여 줌
@@ -99,10 +99,10 @@ h1{font-size:30px;font-weight:900;line-height:1.15;margin:8px 0;letter-spacing:-
 <body>
 <div class="wrap">
   <div class="top"><button class="x" id="close" aria-label="닫기">✕</button><div><b>🏥 병원·약 비서</b><small>말만 해요. 병원 찾고, 물어보고, 약까지.</small></div><em>병원 / 약</em></div>
-  <div class="sori"><img id="me" alt=""><div><b id="say">오늘은 내가 다 챙길게</b><span>진단은 의사 선생님이, 약은 약사님이 — 소리야는 찾고 물어보고 챙겨요</span></div></div>
+  <div class="sori"><img id="me" alt=""><div><b id="say">오늘은 내가 다 챙길게</b><span>진단은 의사 선생님이, 약은 약사님이 — 포도야는 찾고 물어보고 챙겨요</span></div></div>
   <div class="prog"><div class="track"><i id="bar"></i></div><div class="lbl" id="lbl"></div></div>
   <div id="view"></div>
-  <p class="foot">⚠️ 소리야는 의료 진단을 하지 않아요. 숨쉬기 힘들거나 가슴이 아프거나 의식이 흐리면 바로 <b>119</b>에 전화하세요.<br>병원 이름·번호는 이 화면을 닫으면 지워져요.</p>
+  <p class="foot">⚠️ 포도야는 의료 진단을 하지 않아요. 숨쉬기 힘들거나 가슴이 아프거나 의식이 흐리면 바로 <b>119</b>에 전화하세요.<br>병원 이름·번호는 이 화면을 닫으면 지워져요.</p>
 </div>
 <div class="toast" id="toast"></div>
 <script>
@@ -148,9 +148,9 @@ function draw(){
   $("lbl").innerHTML=LBL.map(function(x,i){ return '<span class="'+(i+1===n?"on":i+1<n?"dn":"")+'"><b>'+(i+1<n?"✓":i+1)+'</b>'+x+'</span>'; }).join("");
   var h="";
   if(n===1){
-    h='<div class="eye">STEP 01 · 말로 시작해요</div><h1>아플 땐,<br><em>말만 하면 돼요.</em></h1><p class="lead">버튼을 누르고 소리야에게 지금 어디가 불편한지 알려 주세요.</p>'
+    h='<div class="eye">STEP 01 · 말로 시작해요</div><h1>아플 땐,<br><em>말만 하면 돼요.</em></h1><p class="lead">버튼을 누르고 포도야에게 지금 어디가 불편한지 알려 주세요.</p>'
      +'<div class="wave" id="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>'
-     +'<button class="big" id="cMic">🎙 소리야, 목 아파</button>'
+     +'<button class="big" id="cMic">🎙 포도야, 목 아파</button>'
      +'<div class="say"><input id="cTxt" maxlength="60" placeholder="또는 적어 주세요 (예: 목이 따갑고 기침 나)" value="'+esc(c.text)+'"><button id="cGo">다음</button></div>'
      +'<p class="note" id="cNote">누르면 말할 수 있어요 · 말한 내용은 이 폰에만</p>'
      +'<div class="chips">'+["목 아파","열 나","배 아파","허리 아파","눈이 충혈돼","아이가 열 나"].map(function(x){ return '<button type="button" data-ch="'+x+'">'+x+'</button>'; }).join("")+'</div>';
@@ -160,14 +160,14 @@ function draw(){
      +'<div class="q"><h2>🗓 언제부터 아팠어요?</h2><div class="opts">'+["오늘부터","어제부터","3일 이상 됐어요"].map(function(x){ return '<button type="button" data-since="'+x+'" class="'+(c.since===x?"on":"")+'">'+x+(c.since===x?" ✓":"")+'</button>'; }).join("")+'</div></div>'
      +'<div class="q warm"><h2>🌡 열 있어요?</h2><div class="opts">'+["열은 없어요","미열이 있어요","38도 이상 있어요"].map(function(x){ return '<button type="button" data-fever="'+x+'" class="'+(c.fever===x?"on":"")+'">'+x+(c.fever===x?" ✓":"")+'</button>'; }).join("")+'</div></div>'
      +(c.since==="3일 이상 됐어요"&&c.fever==="38도 이상 있어요"?'<div class="tip">🌡 고열이 3일 넘게 이어지면 오늘 꼭 진료를 받아 보세요. 밤이나 휴일이면 응급실·달빛어린이병원도 있어요.</div>':'')
-     +'<div class="sum"><b>소리야 정리</b><span>'+esc(c.since||"시작 시기")+' · '+esc(c.fever||"열")+' → <b style="color:var(--co)">'+dp.d+'</b> 추천</span></div>'
+     +'<div class="sum"><b>포도야 정리</b><span>'+esc(c.since||"시작 시기")+' · '+esc(c.fever||"열")+' → <b style="color:var(--co)">'+dp.d+'</b> 추천</span></div>'
      +'<div class="tip" style="margin-top:8px">📍 근처 병원은 <b>지금 위치</b>로 찾아요. 위치를 쓰기 싫으면 동네를 적어 주세요.<div class="where"><input id="cArea" maxlength="20" placeholder="예) 강남역, 수원 영통" value="'+esc(MEM.area)+'"><button type="button" id="cArea2">이 동네로</button></div></div>'
      +'<button class="btn" id="cFind">근처 '+dp.d+' 찾기 →</button><div id="cScan"></div>'
      +'<button class="back" id="cBack1">‹ 다시 말하기</button>';
   } else if(n===3){
     var L=MEM.list, d3=C().dept||pickDept(c.text).d;
     h='<div class="hd"><span class="no te">03</span><div><p>근처 '+esc(d3)+' '+L.length+'곳</p><h1>어디가 편할까요?</h1></div></div>'
-     +'<p class="lead" style="margin-top:10px">'+esc(c.text)+' 기준으로 가까운 순이에요. 진료 중인지·대기 시간은 다음 단계에서 소리야가 전화로 물어볼게요.</p>'
+     +'<p class="lead" style="margin-top:10px">'+esc(c.text)+' 기준으로 가까운 순이에요. 진료 중인지·대기 시간은 다음 단계에서 포도야가 전화로 물어볼게요.</p>'
      +L.map(function(x,i){ var col=["#FF5A7A","#00A99D","#7C5CFF"][i%3], soft=["#FFE7EC","#DFF8F2","#EEEAFF"][i%3];
        return '<button type="button" class="hc'+(i===MEM.sel?" on":"")+'" data-hc="'+i+'"><span class="t"><span class="tg" style="background:'+soft+';color:'+col+'">'+esc(x.cat||d3)+'</span>'+(i===MEM.sel?'<span class="pk">✓ 선택됨</span>':'')+'</span>'
         +'<h2>'+esc(x.name)+'</h2><p>'+esc(x.addr||"")+'</p>'
@@ -180,7 +180,7 @@ function draw(){
     h='<div class="hd"><span class="no pu">04</span><div><p>예약 확인</p><h1>이 병원에 물어볼까?</h1></div></div>'
      +'<div class="cc"><div class="ic">🩺</div><small>선택한 병원</small><h2>'+esc(x.name||"")+'</h2><span>'+esc(x.cat||C().dept)+'</span>'
      +'<div class="cg"><div><small>거리</small><b>'+(dist(x.dist)||"-")+(x.dist?" · 도보 "+walk(x.dist)+"분":"")+'</b></div><div><small>증상</small><b>'+esc(c.since)+' · '+esc(c.fever)+'</b></div>'
-     +'<div><small>소리야가 물어볼 것</small><b>지금 진료 · 대기 몇 분</b></div><div><small>되면 부탁할 것</small><b>오늘 진료 접수(예약)</b></div></div></div>'
+     +'<div><small>포도야가 물어볼 것</small><b>지금 진료 · 대기 몇 분</b></div><div><small>되면 부탁할 것</small><b>오늘 진료 접수(예약)</b></div></div></div>'
      +'<div class="nm"><label for="cName">접수할 이름 (선택)</label><input id="cName" maxlength="10" placeholder="예) 홍길동" value="'+esc(ST.name||"")+'"><small>적으면 “이 이름으로 접수해 주세요”까지 부탁해요. 주민번호 같은 건 말하지 않아요.</small></div>'
      +'<button class="btn co" id="cCall"'+(x.phone?'':' disabled')+'>📞 응, 포도야가 물어봐 줘</button>'
      +(x.phone?'<a class="btn wh" href="tel:'+esc(String(x.phone).replace(/[^0-9+]/g,""))+'" target="_top" id="cTel">☎️ 내가 직접 걸기 (무료)</a>':'')

@@ -110,10 +110,10 @@ h1{font-size:30px;font-weight:900;line-height:1.15;margin:8px 0;letter-spacing:-
 <body>
 <div class="wrap">
   <div class="top"><button class="x" id="close" aria-label="닫기">✕</button><div><b>🔧 차·집수리 비서</b><small>말만 해요. 원인 짚고, 물어보고, 기사님까지.</small></div><em>차 / 집</em></div>
-  <div class="sori"><img id="me" alt=""><div><b id="say">어디서 소리 나요?</b><span>고치는 건 기사님이 — 소리야는 짚어 보고 물어보고 챙겨요</span></div></div>
+  <div class="sori"><img id="me" alt=""><div><b id="say">어디서 소리 나요?</b><span>고치는 건 기사님이 — 포도야는 짚어 보고 물어보고 챙겨요</span></div></div>
   <div class="prog"><div class="track"><i id="bar"></i></div><div class="lbl" id="lbl"></div></div>
   <div id="view"></div>
-  <p class="foot">⚠️ 소리야의 원인은 <b>추정</b>이에요. 정확한 고장과 비용은 기사님이 직접 보고 정해요.<br>가스 냄새·연기·타는 냄새·불꽃이 나면 바로 쓰지 말고 <b>119</b>에 전화하세요.<br>수리점 이름·번호는 이 화면을 닫으면 지워져요.</p>
+  <p class="foot">⚠️ 포도야의 원인은 <b>추정</b>이에요. 정확한 고장과 비용은 기사님이 직접 보고 정해요.<br>가스 냄새·연기·타는 냄새·불꽃이 나면 바로 쓰지 말고 <b>119</b>에 전화하세요.<br>수리점 이름·번호는 이 화면을 닫으면 지워져요.</p>
 </div>
 <div class="toast" id="toast"></div>
 <script>
@@ -170,7 +170,7 @@ function draw(){
   $("lbl").innerHTML=LBL.map(function(x,i){ return '<span class="'+(i+1===n?"on":i+1<n?"dn":"")+'"><b>'+(i+1<n?"✓":i+1)+'</b>'+x+'</span>'; }).join("");
   var h="";
   if(n===1){
-    h='<div class="eye">STEP 01 · 말로 시작해요</div><h1>고장 났을 땐,<br><em>말만 하면 돼요.</em></h1><p class="lead">버튼을 누르고 어디서 어떤 소리가 나는지 소리야에게 알려 주세요.</p>'
+    h='<div class="eye">STEP 01 · 말로 시작해요</div><h1>고장 났을 땐,<br><em>말만 하면 돼요.</em></h1><p class="lead">버튼을 누르고 어디서 어떤 소리가 나는지 포도야에게 알려 주세요.</p>'
      +'<div class="wave" id="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>'
      +'<button class="big" id="fMic">🎙 세탁기에서 소리 나</button>'
      +'<div class="say"><input id="fTxt" maxlength="80" placeholder="또는 적어 주세요 (예: 탈수할 때 덜컹거려)" value="'+esc(c.text)+'"><button id="fGo">다음</button></div>'
@@ -203,14 +203,14 @@ function draw(){
     var off=APPL.test(c.device)&&OFF[c.brand], L=MEM.list, x=L[MEM.sel]||{};
     h='<div class="hd"><span class="no pu">04</span><div><p>기사 부르기</p><h1>누구를 부를까요?</h1></div></div>'
      +(off?'<div class="of"><span class="ic">🏢</span><div><b>'+off.n+' (공식)</b><small>대표번호 '+off.tel+' · 출장 예약은 공식 홈페이지·전화로</small></div><span class="bt"><a href="tel:'+off.tel.replace(/-/g,"")+'" target="_top">☎️ 걸기</a><a class="w" href="'+off.url+'" target="_blank" rel="noopener">예약 ↗</a></span></div>'
-       +'<p class="note" style="text-align:left">공식 센터는 자동응답(ARS)이 길어서 소리야 AI 전화 대신 직접 걸거나 홈페이지로 예약하는 게 빨라요. 보증기간이면 여기가 먼저예요.</p>':'')
+       +'<p class="note" style="text-align:left">공식 센터는 자동응답(ARS)이 길어서 포도야 AI 전화 대신 직접 걸거나 홈페이지로 예약하는 게 빨라요. 보증기간이면 여기가 먼저예요.</p>':'')
      +'<div class="tip" style="margin-top:12px">📍 <b>근처 수리점</b>은 지금 위치로 찾아요. 위치를 쓰기 싫으면 동네를 적어 주세요.<div class="where"><input id="fArea" maxlength="20" placeholder="예) 강남역, 수원 영통" value="'+esc(MEM.area)+'"><button type="button" id="fFind">찾기</button></div></div><div id="fScan"></div>'
      +L.map(function(y,i){ return '<button type="button" class="hc'+(i===MEM.sel?" on":"")+'" data-hc="'+i+'"><span class="t"><span class="tg" style="background:#FFEBDC;color:#B04A00">'+esc(y.cat||"수리")+'</span>'+(i===MEM.sel?'<span class="pk">✓ 선택됨</span>':'')+'</span><h2>'+esc(y.name)+'</h2><p>'+esc(y.addr||"")+'</p><span class="m"><span>📍 '+(dist(y.dist)||"거리 정보 없음")+'</span></span>'
        +'<span class="av"><i></i>출장비·빠른 방문 시각: 📞 물어보면 알려줘요<b>'+(y.phone?"전화 가능":"번호 없음")+'</b></span></button>'; }).join("")
      +(L.length?'<div class="nm"><label for="fName">예약할 이름 (선택)</label><input id="fName" maxlength="10" placeholder="예) 홍길동" value="'+esc(ST.name||"")+'"><small>적으면 “이 이름으로 예약해 주세요”까지 부탁해요. 주소는 예약이 되면 수리점에 직접 알려 주세요.</small></div>'
-       +'<button class="btn co" id="fCall"'+(x.phone?'':' disabled')+'>📞 응, 소리야가 물어봐 줘</button>'
+       +'<button class="btn co" id="fCall"'+(x.phone?'':' disabled')+'>📞 응, 포도야가 물어봐 줘</button>'
        +(x.phone?'<a class="btn wh" href="tel:'+esc(String(x.phone).replace(/[^0-9+]/g,""))+'" target="_top">☎️ 내가 직접 걸기 (무료)</a>':'')
-       +'<p class="note">📞 소리야가 출장비·수리비·가장 빠른 방문 시각을 묻고, 되면 예약을 부탁해요 · AI 전화 요금 그대로</p>':'')
+       +'<p class="note">📞 포도야가 출장비·수리비·가장 빠른 방문 시각을 묻고, 되면 예약을 부탁해요 · AI 전화 요금 그대로</p>':'')
      +'<button class="back" id="fSelf">직접 예약했어요 · 시간만 적을게요 →</button><button class="back" id="fBack3" style="margin-top:0">‹ 원인 다시 보기</button>';
   } else {
     var r=res(), y2=MEM.list[MEM.sel]||null, b="", t5="", vd=c.visit?new Date(c.visit):null;
