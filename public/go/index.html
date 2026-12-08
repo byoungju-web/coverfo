@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F6F5F2">
+<title>🚇 교통·약속 비서 · coverfo</title>
+<!-- coverfo 🚇 교통·약속 비서 — public/go/index.html (v622 · 🤖 포도야 비서 ⑬ · 보내 주신 시안 디자인 기준)
+     © 2026 coverfo All Rights Reserved
+     5단계: ① "소리야, 3시 약속 늦지 않게 챙겨줘"(시간·장소) → ② 교통 + 날씨 확인 중 (약속 장소 좌표 · 약속 시각 날씨)
+            → ③ 택시 / 지하철 / 버스 — 걸리는 시간은 지도 앱(카카오맵) 길찾기에서 확인해 넣음 → ④ "지하철로 갈게"
+            → ⑤ "2시 25분에 출발해" + 출발 10분 전 알림 + 출발 알림
+     · coverfo는 길찾기 경로·요금을 계산하는 서비스가 없어서 걸리는 시간·노선·요금을 지어내지 않음 → 지도 앱에서 본 시간을 넣으면 출발 시각을 계산
+     · 장소 좌표: 기존 /api/geo (카카오 키워드 검색 · 결과는 화면 메모리에만 · 저장 안 함) · 날씨: 기존 /api/tour op:'wx' (기상청 단기예보 · 로그인 필요 · 무료)
+     · 비 예보가 있으면 "여유 10분 더"를 권장으로 더함(끌 수 있음) · 알림: 기존 /api/hub remind_add (once · 로그인 필요 · 무료)
+     · 이 기기에만 저장: 내가 적은 약속 시간·장소 글·고른 교통·걸리는 시간·알림 여부 (localStorage cf-go-v1) -->
+<style>
+:root{--ink:#22201c;--muted:#6d695f;--pink:#ff5c8a;--pink-soft:#ffd9e4;--paper:#f6f5f2}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--paper)}
+body{font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}button{cursor:pointer}svg{display:block}
+.app{width:100%;max-width:430px;min-height:100dvh;margin:0 auto;background:#fff;display:flex;flex-direction:column;overflow-x:clip;box-shadow:0 0 0 1px #EDEAE3}
+header{padding:20px 20px 16px;display:flex;align-items:center;gap:12px}
+.hb{flex:none;width:40px;height:40px;border-radius:50%;background:#FFEAF0;display:grid;place-items:center;font-size:20px;border:0}.hb.back{background:#F5F3EF;color:#2C2A26}
+header h1{margin:0;font-size:21px;line-height:1.2;font-weight:800;letter-spacing:-.02em;overflow-wrap:anywhere}header p{margin:2px 0 0;font-size:12px;color:#8A867F}
+.badge{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:6px;border-radius:99px;background:#FFF1E6;padding:6px 10px;font-size:11px;font-weight:700;color:#B45A2B;border:0}.badge i{width:8px;height:8px;border-radius:50%;background:#FF7A45;animation:pl 1s infinite alternate}@keyframes pl{to{opacity:.3}}
+.steps{padding:0 20px 20px}.dots{display:flex;align-items:center}.dot{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800;background:#F1EFEB;color:#A7A29A}
+.dot.dn{background:#FFC7D9;color:#7A2743}.dot.on{background:var(--pink);color:#fff;box-shadow:0 6px 16px rgba(255,92,138,.35);transform:scale(1.05)}.ln{flex:1;height:5px;border-radius:99px;margin:0 6px;background:#F1EFEB}.ln.dn{background:#FFC7D9}
+.dl{display:flex;justify-content:space-between;margin-top:8px;font-size:11px;font-weight:700;color:#9B968D}.dl .on{color:var(--pink)}
+.body{flex:1;padding:0 20px 24px;display:flex;flex-direction:column}
+.hero{border-radius:28px;background:#FFF6EC;padding:20px;border:1px solid #FFE7D0}.hero .k{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;color:#C46A22}
+.hero .big{margin:12px 0 0;font-size:30px;line-height:1.25;font-weight:800;letter-spacing:-.03em;overflow-wrap:anywhere}.hero .big em{font-style:normal;color:var(--pink)}.hero p{margin:12px 0 0;font-size:14px;line-height:1.6;color:var(--muted)}
+.f{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:14px}.f label{font-size:12px;font-weight:800;color:#9A4A62}.f input{width:100%;min-width:0;border:1.5px solid #F1E6DC;border-radius:14px;padding:12px;font-size:16px;background:#fff}
+.f .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:8px}
+.mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px;text-align:center}.mini div{border-radius:16px;padding:14px 4px}.mini p{margin:0;font-size:11px;font-weight:700}.mini b{display:flex;align-items:center;justify-content:center;gap:4px;margin-top:4px;font-size:15px;font-weight:800;overflow-wrap:anywhere}
+.m1{background:#FFF0F3}.m1 p{color:#9A4A62}.m2{background:#EBF6FF}.m2 p{color:#3E6A94}.m3{background:#EFFAF4}.m3 p{color:#2F7356}
+.cta{display:block;width:100%;min-height:72px;margin-top:24px;border:0;border-radius:24px;background:var(--pink-soft);color:#6E1F3C;font-size:19px;font-weight:800;line-height:1.35;padding:16px 20px;box-shadow:0 10px 24px rgba(255,92,138,.18)}.cta:active{transform:scale(.98)}.cta:disabled{opacity:.55}
+.mic{display:inline-flex;align-items:center;gap:6px;margin-top:10px;border:0;border-radius:99px;background:#F5F3EF;padding:8px 14px;font-size:13px;font-weight:800}.mic.on{background:var(--pink);color:#fff}
+.note{margin:12px 0 0;text-align:center;font-size:12px;line-height:1.6;color:#9B968D}
+.load{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 0}
+.spin{position:relative;width:108px;height:108px}.spin:before{content:"";position:absolute;inset:0;border-radius:50%;border:7px solid #FFE3EC;border-top-color:var(--pink);animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.spin span{position:absolute;inset:18px;border-radius:50%;background:#FFF0F3;display:grid;place-items:center;color:var(--pink)}.spin.done:before{animation:none;border-color:#FFC7D9}
+.load h2{margin:32px 0 0;font-size:24px;font-weight:800;letter-spacing:-.02em}
+.info{margin-top:20px;width:100%;border-radius:24px;background:#F7F5F1;padding:16px;text-align:left}.info p{display:flex;gap:10px;margin:0;font-size:15px;line-height:1.6;font-weight:700;color:#33302B}.info p+p{margin-top:12px}.info p>span:first-child{flex:none;margin-top:3px}.info b.pk{color:var(--pink)}.info b.bl{color:#3D9BFF}
+h2.t{margin:0;font-size:24px;line-height:1.25;font-weight:800;letter-spacing:-.02em;overflow-wrap:anywhere}.lead{margin:8px 0 0;font-size:14px;line-height:1.6;color:var(--muted)}
+.mode{border-radius:24px;padding:14px;margin-top:12px;background:#F7F5F1;border:2px solid transparent}.mode.on{border-color:var(--pink);background:#fff;box-shadow:0 8px 20px rgba(0,0,0,.06)}
+.mode .r{display:flex;align-items:center;gap:14px}.ico{flex:none;width:58px;height:58px;border-radius:16px;display:grid;place-items:center}
+.mode .nm{flex:1;min-width:0}.mode .nm b{font-size:17px}.mode .nm .tg{margin-left:6px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:#FFF0F3;color:#C33A66;white-space:nowrap}.mode .nm small{display:block;margin-top:4px;font-size:13px;color:#77736C;line-height:1.4;overflow-wrap:anywhere}
+.mode .mn{flex:none;text-align:right}.mode .mn b{display:block;font-size:22px;line-height:1;font-weight:800}.mode .mn b small{font-size:13px}.mode .mn span{display:block;margin-top:6px;font-size:12px;font-weight:700;color:#77736C}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.chips button{border:0;border-radius:99px;background:#fff;padding:7px 11px;font-size:12.5px;font-weight:800;box-shadow:0 0 0 1px #EDEAE3}.chips button.on{background:var(--pink);color:#fff;box-shadow:none}
+.chips input{width:72px;border:0;border-radius:99px;padding:7px 10px;font-size:12.5px;box-shadow:0 0 0 1px #EDEAE3}.chips a{border-radius:99px;background:#22201c;color:#fff;padding:7px 11px;font-size:12.5px;font-weight:800;text-decoration:none}
+.go{display:block;width:100%;min-height:48px;margin-top:12px;border:0;border-radius:14px;background:var(--pink-soft);color:#6E1F3C;font-size:15px;font-weight:800}
+.tip{margin-top:12px;border-radius:16px;background:#FFF6EC;padding:10px 12px;font-size:12.5px;line-height:1.6;color:#8A5A2B}
+.sel{margin-top:20px;border-radius:28px;padding:20px;text-align:center}.sel .ic{margin:0 auto;width:72px;height:72px;border-radius:22px;background:#fff;display:grid;place-items:center}.sel b{display:block;margin-top:16px;font-size:21px;font-weight:800}
+.sel p{margin:8px 0 0;font-size:15px;font-weight:700;color:#55524D}.sel p span{color:var(--ink)}.sel small{display:block;margin-top:12px;font-size:13px;line-height:1.6;color:var(--muted);overflow-wrap:anywhere}
+.calc{margin-top:12px;border-radius:20px;background:#F7F5F1;padding:12px 14px;font-size:13.5px;line-height:1.8}.calc div{display:flex;justify-content:space-between;gap:8px}.calc b{font-weight:800}.calc label{display:flex;align-items:center;gap:6px}
+.btn2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}.btn2 button{min-height:56px;border:0;border-radius:16px;font-size:15px;font-weight:800;padding:0 10px;overflow-wrap:anywhere}.btn2 .a{background:#F5F3EF}.btn2 .b{background:var(--pink-soft);color:#6E1F3C;font-size:16px}
+.ok{text-align:center;display:flex;flex-direction:column;align-items:center}.ok .c1{margin-top:8px;width:84px;height:84px;border-radius:50%;background:#D9F5E6;display:grid;place-items:center}.ok .c1 span{width:48px;height:48px;border-radius:50%;background:#2FBF7A;color:#fff;display:grid;place-items:center}
+.ok h2{margin:20px 0 0;font-size:26px;font-weight:800;letter-spacing:-.02em}.ok>p{margin:8px 0 0;font-size:14px;color:var(--muted)}
+.dep{margin-top:24px;width:100%;border-radius:28px;background:#FFF0F3;padding:20px}.dep .k{display:flex;align-items:center;justify-content:center;gap:6px;margin:0;font-size:13px;font-weight:800;color:#B13A5E}.dep .v{margin:8px 0 0;font-size:28px;font-weight:800;letter-spacing:-.02em}.dep .s{margin:8px 0 0;font-size:14px;font-weight:700;color:var(--muted)}
+.rem{margin-top:12px;width:100%;border-radius:24px;background:#EBF6FF;padding:16px;display:flex;align-items:center;gap:12px;text-align:left}.rem>span{flex:none;width:44px;height:44px;border-radius:50%;background:#fff;display:grid;place-items:center;color:#3D9BFF}.rem p{margin:0;font-size:14px;line-height:1.6;font-weight:700;color:#32485F;overflow-wrap:anywhere}.rem button{margin-top:6px;border:0;border-radius:10px;background:#3D9BFF;color:#fff;padding:7px 12px;font-size:13px;font-weight:800}
+.lk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px;width:100%}.lk a{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:14px;background:#F5F3EF;font-size:14px;font-weight:800;text-decoration:none;color:var(--ink);text-align:center;padding:0 6px}
+.dark{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:60px;margin-top:24px;border:0;border-radius:20px;background:#22201c;color:#fff;font-size:16px;font-weight:800}
+.foot{margin:24px 0 0;text-align:center;font-size:11px;line-height:1.6;color:#B0ABA2}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#22201c;color:#fff;border-radius:14px;padding:10px 14px;font-size:13px;max-width:88%;z-index:90;opacity:0;pointer-events:none;transition:opacity .2s}.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<section class="app">
+  <header id="hd"></header>
+  <div class="steps" id="steps"></div>
+  <div class="body" id="view"></div>
+</section>
+<div class="toast" id="toast"></div>
+<script>
+(function(){
+"use strict";
+var $=function(id){ return document.getElementById(id); };
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+var tt=null; function toast(m){ var t=$("toast"); t.textContent=m; t.classList.add("on"); clearTimeout(tt); tt=setTimeout(function(){ t.classList.remove("on"); },3000); }
+var LBL=["요청","확인 중","교통 비교","선택","완료"];
+try{ var GP=window.parent; if(GP&&GP!==window){ ["__cfSbClient"].forEach(function(k){ if(GP[k]) window[k]=GP[k]; }); } }catch(e){}
+function I(n,s){ s=s||24; var P={
+  left:'<path d="m15 18-6-6 6-6"/>', check:'<path d="M20 6 9 17l-5-5"/>', pin:'<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
+  rain:'<path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M16 14v6"/><path d="M8 14v6"/><path d="M12 16v6"/>', umb:'<path d="M22 12a10.06 10.06 1 0 0-20 0Z"/><path d="M12 12v8a2 2 0 0 0 4 0"/><path d="M12 2v1"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+  clock:'<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>', bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  car:'<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>',
+  train:'<path d="M8 3.1V7a4 4 0 0 0 8 0V3.1"/><path d="m9 15-1-1"/><path d="m15 15 1-1"/><path d="M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Z"/><path d="m8 19-2 3"/><path d="m16 19 2 3"/>',
+  bus:'<path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/>',
+  reset:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>' }[n]||"";
+  return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+P+'</svg>'; }
+var MODES=[{id:"taxi",name:"택시",ic:"car",color:"#FF8A5C",soft:"#FFF0E8",note:"카카오 T 같은 택시 앱에서 직접 불러요 · 비 오면 잡기 어려울 수 있어요",go:"택시로 갈게"},
+  {id:"subway",name:"지하철",ic:"train",color:"#3D9BFF",soft:"#EAF4FF",note:"지도 앱 길찾기에서 노선·환승을 확인해요",go:"지하철로 갈게"},
+  {id:"bus",name:"버스",ic:"bus",color:"#4DBE8B",soft:"#E9FAF2",note:"정류장까지 걷는 시간도 지도 앱에서 함께 봐요",go:"버스로 갈게"}];
+function M(id){ for(var i=0;i<MODES.length;i++) if(MODES[i].id===id) return MODES[i]; return MODES[1]; }
+
+/* ── 이 기기에 남기는 것: 내가 적은 약속 시간·장소 글·고른 교통·걸리는 시간·알림 여부 (카카오 장소 결과·날씨는 남기지 않음) ── */
+var KEY="cf-go-v1", ST={};
+function load(){ try{ ST=JSON.parse(localStorage.getItem(KEY)||"{}")||{}; }catch(e){ ST={}; } if(!ST.cur) ST.cur=fresh(); }
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){} }
+function fresh(){ return {step:1,at:"",place:"",mins:{},mode:"",rain:true,pad:5,set:false,ts:Date.now()}; }
+function C(){ return ST.cur; }
+var MEM={geo:null,wx:null,busy:false};
+function go(n){ C().step=n; save(); draw(); try{ window.scrollTo(0,0); }catch(e){} }
+
+/* ── 시간 ── */
+function pad2(n){ return ("0"+n).slice(-2); }
+function localIso(d){ return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate())+"T"+pad2(d.getHours())+":"+pad2(d.getMinutes()); }
+function appt(){ var d=C().at?new Date(C().at):null; return d&&!isNaN(d)?d:null; }
+function hm(d){ var H=d.getHours(), m=d.getMinutes(); return (H<12?"오전 ":"오후 ")+((H%12)||12)+"시"+(m?" "+m+"분":""); }
+function hmShort(d){ var H=d.getHours(), m=d.getMinutes(); return ((H%12)||12)+"시"+(m?" "+m+"분":""); }
+function dayWord(d){ var t=new Date(); t.setHours(0,0,0,0); var x=new Date(d); x.setHours(0,0,0,0); var k=Math.round((x-t)/864e5); return k===0?"오늘":k===1?"내일":k===2?"모레":(d.getMonth()+1)+"/"+d.getDate(); }
+function leftTxt(ms){ var m=Math.round(ms/6e4); if(m<0) return "이미 지났어요"; var h=Math.floor(m/60); return (h?h+"시간 ":"")+(m%60)+"분"; }
+/* "3시 약속 강남역" → 시각 · 장소 */
+function parse(s){
+  s=String(s||"").replace(/소리야|포도야/g," ");
+  var d=new Date(), now=new Date(), m;
+  if(/모레/.test(s)) d.setDate(d.getDate()+2); else if(/내일/.test(s)) d.setDate(d.getDate()+1);
+  m=/(오전|오후|아침|저녁|낮|밤)?\s*(\d{1,2})\s*시(\s*반|\s*(\d{1,2})\s*분)?/.exec(s);
+  var at=null;
+  if(m){ var H=+m[2]; if(/오후|저녁|낮|밤/.test(m[1]||"")&&H<12) H+=12; else if(!m[1]&&H>=1&&H<=7) H+=12; d.setHours(H,m[3]&&/반/.test(m[3])?30:m[4]?+m[4]:0,0,0); if(d<now&&!/내일|모레/.test(s)) d.setDate(d.getDate()+1); at=d; }
+  var place=s.replace(/(오늘|내일|모레)/g," ").replace(/(오전|오후|아침|저녁|낮|밤)?\s*\d{1,2}\s*시(\s*반|\s*\d{1,2}\s*분)?/g," ")
+    .replace(/(약속|늦지\s*않게|챙겨\s*줘?|챙겨|알려\s*줘|에서|까지|으로|로\s|가야\s*해|만나|미팅|모임|있어|출발)/g," ").replace(/[,.!?]/g," ").replace(/\s+/g," ").trim().slice(0,40);
+  return {at:at,place:place};
+}
+
+/* ── 날씨 (약속 시각 무렵) ── */
+function wxAt(d){ var W=MEM.wx; if(!W||!d) return null; var k=d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate()), h=d.getHours();
+  var hs=(W.hours||[]).filter(function(x){ return x.d===k&&Math.abs(+x.h-h)<=1; }); if(!hs.length) return null;
+  return {wet:hs.some(function(x){ return (x.pty||0)>0||(x.pop||0)>=60; }),pop:hs.reduce(function(m,x){ return Math.max(m,x.pop||0); },0),tmp:hs[0].tmp,snow:hs.some(function(x){ return x.pty===3; })}; }
+function rainy(){ var w=wxAt(appt()); return !!(w&&w.wet); }
+function buffer(){ return (C().pad||0)+(rainy()&&C().rain?10:0); }
+function depart(id){ var a=appt(), m=C().mins[id]; if(!a||!(m>0)) return null; return new Date(a.getTime()-(m+buffer())*6e4); }
+function mapUrl(){ var g=MEM.geo, p=C().place; return g?"https://map.kakao.com/link/to/"+encodeURIComponent(g.name)+","+g.lat+","+g.lng:"https://map.kakao.com/?q="+encodeURIComponent(p); }
+
+function head(n){
+  var a=appt();
+  $("hd").innerHTML=(n>1&&n<5?'<button class="hb back" id="gPrev" aria-label="이전 단계로">'+I("left",22)+'</button>':'<span class="hb" aria-hidden="true">🎀</span>')
+   +'<div style="min-width:0"><h1>소리야 - 교통 + 약속</h1><p>'+(a?esc(hmShort(a))+" 약속, 늦지 않게 같이 챙길게요":"약속, 늦지 않게 같이 챙길게요")+'</p></div>'
+   +(a?'<span class="badge"><i></i> '+esc(dayWord(a)===("오늘")?hmShort(a):dayWord(a)+" "+hmShort(a))+' 약속</span>':'<button class="badge" id="close" aria-label="닫기">✕ 닫기</button>');
+  if(a){ $("hd").insertAdjacentHTML("beforeend",'<button class="hb back" id="close" aria-label="닫기" style="width:32px;height:32px;font-size:14px">✕</button>'); }
+  var h='<div class="dots" aria-label="5단계 중 '+n+'단계">';
+  for(var c=1;c<=5;c++){ h+='<div class="dot '+(c<n?"dn":c===n?"on":"")+'">'+(c<n?I("check",17):c)+'</div>'; if(c<5) h+='<div class="ln '+(c<n?"dn":"")+'"></div>'; }
+  $("steps").innerHTML=h+'</div><div class="dl">'+LBL.map(function(x,i){ return '<span class="'+(i+1===n?"on":"")+'">'+x+'</span>'; }).join("")+'</div>';
+}
+
+function draw(){
+  var c=C(), n=c.step, a=appt(); head(n);
+  var h="";
+  if(n===1){
+    var w=wxAt(a);
+    h='<div class="hero"><div class="k">'+I("pin",15)+' '+(a?esc(dayWord(a)+" "+hm(a)):"약속 시간")+' · '+(c.place?esc(c.place):"약속 장소")+'까지</div>'
+     +'<p class="big">늦지 않게<br><em>출발 시간</em><br>정해드릴게요.</p><p>약속 장소 날씨를 같이 보고, 지도 앱에서 본 걸리는 시간으로 여유 있게 출발할 시간을 계산해 드릴게요.</p></div>'
+     +'<div class="f"><div class="two"><div><label for="gAt">약속 시간</label><input type="datetime-local" id="gAt" value="'+esc(a?localIso(a):"")+'"></div><div><label for="gPl">약속 장소</label><input id="gPl" maxlength="40" placeholder="예) 강남역" value="'+esc(c.place)+'"></div></div></div>'
+     +'<button type="button" class="mic" id="gMic">🎙 말로 하기 · “3시 약속 강남역”</button>'
+     +'<div class="mini"><div class="m1"><p>약속 시간</p><b>'+(a?esc(hmShort(a)):"-")+'</b></div><div class="m2"><p>날씨</p><b>'+(w?(w.wet?I("umb",15)+(w.snow?" 눈":" 비"):I("sun",15)+" 맑음/흐림"):"확인 전")+'</b></div><div class="m3"><p>목표</p><b>여유 도착</b></div></div>'
+     +'<button class="cta" id="gGo"'+(a&&c.place?'':' disabled')+'>소리야, '+(a?esc(hmShort(a)):"")+' 약속<br>늦지 않게 챙겨줘</button>'
+     +'<p class="note">눌러서 약속 장소 + 날씨를 한 번에 확인할게요</p>';
+  } else if(n===2){
+    var w2=wxAt(a), left=a?a-new Date():0;
+    h='<div class="load"><div class="spin'+(MEM.busy?"":" done")+'"><span>'+I(w2&&w2.wet?"rain":"clock",38)+'</span></div><h2>'+(MEM.busy?"교통 + 날씨 확인 중...":"확인했어요")+'</h2>'
+     +(MEM.busy?'<p class="note">잠시만요, 약속 장소와 그 시간 날씨를 찾고 있어요</p>'
+      :'<div class="info"><p><span style="color:var(--pink)">'+I("clock",18)+'</span><span>약속까지 <b class="pk">'+esc(leftTxt(left))+'</b> 남았어요</span></p>'
+        +'<p><span style="color:#3D9BFF">'+I("umb",18)+'</span><span>'+(w2?(w2.wet?esc(hmShort(a))+' 무렵 '+(w2.snow?"눈":"비")+' 예보 (강수확률 '+w2.pop+'%) — <b class="bl">10분 더 여유</b>를 잡을게요':esc(hmShort(a))+' 무렵 비 예보 없어요 ('+(w2.tmp!=null?w2.tmp+'° · ':'')+'강수확률 '+w2.pop+'%)'):'그 시간 예보는 아직 없어요 (기상청 예보는 약 3일 안쪽만 있어요)')+'</span></p>'
+        +'<p><span>'+I("pin",18)+'</span><span>'+(MEM.geo?esc(MEM.geo.name)+(MEM.geo.addr?' <small style="color:#9B968D;font-weight:600">'+esc(MEM.geo.addr)+'</small>':''):esc(c.place)+' — 위치를 찾지 못해 지도에서 검색으로 열어요')+'</span></p></div>'
+        +'<button class="cta" id="gTo3" style="margin-top:20px">가는 방법 비교하기 →</button>');
+    h+='</div>';
+  } else if(n===3){
+    var best=null, cheap=null; MODES.forEach(function(m){ var v=c.mins[m.id]; if(v>0&&(!best||v<c.mins[best])) best=m.id; });
+    h='<h2 class="t">이렇게 가면 돼요</h2><p class="lead">지도 앱 길찾기에서 걸리는 시간을 보고 넣어 주세요. 그 시간으로 출발 시각을 계산해요.</p>'
+     +MODES.map(function(m){ var v=c.mins[m.id], dp=depart(m.id), on=c.mode===m.id;
+       return '<div class="mode'+(on?" on":"")+'"><div class="r"><span class="ico" style="background:'+m.soft+';color:'+m.color+'">'+I(m.ic,30)+'</span><span class="nm"><b>'+m.name+'</b>'+(best===m.id&&v?'<span class="tg">가장 빠름</span>':'')+'<small>'+esc(m.note)+'</small></span>'
+        +'<span class="mn"><b>'+(v?v+'<small>분</small>':'?')+'</b><span>'+(dp?esc(hmShort(dp))+" 출발":"시간 넣기")+'</span></span></div>'
+        +'<div class="chips"><a href="'+esc(mapUrl())+'" target="_blank" rel="noopener">🗺 길찾기</a>'+[10,20,30,45,60].map(function(k){ return '<button type="button" data-min="'+m.id+':'+k+'" class="'+(v===k?"on":"")+'">'+k+'분</button>'; }).join("")
+        +'<input type="number" inputmode="numeric" min="1" max="300" placeholder="직접" data-mi="'+m.id+'" value="'+(v&&[10,20,30,45,60].indexOf(v)<0?v:"")+'" aria-label="'+m.name+' 걸리는 분"></div>'
+        +(v?'<button type="button" class="go" data-pick="'+m.id+'">'+m.name+'으로 할래요 →</button>':'')+'</div>'; }).join("")
+     +'<div class="tip">💡 coverfo는 길찾기 경로를 직접 계산하지 않아요. 걸리는 시간·노선·요금은 카카오맵 같은 지도 앱이 알려 줘요.</div>';
+  } else if(n===4){
+    var m4=M(c.mode), v4=c.mins[m4.id], dp4=depart(m4.id), r4=rainy();
+    h='<h2 class="t">'+m4.name+'으로 갈까요?</h2><p class="lead">확정하면 출발 알림을 바로 넣어 드릴게요.</p>'
+     +'<div class="sel" style="background:'+m4.soft+'"><div class="ic" style="color:'+m4.color+'">'+I(m4.ic,34)+'</div><b>'+m4.name+'</b><p>걸리는 시간 <span>'+v4+'분</span> · 출발 <span>'+(dp4?esc(hmShort(dp4)):"-")+'</span></p><small>'+esc(m4.note)+'</small></div>'
+     +'<div class="calc"><div><span>약속</span><b>'+(a?esc(dayWord(a)+" "+hm(a)):"-")+'</b></div><div><span>− 걸리는 시간 (지도 앱에서 본 것)</span><b>'+v4+'분</b></div>'
+     +'<div><label><input type="checkbox" id="gPad"'+(c.pad?" checked":"")+'> − 기본 여유</label><b>'+(c.pad||0)+'분</b></div>'
+     +(r4?'<div><label><input type="checkbox" id="gRain"'+(c.rain?" checked":"")+'> − 비 예보라 여유 더</label><b>'+(c.rain?10:0)+'분</b></div>':'')
+     +'<div style="border-top:1px dashed #E3DED5;margin-top:4px;padding-top:4px"><span>= 출발 시각</span><b style="color:var(--pink)">'+(dp4?esc(hm(dp4)):"-")+'</b></div></div>'
+     +(dp4&&dp4<new Date()?'<div class="tip" style="background:#FFE3E3;color:#9B1C1C">⏰ 출발 시각이 이미 지났어요. 지금 바로 출발하거나, 늦는다고 미리 연락해 두세요.</div>':'')
+     +'<div class="btn2"><button class="a" id="gTo3">다른 방법 보기</button><button class="b" id="gOk">'+m4.go+'</button></div>'
+     +'<p class="note">확정하면 '+(dp4?esc(hmShort(dp4)):"")+' 출발 알림 + 10분 전 알림이 들어가요</p>';
+  } else {
+    var m5=M(c.mode), dp5=depart(m5.id);
+    h='<div class="ok"><div class="c1"><span>'+I("check",28)+'</span></div><h2>'+(c.set?"출발 알림 설정됨":"출발 시간 정했어요")+'</h2><p>'+(a?esc(hmShort(a))+" 약속, 늦지 않게 챙길게요.":"")+'</p>'
+     +'<div class="dep"><p class="k">'+I("clock",16)+' 출발 시간</p><p class="v">'+(dp5?esc(hmShort(dp5))+"에 출발해":"-")+'</p><p class="s">'+m5.name+' · '+(c.mins[m5.id]||"-")+'분 · 여유 '+buffer()+'분 포함</p></div>'
+     +'<div class="rem"><span>'+I("bell",20)+'</span><div><p>'+(c.set?'늦지 않게 <b>10분 전</b>에 한 번, <b>출발할 때</b> 한 번 더 알릴게요':'알림을 아직 넣지 못했어요')+'</p>'+(c.set?'':'<button id="gRem">🔔 알림 다시 넣기</button>')+'</div></div>'
+     +'<div class="lk"><a href="'+esc(mapUrl())+'" target="_blank" rel="noopener">🗺 카카오맵 길찾기</a><a href="https://map.naver.com/p/search/'+encodeURIComponent(c.place)+'" target="_blank" rel="noopener">🧭 네이버지도</a></div>'
+     +(m5.id==="taxi"?'<p class="note">🚕 택시는 출발 알림이 오면 택시 앱에서 직접 불러요.</p>':'')
+     +'<button class="dark" id="gNew">'+I("reset",18)+' 처음으로</button></div>';
+  }
+  h+='<p class="foot">걸리는 시간은 지도 앱에서 직접 확인한 값으로 계산해요 · 날씨: 기상청 단기예보</p>';
+  $("view").innerHTML=h;
+}
+
+/* ── 로그인 · 서버 ── */
+function token(){
+  try{ var c=window.__cfSbClient; if(c&&c.auth&&c.auth.getSession) return c.auth.getSession().then(function(r){ var s=r&&r.data&&r.data.session; return s?s.access_token:null; }); }catch(e){}
+  try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var t=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)); if(t) return Promise.resolve(t); } } }catch(e){}
+  return Promise.resolve(null);
+}
+function post(path,body){
+  return token().then(function(t){ if(!t) throw {login:1};
+    return fetch(path,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify(body)})
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(r.status===401) throw {login:1}; if(!r.ok||j.error) throw {msg:j.error||("오류 "+r.status)}; return j; }); }); });
+}
+/* ── ② 장소 좌표 + 날씨 ── */
+function check(){
+  var c=C(); if(!appt()||!c.place){ toast("약속 시간과 장소를 넣어 주세요"); return; }
+  MEM.busy=true; MEM.geo=null; MEM.wx=null; go(2);
+  fetch("/api/geo?q="+encodeURIComponent(c.place)).then(function(r){ return r.json(); }).catch(function(){ return {}; })
+  .then(function(g){ if(g&&g.ok&&isFinite(g.lat)&&isFinite(g.lng)) MEM.geo={name:String(g.name||c.place).slice(0,40),addr:String(g.addr||"").slice(0,60),lat:+g.lat,lng:+g.lng};
+    return post("/api/tour",MEM.geo?{op:"wx",x:MEM.geo.lng,y:MEM.geo.lat}:{op:"wx",region:c.place}).catch(function(e){ if(e&&e.login) toast("🔑 로그인하면 약속 시간 날씨도 같이 봐요"); return null; }); })
+  .then(function(j){ if(j&&j.ok&&j.wx) MEM.wx=j.wx; MEM.busy=false; draw(); })
+  .catch(function(){ MEM.busy=false; draw(); });
+}
+/* ── ⑤ 알림 (출발 10분 전 · 출발할 때) ── */
+function remind(){
+  var c=C(), m=M(c.mode), dp=depart(m.id), a=appt(); if(!dp) return Promise.reject({msg:"출발 시각이 없어요"});
+  var list=[[new Date(dp.getTime()-6e5),"⏰ 10분 뒤 출발 — "+hmShort(a)+" 약속 ("+c.place+")"],[dp,"🚶 지금 출발! "+m.name+" · "+hmShort(a)+" 약속 ("+c.place+")"]].filter(function(x){ return x[0]>new Date(); });
+  if(!list.length) return Promise.reject({msg:"출발 시각이 이미 지났어요"});
+  return list.reduce(function(p,x){ return p.then(function(){ return post("/api/hub",{op:"remind_add",text:x[1].slice(0,80),kind:"once",at:x[0].toISOString(),off:-new Date().getTimezoneOffset(),hh:x[0].getHours(),mm:x[0].getMinutes()}); }); },Promise.resolve())
+    .then(function(j){ c.set=true; save(); return j; });
+}
+var REC=null;
+function mic(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ toast("이 화면에서는 말하기가 안 돼요 — 칸에 넣어 주세요"); return; }
+  if(REC){ try{ REC.stop(); }catch(e){} return; }
+  var r=new SR(), got=""; REC=r; r.lang="ko-KR"; r.interimResults=true; var b=$("gMic"); if(b){ b.classList.add("on"); b.textContent="🎙 듣고 있어요…"; }
+  r.onresult=function(ev){ var s=""; for(var i=0;i<ev.results.length;i++) s+=ev.results[i][0].transcript; got=s; };
+  r.onerror=function(){ toast("잘 못 들었어요 — 다시 말하거나 칸에 넣어 주세요"); };
+  r.onend=function(){ REC=null; if(got) heard(got); else draw(); };
+  try{ r.start(); }catch(e){ REC=null; }
+}
+function heard(s){ var p=parse(s), c=C(); if(p.at) c.at=localIso(p.at); if(p.place.length>=2) c.place=p.place; save(); draw(); toast(p.at?"🕒 "+dayWord(p.at)+" "+hm(p.at)+(p.place.length>=2?" · "+p.place:""):"시간을 못 알아들었어요 — 칸에서 골라 주세요"); }
+
+document.addEventListener("click",function(e){
+  var b=e.target.closest("button"); if(!b) return; var id=b.id, c=C();
+  if(id==="close"){ try{ if(window.parent!==window&&window.parent.cfPageClose){ window.parent.cfPageClose(); return; } }catch(x){} location.href="/"; return; }
+  if(id==="gPrev") return go(Math.max(1,c.step-1));
+  if(id==="gMic") return mic();
+  if(id==="gGo") return check();
+  if(id==="gTo3") return go(3);
+  if(b.hasAttribute("data-min")){ var p=b.getAttribute("data-min").split(":"); c.mins[p[0]]=+p[1]; save(); draw(); return; }
+  if(b.hasAttribute("data-pick")){ c.mode=b.getAttribute("data-pick"); c.set=false; return go(4); }
+  if(id==="gOk"){ b.disabled=true; remind().then(function(j){ go(5); toast("🔔 출발 알림을 넣었어요"+(j&&j.subs===0?" (🔔 알림 허용을 켜 주세요)":"")); },function(er){ c.set=false; go(5); toast(er&&er.login?"🔑 로그인하면 출발 알림을 넣을 수 있어요":(er&&er.msg)||"알림을 넣지 못했어요"); }); return; }
+  if(id==="gRem"){ remind().then(function(){ draw(); toast("🔔 출발 알림을 넣었어요"); },function(er){ toast(er&&er.login?"🔑 로그인이 필요해요":(er&&er.msg)||"알림을 넣지 못했어요"); }); return; }
+  if(id==="gNew"){ ST.cur=fresh(); MEM.geo=null; MEM.wx=null; save(); draw(); return; }
+});
+document.addEventListener("change",function(e){
+  var t=e.target, c=C();
+  if(t.id==="gAt"){ var d=t.value?new Date(t.value):null; c.at=d&&!isNaN(d)?localIso(d):""; save(); draw(); }
+  if(t.id==="gPl"){ c.place=t.value.trim().slice(0,40); save(); draw(); }
+  if(t.hasAttribute&&t.hasAttribute("data-mi")){ var v=parseInt(t.value,10); if(v>0&&v<=300){ c.mins[t.getAttribute("data-mi")]=v; save(); draw(); } }
+  if(t.id==="gPad"){ c.pad=t.checked?5:0; save(); draw(); }
+  if(t.id==="gRain"){ c.rain=t.checked; save(); draw(); }
+});
+document.addEventListener("input",function(e){ if(e.target.id==="gPl"){ C().place=e.target.value.trim().slice(0,40); var g=$("gGo"); if(g) g.disabled=!(appt()&&C().place); } });
+
+load();
+var cc=C();
+/* 장소 좌표·날씨는 메모리에만 있으니 다시 열면 처음 단계로 · 지난 약속은 새로 */
+if(cc.step>1&&cc.step<5) cc.step=1;
+if(appt()&&appt()<new Date(Date.now()-3*36e5)) ST.cur=fresh();
+try{ var Q=new URLSearchParams(location.search).get("q"); if(Q){ history.replaceState(null,"",location.pathname); ST.cur=fresh(); save(); heard(Q); } }catch(e){}
+save(); draw();
+})();
+</script>
+</body>
+</html>
