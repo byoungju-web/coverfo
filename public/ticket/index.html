@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<title>🎟️ 티켓팅 비서 · coverfo</title>
+<!-- coverfo 🎟️ 티켓팅 비서 + 후기 댓글 — public/ticket/index.html (v631 · 🤖 포도야 비서 · 보내 주신 시안 디자인 기준)
+     © 2026 coverfo All Rights Reserved
+     5단계: ① "포도야, 내일 콘서트 티켓팅 도와줘" → ② 오픈 전 준비 확인 (내가 체크) → ③ 좌석 순서 정하기 (내가 적은 1~3순위)
+            → ④ 오픈 10분 전·1분 전 알림 → ⑤ 준비 끝 + 결과 기록 (잡았어 / 못 잡았어)
+     · 포도야는 예매·로그인·결제를 대신하지 않음 (매크로·자동 예매 없음) — 예매는 예매처 앱·누리집에서 내가 직접
+       시안의 "결제 완료" · "입장 QR" · 좌석 가격은 지어낸 것이라 넣지 않음 (모바일 티켓은 예매처 앱에서 확인)
+     · 알림: 기존 /api/hub remind_add (로그인 필요 · 무료)
+     · 후기 댓글: 새 /api/ticket (sql/cf_ticket.sql) — 접속한 나라의 언어 글자로 써야 올라감 · 욕설·부정적인 말·양도·연락처·링크 막음
+       닉네임·만 14세 확인은 누리트립과 같은 닉네임 (/api/trip {op:'profile'})
+     · 이 기기에만 저장: 공연 정보·준비 체크·결과 (localStorage cf-ticket-v1) -->
+<style>
+:root{--ink:#241F26;--muted:#756D76;--pink:#FF8FAB;--pinks:#FFE4EC;--mint:#C8F2DD;--lav:#E4DDFF;--peach:#FFE6C8;--sky:#D9EFFF;--line:#EEE9EE}
+*{box-sizing:border-box}
+html{background:#F6F2F5}
+body{margin:0;color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+svg{display:block}
+.app{max-width:430px;min-height:100dvh;margin:0 auto;background:#fff;padding:0 16px 40px;overflow-x:clip}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:20px}
+.top p{margin:0;font-size:13px;font-weight:800;color:#9A7187}
+.top .r{display:flex;gap:6px;align-items:center}
+.when{border-radius:99px;background:var(--pinks);padding:4px 10px;font-size:11px;font-weight:800;color:#B24A70;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.x{border:0;border-radius:99px;background:#F6F2F5;padding:5px 10px;font-size:12px;font-weight:800;color:var(--muted)}
+.card{margin-top:18px;border-radius:28px;background:#FFF6F8;padding:20px}
+.who{display:flex;align-items:center;gap:8px}.who i{font-style:normal;width:44px;height:44px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:24px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.who b{display:block;font-size:14px}.who span{display:block;font-size:12px;color:var(--muted)}
+h1{margin:18px 0 0;font-size:clamp(27px,8vw,34px);font-weight:900;line-height:1.15;letter-spacing:-.025em;overflow-wrap:anywhere}
+.steps{display:flex;justify-content:space-between;margin-top:22px}
+.st{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px}
+.st b{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:900;background:#fff;color:var(--muted)}
+.st span{font-size:11px;font-weight:800;color:var(--muted)}
+.st.on b{background:var(--ink);color:#fff}.st.on span{color:var(--ink)}.st.cur b{box-shadow:0 0 0 4px #FFDCE8}
+.pb{margin-top:8px;height:8px;border-radius:99px;background:#fff;overflow:hidden}.pb i{display:block;height:100%;border-radius:99px;background:var(--pink);transition:width .5s}
+.pn{margin:8px 0 0;text-align:right;font-size:12px;font-weight:800;color:var(--muted)}
+.body{margin-top:12px;min-height:300px}
+.box{border-radius:16px;background:#fff;padding:16px}
+.box p.t{margin:0;font-size:14px;line-height:1.7;color:#51484F;overflow-wrap:anywhere}
+.lab{display:block;margin:12px 0 6px;font-size:12.5px;font-weight:800;color:#51484F}
+.in{width:100%;border:0;border-radius:12px;background:#FAF7FA;padding:10px 12px;font-size:14px;box-shadow:inset 0 0 0 1px var(--line)}
+.in:focus{outline:none;box-shadow:inset 0 0 0 2px var(--pink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:0;border-radius:99px;background:#FAF7FA;padding:7px 11px;font-size:12.5px;font-weight:800;color:#51484F;box-shadow:inset 0 0 0 1px var(--line)}
+.chips button.on{background:var(--ink);color:#fff;box-shadow:none}
+.row3{display:grid;grid-template-columns:24px 1fr;gap:6px 8px;align-items:center}.row3 em{font-style:normal;font-size:12px;font-weight:900;color:#B24A70}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;font-size:11px;font-weight:800}.tags span{border-radius:99px;padding:4px 10px}
+.go{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:68px;margin-top:14px;border:0;border-radius:22px;background:var(--pink);padding:12px 20px;text-align:left;font-size:17px;font-weight:900;color:#fff;box-shadow:0 10px 24px rgba(255,143,171,.35)}
+.go:active{transform:scale(.98)}
+.dark{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:60px;margin-top:14px;border:0;border-radius:22px;background:var(--ink);padding:12px 18px;font-size:16px;font-weight:900;color:#fff}
+.soft{display:block;width:100%;margin-top:8px;border:0;background:none;padding:8px;font-size:13px;font-weight:800;color:var(--muted)}
+.note{margin:10px 0 0;text-align:center;font-size:12px;line-height:1.6;color:var(--muted)}
+.ck{display:flex;align-items:center;gap:10px;width:100%;margin-top:8px;border:0;border-radius:12px;background:#FAF7FA;padding:12px;text-align:left}
+.ck .ic{flex:none;color:#B24A70}.ck b{flex:1;font-size:14px;font-weight:800;line-height:1.45;overflow-wrap:anywhere}.ck small{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-top:2px}
+.ck .bx{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid #DDD;display:grid;place-items:center;color:transparent}
+.ck.on .bx{background:#16A34A;border-color:#16A34A;color:#fff}
+.seat{display:flex;align-items:center;gap:12px;width:100%;margin-top:10px;border:2px solid transparent;border-radius:16px;background:#fff;padding:14px;text-align:left}
+.seat.on{border-color:var(--ink)}
+.seat .z{flex:none;width:48px;height:48px;border-radius:12px;display:grid;place-items:center;font-size:17px;font-weight:900}
+.seat .m{flex:1;min-width:0}.seat .m b{display:block;font-size:16px;overflow-wrap:anywhere}.seat .m span{display:block;margin-top:2px;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.seat .rd{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid #DDD;display:grid;place-items:center;color:#fff}.seat.on .rd{background:var(--ink);border-color:var(--ink)}
+.tip{margin-top:10px;border-radius:14px;background:#fff;padding:12px 14px;font-size:13px;line-height:1.65;color:#51484F;overflow-wrap:anywhere}
+.al{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;border-radius:14px;background:#fff;padding:12px 14px}
+.al b{font-size:15px}.al small{display:block;font-size:12px;color:var(--muted)}
+.sw{position:relative;flex:none;width:52px;height:30px;border:0;border-radius:99px;background:#D6D9E2}.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+.sw.on{background:var(--pink)}.sw.on::after{left:25px}
+.res{margin-top:8px;border-radius:14px;background:#F0FDF4;padding:10px 12px;font-size:13px;font-weight:700;line-height:1.6;color:#15803D;overflow-wrap:anywhere}.res.w{background:#FFF7ED;color:#C2410C}
+.done{border-radius:16px;background:#fff;padding:16px}
+.done .k{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:900;color:#15803D}
+.done h2{margin:8px 0 0;font-size:22px;font-weight:900;line-height:1.35;overflow-wrap:anywhere}
+.done p{margin:6px 0 0;font-size:13.5px;line-height:1.65;color:var(--muted);overflow-wrap:anywhere}
+.cd{margin-top:12px;border-radius:14px;background:var(--pinks);padding:12px;text-align:center;font-size:15px;font-weight:900;color:#B24A70}
+.plan{list-style:none;margin:12px 0 0;padding:0}.plan li{display:flex;gap:8px;padding:6px 0;font-size:14px;font-weight:700;border-top:1px dashed var(--line);overflow-wrap:anywhere}.plan li em{flex:none;font-style:normal;color:#B24A70;font-weight:900}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.two button{border:0;border-radius:16px;padding:14px 8px;font-size:15px;font-weight:900}
+.warn{margin-top:12px;border-radius:14px;background:#FAF7FA;padding:12px 14px;font-size:12.5px;line-height:1.65;color:#51484F;overflow-wrap:anywhere}
+/* 후기 댓글 */
+.cm{margin-top:30px}
+.cm .hd{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+.cm h2{margin:0;font-size:22px;font-weight:900;letter-spacing:-.02em}.cm .hd p{margin:4px 0 0;font-size:12px;color:var(--muted)}
+.cnt{flex:none;border-radius:99px;background:#F3EEF2;padding:4px 10px;font-size:12px;font-weight:800}
+.tabs{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+.tabs button{border:0;border-radius:99px;background:#F6F2F5;padding:7px 12px;font-size:12.5px;font-weight:800;color:var(--muted)}.tabs button.on{background:var(--ink);color:#fff}
+.comp{margin-top:12px;border-radius:22px;border:1px solid var(--line);padding:12px}
+.comp .rw{display:flex;align-items:flex-start;gap:8px}
+.av{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:900;background:var(--lav)}
+.comp textarea{flex:1;min-width:0;border:0;border-radius:12px;background:#FAF7FA;padding:10px 12px;font-size:14px;line-height:1.6;resize:none}
+.comp textarea:focus{outline:none;box-shadow:0 0 0 2px var(--pink)}
+.comp .ft{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding-left:44px}
+.comp .ft span{font-size:11px;color:var(--muted)}
+.post{display:flex;align-items:center;gap:6px;min-height:40px;border:0;border-radius:99px;background:var(--ink);padding:0 16px;font-size:14px;font-weight:800;color:#fff}.post:disabled{opacity:.4}
+.rule{margin:8px 0 0;padding-left:44px;font-size:11.5px;line-height:1.6;color:var(--muted);overflow-wrap:anywhere}
+.msg{margin:8px 0 0;padding-left:44px;font-size:12.5px;font-weight:800;line-height:1.5;overflow-wrap:anywhere}.msg.ok{color:#15803D}.msg.no{color:#C2410C}
+.sug{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding-left:44px}
+.sug button{border:0;border-radius:99px;background:var(--pinks);padding:6px 10px;font-size:12px;font-weight:800;color:#B24A70;text-align:left}
+.prof{margin-top:8px;padding-left:44px}.prof .in{margin-top:4px}.prof label{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12.5px;font-weight:700;color:#51484F}
+.list{margin-top:12px;display:grid;gap:10px}
+.it{border-radius:20px;border:1px solid var(--line);background:#fff;padding:14px}
+.it .h{display:flex;align-items:center;gap:10px}.it .h .av{background:var(--mint)}
+.it .h .n{flex:1;min-width:0}.it .h .n b{display:block;font-size:14px;overflow-wrap:anywhere}.it .h .n small{font-size:11px;color:var(--muted)}
+.lk{flex:none;display:flex;align-items:center;gap:5px;border:0;border-radius:99px;background:#F6F2F5;padding:7px 11px;font-size:13px;font-weight:900;color:var(--muted)}.lk.on{background:var(--pinks);color:#C33A6C}
+.mn{flex:none;border:0;background:none;padding:6px;font-size:16px;color:var(--muted)}
+.it p{margin:10px 0 0;font-size:15px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.more{display:block;width:100%;margin-top:10px;border:0;border-radius:16px;background:#F6F2F5;padding:12px;font-size:13px;font-weight:800;color:var(--muted)}
+.empty{border-radius:20px;background:#FAF7FA;padding:20px;text-align:center;font-size:13.5px;line-height:1.6;color:var(--muted)}
+.foot{margin:16px 0 0;font-size:11.5px;line-height:1.65;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:14px;padding:10px 14px;font-size:13px;max-width:88%;z-index:90;opacity:0;pointer-events:none;transition:opacity .2s}.toast.on{opacity:1}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}.rise{animation:rise .35s ease both}
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="top"><p>포도야 - 티켓팅 비서</p><div class="r"><span class="when" id="when"></span><button class="x" id="close" aria-label="닫기">✕ 닫기</button></div></header>
+  <section class="card">
+    <div class="who"><i aria-hidden="true">🎀</i><div><b>포도야가 함께해요</b><span>오픈 전에 준비하고, 시간 맞춰 알려 줄게요</span></div></div>
+    <h1 id="ttl"></h1>
+    <div id="prog"></div>
+    <div class="body" id="view"></div>
+  </section>
+
+  <section class="cm" aria-label="후기 댓글">
+    <div class="hd"><div><h2>후기 댓글</h2><p id="cmSub">다른 팬들의 티켓팅 후기예요</p></div><span class="cnt" id="cmCnt">0개</span></div>
+    <div class="tabs" id="cmTabs"></div>
+    <div class="comp" id="comp"></div>
+    <div class="list" id="cmList"></div>
+    <p class="foot">✦ 댓글은 접속한 나라의 언어(글자)로 써야 올라가요. 욕설·비하, 부정적인 말, 양도·판매·매크로, 연락처·링크는 올라가지 않아요. 신고가 3번 쌓이면 숨겨지고 관리자가 확인해요.</p>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+(function(){
+"use strict";
+var $=function(id){ return document.getElementById(id); };
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+var tt=null; function toast(m){ var t=$("toast"); t.textContent=m; t.classList.add("on"); clearTimeout(tt); tt=setTimeout(function(){ t.classList.remove("on"); },3000); }
+function jo(w,a,b){ var c=String(w||"").trim().slice(-1).charCodeAt(0); if(c>=0xAC00&&c<=0xD7A3) return w+((c-0xAC00)%28?a:b); return w+b; }
+var CK='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+var LBL=["요청","준비","좌석","알림","완료"];
+var SITE=["인터파크","예스24","멜론티켓","티켓링크","기타"];
+/* ② 오픈 전에 내가 확인할 것 — [아이콘, 할 일, 덧붙임] */
+var PREP=[["👤","예매처에 미리 로그인","오픈 직전엔 로그인이 몰려 느려질 수 있어요"],["💳","결제 수단·한도 확인","카드 한도, 무통장 입금이면 입금 기한도 봐 두기"],["🔐","본인 인증 미리 해 두기","휴대폰 인증이 필요한 예매처가 많아요"],["📱","예매처 앱 최신으로 업데이트","오픈 직전 업데이트가 뜨면 늦어져요"],["📶","인터넷 연결 확인","와이파이가 약하면 데이터로 바꿔 두기"],["⏰","예매처 서버 시간 확인","내 폰 시계와 몇 초 다를 수 있어요"]];
+var ZC=["var(--pinks)","var(--mint)","var(--lav)"];
+
+var KEY="cf-ticket-v1", ST={};
+function load(){ try{ ST=JSON.parse(localStorage.getItem(KEY)||"{}")||{}; }catch(e){ ST={}; }
+  if(ST.show==null) ST.show=""; if(!ST.site) ST.site="인터파크"; if(ST.open==null) ST.open=""; if(!ST.seats) ST.seats=["","",""]; if(!ST.prep) ST.prep=[]; if(ST.pick==null) ST.pick=0; if(!ST.rem) ST.rem={a10:true,a1:true}; if(!ST.step) ST.step=1; }
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){} }
+var M={busy:false,remRes:null};
+function seats(){ var s=ST.seats.map(function(x){ return String(x||"").trim(); }).filter(Boolean); return s.length?s:["가장 좋은 자리"]; }
+function show(){ return ST.show||"공연"; }
+function openAt(){ if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(ST.open)) return null; var d=new Date(ST.open); return isNaN(d)?null:d; }
+function hm(d){ var h=d.getHours(), m=d.getMinutes(); return (h<12?"오전 ":"오후 ")+((h%12)||12)+"시"+(m?" "+m+"분":""); }
+function dlab(d){ var n=new Date(), a=new Date(n.getFullYear(),n.getMonth(),n.getDate()), b=new Date(d.getFullYear(),d.getMonth(),d.getDate()), k=Math.round((b-a)/864e5);
+  return (k===0?"오늘":k===1?"내일":k===2?"모레":(d.getMonth()+1)+"월 "+d.getDate()+"일")+" "+hm(d); }
+function left(d){ var ms=d-Date.now(); if(ms<=0) return "오픈 시간이 지났어요"; var m=Math.floor(ms/6e4), D=Math.floor(m/1440), H=Math.floor(m%1440/60), N=m%60;
+  return "오픈까지 "+(D?D+"일 ":"")+(D||H?H+"시간 ":"")+N+"분"; }
+function go(n){ ST.step=n; save(); draw(); try{ $("ttl").scrollIntoView({block:"nearest"}); }catch(e){} }
+
+function draw(){
+  var n=ST.step, d=openAt();
+  $("when").textContent=d?dlab(d):"오픈 시간 미정";
+  $("ttl").textContent=n===1?(d?dlab(d).split(" ")[0]+" ":"")+show()+" 티켓팅":n===2?"오픈 전 준비 확인":n===3?"좌석 순서 정하기":n===4?"시간 맞춰 알려 줄게":"준비 끝! 직접 잡아요";
+  $("prog").innerHTML='<div class="steps" aria-label="진행 '+n+'단계 / 총 5단계">'+LBL.map(function(x,i){ var k=i+1; return '<div class="st'+(k<=n?" on":"")+(k===n?" cur":"")+'"><b>'+(k<n?CK:k)+'</b><span>'+x+'</span></div>'; }).join("")+'</div><div class="pb"><i style="width:'+(n*20)+'%"></i></div><p class="pn">'+n+' / 5 단계</p>';
+  var h="";
+  if(n===1){
+    h='<div class="box rise"><p class="t">오픈 시간에 맞춰 <b>준비부터 좌석 순서까지</b> 포도야가 함께 챙길게요. 예매·결제는 예매처에서 직접 해요.</p>'
+     +'<label class="lab" for="tShow">어떤 공연이에요?</label><input class="in" id="tShow" maxlength="30" placeholder="예: 연말 콘서트" value="'+esc(ST.show)+'">'
+     +'<span class="lab">예매처</span><div class="chips">'+SITE.map(function(s){ return '<button type="button" data-site="'+s+'" class="'+(s===ST.site?"on":"")+'">'+s+'</button>'; }).join("")+'</div>'
+     +'<label class="lab" for="tOpen">티켓 오픈 시간</label><input class="in" id="tOpen" type="datetime-local" value="'+esc(ST.open)+'">'
+     +'<span class="lab">원하는 자리 (1~3순위)</span><div class="row3">'+[0,1,2].map(function(i){ return '<em>'+(i+1)+'</em><input class="in" data-seat="'+i+'" maxlength="20" placeholder="'+["예: A구역","예: B구역","예: C구역"][i]+'" value="'+esc(ST.seats[i])+'">'; }).join("")+'</div>'
+     +'<div class="tags"><span style="background:var(--sky)" id="tSeatTag">희망 좌석 · '+esc(seats()[0])+'</span><span style="background:var(--peach)">'+esc(ST.site)+'</span></div></div>'
+     +'<button class="go" id="tGo"><span>포도야, '+esc(show())+'<br>티켓팅 도와줘</span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button>'
+     +'<p class="note">버튼을 누르면 오픈 전 준비 확인이 시작돼요</p>';
+  } else if(n===2){
+    var cnt=ST.prep.filter(Boolean).length;
+    h='<div class="box rise"><p class="t">'+(d?esc(left(d))+'. ':'')+'오픈 전에 아래를 하나씩 확인하고 눌러요. <b>'+cnt+' / '+PREP.length+'</b></p>'
+     +PREP.map(function(p,i){ return '<button type="button" class="ck'+(ST.prep[i]?" on":"")+'" data-prep="'+i+'" aria-pressed="'+(ST.prep[i]?"true":"false")+'"><span class="ic">'+p[0]+'</span><b>'+esc(p[1])+(p[0]==="👤"?' ('+esc(ST.site)+')':'')+'<small>'+esc(p[2])+'</small></b><span class="bx">'+CK+'</span></button>'; }).join("")+'</div>'
+     +'<button class="dark" id="tTo3">'+(cnt===PREP.length?"다 확인했어 · 좌석 정하기":"좌석 정하기로")+'</button><button class="soft" id="tB1">‹ 공연 정보 고치기</button>';
+  } else if(n===3){
+    var S=seats(); if(ST.pick>=S.length) ST.pick=0;
+    h='<div class="rise">'+S.map(function(s,i){ return '<button type="button" class="seat'+(ST.pick===i?" on":"")+'" data-pick="'+i+'" aria-pressed="'+(ST.pick===i?"true":"false")+'"><span class="z" style="background:'+ZC[i]+'">'+(i+1)+'</span><span class="m"><b>'+esc(s)+'</b><span>'+(i===0?"제일 먼저 노릴 자리":i===1?"1순위가 매진이면 바로 여기":"마지막 선택지")+'</span></span><span class="rd">'+(ST.pick===i?CK:"")+'</span></button>'; }).join("")
+     +'<div class="tip">💡 좌석 선택 화면에서 망설이면 다른 사람이 먼저 잡아요. 고른 자리가 "이미 선택된 좌석"이면 <b>바로 다음 순위</b>로 넘어가요. 대기열에서는 새로고침하면 순서가 밀릴 수 있어요.</div>'
+     +'<button class="dark" id="tTo4">'+esc(S[ST.pick]+"부터")+' 노릴게 🎟️</button><button class="soft" id="tB2">‹ 준비 확인으로</button></div>';
+  } else if(n===4){
+    var r=M.remRes;
+    h='<div class="box rise"><p class="t">'+(d?'<b>'+esc(dlab(d))+'</b> 오픈에 맞춰 폰으로 알려 줄게요.':'오픈 시간을 넣으면 알림을 맞출 수 있어요.')+'</p>'
+     +[["a10","오픈 10분 전","로그인·앱 열어 두기"],["a1","오픈 1분 전","예매 버튼 앞에서 대기"]].map(function(a){ var at=d?new Date(d.getTime()-(a[0]==="a10"?6e5:6e4)):null;
+       return '<div class="al"><div><b>'+a[1]+'</b><small>'+(at?esc(hm(at))+' · ':'')+a[2]+'</small></div><button type="button" class="sw'+(ST.rem[a[0]]?" on":"")+'" data-rem="'+a[0]+'" aria-pressed="'+(ST.rem[a[0]]?"true":"false")+'" aria-label="'+a[1]+' 알림"></button></div>'; }).join("")
+     +(r?'<div class="res'+(r.ok?"":" w")+'">'+esc(r.txt)+'</div>':'')+'</div>'
+     +'<button class="dark" id="tRem"'+(M.busy?" disabled":"")+'>'+(M.busy?"알림 맞추는 중…":d?"알림 맞추고 끝내기":"오픈 시간 넣으러 가기")+'</button><button class="soft" id="tSkip">알림 없이 넘어가기</button><button class="soft" id="tB3">‹ 좌석 순서로</button>';
+  } else {
+    var S5=seats();
+    h='<div class="done rise"><div class="k">'+CK+' 준비 완료</div><h2>'+esc(show())+' · '+esc(S5[ST.pick]||S5[0])+'부터</h2>'
+     +'<p>'+esc(ST.site)+' 앱·누리집에서 시간 맞춰 직접 예매해요. 포도야는 대신 예매하거나 결제하지 않아요.</p>'
+     +(d?'<div class="cd">'+esc(left(d))+'</div>':'')
+     +'<ul class="plan">'+S5.map(function(s,i){ return '<li><em>'+(i+1)+'순위</em><span>'+esc(s)+'</span></li>'; }).join("")+'</ul>'
+     +(ST.result?'<div class="res'+(ST.result==="win"?"":" w")+'" style="margin-top:12px">'+(ST.result==="win"?"🎉 잡았어요! 모바일 티켓·입장 방법은 예매처 앱의 예매 내역에서 확인해요. 아래에 후기를 남겨 주세요.":"😢 이번엔 못 잡았어요. 무통장 입금 기한이 지나면 취소표가 풀리는 경우가 많아요. 예매처의 취소표 시간을 다시 노려 봐요.")+'</div>'
+       :'<p style="margin-top:12px;font-weight:800;color:var(--ink)">티켓팅 끝나면 결과를 눌러 주세요</p><div class="two"><button type="button" id="tWin" style="background:var(--mint)">🎉 잡았어</button><button type="button" id="tLose" style="background:var(--peach)">😢 못 잡았어</button></div>')
+     +'<div class="warn">⚠️ 매크로처럼 예매 과정을 우회해 사는 것(부정구매)과 상습·영업으로 웃돈을 받고 되파는 것(부정판매)은 공연법으로 금지돼요. 웃돈 붙은 양도표는 사기도 많으니 조심해요.</div></div>'
+     +'<button class="dark" id="tNew" style="background:#fff;color:var(--ink)">↺ 다른 공연 준비하기</button>';
+  }
+  $("view").innerHTML=h;
+}
+
+function readForm(){ var e=$("tShow"); if(e) ST.show=e.value.trim().slice(0,30); e=$("tOpen"); if(e) ST.open=e.value;
+  [0,1,2].forEach(function(i){ var x=document.querySelector('[data-seat="'+i+'"]'); if(x) ST.seats[i]=x.value.trim().slice(0,20); }); save(); }
+
+/* ── 서버 (알림·댓글 · 로그인 필요) ── */
+function token(){
+  try{ var c=window.__cfSbClient||(window.parent&&window.parent!==window?window.parent.__cfSbClient:null); if(c&&c.auth&&c.auth.getSession) return c.auth.getSession().then(function(r){ var s=r&&r.data&&r.data.session; return s?s.access_token:null; }); }catch(e){}
+  try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var t=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)); if(t) return Promise.resolve(t); } } }catch(e){}
+  return Promise.resolve(null);
+}
+function post(path,body,need){
+  return token().then(function(t){ if(!t&&need!==false) throw {login:1};
+    var h={"Content-Type":"application/json"}; if(t) h.Authorization="Bearer "+t;
+    return fetch(path,{method:"POST",headers:h,body:JSON.stringify(body)})
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(r.status===401) throw {login:1,msg:j.error}; if(!r.ok||j.error) throw {msg:j.error||("오류 "+r.status),j:j}; return j; }); }); });
+}
+function getJ(path){ return token().then(function(t){ var h={}; if(t) h.Authorization="Bearer "+t; return fetch(path,{headers:h}).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok||j.error) throw {msg:j.error||("오류 "+r.status)}; return j; }); }); }); }
+function setRem(){
+  var d=openAt(); if(!d){ toast("오픈 시간을 넣어 주세요"); return go(1); }
+  var jobs=[], now=Date.now(), nm=show();
+  if(ST.rem.a10){ var a=new Date(d.getTime()-6e5); if(a>now) jobs.push(["10분 전",a,"🎟️ "+nm+" 티켓팅 10분 전 — 로그인하고 앱을 열어 두세요"]); }
+  if(ST.rem.a1){ var b=new Date(d.getTime()-6e4); if(b>now) jobs.push(["1분 전",b,"🎟️ "+nm+" 티켓팅 1분 전 — "+(seats()[ST.pick]||"")+"부터!"]); }
+  if(!jobs.length){ M.remRes={ok:false,txt:"넣을 알림이 없어요 (켜진 알림이 없거나 이미 지난 시간이에요)"}; return draw(); }
+  M.busy=true; M.remRes=null; draw();
+  var done=[], fail=null;
+  jobs.reduce(function(p,j){ return p.then(function(){ return post("/api/hub",{op:"remind_add",text:j[2].slice(0,80),kind:"once",at:j[1].toISOString(),off:-new Date().getTimezoneOffset(),hh:j[1].getHours(),mm:j[1].getMinutes()}).then(function(){ done.push(j[0]+" "+hm(j[1])); },function(e){ fail=e; }); }); },Promise.resolve())
+  .then(function(){ M.busy=false;
+    if(done.length){ M.remRes={ok:true,txt:"🔔 알림 넣음 — "+done.join(" · ")}; draw(); setTimeout(function(){ if(ST.step===4) go(5); },900); }
+    else { M.remRes={ok:false,txt:fail&&fail.login?"로그인하면 알림을 넣을 수 있어요 — 알림 없이 넘어가도 돼요":"알림을 넣지 못했어요 — "+((fail&&fail.msg)||"잠시 뒤 다시 해 주세요")}; draw(); } });
+}
+
+/* ── 후기 댓글 (/api/ticket) ── */
+var LF={ko:"🇰🇷",ja:"🇯🇵",zh:"🇨🇳",th:"🇹🇭",vi:"🇻🇳",latin:"🌐"};
+var SUG={ko:["포도야 알림 덕분에 시간 맞췄어요","다들 원하는 자리 잡길 응원해요!","취소표 노리는 분들 화이팅"],ja:["みんなチケット取れますように！","取れました！ありがとう"],zh:["祝大家都抢到票！","抢到了，谢谢！"],th:["ขอให้ทุกคนได้บัตรนะ","ได้บัตรแล้ว ขอบคุณ"],vi:["Chúc mọi người đều mua được vé!","Mình mua được vé rồi!"],latin:["Good luck everyone!","Got my tickets, thank you!"]};
+var C={view:"me",sort:"new",items:[],me:null,more:false,busy:false,msg:null,loaded:false};
+function ago(s){ var t=Date.parse(s); if(!t) return ""; var m=Math.floor((Date.now()-t)/6e4); if(m<1) return "방금"; if(m<60) return m+"분 전"; var h=Math.floor(m/60); if(h<24) return h+"시간 전"; var d=Math.floor(h/24); return d<7?d+"일 전":new Date(t).toLocaleDateString("ko-KR"); }
+function loadC(more){
+  var q="/api/ticket?op=list&view="+C.view+"&sort="+C.sort+(more&&C.items.length&&C.sort==="new"?"&before="+C.items[C.items.length-1].id:"");
+  return getJ(q).then(function(j){ C.me=j.me||C.me; C.items=more?C.items.concat(j.items||[]):(j.items||[]); C.more=!!j.more; if(j.view) C.view=j.view; C.loaded=true; drawC(); },
+    function(e){ C.loaded=true; C.err=(e&&e.msg)||"댓글을 불러오지 못했어요"; drawC(); });
+}
+function drawC(){
+  var me=C.me||{}, need=me.need;
+  $("cmCnt").textContent=C.items.length+(C.more?"+":"")+"개";
+  $("cmSub").textContent=need?(me.country_name||"지금 나라")+"에서는 "+need.label+"로 쓴 후기를 먼저 보여 줘요":"다른 팬들의 티켓팅 후기예요";
+  $("cmTabs").innerHTML=(need?'<button type="button" data-view="me" class="'+(C.view==="me"?"on":"")+'">'+(LF[need.code]||"")+' '+esc(need.label.replace(/\(.*\)/,""))+'</button><button type="button" data-view="all" class="'+(C.view==="all"?"on":"")+'">🌍 모든 나라</button>':'')
+    +'<button type="button" data-sort="new" class="'+(C.sort==="new"?"on":"")+'">최신순</button><button type="button" data-sort="top" class="'+(C.sort==="top"?"on":"")+'">좋아요순</button>';
+  var comp="";
+  if(!me.login) comp='<div class="rw"><span class="av">나</span><div class="empty" style="flex:1;padding:12px;text-align:left">로그인하면 후기 댓글을 쓰고 좋아요를 누를 수 있어요.</div></div>';
+  else if(!me.has_profile||me.age_ok===null) comp='<div class="rw"><span class="av">나</span><div style="flex:1;font-size:13.5px;font-weight:800;line-height:1.5">댓글에 보일 닉네임을 정해 주세요<br><span style="font-weight:600;color:var(--muted);font-size:12px">누리트립과 같은 닉네임을 써요</span></div></div>'
+    +'<div class="prof"><input class="in" id="cNick" maxlength="12" placeholder="한글·영문·숫자 2~12글자"><label><input type="checkbox" id="cAge"> 만 14세 이상이에요</label><button type="button" class="post" id="cProf" style="margin-top:8px">닉네임 정하기</button></div>';
+  else if(me.age_ok===false) comp='<div class="empty">만 14세 미만은 댓글·좋아요를 할 수 없어요. 후기는 볼 수 있어요.</div>';
+  else { var sg=SUG[need?need.code:"ko"]||SUG.ko;
+    comp='<div class="rw"><span class="av">'+esc(String(me.nick||"나").slice(0,1))+'</span><textarea id="cBody" rows="2" maxlength="120" placeholder="'+(need&&need.code!=="ko"?"":"포도야와 티켓팅 어땠어요?")+'" aria-label="댓글 입력"></textarea></div>'
+     +'<div class="sug">'+sg.map(function(s){ return '<button type="button" data-sug="'+esc(s)+'">'+esc(s)+'</button>'; }).join("")+'</div>'
+     +'<div class="ft"><span id="cLen">0/120</span><button type="button" class="post" id="cPost"'+(C.busy?" disabled":"")+'>💬 댓글 달기</button></div>'
+     +(need?'<p class="rule">'+esc(me.country_name||"이 나라")+'에서는 '+esc(need.label)+'로 써야 올라가요. 가수·공연 이름 같은 영어는 섞여도 돼요.</p>':'');
+  }
+  if(C.msg) comp+='<p class="msg '+(C.msg.ok?"ok":"no")+'" role="status">'+esc(C.msg.t)+'</p>';
+  var keep=$("cBody")?$("cBody").value:""; $("comp").innerHTML=comp; if($("cBody")&&keep){ $("cBody").value=keep; $("cLen").textContent=keep.length+"/120"; }
+  $("cmList").innerHTML=!C.loaded?'<div class="empty">후기를 불러오는 중…</div>':C.err&&!C.items.length?'<div class="empty">'+esc(C.err)+'</div>':!C.items.length?'<div class="empty">아직 후기가 없어요. 첫 후기를 남겨 주세요!</div>'
+    :C.items.map(function(x){ return '<article class="it"><div class="h"><span class="av">'+esc(String(x.nick||"?").slice(0,1))+'</span><div class="n"><b>'+esc(x.nick)+(C.view==="all"&&LF[x.lang]?' <span style="font-weight:600">'+LF[x.lang]+'</span>':'')+'</b><small>'+esc(ago(x.at))+'</small></div>'
+      +'<button type="button" class="lk'+(x.liked?" on":"")+'" data-like="'+x.id+'" aria-pressed="'+(x.liked?"true":"false")+'" aria-label="'+esc(x.nick)+' 댓글 좋아요"><svg width="16" height="16" viewBox="0 0 24 24" fill="'+(x.liked?"currentColor":"none")+'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>'+x.likes+'</button>'
+      +'<button type="button" class="mn" data-'+(x.mine?"del":"rep")+'="'+x.id+'" aria-label="'+(x.mine?"내 댓글 지우기":"신고하기")+'">'+(x.mine?"🗑":"⋯")+'</button></div><p>'+esc(x.body)+'</p></article>'; }).join("")
+    +(C.more?'<button type="button" class="more" id="cMore">후기 더 보기</button>':'');
+}
+function addC(){
+  var e=$("cBody"); var t=e?e.value.trim():""; if(!t){ toast("댓글을 적어 주세요"); return; }
+  C.busy=true; C.msg=null; drawC(); $("cBody").value=t;
+  post("/api/ticket",{op:"add",body:t}).then(function(j){ C.busy=false; if(C.view==="me"||C.view==="all") C.items.unshift(j.item); C.msg={ok:true,t:"댓글을 올렸어요"}; var b=$("cBody"); if(b) b.value=""; drawC(); },
+    function(er){ C.busy=false; C.msg={ok:false,t:er.login?"로그인하면 댓글을 쓸 수 있어요":(er.msg||"올리지 못했어요")}; if(er.j&&er.j.profile&&C.me) C.me.has_profile=false; drawC(); });
+}
+
+document.addEventListener("click",function(e){
+  var b=e.target.closest("button"); if(!b) return; var id=b.id;
+  if(id==="close"){ try{ if(window.parent!==window&&window.parent.cfPageClose){ window.parent.cfPageClose(); return; } }catch(x){} location.href="/"; return; }
+  if(b.hasAttribute("data-site")){ readForm(); ST.site=b.getAttribute("data-site"); save(); return draw(); }
+  if(id==="tGo"){ readForm(); if(!openAt()){ toast("티켓 오픈 시간을 넣어 주세요"); var o=$("tOpen"); if(o) o.focus(); return; } return go(2); }
+  if(b.hasAttribute("data-prep")){ var i=+b.getAttribute("data-prep"); ST.prep[i]=!ST.prep[i]; save(); return draw(); }
+  if(id==="tTo3") return go(3);
+  if(id==="tB1") return go(1);
+  if(b.hasAttribute("data-pick")){ ST.pick=+b.getAttribute("data-pick"); save(); return draw(); }
+  if(id==="tTo4"){ M.remRes=null; return go(4); }
+  if(id==="tB2") return go(2);
+  if(b.hasAttribute("data-rem")){ var k=b.getAttribute("data-rem"); ST.rem[k]=!ST.rem[k]; save(); return draw(); }
+  if(id==="tRem") return setRem();
+  if(id==="tSkip") return go(5);
+  if(id==="tB3") return go(3);
+  if(id==="tWin"||id==="tLose"){ ST.result=id==="tWin"?"win":"lose"; save(); draw(); if(id==="tWin"){ var c=$("cBody"); if(c){ c.focus(); try{ c.scrollIntoView({block:"center"}); }catch(x){} } } return; }
+  if(id==="tNew"){ ST.show=""; ST.open=""; ST.seats=["","",""]; ST.prep=[]; ST.pick=0; ST.result=""; M.remRes=null; return go(1); }
+  /* 댓글 */
+  if(b.hasAttribute("data-view")){ C.view=b.getAttribute("data-view"); C.loaded=false; drawC(); return loadC(); }
+  if(b.hasAttribute("data-sort")){ C.sort=b.getAttribute("data-sort"); C.loaded=false; drawC(); return loadC(); }
+  if(b.hasAttribute("data-sug")){ var tb=$("cBody"); if(tb){ tb.value=b.getAttribute("data-sug"); $("cLen").textContent=tb.value.length+"/120"; tb.focus(); } return; }
+  if(id==="cPost") return addC();
+  if(id==="cMore") return loadC(true);
+  if(id==="cProf"){ var nk=($("cNick").value||"").trim(), ag=!!$("cAge").checked;
+    post("/api/trip",{op:"profile",nick:nk,age14:ag}).then(function(j){ C.me.has_profile=true; C.me.nick=j.nick; C.me.age_ok=!!j.age_ok; C.msg=null; drawC(); },function(er){ C.msg={ok:false,t:er.msg||"닉네임을 정하지 못했어요"}; drawC(); }); return; }
+  if(b.hasAttribute("data-like")){ var lid=+b.getAttribute("data-like");
+    post("/api/ticket",{op:"like",id:lid}).then(function(j){ C.items.forEach(function(x){ if(x.id===lid){ x.liked=j.liked; x.likes=j.likes; } }); drawC(); },function(er){ toast(er.login?"로그인하면 좋아요를 누를 수 있어요":(er.msg||"좋아요를 못 눌렀어요")); }); return; }
+  if(b.hasAttribute("data-del")){ var did=+b.getAttribute("data-del"); if(!confirm("내 댓글을 지울까요?")) return;
+    post("/api/ticket",{op:"del",id:did}).then(function(){ C.items=C.items.filter(function(x){ return x.id!==did; }); drawC(); toast("지웠어요"); },function(er){ toast(er.msg||"지우지 못했어요"); }); return; }
+  if(b.hasAttribute("data-rep")){ var rid=+b.getAttribute("data-rep");
+    var r=prompt("신고 이유를 골라 번호를 적어 주세요\n1 욕설·비하\n2 부정적인 말·괴롭힘\n3 양도·판매·광고\n4 개인정보 노출\n5 기타","1"); if(r==null) return;
+    var reason=({"1":"욕설·비하","2":"부정적·괴롭힘","3":"양도·판매·광고","4":"개인정보 노출","5":"기타"})[String(r).trim()]||"기타";
+    post("/api/ticket",{op:"report",id:rid,reason:reason}).then(function(j){ if(j.hidden) C.items=C.items.filter(function(x){ return x.id!==rid; }); drawC(); toast(j.hidden?"신고가 쌓여 숨겼어요":"신고했어요 — 고마워요"); },function(er){ toast(er.login?"로그인하면 신고할 수 있어요":(er.msg||"신고하지 못했어요")); }); return; }
+});
+document.addEventListener("input",function(e){ var t=e.target;
+  if(t.id==="cBody"){ var l=$("cLen"); if(l) l.textContent=t.value.length+"/120"; if(C.msg){ C.msg=null; var m=document.querySelector(".msg"); if(m) m.remove(); } }
+  if(t.id==="tShow"||t.hasAttribute&&t.hasAttribute("data-seat")){ readForm(); var g=$("tGo"); if(g) g.firstChild.innerHTML="포도야, "+esc(show())+"<br>티켓팅 도와줘"; var sg=$("tSeatTag"); if(sg) sg.textContent="희망 좌석 · "+seats()[0]; }
+});
+document.addEventListener("change",function(e){ if(e.target.id==="tOpen"){ readForm(); draw(); } });
+
+load(); if(ST.step!==1&&!openAt()) ST.step=1; draw(); loadC();
+try{ var Q=new URLSearchParams(location.search).get("q"); if(Q){ history.replaceState(null,"",location.pathname); var mm=/(.{1,30}?)\s*(티켓팅|예매)/.exec(Q); if(mm){ ST.show=mm[1].replace(/^(포도야|내일|오늘|모레)[,\s]*/g,"").trim().slice(0,30); save(); } ST.step=1; draw(); } }catch(e){}
+setInterval(function(){ if(ST.step===5){ var c=document.querySelector(".cd"), d=openAt(); if(c&&d) c.textContent=left(d); } },30000);
+})();
+</script>
+</body>
+</html>

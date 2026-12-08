@@ -1,0 +1,224 @@
+// functions/api/ticket.js — coverfo 🎟️ 티켓팅 비서 · 후기 댓글 (v631)
+// © 2026 coverfo All Rights Reserved
+//
+//   GET  /api/ticket?op=list&view=me|all&sort=new|top&before=   → { ok, items, me }
+//        · view=me  : 내가 있는 나라의 언어로 쓴 댓글만 (기본)  · view=all : 모든 언어
+//        · me = { login, nick, has_profile, age_ok, country, need:{code,label} }
+//   POST /api/ticket {op:'add', body}            → 댓글 올리기 (로그인 + 닉네임 + 만 14세 이상)
+//   POST /api/ticket {op:'del', id}              → 내 댓글(또는 관리자) 지우기
+//   POST /api/ticket {op:'like', id}             → 좋아요 켜기·끄기 (1명 1번)
+//   POST /api/ticket {op:'report', id, reason}   → 신고 (1명 1번 · 3번이면 자동 숨김 → 관리자 확인)
+//
+//   댓글 규칙 (보통 커뮤니티가 쓰는 방식)
+//   · 나라 = Cloudflare 가 알려 주는 접속 나라(request.cf.country) — 화면이 보내는 값은 믿지 않음 · 나라는 저장하지 않음
+//   · 그 나라 언어의 글자로 써야 올라감 (한국=한글 · 일본=가나 · 중국·대만·홍콩=한자 · 태국=태국 문자 · 영어권·유럽 등=로마자)
+//     같은 로마자를 쓰는 언어끼리(영어·프랑스어 등)는 구분하지 못함 — 화면에 그대로 적음 · 목록에 없는 나라는 언어 제한 없음
+//   · 욕설·비하 / 부정적인 말 / 양도·판매·매크로·연락처·링크 는 서버에서 막음 (막힌 까닭을 화면에 바로 보여 줌)
+//   · 1~120글자 · 20초에 1개 · 하루 30개까지 · 신고 3번이면 숨김
+//   · 닉네임 · 만 14세 확인은 누리트립과 같은 cf_trip_profile (닉네임 정하기는 /api/trip {op:'profile'})
+//   · 필요한 것: sql/cf_ticket.sql 1회 실행 · SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY (이미 있음)
+//   · 결제·크레딧 코드는 건드리지 않음 (댓글은 무료)
+
+const PAGE = 30, HIDE_AT = 3, MAX_LEN = 120, GAP_SEC = 20, MAX_DAY = 30;
+
+/* ── 나라 → 써야 하는 글자 ── */
+const LANGS = {
+  ko: '한국어(한글)', ja: '일본어', zh: '중국어(한자)', th: '태국어', vi: '베트남어', latin: '그 나라 언어(로마자)',
+};
+const COUNTRY = {
+  KR: 'ko', JP: 'ja', CN: 'zh', TW: 'zh', HK: 'zh', MO: 'zh', TH: 'th', VN: 'vi',
+  US: 'latin', GB: 'latin', CA: 'latin', AU: 'latin', NZ: 'latin', IE: 'latin', PH: 'latin', ID: 'latin', MY: 'latin',
+  FR: 'latin', DE: 'latin', ES: 'latin', IT: 'latin', PT: 'latin', NL: 'latin', BE: 'latin', CH: 'latin', AT: 'latin',
+  MX: 'latin', BR: 'latin', AR: 'latin', CL: 'latin', CO: 'latin', PE: 'latin', SE: 'latin', NO: 'latin', DK: 'latin', FI: 'latin', PL: 'latin',
+};
+const CNAME = { KR: '한국', JP: '일본', CN: '중국', TW: '대만', HK: '홍콩', MO: '마카오', TH: '태국', VN: '베트남', US: '미국', GB: '영국', CA: '캐나다', AU: '호주', NZ: '뉴질랜드', IE: '아일랜드', PH: '필리핀', ID: '인도네시아', MY: '말레이시아', FR: '프랑스', DE: '독일', ES: '스페인', IT: '이탈리아', PT: '포르투갈', NL: '네덜란드', BE: '벨기에', CH: '스위스', AT: '오스트리아', MX: '멕시코', BR: '브라질', AR: '아르헨티나', CL: '칠레', CO: '콜롬비아', PE: '페루', SE: '스웨덴', NO: '노르웨이', DK: '덴마크', FI: '핀란드', PL: '폴란드' };
+
+/* 글자로 언어 판단 (단어 뜻은 보지 않음) · 가수·공연 이름처럼 섞인 로마자는 허용 */
+function counts(s) {
+  s = String(s || '');
+  const n = (re) => (s.match(re) || []).length;
+  return { ko: n(/[\uAC00-\uD7A3\u3131-\u318E]/g), kana: n(/[\u3040-\u30FF]/g), han: n(/[\u4E00-\u9FFF\u3400-\u4DBF]/g),
+    th: n(/[\u0E00-\u0E7F]/g), lat: n(/[A-Za-z\u00C0-\u024F\u1E00-\u1EFF]/g), vi: n(/[ăâđêôơưĂÂĐÊÔƠƯ\u1EA0-\u1EF9]/g) };
+}
+function detectLang(s) {
+  const k = counts(s), total = k.ko + k.kana + k.han + k.th + k.lat;
+  if (total < 2) return 'xx';
+  const best = Math.max(k.ko, k.kana + k.han, k.th, k.lat);
+  if (best === k.ko) return 'ko';
+  if (best === k.kana + k.han) return k.kana > 0 ? 'ja' : 'zh';
+  if (best === k.th) return 'th';
+  return k.vi > 0 ? 'vi' : 'latin';
+}
+/* 그 나라에서 이 글을 받아도 되나 */
+function langOk(country, text) {
+  const need = COUNTRY[country] || '', k = counts(text);
+  if (k.ko + k.kana + k.han + k.th + k.lat < 2) return { ok: false, need, why: 'letters' };
+  if (!need) return { ok: true, need, got: detectLang(text) };
+  let main = 0, other = 0, got = need;
+  if (need === 'ko') { main = k.ko; other = k.kana + k.han + k.th; }
+  else if (need === 'ja') { main = k.kana ? k.kana + k.han : 0; other = k.ko + k.th; }
+  else if (need === 'zh') { main = k.kana ? 0 : k.han; other = k.ko + k.th + k.kana; }
+  else if (need === 'th') { main = k.th; other = k.ko + k.kana + k.han; }
+  else { main = k.lat; other = k.ko + k.kana + k.han + k.th; got = k.vi > 0 ? 'vi' : 'latin'; }
+  if (main < 2) return { ok: false, need, why: 'lang' };
+  if (other > main * 0.25) return { ok: false, need, why: 'mix' };
+  return { ok: true, need, got };
+}
+
+/* ── 막는 말 (화면 public/ticket/index.html 의 같은 목록과 맞춤) ── */
+const BAD_SUB = ['씨발', '시발', '씨바', 'ㅅㅂ', 'ㅆㅂ', '병신', 'ㅂㅅ', '븅신', '개새', '개세', '새끼', '좆', '존나', '졸라', 'ㅈㄴ', '미친놈', '미친년', '미친새', '꺼져', '닥쳐', '뒤져', '지랄', 'ㅈㄹ', '엿먹', '염병', '느금', '니애미', '김치녀', '된장녀', '틀딱', '급식충', '맘충',
+  '死ね', 'しね', '殺す', 'ころす', 'クソ', 'くそ', 'バカ', 'ばか', '馬鹿', 'アホ', 'あほ', 'ブス', 'キモい', 'きもい', 'うざい', 'ウザい', 'カス',
+  '傻逼', '傻b', '煞笔', '操你', '草你', '妈的', '他妈', '你妈', '去死', '废物', '白痴', '脑残', '婊子', '贱人',
+  'เหี้ย', 'สัส', 'ควย', 'เย็ด', 'ไอ้สัตว์', 'อีดอก', 'แม่ง', 'มึง',
+  'địt', 'đéo', 'lồn', 'cặc', 'óc chó', 'đồ khốn',
+  'fuck', 'shit', 'bitch', 'asshole', 'bastard', 'cunt', 'nigger', 'nigga', 'faggot', 'retard', 'whore', 'slut', 'motherfucker',
+  'scheiße', 'scheisse', 'arschloch', 'hurensohn', 'putain', 'connard', 'salope', 'enculé', 'mierda', 'pendejo', 'cabrón', 'joder', 'coño'];
+const BAD_WORD = ['dick', 'kys', 'đm', 'vcl', 'ngu', 'chó', 'puta', 'merde', 'idiot', 'idiota', 'stupid', 'moron'];
+const NEG_SUB = ['죽어', '죽여', '최악', '쓰레기', '망해라', '극혐', '혐오', '사기꾼', '먹튀', '빡쳐', '빡침', '노잼', '실망', '짜증', '구려', 'ㅗ',
+  '最悪', 'ゴミ', '詐欺', '最差', '垃圾', '骗子', '滚开', 'ห่วย', 'lừa đảo', 'tệ nhất', 'kill yourself', 'go die', 'worst', 'garbage', 'trash', 'scam', 'sucks'];
+const NEG_WORD = ['hate', 'awful', 'terrible', 'pathetic', 'loser'];
+const SPAM_SUB = ['양도', '팝니다', '판매합니다', '판매해요', '삽니다', '구매합니다', '구해요', '웃돈', '프리미엄', '매크로', '대리티켓팅', '대리 티켓팅', '댈티', '선입금', '계좌', '오픈채팅', '오픈톡', '텔레그램', '카톡아이디', '카톡 아이디',
+  'telegram', 'whatsapp', 'kakaotalk', 'macro', 'resell', 'for sale', '転売', '代抢', '黄牛'];
+function norm(s) { return String(s || '').toLowerCase().normalize('NFC'); }
+function squeeze(s) { return norm(s).replace(/[.,!?~\-_*·'"`^()[\]{}<>/\\|:;0-9]+/g, ''); }   // 띄어쓰기는 남김 (“다시 발매” 같은 말이 걸리지 않게)
+function words(s) { return norm(s).split(/[^a-zÀ-ɏḀ-ỿ]+/).filter(Boolean); }
+function screen(text) {
+  const t = norm(text), q = squeeze(text), w = words(text);
+  const hit = (list) => list.some((x) => t.includes(x) || q.includes(squeeze(x)));
+  if (hit(BAD_SUB) || w.some((x) => BAD_WORD.includes(x))) return 'bad';
+  if (words(text).some((x) => x === 'dm' || x === 'dms') || /(https?:\/\/|www\.|\.(com|net|kr|co|io|me|ly|gg)\b)/i.test(t) || /\d{2,4}[\s-]?\d{3,4}[\s-]?\d{4}/.test(t) || /@[a-z0-9_]{3,}/i.test(t) || hit(SPAM_SUB)) return 'spam';
+  if (hit(NEG_SUB) || w.some((x) => NEG_WORD.includes(x))) return 'neg';
+  return '';
+}
+const WHY = {
+  bad: '욕설·비하 표현은 올릴 수 없어요',
+  neg: '부정적인 말은 올릴 수 없어요 — 응원이나 후기로 바꿔 써 주세요',
+  spam: '양도·판매·매크로·연락처·링크는 올릴 수 없어요',
+};
+
+export async function onRequestGet(context) {
+  const { request, env } = context;
+  const c = sb(env); if (!c) return json({ error: 'Supabase 설정이 없습니다' }, 500);
+  const url = new URL(request.url);
+  const uid = await userId(request, c);
+  const country = countryOf(request);
+  const need = COUNTRY[country] || '';
+  const p = uid ? await profile(c, uid) : null;
+  const me = { login: !!uid, nick: p ? p.nick : '', has_profile: !!p, age_ok: p ? !!p.age_ok : null, country, country_name: CNAME[country] || '', need: need ? { code: need, label: LANGS[need] } : null };
+  const view = url.searchParams.get('view') === 'all' || !need ? 'all' : 'me';
+  const sort = url.searchParams.get('sort') === 'top' ? 'top' : 'new';
+  const before = num(url.searchParams.get('before'));
+  let q = 'cf_ticket_comments?status=eq.live&select=id,user_id,nick,lang,body,likes,created_at';
+  if (view === 'me') q += need === 'vi' || need === 'latin' ? '&lang=in.(vi,latin)' : `&lang=eq.${need}`;
+  if (before && sort === 'new') q += `&id=lt.${before}`;
+  q += sort === 'top' ? `&order=likes.desc,id.desc&limit=${PAGE}` : `&order=id.desc&limit=${PAGE}`;
+  const rows = (await get(c, q)) || [];
+  let liked = new Set();
+  if (uid && rows.length) { const l = (await get(c, `cf_ticket_likes?user_id=eq.${uid}&comment_id=in.(${rows.map((r) => r.id).join(',')})&select=comment_id`)) || []; liked = new Set(l.map((x) => x.comment_id)); }
+  const items = rows.map((r) => ({ id: r.id, nick: r.nick, lang: r.lang, body: r.body, likes: r.likes, at: r.created_at, mine: !!uid && r.user_id === uid, liked: liked.has(r.id) }));
+  return json({ ok: true, items, me, view, sort, more: rows.length === PAGE });
+}
+
+export async function onRequestPost(context) {
+  const { request, env } = context;
+  const c = sb(env); if (!c) return json({ error: 'Supabase 설정이 없습니다' }, 500);
+  let b = {}; try { b = await request.json(); } catch { return json({ error: '잘못된 요청입니다' }, 400); }
+  const op = String(b.op || '');
+  const uid = await userId(request, c);
+  if (!uid) return json({ error: '로그인하면 댓글을 쓸 수 있어요', login: true }, 401);
+
+  if (op === 'del') {
+    const id = num(b.id); if (!id) return json({ error: 'id 가 없습니다' }, 400);
+    const row = ((await get(c, `cf_ticket_comments?id=eq.${id}&select=id,user_id`)) || [])[0];
+    if (!row) return json({ ok: true });
+    if (row.user_id !== uid && !(await isAdmin(request))) return json({ error: '내 댓글만 지울 수 있어요' }, 403);
+    await patch(c, `cf_ticket_comments?id=eq.${id}`, { status: 'removed' });
+    return json({ ok: true });
+  }
+
+  const p = await profile(c, uid);
+  if (!p) return json({ error: '닉네임을 먼저 정해 주세요', profile: true }, 403);
+  if (op !== 'report' && !p.age_ok) return json({ error: '만 14세 미만은 댓글·좋아요를 할 수 없어요', age: true }, 403);
+
+  if (op === 'add') {
+    const body = cleanText(b.body, MAX_LEN + 1);
+    if (!body) return json({ error: '댓글을 적어 주세요' }, 400);
+    if (body.length > MAX_LEN) return json({ error: `${MAX_LEN}글자까지 쓸 수 있어요` }, 400);
+    const country = countryOf(request);
+    const L = langOk(country, body);
+    if (!L.ok) {
+      const nm = CNAME[country] || '이 나라';
+      const msg = L.why === 'letters' ? '글자로 된 댓글만 올릴 수 있어요'
+        : L.why === 'mix' ? `${nm}에서는 ${LANGS[L.need]}로 써 주세요 (다른 언어가 섞여 있어요)`
+          : `${nm}에서는 ${LANGS[L.need]}로 써야 올라가요`;
+      return json({ error: msg, lang: true, need: L.need }, 400);
+    }
+    const bad = screen(body);
+    if (bad) return json({ error: WHY[bad], blocked: bad }, 400);
+    const since = new Date(Date.now() - GAP_SEC * 1000).toISOString(), day = new Date(Date.now() - 864e5).toISOString();
+    if (await count(c, `cf_ticket_comments?user_id=eq.${uid}&created_at=gte.${since}`)) return json({ error: `${GAP_SEC}초 뒤에 다시 써 주세요` }, 429);
+    if ((await count(c, `cf_ticket_comments?user_id=eq.${uid}&created_at=gte.${day}`)) >= MAX_DAY) return json({ error: `하루 ${MAX_DAY}개까지 쓸 수 있어요` }, 429);
+    const r = await fetch(`${c.url}/rest/v1/cf_ticket_comments`, { method: 'POST', headers: hdr(c, { Prefer: 'return=representation' }), body: JSON.stringify({ user_id: uid, nick: p.nick, lang: L.got, body }) });
+    if (!r.ok) return json({ error: '댓글을 올리지 못했어요 (' + r.status + ')' }, 500);
+    const row = (await r.json())[0];
+    return json({ ok: true, item: { id: row.id, nick: p.nick, lang: L.got, body, likes: 0, at: row.created_at, mine: true, liked: false } });
+  }
+
+  if (op === 'like') {
+    const id = num(b.id); if (!id) return json({ error: 'id 가 없습니다' }, 400);
+    const row = ((await get(c, `cf_ticket_comments?id=eq.${id}&status=eq.live&select=id`)) || [])[0];
+    if (!row) return json({ error: '없는 댓글이에요' }, 404);
+    const had = ((await get(c, `cf_ticket_likes?comment_id=eq.${id}&user_id=eq.${uid}&select=comment_id`)) || []).length > 0;
+    if (had) await fetch(`${c.url}/rest/v1/cf_ticket_likes?comment_id=eq.${id}&user_id=eq.${uid}`, { method: 'DELETE', headers: hdr(c, { Prefer: 'return=minimal' }) });
+    else await fetch(`${c.url}/rest/v1/cf_ticket_likes`, { method: 'POST', headers: hdr(c, { Prefer: 'resolution=ignore-duplicates,return=minimal' }), body: JSON.stringify({ comment_id: id, user_id: uid }) });
+    const n = await count(c, `cf_ticket_likes?comment_id=eq.${id}`);
+    await patch(c, `cf_ticket_comments?id=eq.${id}`, { likes: n });
+    return json({ ok: true, liked: !had, likes: n });
+  }
+
+  if (op === 'report') {
+    const id = num(b.id); if (!id) return json({ error: 'id 가 없습니다' }, 400);
+    const row = ((await get(c, `cf_ticket_comments?id=eq.${id}&select=id,user_id`)) || [])[0];
+    if (!row) return json({ error: '없는 댓글이에요' }, 404);
+    if (row.user_id === uid) return json({ error: '내 댓글은 신고할 수 없어요' }, 400);
+    await fetch(`${c.url}/rest/v1/cf_ticket_reports`, { method: 'POST', headers: hdr(c, { Prefer: 'resolution=ignore-duplicates,return=minimal' }), body: JSON.stringify({ comment_id: id, user_id: uid, reason: clean(b.reason, 40) }) });
+    const n = await count(c, `cf_ticket_reports?comment_id=eq.${id}`);
+    const upd = { reports: n }; if (n >= HIDE_AT) upd.status = 'hidden';
+    await patch(c, `cf_ticket_comments?id=eq.${id}&status=neq.removed`, upd);
+    return json({ ok: true, hidden: n >= HIDE_AT });
+  }
+
+  return json({ error: '알 수 없는 요청입니다' }, 400);
+}
+
+/* ── 도우미 (trip.js 와 같은 방식) ── */
+function countryOf(request) { const c = request.cf && request.cf.country; return /^[A-Z]{2}$/.test(String(c || '')) ? String(c) : ''; }
+async function profile(c, uid) { const r = await get(c, `cf_trip_profile?user_id=eq.${uid}&select=nick,age_ok`); return r && r[0] ? r[0] : null; }
+async function get(c, path) { try { const r = await fetch(`${c.url}/rest/v1/${path}`, { headers: hdr(c) }); return r.ok ? await r.json() : null; } catch { return null; } }
+async function patch(c, path, body) { try { await fetch(`${c.url}/rest/v1/${path}`, { method: 'PATCH', headers: hdr(c, { Prefer: 'return=minimal' }), body: JSON.stringify(body) }); } catch {} }
+async function count(c, path) {
+  try {
+    const r = await fetch(`${c.url}/rest/v1/${path}${path.includes('?') ? '&' : '?'}select=*`, { method: 'HEAD', headers: hdr(c, { Prefer: 'count=exact', Range: '0-0' }) });
+    const m = /\/(\d+)$/.exec(r.headers.get('Content-Range') || ''); return m ? Number(m[1]) : 0;
+  } catch { return 0; }
+}
+async function isAdmin(request) {
+  const a = request.headers.get('Authorization') || ''; if (!a) return false;
+  try { const r = await fetch(new URL('/api/admin?summary=1', request.url).toString(), { headers: { Authorization: a } }); return r.ok; } catch { return false; }
+}
+function num(v) { const n = parseInt(v, 10); return n > 0 && n < 9e15 ? n : 0; }
+function cleanText(v, max) { return String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').replace(/\s{3,}/g, '  ').trim().slice(0, max); }
+function clean(v, max) { return String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max); }
+function json(d, s = 200) { return new Response(JSON.stringify(d), { status: s, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } }); }
+function sb(env) { const u = String(env.SUPABASE_URL || '').replace(/\/+$/, ''); const k = env.SUPABASE_SERVICE_ROLE_KEY || ''; return u && k ? { url: u, svc: k } : null; }
+function hdr(c, extra) { return Object.assign({ apikey: c.svc, Authorization: 'Bearer ' + c.svc, 'Content-Type': 'application/json' }, extra || {}); }
+async function userId(request, c) {
+  const token = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
+  if (!token) return '';
+  try {
+    const r = await fetch(c.url + '/auth/v1/user', { headers: { apikey: c.svc, Authorization: 'Bearer ' + token } });
+    if (!r.ok) return '';
+    const u = await r.json();
+    return u && u.id && /^[0-9a-f-]{36}$/i.test(u.id) ? u.id : '';
+  } catch { return ''; }
+}
