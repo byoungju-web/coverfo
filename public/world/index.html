@@ -12,7 +12,8 @@
      · 내 기록: 내가 올린 세계 배틀 자랑과 받은 응원
      · 시안의 시연 숫자(점수·표·가짜 상대·가짜 댓글)는 넣지 않음 — 모두 실제로 올라온 글과 응원만 보여 줌
      · 서버: /api/ticket (board=world) — 로그인 · 닉네임 · 만 14세 · 내 나라(접속한 나라) 언어 글자로만 · 욕설·부정적인 말·판매·연락처·링크 막음 · 신고 3번 숨김
-     · 나라 = 접속한 나라(서버가 정함 · 화면에서 바꿀 수 없음) · 사진은 올리지 않음(글 자랑만)
+     · 나라 = 접속한 나라(서버가 정함 · 화면에서 바꿀 수 없음)
+     · v657 📷 사진 최대 5장(공용 /cf-board.js · 위치정보 빠진 jpg) · 💬 자랑마다 댓글·답글
      · 저장: 이 폰 localStorage cf-world-v1 (고른 주제 · 이미 본 배틀) -->
 <style>
 :root{--p:#6D28D9;--pd:#4C1D95;--ac:#FACC15;--or:#F97316;--sf:#FFFAF4;--ink:#221736;--mu:#6B5F7D;--ln:#EADFF5}
@@ -86,6 +87,8 @@ h2{margin:22px 0 0;font-size:16px;font-weight:900}
 .mn{flex:none;border:0;background:none;padding:4px;font-size:14px;color:var(--mu)}
 .tg{display:inline-block;margin-top:6px;border-radius:99px;background:#F5F3FF;padding:2px 8px;font-size:11px;font-weight:800;color:var(--pd)}
 .mo{display:block;width:100%;margin-top:10px;border:1px solid var(--ln);border-radius:14px;background:#fff;padding:10px;font-size:13px;font-weight:800}
+.vc .vp{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:14px;margin-bottom:8px;background:#f1eff4}.vc{position:relative}.vc .vn{position:absolute;top:18px;right:18px;border-radius:99px;background:rgba(0,0,0,.55);color:#fff;padding:1px 7px;font-size:11px;font-weight:800}
+.vc .vb{display:flex;gap:10px;justify-content:center}
 .pop{animation:pop .25s ease}@keyframes pop{0%{transform:scale(.94)}60%{transform:scale(1.04)}100%{transform:scale(1)}}
 footer{padding:14px 16px 22px;border-top:1px solid var(--ln);text-align:center;font-size:11px;color:var(--mu)}
 #toast{position:fixed;left:50%;bottom:24px;z-index:50;transform:translateX(-50%) translateY(20px);opacity:0;max-width:88vw;border-radius:14px;background:#221736;color:#fff;padding:10px 14px;font-size:13px;font-weight:700;transition:.2s;pointer-events:none}
@@ -109,9 +112,11 @@ footer{padding:14px 16px 22px;border-top:1px solid var(--ln);text-align:center;f
   <footer>© 2026 coverfo All Rights Reserved.</footer>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
+<script src="/cf-board.js?v=1"></script><!-- v657 📷💬 사진 · 댓글 -->
 <script>
 (function(){
 "use strict";
+window.cfBoardMe=function(){ return (typeof V!=="undefined"&&V.me)||{}; };
 var $=function(id){ return document.getElementById(id); };
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
 var tt=null; function toast(m){ var t=$("toast"); t.textContent=m; t.classList.add("on"); clearTimeout(tt); tt=setTimeout(function(){ t.classList.remove("on"); },2800); }
@@ -225,8 +230,9 @@ function drawBattle(){
       comp='<div class="box"><div class="me"><span class="f" aria-hidden="true">'+mf+'</span><span>내 나라: '+esc(mn)+' <small style="font-weight:600;color:var(--mu)">(지금 접속한 나라)</small></span></div>'
         +'<div class="pv"><div class="a"><span>'+mf+' '+esc(mn)+'</span><i aria-hidden="true">'+tp.e+'</i></div><div><small>'+tp.n+'</small><p id="pvT">'+esc(V.draft||"자랑 한 줄을 적어 줘")+'</p><small>by '+esc(me.nick||"나")+'</small></div></div>'
         +'<label class="l" for="body">자랑 한 줄</label><textarea class="in" id="body" rows="2" maxlength="120" placeholder="예: '+esc(sg[0]||"오늘 코디 어때?")+'">'+esc(V.draft||"")+'</textarea><div class="cnt" id="len">'+(V.draft||"").length+'/120</div>'
+        +'<div data-cfb-pick data-board="world"></div>'
         +(sg.length?'<div class="sug">'+sg.map(function(s){ return '<button type="button" data-sug="'+esc(s)+'">'+esc(s)+'</button>'; }).join("")+'</div>':'')
-        +'<p class="rule">'+(need?esc(mn)+'에서는 '+esc(need.label)+'로 써야 올라가요. ':'')+'욕설·부정적인 말·판매·연락처·링크는 올라가지 않아요. 사진은 올리지 않아요(글 자랑만).</p></div>';
+        +'<p class="rule">'+(need?esc(mn)+'에서는 '+esc(need.label)+'로 써야 올라가요. ':'')+'욕설·부정적인 말·판매·연락처·링크는 올라가지 않아요. 사진은 5장까지 · 사진 속 위치 정보는 빼고 올라가요.</p></div>';
     }
     var can=me.login&&me.has_profile&&me.age_ok;
     return head("내 자랑을 소개해 줘",2,tp.e+' '+tp.n+' 배틀 · 올린 자랑은 다른 나라 사람들의 배틀에 나가요.')+msgHtml()+comp
@@ -242,9 +248,10 @@ function drawBattle(){
   else {
     var A=V.pair[0], B=V.pair[1], done=!!V.picked, tot=A.likes+B.likes, pa=tot?Math.round(A.likes/tot*100):50;
     function card(x,cls){ var win=done&&V.picked===x.id;
-      return '<article class="vc'+(win?" win pop":"")+'"><span class="f" aria-hidden="true">'+flag(x.country)+'</span><span class="c">'+esc(cname(x.country))+'</span><span class="n">'+esc(x.nick)+'</span><p>'+esc(x.body)+'</p>'
+      var ph=(x.media||[]).filter(function(u){ return /^\/media\/tk\//.test(u); });
+      return '<article class="vc'+(win?" win pop":"")+'">'+(ph.length?'<img class="vp" src="'+esc(ph[0])+'" alt="'+esc(x.nick)+'님 자랑 사진" loading="lazy">'+(ph.length>1?'<span class="vn">+'+(ph.length-1)+'</span>':''):'')+'<span class="f" aria-hidden="true">'+flag(x.country)+'</span><span class="c">'+esc(cname(x.country))+'</span><span class="n">'+esc(x.nick)+'</span><p>'+esc(x.body)+'</p>'
         +(done?'<span class="h">♥ '+x.likes+'</span>':'<button type="button" class="pk'+cls+'" data-pick="'+x.id+'">이쪽 응원 ♥</button>')
-        +'<button type="button" class="rp" data-rep="'+x.id+'">신고</button></article>'; }
+        +'<span class="vb"><button type="button" class="rp" data-cfb-cm="'+x.id+'">💬 댓글 '+(x.cmts||0)+'</button><button type="button" class="rp" data-rep="'+x.id+'">신고</button></span></article>'; }
     body='<div class="vs">'+card(A,"")+'<div class="vsx" aria-hidden="true">VS</div>'+card(B," o")+'</div>'
       +(done?'<div class="bar"><div class="r"><span>'+flag(A.country)+' ♥ '+A.likes+'</span><span>♥ '+B.likes+' '+flag(B.country)+'</span></div><div class="t"><i style="width:'+pa+'%"></i><u></u></div><p class="rule" style="text-align:center;margin-top:6px">지금까지 받은 실제 응원 수예요</p></div>'
         +'<button type="button" class="go or" id="nextP">다음 배틀 ›</button>':'<p class="rule" style="text-align:center">더 멋진 자랑에 응원(♥)을 눌러 줘. 1명이 한 자랑에 1번만 눌러요.</p>');
@@ -270,7 +277,8 @@ function item(x){ var tp=tpOf(x.topic);
   return '<div class="it"><div class="h"><span class="f" aria-hidden="true">'+flag(x.country)+'</span><div class="n">'+esc(x.nick)+' · '+esc(cname(x.country))+'<small>'+esc(ago(x.at))+'</small></div>'
     +'<button type="button" class="lk'+(x.liked?" on":"")+'" data-like="'+x.id+'" aria-pressed="'+(x.liked?"true":"false")+'" aria-label="응원 '+x.likes+'개">'+heart(x.liked)+x.likes+'</button>'
     +'<button type="button" class="mn" data-'+(x.mine?"del":"rep")+'="'+x.id+'" aria-label="'+(x.mine?"내 자랑 지우기":"신고하기")+'">'+(x.mine?"🗑":"⋯")+'</button></div>'
-    +'<p>'+esc(x.body)+'</p><span class="tg">'+tp.e+' '+tp.n+'</span></div>'; }
+    +(window.cfBoardPhotos?'<div style="margin:8px -12px 0">'+cfBoardPhotos(x)+'</div>':'')
+    +(x.body?'<p>'+esc(x.body)+'</p>':'')+'<span class="tg">'+tp.e+' '+tp.n+'</span> <button type="button" class="lk" data-cfb-cm="'+x.id+'" style="margin-left:6px">💬 '+(x.cmts||0)+'</button></div>'; }
 function drawMine(){
   var h=head("내 기록",0,"내가 올린 세계 배틀 자랑과 받은 응원이에요.");
   if(V.mine===null) return h+'<div class="empty">불러오는 중…</div>';
@@ -284,9 +292,9 @@ function drawMine(){
 /* ── 동작 ── */
 function go3(){ V.step=3; V.msg=null; V.opp=""; V.pair=null; draw(); loadTopic().then(function(){ makePair(); draw(); }); }
 function postBrag(){
-  var e=$("body"), t=e?e.value.trim():""; if(!t){ V.msg={ok:false,t:"자랑을 먼저 적어 주세요."}; return draw(); }
+  var e=$("body"), t=e?e.value.trim():""; if(!t&&!(window.cfBoardPending&&cfBoardPending())){ V.msg={ok:false,t:"사진을 고르거나 자랑을 적어 주세요."}; return draw(); }
   V.busy=true; V.msg=null; V.draft=t; draw();
-  post("/api/ticket",{op:"add",board:"world",topic:ST.topic,body:t}).then(function(){ V.busy=false; V.draft=""; toast("자랑을 올렸어요 — 이제 다른 나라 배틀에 응원해 보세요"); go3(); },
+  (window.cfBoardPost?cfBoardPost(post,{op:"add",board:"world",topic:ST.topic,body:t}):post("/api/ticket",{op:"add",board:"world",topic:ST.topic,body:t})).then(function(){ V.busy=false; V.draft=""; toast("자랑을 올렸어요 — 이제 다른 나라 배틀에 응원해 보세요"); go3(); },
     function(er){ V.busy=false; V.msg={ok:false,t:er.login?"로그인하면 자랑을 올릴 수 있어요":(er.msg||"올리지 못했어요")}; if(er.j&&er.j.profile&&V.me) V.me.has_profile=false; draw(); });
 }
 function setLike(id,liked,likes){ [V.items,V.top||[],V.mine||[]].forEach(function(L){ L.forEach(function(x){ if(x.id===id){ x.liked=liked; x.likes=likes; } }); }); }

@@ -29,6 +29,7 @@
     var p = pick(), has = false;
     sel.innerHTML = ALL.map(function (x) { var on = x[0] === p; if (on) has = true; return '<option value="' + x[0] + '"' + (on ? " selected" : "") + ">" + esc(x[1]) + "</option>"; }).join("") + (has ? "" : '<option value="' + esc(p) + '" selected>' + esc(p) + "</option>");
     txt.textContent = label(p);
+    sel.setAttribute("aria-label", "화면 언어 · Language: " + label(p)); if (sel.parentNode) sel.parentNode.title = label(p);
     var c = txt.nextSibling; if (c) c.textContent = p === "auto" ? "Auto" : String(p).toUpperCase();
   }
   function langBox(h) {
@@ -60,6 +61,7 @@
     ".cf-hlang select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;border:0}" +
     ".cf-hlang .c{display:none;font-size:12.5px}.cf-hlang.sm{padding:0 7px;gap:2px}.cf-hlang.sm .t{display:none}.cf-hlang.sm .c{display:inline}" +
     ".cf-hlang:focus-within{outline:3px solid #7c3aed;outline-offset:2px}" +
+    ".cf-hlang,.cf-hlang.sm{width:40px;height:40px;padding:0;gap:0;justify-content:center}.cf-hlang .g{font-size:20px}.cf-hlang .t,.cf-hlang .c,.cf-hlang .v{display:none!important}" +   /* v657 🌐 마크만 (나라 말 이름은 안 보임 · 누르면 목록) */
     /* ③ 헤더 줄: 메뉴 · 로고를 왼쪽에 붙이고 로그인은 오른쪽 끝 (React 가 그린 순서와 상관없이) */
     "header>div:first-child{justify-content:flex-start!important;gap:8px!important}" +
     "header>div:first-child>#cf-menu-btn{order:0}header>div:first-child>div.flex.items-center.gap-3{order:1}" +

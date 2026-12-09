@@ -178,6 +178,7 @@ table.co{width:100%;border-collapse:collapse;font-size:12.5px}table.co td{border
 <div id="ovw"></div>
 <div class="toast" id="toast"></div>
 
+<script src="/cf-board.js?v=1"></script><!-- v657 📷💬 공용 게시판 -->
 <script>
 (function(){
 "use strict";
@@ -438,6 +439,11 @@ $("tSave").onclick=function(){
   ST.trip={lang:$("tLang").value,home:$("tHome").value.trim().slice(0,40),air:$("tAir").value,dep:dep,ret:ret,hotel:$("tHotel").value.trim().slice(0,80),people:Math.min(20,Math.max(0,parseInt($("tPpl").value,10)||0))};
   ST.stage=""; save(); drawTrip(); drawSteps(); $("tEd").hidden=true; toast("Saved · 저장했어요 — "+STG[SI(autoStage())][3]);
 };
+/* v657 📷💬 게시판 → 공용 /cf-board.js — 인스타그램식(글마다 ♥·💬 댓글·답글) · 사진 5장 · '한국어/모든 나라' 칸 없앰 (늘 모든 나라 글 · 최신순/인기순) */
+var CFB=window.cfBoard?window.cfBoard({"board": "kortrip", "photos": 5, "empty": "No reviews yet · 아직 후기가 없어요", "ph": "How was your trip? · 여행 어땠어요?", "anylang": true, "en": true,C:C}):null;
+function loadC(more){ return CFB?CFB.load(more):Promise.resolve(); }
+function drawC(){ if(CFB) CFB.draw(); }
+function addC(){ if(CFB) CFB.submit(); }
 document.addEventListener("click",function(e){
   if(e.target.id==="pvX"){ IMG=""; thumb=""; drawPv(); return; }
   if(e.target.id==="ovX"||e.target.classList&&e.target.classList.contains("ov")){ $("ovw").innerHTML=""; return; }

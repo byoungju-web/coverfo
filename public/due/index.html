@@ -116,14 +116,8 @@ h2.h{margin:8px 0 0;font-size:26px;font-weight:900;line-height:1.25;overflow-wra
   <section class="pr" aria-label="진행 단계" id="prog"></section>
   <section class="sec" aria-live="polite" id="view"></section>
 
-  <section class="cm" aria-label="마감 후기">
-    <div class="hd2"><div><h2>마감 후기</h2><p id="cmSub">다른 사람들의 마감 이야기예요</p></div><span class="cnt" id="cmCnt">0개</span></div>
-    <div class="tabs" id="cmTabs"></div>
-    <div class="comp" id="comp"></div>
-    <ul class="list" id="cmList"></ul>
-    <p class="foot">✦ 후기는 접속한 나라의 언어(글자)로 써야 올라가요. 욕설·비하, 부정적인 말, 양도·판매, 연락처·링크는 올라가지 않아요. 신고가 3번 쌓이면 숨겨지고 관리자가 확인해요.</p>
-  </section>
-</main>
+  <!-- v657 마감 후기 게시판은 없앰 (꼭 필요한 비서에만 게시판) -->
+  </main>
 <div class="toast" id="toast"></div>
 <script>
 (function(){
@@ -278,6 +272,10 @@ function addC(){
     function(er){ C.busy=false; C.msg={ok:false,t:er.login?"로그인하면 후기를 쓸 수 있어요":(er.msg||"올리지 못했어요")}; if(er.j&&er.j.profile&&C.me) C.me.has_profile=false; drawC(); });
 }
 
+/* v657 마감 후기 게시판 없앰 — 꼭 필요한 비서에만 게시판을 남김 (이미 올라온 글은 서버에 그대로 · 이 화면에서만 안 보임) */
+function loadC(){ return Promise.resolve(); }
+function drawC(){}
+function addC(){}
 document.addEventListener("click",function(e){
   var b=e.target.closest("button"); if(!b) return; var id=b.id;
   if(id==="close"){ try{ if(window.parent!==window&&window.parent.cfPageClose){ window.parent.cfPageClose(); return; } }catch(x){} location.href="/"; return; }

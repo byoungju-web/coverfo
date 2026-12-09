@@ -123,14 +123,8 @@ h1{margin:18px 0 0;font-size:clamp(27px,8vw,34px);font-weight:900;line-height:1.
     <div class="body" id="view"></div>
   </section>
 
-  <section class="cm" aria-label="후기 댓글">
-    <div class="hd"><div><h2>후기 댓글</h2><p id="cmSub">다른 팬들의 티켓팅 후기예요</p></div><span class="cnt" id="cmCnt">0개</span></div>
-    <div class="tabs" id="cmTabs"></div>
-    <div class="comp" id="comp"></div>
-    <div class="list" id="cmList"></div>
-    <p class="foot">✦ 댓글은 접속한 나라의 언어(글자)로 써야 올라가요. 욕설·비하, 부정적인 말, 양도·판매·매크로, 연락처·링크는 올라가지 않아요. 신고가 3번 쌓이면 숨겨지고 관리자가 확인해요.</p>
-  </section>
-</main>
+  <!-- v657 후기 댓글 게시판은 없앰 (꼭 필요한 비서에만 게시판) -->
+  </main>
 <div class="toast" id="toast"></div>
 <script>
 (function(){
@@ -199,7 +193,7 @@ function draw(){
      +'<p>'+esc(ST.site)+' 앱·누리집에서 시간 맞춰 직접 예매해요. 포도야는 대신 예매하거나 결제하지 않아요.</p>'
      +(d?'<div class="cd">'+esc(left(d))+'</div>':'')
      +'<ul class="plan">'+S5.map(function(s,i){ return '<li><em>'+(i+1)+'순위</em><span>'+esc(s)+'</span></li>'; }).join("")+'</ul>'
-     +(ST.result?'<div class="res'+(ST.result==="win"?"":" w")+'" style="margin-top:12px">'+(ST.result==="win"?"🎉 잡았어요! 모바일 티켓·입장 방법은 예매처 앱의 예매 내역에서 확인해요. 아래에 후기를 남겨 주세요.":"😢 이번엔 못 잡았어요. 무통장 입금 기한이 지나면 취소표가 풀리는 경우가 많아요. 예매처의 취소표 시간을 다시 노려 봐요.")+'</div>'
+     +(ST.result?'<div class="res'+(ST.result==="win"?"":" w")+'" style="margin-top:12px">'+(ST.result==="win"?"🎉 잡았어요! 모바일 티켓·입장 방법은 예매처 앱의 예매 내역에서 확인해요.":"😢 이번엔 못 잡았어요. 무통장 입금 기한이 지나면 취소표가 풀리는 경우가 많아요. 예매처의 취소표 시간을 다시 노려 봐요.")+'</div>'
        :'<p style="margin-top:12px;font-weight:800;color:var(--ink)">티켓팅 끝나면 결과를 눌러 주세요</p><div class="two"><button type="button" id="tWin" style="background:var(--mint)">🎉 잡았어</button><button type="button" id="tLose" style="background:var(--peach)">😢 못 잡았어</button></div>')
      +'<div class="warn">⚠️ 매크로처럼 예매 과정을 우회해 사는 것(부정구매)과 상습·영업으로 웃돈을 받고 되파는 것(부정판매)은 공연법으로 금지돼요. 웃돈 붙은 양도표는 사기도 많으니 조심해요.</div></div>'
      +'<button class="dark" id="tNew" style="background:#fff;color:var(--ink)">↺ 다른 공연 준비하기</button>';
@@ -279,6 +273,10 @@ function addC(){
     function(er){ C.busy=false; C.msg={ok:false,t:er.login?"로그인하면 댓글을 쓸 수 있어요":(er.msg||"올리지 못했어요")}; if(er.j&&er.j.profile&&C.me) C.me.has_profile=false; drawC(); });
 }
 
+/* v657 후기 댓글 게시판 없앰 — 꼭 필요한 비서에만 게시판을 남김 (이미 올라온 글은 서버에 그대로 · 이 화면에서만 안 보임) */
+function loadC(){ return Promise.resolve(); }
+function drawC(){}
+function addC(){}
 document.addEventListener("click",function(e){
   var b=e.target.closest("button"); if(!b) return; var id=b.id;
   if(id==="close"){ try{ if(window.parent!==window&&window.parent.cfPageClose){ window.parent.cfPageClose(); return; } }catch(x){} location.href="/"; return; }

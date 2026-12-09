@@ -109,14 +109,8 @@ h1{margin:10px 0 0;text-align:center;font-size:28px;font-weight:900;line-height:
   <section class="card"><div class="hd">✦ 오늘의 덕질 브리핑</div><div class="bd" id="view"></div></section>
   <p class="note">새 소식은 네이버 뉴스 검색 결과(기사 제목·소개)예요. 포도야가 지어내지 않아요.</p>
 
-  <section class="cm" aria-label="덕질 후기">
-    <div class="hd2"><div><h2>덕질 후기</h2><p id="cmSub">다른 팬들의 덕질 후기예요</p></div><span class="cnt" id="cmCnt">0개의 후기</span></div>
-    <div class="tabs" id="cmTabs"></div>
-    <div class="comp" id="comp"></div>
-    <div class="list" id="cmList"></div>
-    <p class="foot">✦ 후기는 접속한 나라의 언어(글자)로 써야 올라가요. 욕설·비하, 부정적인 말, 양도·판매, 연락처·링크는 올라가지 않아요. 신고가 3번 쌓이면 숨겨지고 관리자가 확인해요.</p>
-  </section>
-</main>
+  <!-- v657 덕질 후기 게시판은 없앰 (꼭 필요한 비서에만 게시판) -->
+  </main>
 <div class="toast" id="toast"></div>
 <script>
 (function(){
@@ -286,6 +280,10 @@ function addC(){
     function(er){ C.busy=false; C.msg={ok:false,t:er.login?"로그인하면 후기를 쓸 수 있어요":(er.msg||"올리지 못했어요")}; if(er.j&&er.j.profile&&C.me) C.me.has_profile=false; drawC(); });
 }
 
+/* v657 덕질 후기 게시판 없앰 — 꼭 필요한 비서에만 게시판을 남김 (이미 올라온 글은 서버에 그대로 · 이 화면에서만 안 보임) */
+function loadC(){ return Promise.resolve(); }
+function drawC(){}
+function addC(){}
 document.addEventListener("click",function(e){
   var b=e.target.closest("button"); if(!b) return; var id=b.id;
   if(id==="close"){ try{ if(window.parent!==window&&window.parent.cfPageClose){ window.parent.cfPageClose(); return; } }catch(x){} location.href="/"; return; }
