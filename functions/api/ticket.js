@@ -1,6 +1,7 @@
 // functions/api/ticket.js — coverfo 🎟️ 티켓팅 비서 · 후기 댓글 (v631) · v632 💜 덕질 후기도 같은 규칙으로 (board=fan)
 // © 2026 coverfo All Rights Reserved
 //
+//   v656 🌍 board=world 세계 배틀 (나라·주제 저장 · op=rank 나라별 순위) — 아래 BOARDS 설명 참고
 //   v632 board=ticket(기본) | fan | home1(v633 🏠 자취 후기) | due(v634 ⏰ 마감 후기) | brag(v635 🏆 자랑 배틀판) | short(v636 🎬 숏폼 후기) | ootd(v637 👗 코디 배틀판) | meme(v638 😂 밈 게시판) | taste(v639 🍇 취향 게시판) | roulette(v640 🎡 챌린지 후기) | duet(v641 🎤 듀엣 게시판) | cheer(v642 💌 익명 응원 · 닉네임 숨김) — 게시판 나눔 (GET 은 ?board= · POST add 는 {board}) · 필요한 것: sql/cf_ticket_v2.sql 1회 실행
 //   GET  /api/ticket?op=list&view=me|all&sort=new|top&before=   → { ok, items, me }
 //        · view=me  : 내가 있는 나라의 언어로 쓴 댓글만 (기본)  · view=all : 모든 언어
@@ -22,7 +23,13 @@
 //   · 결제·크레딧 코드는 건드리지 않음 (댓글은 무료)
 
 const PAGE = 30, HIDE_AT = 3, MAX_LEN = 120, GAP_SEC = 20, MAX_DAY = 30;
-const BOARDS = ['ticket', 'fan', 'home1', 'due', 'brag', 'short', 'ootd', 'meme', 'taste', 'roulette', 'duet', 'cheer', 'room', 'playlist', 'kortrip'];
+const BOARDS = ['ticket', 'fan', 'home1', 'due', 'brag', 'short', 'ootd', 'meme', 'taste', 'roulette', 'duet', 'cheer', 'room', 'playlist', 'kortrip', 'world'];
+// v656 🌍 세계 배틀(board=world) — 자랑마다 '올린 나라'(접속 나라 · 화면 값은 믿지 않음)와 주제를 같이 저장해 나라끼리 겨룸
+//   · 필요한 것: sql/cf_ticket_v3_world.sql 1회 실행 (country · topic 칸)  · 다른 게시판은 지금처럼 나라를 저장하지 않음
+//   · GET ...&board=world&topic=fashion|room|food|view|talent&mine=1&span=week
+//   · GET /api/ticket?op=rank&board=world → 최근 7일 나라별 { country, name, posts, likes } (응원 ♥ 많은 순) — 실제 글·응원만 셈
+const WORLD = 'world', TOPICS = ['fashion', 'room', 'food', 'view', 'talent'];
+function topicOf(v) { return TOPICS.includes(String(v || '')) ? String(v) : ''; }
 const ANYLANG = new Set(['kortrip']);   // v645 ✈️ 한국 여행 후기 — 한국에 온 외국인이 쓰므로 접속 나라 언어 대신 어느 언어든(욕설·부정적인 말·판매 막기는 그대로)
 const ANON = new Set(['cheer']);   // v642 💌 익명 응원 — 다른 사람에게는 닉네임 대신 '익명' (서버에는 신고·삭제 확인용으로 그대로 저장)   // v632 · v633 🏠 자취 후기 · v634 ⏰ 마감 후기 · v635 🏆 자랑 배틀판 · v636 🎬 숏폼 후기 · v637 👗 코디 배틀판 · v638 😂 밈 게시판 · v639 🍇 취향 게시판 · v640 🎡 챌린지 후기 · v641 🎤 듀엣 게시판 · v642 💌 익명 응원(닉네임 대신 '익명')
 function boardOf(v) { return BOARDS.includes(String(v || '')) ? String(v) : 'ticket'; }
@@ -108,6 +115,7 @@ export async function onRequestGet(context) {
   const url = new URL(request.url);
   const uid = await userId(request, c);
   const country = countryOf(request);
+  if (url.searchParams.get('op') === 'rank') return json(await worldRank(c));   // v656 🌍 나라별 순위
   const need = ANYLANG.has(boardOf(url.searchParams.get('board'))) ? '' : (COUNTRY[country] || '');
   const p = uid ? await profile(c, uid) : null;
   const me = { login: !!uid, nick: p ? p.nick : '', has_profile: !!p, age_ok: p ? !!p.age_ok : null, country, country_name: CNAME[country] || '', need: need ? { code: need, label: LANGS[need] } : null };
@@ -115,7 +123,11 @@ export async function onRequestGet(context) {
   const sort = url.searchParams.get('sort') === 'top' ? 'top' : 'new';
   const before = num(url.searchParams.get('before'));
   const board = boardOf(url.searchParams.get('board'));
-  let q = `cf_ticket_comments?status=eq.live&board=eq.${board}&select=id,user_id,nick,lang,body,likes,created_at`;
+  const W = board === WORLD;
+  let q = `cf_ticket_comments?status=eq.live&board=eq.${board}&select=id,user_id,nick,lang,body,likes,created_at${W ? ',country,topic' : ''}`;
+  if (W && topicOf(url.searchParams.get('topic'))) q += `&topic=eq.${topicOf(url.searchParams.get('topic'))}`;
+  if (W && url.searchParams.get('mine') === '1') { if (!uid) return json({ ok: true, items: [], me, view, sort, board, more: false }); q += `&user_id=eq.${uid}`; }
+  if (url.searchParams.get('span') === 'week') q += `&created_at=gte.${new Date(Date.now() - 7 * 864e5).toISOString()}`;   // v656 최근 7일
   if (view === 'me') q += need === 'vi' || need === 'latin' ? '&lang=in.(vi,latin)' : `&lang=eq.${need}`;
   if (url.searchParams.get('span') === 'day') q += `&created_at=gte.${new Date(Date.now() - 864e5).toISOString()}`;   // v635 최근 24시간
   if (before && sort === 'new') q += `&id=lt.${before}`;
@@ -123,7 +135,7 @@ export async function onRequestGet(context) {
   const rows = (await get(c, q)) || [];
   let liked = new Set();
   if (uid && rows.length) { const l = (await get(c, `cf_ticket_likes?user_id=eq.${uid}&comment_id=in.(${rows.map((r) => r.id).join(',')})&select=comment_id`)) || []; liked = new Set(l.map((x) => x.comment_id)); }
-  const items = rows.map((r) => ({ id: r.id, nick: ANON.has(board) ? '익명' : r.nick, lang: r.lang, body: r.body, likes: r.likes, at: r.created_at, mine: !!uid && r.user_id === uid, liked: liked.has(r.id) }));
+  const items = rows.map((r) => Object.assign({ id: r.id, nick: ANON.has(board) ? '익명' : r.nick, lang: r.lang, body: r.body, likes: r.likes, at: r.created_at, mine: !!uid && r.user_id === uid, liked: liked.has(r.id) }, W ? { country: r.country || '', topic: r.topic || '' } : {}));
   return json({ ok: true, items, me, view, sort, board, more: rows.length === PAGE });
 }
 
@@ -166,10 +178,14 @@ export async function onRequestPost(context) {
     const since = new Date(Date.now() - GAP_SEC * 1000).toISOString(), day = new Date(Date.now() - 864e5).toISOString();
     if (await count(c, `cf_ticket_comments?user_id=eq.${uid}&created_at=gte.${since}`)) return json({ error: `${GAP_SEC}초 뒤에 다시 써 주세요` }, 429);
     if ((await count(c, `cf_ticket_comments?user_id=eq.${uid}&created_at=gte.${day}`)) >= MAX_DAY) return json({ error: `하루 ${MAX_DAY}개까지 쓸 수 있어요` }, 429);
-    const r = await fetch(`${c.url}/rest/v1/cf_ticket_comments`, { method: 'POST', headers: hdr(c, { Prefer: 'return=representation' }), body: JSON.stringify({ user_id: uid, nick: p.nick, lang: L.got, body, board: boardOf(b.board) }) });
+    const W = boardOf(b.board) === WORLD, tp = topicOf(b.topic);
+    if (W && !tp) return json({ error: '배틀 주제를 골라 주세요' }, 400);
+    const ins = { user_id: uid, nick: p.nick, lang: L.got, body, board: boardOf(b.board) };
+    if (W) { ins.country = country; ins.topic = tp; }   // v656 🌍 세계 배틀만 나라·주제 저장
+    const r = await fetch(`${c.url}/rest/v1/cf_ticket_comments`, { method: 'POST', headers: hdr(c, { Prefer: 'return=representation' }), body: JSON.stringify(ins) });
     if (!r.ok) return json({ error: '댓글을 올리지 못했어요 (' + r.status + ')' }, 500);
     const row = (await r.json())[0];
-    return json({ ok: true, item: { id: row.id, nick: ANON.has(boardOf(b.board)) ? '익명' : p.nick, lang: L.got, body, likes: 0, at: row.created_at, mine: true, liked: false } });
+    return json({ ok: true, item: Object.assign({ id: row.id, nick: ANON.has(boardOf(b.board)) ? '익명' : p.nick, lang: L.got, body, likes: 0, at: row.created_at, mine: true, liked: false }, W ? { country, topic: tp } : {}) });
   }
 
   if (op === 'like') {
@@ -197,6 +213,16 @@ export async function onRequestPost(context) {
   }
 
   return json({ error: '알 수 없는 요청입니다' }, 400);
+}
+
+/* v656 🌍 세계 배틀 나라별 순위 — 최근 7일 올라온 자랑(숨김·지운 글 빼고)의 실제 응원 수 합 · 지어낸 점수 없음 */
+async function worldRank(c) {
+  const since = new Date(Date.now() - 7 * 864e5).toISOString();
+  const rows = (await get(c, `cf_ticket_comments?status=eq.live&board=eq.${WORLD}&created_at=gte.${since}&select=country,likes&limit=5000`)) || [];
+  const m = {};
+  rows.forEach((r) => { const k = /^[A-Z]{2}$/.test(String(r.country || '')) ? r.country : ''; if (!k) return; const x = m[k] || (m[k] = { country: k, name: CNAME[k] || k, posts: 0, likes: 0 }); x.posts += 1; x.likes += Number(r.likes) || 0; });
+  const list = Object.values(m).sort((a, b) => b.likes - a.likes || b.posts - a.posts);
+  return { ok: true, since, list };
 }
 
 /* ── 도우미 (trip.js 와 같은 방식) ── */

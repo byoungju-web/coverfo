@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#6D28D9">
+<title>🌍 세계 배틀 · podoya</title>
+<!-- coverfo 🌍 세계 배틀 — public/world/index.html (v656 · 🤖 포도야 비서 '소통' · 보내 주신 World Brag Battle · English Español VS 시안 기준)
+     © 2026 coverfo All Rights Reserved
+     · 배틀: ① 주제 고르기 → ② 내 자랑 한 줄 올리기(건너뛰기 가능) → ③ 다른 나라 자랑끼리 VS — 더 멋진 쪽에 응원(♥) → 다음 배틀
+     · 세계 랭킹: 최근 7일 나라별 실제 응원(♥) 합 · 자랑 수 / 이번 주 응원 많은 자랑
+     · 내 기록: 내가 올린 세계 배틀 자랑과 받은 응원
+     · 시안의 시연 숫자(점수·표·가짜 상대·가짜 댓글)는 넣지 않음 — 모두 실제로 올라온 글과 응원만 보여 줌
+     · 서버: /api/ticket (board=world) — 로그인 · 닉네임 · 만 14세 · 내 나라(접속한 나라) 언어 글자로만 · 욕설·부정적인 말·판매·연락처·링크 막음 · 신고 3번 숨김
+     · 나라 = 접속한 나라(서버가 정함 · 화면에서 바꿀 수 없음) · 사진은 올리지 않음(글 자랑만)
+     · 저장: 이 폰 localStorage cf-world-v1 (고른 주제 · 이미 본 배틀) -->
+<style>
+:root{--p:#6D28D9;--pd:#4C1D95;--ac:#FACC15;--or:#F97316;--sf:#FFFAF4;--ink:#221736;--mu:#6B5F7D;--ln:#EADFF5}
+*{box-sizing:border-box}
+html,body{margin:0;background:#2B1A4A;overscroll-behavior-x:none}
+body{color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}button:disabled{opacity:.55;cursor:default}
+.app{max-width:440px;min-height:100dvh;margin:0 auto;background:var(--sf);display:flex;flex-direction:column;overflow-x:clip}
+header{position:sticky;top:0;z-index:20;background:var(--p);color:#fff;padding:12px 16px 12px}
+.hr{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.br{display:flex;align-items:center;gap:8px;min-width:0}
+.br img{width:36px;height:36px;border-radius:50%;background:#fff;flex:none}
+.br b{display:block;font-size:17px;font-weight:900;letter-spacing:.01em}.br small{display:block;font-size:11px;color:#DDD6FE}
+.x{flex:none;width:36px;height:36px;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:18px;font-weight:900}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:12px}
+nav button{border:0;border-radius:12px;background:rgba(255,255,255,.15);color:#fff;padding:8px 0;font-size:13px;font-weight:800}
+nav button.on{background:#fff;color:var(--p)}
+main{flex:1;padding:16px 16px 28px}
+.ht{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+h1{margin:0;font-size:clamp(23px,7vw,30px);line-height:1.1;font-weight:900;letter-spacing:-.03em;overflow-wrap:anywhere}
+.stp{flex:none;border-radius:99px;background:#EDE9FE;color:var(--p);padding:4px 9px;font-size:12px;font-weight:800}
+.sub{margin:8px 0 0;font-size:12.5px;line-height:1.6;color:var(--mu)}
+.msg{margin:12px 0 0;border-radius:12px;padding:9px 12px;font-size:13px;font-weight:800}.msg.ok{background:#ECFDF5;color:#047857}.msg.no{background:#FFF1F2;color:#BE123C}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.tp{text-align:left;border:2px solid transparent;border-radius:22px;background:#fff;padding:14px;transition:transform .15s,border-color .15s}
+.tp.on{border-color:var(--p);box-shadow:0 10px 22px -12px rgba(109,40,217,.5);transform:scale(1.02)}
+.tp i{display:grid;place-items:center;width:50px;height:50px;border-radius:16px;font-size:27px;font-style:normal}
+.tp b{display:block;margin-top:10px;font-size:15.5px;font-weight:900}.tp small{display:block;margin-top:3px;font-size:12px;color:var(--mu);line-height:1.45}
+.go{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:54px;margin-top:16px;border:0;border-radius:18px;background:var(--p);color:#fff;font-size:16.5px;font-weight:900}
+.go.or{background:var(--or)}.go.w{background:#fff;color:var(--ink);border:1px solid var(--ln)}
+.row{display:flex;gap:8px}.row .go{flex:1}.row .bk{flex:none;width:54px;margin-top:16px;border:1px solid var(--ln);border-radius:18px;background:#fff;font-size:18px;font-weight:900}
+.box{margin-top:16px;border:1px solid var(--ln);border-radius:22px;background:#fff;padding:16px}
+.me{display:flex;align-items:center;gap:10px;border-radius:16px;background:#F5F3FF;padding:10px 12px;font-size:13.5px;font-weight:800}
+.me .f{font-size:26px;line-height:1}
+.pv{margin-top:12px;border-radius:18px;background:linear-gradient(135deg,#7C3AED,#D946EF 55%,#FB923C);color:#fff;padding:16px;min-height:150px;display:flex;flex-direction:column;justify-content:space-between}
+.pv .a{display:flex;justify-content:space-between;align-items:center}.pv .a span{border-radius:99px;background:rgba(255,255,255,.25);padding:3px 9px;font-size:12px;font-weight:800}.pv .a i{font-size:30px;font-style:normal}
+.pv p{margin:0;font-size:21px;font-weight:900;line-height:1.3;overflow-wrap:anywhere}.pv small{font-size:11.5px;opacity:.9}
+label.l{display:block;margin-top:14px;font-size:13px;font-weight:800}
+textarea.in,input.in{width:100%;margin-top:6px;border:1px solid var(--ln);border-radius:14px;background:#fff;padding:11px 12px;font-size:15px;line-height:1.5;resize:none}
+.in:focus{outline:none;border-color:var(--p)}
+.cnt{margin-top:4px;text-align:right;font-size:11px;color:var(--mu)}
+.sug{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.sug button{border:0;border-radius:99px;background:#F5F3FF;padding:6px 10px;font-size:12px;font-weight:700;color:var(--pd)}
+.rule{margin:10px 0 0;font-size:12px;line-height:1.55;color:var(--mu)}
+.ck{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:13px;font-weight:700}
+.chips{display:flex;gap:6px;overflow-x:auto;margin-top:14px;padding-bottom:2px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;border:1px solid var(--ln);border-radius:99px;background:#fff;padding:6px 11px;font-size:12.5px;font-weight:800;color:var(--mu)}.chips button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.vs{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:stretch;margin-top:14px}
+.vc{display:flex;flex-direction:column;align-items:center;text-align:center;border:2px solid var(--ln);border-radius:22px;background:#fff;padding:12px 10px;min-width:0}
+.vc.win{border-color:var(--p);box-shadow:0 10px 22px -12px rgba(109,40,217,.6)}
+.vc .f{font-size:32px;line-height:1}.vc .c{margin-top:4px;font-size:13px;font-weight:900}.vc .n{font-size:11.5px;color:var(--mu);overflow-wrap:anywhere}
+.vc p{flex:1;margin:10px 0 0;font-size:14px;font-weight:800;line-height:1.45;overflow-wrap:anywhere}
+.vc .h{margin-top:8px;font-size:12px;font-weight:800;color:#E11D48}
+.vc .pk{margin-top:10px;width:100%;border:0;border-radius:14px;background:var(--p);color:#fff;padding:10px 0;font-size:13.5px;font-weight:900}
+.vc .pk.o{background:var(--or)}
+.vc .rp{margin-top:6px;border:0;background:none;padding:2px;font-size:11px;font-weight:700;color:var(--mu)}
+.vsx{align-self:center;font-size:22px;font-weight:900;color:var(--or)}
+.bar{margin-top:12px;border-radius:16px;background:#fff;padding:10px 12px}.bar .r{display:flex;justify-content:space-between;font-size:13px;font-weight:900}
+.bar .t{display:flex;height:12px;margin-top:6px;border-radius:99px;overflow:hidden;background:#F1EFF4}.bar .t i{display:block;background:var(--p)}.bar .t u{display:block;flex:1;background:#FB923C}
+.empty{margin-top:14px;border:1px dashed var(--ln);border-radius:18px;background:#fff;padding:18px;text-align:center;font-size:13.5px;line-height:1.6;color:var(--mu)}
+.rk{display:flex;align-items:center;gap:10px;margin-top:8px;border:1px solid var(--ln);border-radius:16px;background:#fff;padding:10px 12px}
+.rk .no{width:22px;text-align:center;font-weight:900}.rk .f{font-size:24px}.rk .m{flex:1;min-width:0}
+.rk .m .r{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:800}.rk .m small{font-size:11.5px;color:var(--mu);font-weight:700}
+.rk .t{height:7px;margin-top:5px;border-radius:99px;background:#EDE9FE;overflow:hidden}.rk .t i{display:block;height:100%;border-radius:99px;background:var(--p)}
+.top1{display:flex;align-items:center;gap:12px;margin-top:14px;border-radius:22px;background:var(--p);color:#fff;padding:14px}
+.top1 .f{font-size:38px}.top1 small{display:block;font-size:11.5px;color:#DDD6FE}.top1 b{display:block;font-size:21px;font-weight:900}
+h2{margin:22px 0 0;font-size:16px;font-weight:900}
+.it{margin-top:8px;border:1px solid var(--ln);border-radius:16px;background:#fff;padding:12px}
+.it .h{display:flex;align-items:center;gap:8px}.it .h .f{font-size:20px}.it .h .n{flex:1;min-width:0;font-size:13px;font-weight:800;overflow-wrap:anywhere}.it .h small{display:block;font-size:11px;font-weight:600;color:var(--mu)}
+.it p{margin:8px 0 0;font-size:14.5px;line-height:1.5;overflow-wrap:anywhere}
+.lk{flex:none;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--ln);border-radius:99px;background:#fff;padding:4px 10px;font-size:12.5px;font-weight:800}.lk.on{color:#E11D48;border-color:#FECDD3}
+.mn{flex:none;border:0;background:none;padding:4px;font-size:14px;color:var(--mu)}
+.tg{display:inline-block;margin-top:6px;border-radius:99px;background:#F5F3FF;padding:2px 8px;font-size:11px;font-weight:800;color:var(--pd)}
+.mo{display:block;width:100%;margin-top:10px;border:1px solid var(--ln);border-radius:14px;background:#fff;padding:10px;font-size:13px;font-weight:800}
+.pop{animation:pop .25s ease}@keyframes pop{0%{transform:scale(.94)}60%{transform:scale(1.04)}100%{transform:scale(1)}}
+footer{padding:14px 16px 22px;border-top:1px solid var(--ln);text-align:center;font-size:11px;color:var(--mu)}
+#toast{position:fixed;left:50%;bottom:24px;z-index:50;transform:translateX(-50%) translateY(20px);opacity:0;max-width:88vw;border-radius:14px;background:#221736;color:#fff;padding:10px 14px;font-size:13px;font-weight:700;transition:.2s;pointer-events:none}
+#toast.on{opacity:1;transform:translateX(-50%)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="hr">
+      <div class="br"><img src="/pa/podo.png" alt=""><div><b><span style="color:#FFB3CF">podo</span><span style="color:#86EFAC">ya</span></b><small>포도야 · 세계 배틀</small></div></div>
+      <button type="button" class="x" id="close" aria-label="닫기">✕</button>
+    </div>
+    <nav id="nav" aria-label="세계 배틀 메뉴">
+      <button type="button" data-tab="battle" class="on">⚔️ 배틀</button>
+      <button type="button" data-tab="rank">🏆 세계 랭킹</button>
+      <button type="button" data-tab="mine">📖 내 기록</button>
+    </nav>
+  </header>
+  <main id="main"></main>
+  <footer>© 2026 coverfo All Rights Reserved.</footer>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+(function(){
+"use strict";
+var $=function(id){ return document.getElementById(id); };
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+var tt=null; function toast(m){ var t=$("toast"); t.textContent=m; t.classList.add("on"); clearTimeout(tt); tt=setTimeout(function(){ t.classList.remove("on"); },2800); }
+
+var TOPICS=[
+  {k:"fashion",e:"👗",c:"#FDF2F8",n:"오늘의 코디",d:"오늘 입은 옷 자랑"},
+  {k:"room",e:"🛋️",c:"#EFF6FF",n:"내 방",d:"아늑한 내 공간"},
+  {k:"food",e:"🍳",c:"#FFF7ED",n:"내 요리",d:"직접 만든 한 끼"},
+  {k:"view",e:"🌇",c:"#F0FDF4",n:"내 도시 뷰",d:"창밖 풍경 자랑"},
+  {k:"talent",e:"🎤",c:"#FEFCE8",n:"내 재능",d:"숨겨 둔 재능 공개"}];
+function tpOf(k){ for(var i=0;i<TOPICS.length;i++) if(TOPICS[i].k===k) return TOPICS[i]; return TOPICS[0]; }
+var SUG={
+  fashion:{ko:["오늘은 보라색으로 맞춰 입었어요 💜","출근룩 완성! 어때요?"],ja:["今日は紫コーデにしたよ💜","通勤コーデ完成！どう？"],zh:["今天全身紫色穿搭💜","通勤穿搭完成！怎么样？"],th:["วันนี้แต่งโทนม่วงทั้งตัว 💜"],vi:["Hôm nay mặc tông tím nè 💜"],latin:["All purple outfit today 💜","Work outfit done, how is it?"]},
+  room:{ko:["창가에 작은 식물 코너 만들었어요 🌿","드디어 방 정리 끝!"],ja:["窓辺に小さな植物コーナーを作った🌿"],zh:["在窗边做了小植物角🌿"],th:["จัดมุมต้นไม้ริมหน้าต่างแล้ว 🌿"],vi:["Mình làm góc cây nhỏ bên cửa sổ 🌿"],latin:["Made a tiny plant corner by my window 🌿"]},
+  food:{ko:["오늘 김치찌개 직접 끓였어요 🍲","처음 만든 계란말이 성공!"],ja:["今日は手作りカレー🍛","初めての卵焼き成功！"],zh:["今天自己做了番茄炒蛋🍳"],th:["วันนี้ทำต้มยำกุ้งเอง 🍲"],vi:["Hôm nay tự nấu phở 🍜"],latin:["Cooked homemade pasta tonight 🍝"]},
+  view:{ko:["우리 동네 노을이 이렇게 예뻐요 🌇"],ja:["うちの街の夕焼け、きれいでしょ🌇"],zh:["我家窗外的晚霞🌇"],th:["พระอาทิตย์ตกที่บ้านฉันสวยมาก 🌇"],vi:["Hoàng hôn ở thành phố mình đẹp lắm 🌇"],latin:["The sunset from my window tonight 🌇"]},
+  talent:{ko:["기타로 한 곡 완주했어요 🎸","한 달 만에 그림 실력 늘었어요 🎨"],ja:["ギターで1曲弾けるようになった🎸"],zh:["学会用吉他弹完一首歌🎸"],th:["เล่นกีตาร์จบหนึ่งเพลงแล้ว 🎸"],vi:["Mình đã chơi trọn một bài guitar 🎸"],latin:["Played a full song on guitar 🎸"]}};
+
+/* 나라 → 깃발 · 이름 (깃발은 나라 코드로 만든 이모지) */
+var DN=null; try{ DN=new Intl.DisplayNames(["ko"],{type:"region"}); }catch(e){}
+function flag(cc){ cc=String(cc||""); if(!/^[A-Z]{2}$/.test(cc)) return "🌐"; return String.fromCodePoint(127397+cc.charCodeAt(0),127397+cc.charCodeAt(1)); }
+var KN={KR:"한국",JP:"일본",CN:"중국",TW:"대만",HK:"홍콩",TH:"태국",VN:"베트남",US:"미국",GB:"영국",CA:"캐나다",AU:"호주",PH:"필리핀",ID:"인도네시아",MY:"말레이시아",FR:"프랑스",DE:"독일",ES:"스페인",IT:"이탈리아",MX:"멕시코",BR:"브라질",IN:"인도"};   /* 서버 순위 이름과 맞춤 */
+function cname(cc,nm){ if(nm) return nm; cc=String(cc||""); if(!/^[A-Z]{2}$/.test(cc)) return "나라 모름"; if(KN[cc]) return KN[cc]; try{ return DN?DN.of(cc):cc; }catch(e){ return cc; } }
+
+/* ── 서버 (/api/ticket · board=world) ── */
+function token(){
+  try{ var c=window.__cfSbClient||(window.parent&&window.parent!==window?window.parent.__cfSbClient:null); if(c&&c.auth&&c.auth.getSession) return c.auth.getSession().then(function(r){ var s=r&&r.data&&r.data.session; return s?s.access_token:null; }); }catch(e){}
+  try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var t=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)); if(t) return Promise.resolve(t); } } }catch(e){}
+  return Promise.resolve(null);
+}
+function post(path,body){
+  return token().then(function(t){ if(!t) throw {login:1};
+    return fetch(path,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify(body)})
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(r.status===401) throw {login:1,msg:j.error}; if(!r.ok||j.error) throw {msg:j.error||("오류 "+r.status),j:j}; return j; }); }); });
+}
+function getJ(path){ return token().then(function(t){ var h={}; if(t) h.Authorization="Bearer "+t; return fetch(path,{headers:h}).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok||j.error) throw {msg:j.error||("오류 "+r.status)}; return j; }); }); }); }
+
+/* ── 상태 ── */
+var KEY="cf-world-v1", ST={topic:"fashion",seen:[]};
+try{ var s0=JSON.parse(localStorage.getItem(KEY)||"null"); if(s0&&typeof s0==="object"){ if(s0.topic) ST.topic=tpOf(s0.topic).k; if(Array.isArray(s0.seen)) ST.seen=s0.seen.slice(-200); } }catch(e){}
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){} }
+var V={tab:"battle",step:1,me:null,msg:null,busy:false,
+  items:[],loaded:false,err:"",opp:"",pair:null,picked:0,
+  rank:null,rankErr:"",top:null,mine:null,mineErr:""};
+
+function ago(s){ var t=Date.parse(s); if(!t) return ""; var m=Math.floor((Date.now()-t)/6e4); if(m<1) return "방금"; if(m<60) return m+"분 전"; var h=Math.floor(m/60); if(h<24) return h+"시간 전"; var d=Math.floor(h/24); return d<7?d+"일 전":new Date(t).toLocaleDateString("ko-KR"); }
+function heart(on){ return '<svg width="14" height="14" viewBox="0 0 24 24" fill="'+(on?"currentColor":"none")+'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>'; }
+function msgHtml(){ return V.msg?'<p class="msg '+(V.msg.ok?"ok":"no")+'" role="status">'+esc(V.msg.t)+'</p>':""; }
+
+/* ── 불러오기 ── */
+function loadTopic(){
+  V.loaded=false; V.err="";
+  return getJ("/api/ticket?op=list&board=world&view=all&sort=new&topic="+ST.topic).then(function(j){ V.me=j.me||V.me; V.items=j.items||[]; V.loaded=true; },
+    function(e){ V.loaded=true; V.items=[]; V.err=(e&&e.msg)||"배틀을 불러오지 못했어요"; });
+}
+function loadRank(){
+  V.rank=null; V.top=null; V.rankErr="";
+  return Promise.all([getJ("/api/ticket?op=rank&board=world"),getJ("/api/ticket?op=list&board=world&view=all&sort=top&span=week")]).then(function(r){ V.rank=r[0].list||[]; V.top=r[1].items||[]; V.me=r[1].me||V.me; },
+    function(e){ V.rank=[]; V.top=[]; V.rankErr=(e&&e.msg)||"랭킹을 불러오지 못했어요"; });
+}
+function loadMine(){
+  V.mine=null; V.mineErr="";
+  return getJ("/api/ticket?op=list&board=world&view=all&sort=new&mine=1").then(function(j){ V.me=j.me||V.me; V.mine=j.items||[]; },
+    function(e){ V.mine=[]; V.mineErr=(e&&e.msg)||"내 기록을 불러오지 못했어요"; });
+}
+
+/* ── VS 짝 만들기: 서로 다른 나라의 실제 자랑 2개 (내 글 빼고 · 본 배틀은 되도록 안 겹치게) ── */
+function countriesIn(){ var m={},o=[]; V.items.forEach(function(x){ if(!x.mine&&x.country&&!m[x.country]){ m[x.country]=1; o.push(x.country); } }); return o; }
+function shuffle(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function makePair(){
+  V.picked=0;
+  var pool=V.items.filter(function(x){ return !x.mine&&x.country; });
+  var fresh=pool.filter(function(x){ return ST.seen.indexOf(x.id)<0; });
+  function find(list){
+    var A=shuffle(V.opp?list.filter(function(x){ return x.country===V.opp; }):list);
+    for(var i=0;i<A.length;i++){ var my=V.me&&V.me.country;
+      var B=shuffle(list.filter(function(y){ return y.country!==A[i].country; }));
+      B.sort(function(a,b){ return (b.country===my)-(a.country===my); });   /* 내 나라 자랑이 있으면 먼저 붙임 */
+      if(B.length) return [B[0],A[i]]; }
+    return null;
+  }
+  V.pair=find(fresh)||find(pool);
+}
+
+/* ── 그리기 ── */
+function draw(){
+  document.querySelectorAll("#nav button").forEach(function(b){ b.classList.toggle("on",b.getAttribute("data-tab")===V.tab); });
+  var h="";
+  if(V.tab==="battle") h=drawBattle();
+  else if(V.tab==="rank") h=drawRank();
+  else h=drawMine();
+  $("main").innerHTML=h;
+}
+function head(t,step,sub){ return '<div class="ht"><h1>'+t+'</h1>'+(step?'<span class="stp">STEP '+step+'/3</span>':'')+'</div>'+(sub?'<p class="sub">'+sub+'</p>':''); }
+
+function drawBattle(){
+  var tp=tpOf(ST.topic), me=V.me||{};
+  if(V.step===1){
+    return head("오늘의 배틀 주제를 골라 줘",1,"주제를 고르면 그 주제로 다른 나라 사람들과 자랑을 겨뤄요. 점수는 실제로 받은 응원(♥)이에요.")
+      +'<div class="g2">'+TOPICS.map(function(t){ var on=t.k===ST.topic; return '<button type="button" class="tp'+(on?" on":"")+'" data-topic="'+t.k+'" aria-pressed="'+on+'"><i style="background:'+t.c+'" aria-hidden="true">'+t.e+'</i><b>'+t.n+'</b><small>'+t.d+'</small></button>'; }).join("")+'</div>'
+      +'<button type="button" class="go" id="to2">다음으로 ›</button>';
+  }
+  if(V.step===2){
+    var mf=flag(me.country), mn=cname(me.country,me.country_name), need=me.need, comp="";
+    if(!V.me) comp='<div class="empty">불러오는 중…</div>';
+    else if(!me.login) comp='<div class="empty">로그인하면 내 자랑을 올릴 수 있어요.<br>자랑 없이 다른 나라 배틀에 응원만 해도 돼요.</div>';
+    else if(!me.has_profile||me.age_ok===null) comp='<div class="box"><b style="font-size:14px">배틀에 보일 닉네임을 정해 주세요</b><p class="rule" style="margin-top:4px">다른 포도야 게시판과 같은 닉네임을 써요.</p>'
+      +'<input class="in" id="nick" maxlength="12" placeholder="한글·영문·숫자 2~12글자"><label class="ck"><input type="checkbox" id="age"> 만 14세 이상이에요</label><button type="button" class="go" id="prof">닉네임 정하기</button></div>';
+    else if(me.age_ok===false) comp='<div class="empty">만 14세 미만은 자랑을 올리거나 응원할 수 없어요. 배틀과 랭킹은 볼 수 있어요.</div>';
+    else { var lang=need?need.code:"ko", sg=(SUG[tp.k]||{})[lang]||(SUG[tp.k]||{}).latin||[];
+      comp='<div class="box"><div class="me"><span class="f" aria-hidden="true">'+mf+'</span><span>내 나라: '+esc(mn)+' <small style="font-weight:600;color:var(--mu)">(지금 접속한 나라)</small></span></div>'
+        +'<div class="pv"><div class="a"><span>'+mf+' '+esc(mn)+'</span><i aria-hidden="true">'+tp.e+'</i></div><div><small>'+tp.n+'</small><p id="pvT">'+esc(V.draft||"자랑 한 줄을 적어 줘")+'</p><small>by '+esc(me.nick||"나")+'</small></div></div>'
+        +'<label class="l" for="body">자랑 한 줄</label><textarea class="in" id="body" rows="2" maxlength="120" placeholder="예: '+esc(sg[0]||"오늘 코디 어때?")+'">'+esc(V.draft||"")+'</textarea><div class="cnt" id="len">'+(V.draft||"").length+'/120</div>'
+        +(sg.length?'<div class="sug">'+sg.map(function(s){ return '<button type="button" data-sug="'+esc(s)+'">'+esc(s)+'</button>'; }).join("")+'</div>':'')
+        +'<p class="rule">'+(need?esc(mn)+'에서는 '+esc(need.label)+'로 써야 올라가요. ':'')+'욕설·부정적인 말·판매·연락처·링크는 올라가지 않아요. 사진은 올리지 않아요(글 자랑만).</p></div>';
+    }
+    var can=me.login&&me.has_profile&&me.age_ok;
+    return head("내 자랑을 소개해 줘",2,tp.e+' '+tp.n+' 배틀 · 올린 자랑은 다른 나라 사람들의 배틀에 나가요.')+msgHtml()+comp
+      +'<div class="row"><button type="button" class="bk" id="to1" aria-label="이전">←</button>'+(can?'<button type="button" class="go or" id="postB"'+(V.busy?" disabled":"")+'>⚔️ 자랑 올리고 배틀 시작</button>':'<button type="button" class="go" id="skip">응원만 하러 가기 ›</button>')+'</div>'
+      +(can?'<button type="button" class="go w" id="skip">자랑 없이 응원만 하기</button>':'');
+  }
+  /* STEP 3 VS */
+  var cs=countriesIn(), body="";
+  var chips='<div class="chips" role="group" aria-label="상대 나라"><button type="button" data-opp="" class="'+(V.opp?"":"on")+'">🌍 아무 나라</button>'+cs.map(function(c){ return '<button type="button" data-opp="'+c+'" class="'+(V.opp===c?"on":"")+'">'+flag(c)+' '+esc(cname(c))+'</button>'; }).join("")+'</div>';
+  if(!V.loaded) body='<div class="empty">배틀을 불러오는 중…</div>';
+  else if(V.err) body='<div class="empty">'+esc(V.err)+'</div>';
+  else if(!V.pair) body='<div class="empty">아직 '+esc(tp.n)+' 주제에 <b>서로 다른 나라</b>의 자랑이 모이지 않았어요.<br>다른 주제를 골라 보거나, 내 자랑을 먼저 올려 주세요.<br><small>(지금 이 주제의 자랑 '+V.items.length+'개 · 나라 '+cs.length+'곳)</small></div>';
+  else {
+    var A=V.pair[0], B=V.pair[1], done=!!V.picked, tot=A.likes+B.likes, pa=tot?Math.round(A.likes/tot*100):50;
+    function card(x,cls){ var win=done&&V.picked===x.id;
+      return '<article class="vc'+(win?" win pop":"")+'"><span class="f" aria-hidden="true">'+flag(x.country)+'</span><span class="c">'+esc(cname(x.country))+'</span><span class="n">'+esc(x.nick)+'</span><p>'+esc(x.body)+'</p>'
+        +(done?'<span class="h">♥ '+x.likes+'</span>':'<button type="button" class="pk'+cls+'" data-pick="'+x.id+'">이쪽 응원 ♥</button>')
+        +'<button type="button" class="rp" data-rep="'+x.id+'">신고</button></article>'; }
+    body='<div class="vs">'+card(A,"")+'<div class="vsx" aria-hidden="true">VS</div>'+card(B," o")+'</div>'
+      +(done?'<div class="bar"><div class="r"><span>'+flag(A.country)+' ♥ '+A.likes+'</span><span>♥ '+B.likes+' '+flag(B.country)+'</span></div><div class="t"><i style="width:'+pa+'%"></i><u></u></div><p class="rule" style="text-align:center;margin-top:6px">지금까지 받은 실제 응원 수예요</p></div>'
+        +'<button type="button" class="go or" id="nextP">다음 배틀 ›</button>':'<p class="rule" style="text-align:center">더 멋진 자랑에 응원(♥)을 눌러 줘. 1명이 한 자랑에 1번만 눌러요.</p>');
+  }
+  return head("누가 더 멋질까?",3,tp.e+' '+tp.n+' · 서로 다른 나라의 실제 자랑끼리 붙어요.')+msgHtml()+chips+body
+    +'<div class="row"><button type="button" class="bk" id="to2b" aria-label="이전">←</button><button type="button" class="go w" id="to1b">주제 바꾸기</button></div>';
+}
+
+function drawRank(){
+  var h=head("세계 랭킹",0,"최근 7일 동안 그 나라에서 올린 세계 배틀 자랑이 받은 실제 응원(♥)을 더했어요.");
+  if(V.rank===null) return h+'<div class="empty">랭킹을 불러오는 중…</div>';
+  if(V.rankErr) return h+'<div class="empty">'+esc(V.rankErr)+'</div>';
+  if(!V.rank.length) h+='<div class="empty">아직 이번 주 세계 배틀 자랑이 없어요.<br>첫 자랑을 올려 내 나라를 1위로 만들어 보세요!</div>';
+  else { var mx=Math.max(1,V.rank[0].likes), t1=V.rank[0];
+    h+='<div class="top1"><span class="f" aria-hidden="true">👑</span><div><small>이번 주 1위 나라</small><b>'+flag(t1.country)+' '+esc(cname(t1.country,t1.name))+' · ♥ '+t1.likes+'</b><small>자랑 '+t1.posts+'개</small></div></div>'
+      +V.rank.map(function(r,i){ return '<div class="rk"><span class="no">'+(i+1)+'</span><span class="f" aria-hidden="true">'+flag(r.country)+'</span><div class="m"><div class="r"><span>'+esc(cname(r.country,r.name))+'</span><span>♥ '+r.likes+'</span></div><small>자랑 '+r.posts+'개</small><div class="t"><i style="width:'+Math.round(r.likes/mx*100)+'%"></i></div></div></div>'; }).join("");
+  }
+  h+='<h2>이번 주 응원 많은 자랑</h2>';
+  h+=!V.top.length?'<div class="empty">아직 없어요.</div>':V.top.map(item).join("");
+  return h;
+}
+function item(x){ var tp=tpOf(x.topic);
+  return '<div class="it"><div class="h"><span class="f" aria-hidden="true">'+flag(x.country)+'</span><div class="n">'+esc(x.nick)+' · '+esc(cname(x.country))+'<small>'+esc(ago(x.at))+'</small></div>'
+    +'<button type="button" class="lk'+(x.liked?" on":"")+'" data-like="'+x.id+'" aria-pressed="'+(x.liked?"true":"false")+'" aria-label="응원 '+x.likes+'개">'+heart(x.liked)+x.likes+'</button>'
+    +'<button type="button" class="mn" data-'+(x.mine?"del":"rep")+'="'+x.id+'" aria-label="'+(x.mine?"내 자랑 지우기":"신고하기")+'">'+(x.mine?"🗑":"⋯")+'</button></div>'
+    +'<p>'+esc(x.body)+'</p><span class="tg">'+tp.e+' '+tp.n+'</span></div>'; }
+function drawMine(){
+  var h=head("내 기록",0,"내가 올린 세계 배틀 자랑과 받은 응원이에요.");
+  if(V.mine===null) return h+'<div class="empty">불러오는 중…</div>';
+  if(V.mineErr) return h+'<div class="empty">'+esc(V.mineErr)+'</div>';
+  if(V.me&&!V.me.login) return h+'<div class="empty">로그인하면 내 기록을 볼 수 있어요.</div>';
+  if(!V.mine.length) return h+'<div class="empty">아직 올린 자랑이 없어요.</div><button type="button" class="go" id="toB">⚔️ 첫 배틀 하러 가기</button>';
+  var sum=V.mine.reduce(function(a,x){ return a+x.likes; },0);
+  return h+'<div class="top1"><span class="f" aria-hidden="true">💜</span><div><small>지금까지 받은 응원</small><b>♥ '+sum+'</b><small>자랑 '+V.mine.length+'개</small></div></div>'+V.mine.map(item).join("");
+}
+
+/* ── 동작 ── */
+function go3(){ V.step=3; V.msg=null; V.opp=""; V.pair=null; draw(); loadTopic().then(function(){ makePair(); draw(); }); }
+function postBrag(){
+  var e=$("body"), t=e?e.value.trim():""; if(!t){ V.msg={ok:false,t:"자랑을 먼저 적어 주세요."}; return draw(); }
+  V.busy=true; V.msg=null; V.draft=t; draw();
+  post("/api/ticket",{op:"add",board:"world",topic:ST.topic,body:t}).then(function(){ V.busy=false; V.draft=""; toast("자랑을 올렸어요 — 이제 다른 나라 배틀에 응원해 보세요"); go3(); },
+    function(er){ V.busy=false; V.msg={ok:false,t:er.login?"로그인하면 자랑을 올릴 수 있어요":(er.msg||"올리지 못했어요")}; if(er.j&&er.j.profile&&V.me) V.me.has_profile=false; draw(); });
+}
+function setLike(id,liked,likes){ [V.items,V.top||[],V.mine||[]].forEach(function(L){ L.forEach(function(x){ if(x.id===id){ x.liked=liked; x.likes=likes; } }); }); }
+function pick(id){
+  if(!V.pair) return; var x=V.pair[0].id===id?V.pair[0]:V.pair[1];
+  var done=function(){ V.picked=id; [V.pair[0].id,V.pair[1].id].forEach(function(k){ if(ST.seen.indexOf(k)<0) ST.seen.push(k); }); ST.seen=ST.seen.slice(-200); save(); draw(); };
+  if(x.liked) return done();   /* 이미 응원한 자랑이면 다시 누르지 않음 (누르면 취소되므로) */
+  post("/api/ticket",{op:"like",id:id}).then(function(j){ setLike(id,j.liked,j.likes); done(); },
+    function(er){ toast(er.login?"로그인하면 응원(♥)할 수 있어요":(er.msg||"응원하지 못했어요")); });
+}
+
+document.addEventListener("click",function(e){
+  var b=e.target.closest&&e.target.closest("button"); if(!b) return; var id=b.id;
+  if(id==="close"){ try{ if(window.parent!==window&&window.parent.cfPageClose){ window.parent.cfPageClose(); return; } }catch(x){} location.href="/"; return; }
+  if(b.hasAttribute("data-tab")){ V.tab=b.getAttribute("data-tab"); V.msg=null; draw(); window.scrollTo(0,0);
+    if(V.tab==="rank") loadRank().then(draw); if(V.tab==="mine") loadMine().then(draw); return; }
+  if(b.hasAttribute("data-topic")){ ST.topic=b.getAttribute("data-topic"); save(); return draw(); }
+  if(id==="to2"){ V.step=2; V.msg=null; draw(); if(!V.me) getJ("/api/ticket?op=list&board=world&view=all&mine=1").then(function(j){ V.me=j.me; draw(); },function(){ V.me={login:false}; draw(); }); return; }
+  if(id==="to1"||id==="to1b"){ V.step=1; V.msg=null; return draw(); }
+  if(id==="to2b"){ V.step=2; V.msg=null; return draw(); }
+  if(id==="skip") return go3();
+  if(id==="postB") return postBrag();
+  if(id==="toB"){ V.tab="battle"; V.step=1; return draw(); }
+  if(b.hasAttribute("data-sug")){ var tb=$("body"); if(tb){ tb.value=b.getAttribute("data-sug"); tb.dispatchEvent(new Event("input",{bubbles:true})); tb.focus(); } return; }
+  if(id==="prof"){ var nk=($("nick").value||"").trim(), ag=!!$("age").checked;
+    post("/api/trip",{op:"profile",nick:nk,age14:ag}).then(function(j){ V.me.has_profile=true; V.me.nick=j.nick; V.me.age_ok=!!j.age_ok; V.msg=null; draw(); },function(er){ V.msg={ok:false,t:er.msg||"닉네임을 정하지 못했어요"}; draw(); }); return; }
+  if(b.hasAttribute("data-opp")){ V.opp=b.getAttribute("data-opp"); makePair(); return draw(); }
+  if(b.hasAttribute("data-pick")) return pick(+b.getAttribute("data-pick"));
+  if(id==="nextP"){ makePair(); draw(); window.scrollTo(0,0); return; }
+  if(b.hasAttribute("data-like")){ var lid=+b.getAttribute("data-like");
+    post("/api/ticket",{op:"like",id:lid}).then(function(j){ setLike(lid,j.liked,j.likes); draw(); },function(er){ toast(er.login?"로그인하면 응원(♥)할 수 있어요":(er.msg||"응원하지 못했어요")); }); return; }
+  if(b.hasAttribute("data-del")){ var did=+b.getAttribute("data-del"); if(!confirm("내 자랑을 지울까요?")) return;
+    post("/api/ticket",{op:"del",id:did}).then(function(){ V.mine=(V.mine||[]).filter(function(x){ return x.id!==did; }); V.top=(V.top||[]).filter(function(x){ return x.id!==did; }); draw(); toast("지웠어요"); },function(er){ toast(er.msg||"지우지 못했어요"); }); return; }
+  if(b.hasAttribute("data-rep")){ var rid=+b.getAttribute("data-rep");
+    var rr=prompt("신고 이유를 골라 번호를 적어 주세요\n1 욕설·비하\n2 부정적인 말·괴롭힘\n3 판매·광고\n4 개인정보 노출\n5 기타","1"); if(rr==null) return;
+    var reason=({"1":"욕설·비하","2":"부정적·괴롭힘","3":"판매·광고","4":"개인정보 노출","5":"기타"})[String(rr).trim()]||"기타";
+    post("/api/ticket",{op:"report",id:rid,reason:reason}).then(function(j){ toast(j.hidden?"신고가 쌓여 숨겼어요":"신고했어요 — 고마워요"); if(j.hidden){ V.items=V.items.filter(function(x){ return x.id!==rid; }); V.top=(V.top||[]).filter(function(x){ return x.id!==rid; }); if(V.pair&&(V.pair[0].id===rid||V.pair[1].id===rid)) makePair(); draw(); } },
+      function(er){ toast(er.login?"로그인하면 신고할 수 있어요":(er.msg||"신고하지 못했어요")); }); return; }
+});
+document.addEventListener("input",function(e){ var t=e.target;
+  if(t.id==="body"){ V.draft=t.value; var l=$("len"); if(l) l.textContent=t.value.length+"/120"; var p=$("pvT"); if(p) p.textContent=t.value.trim()||"자랑 한 줄을 적어 줘"; }
+});
+draw();
+})();
+</script>
+<script src="/cf-ui-lang.js?v=8" defer></script><!-- 🌐 화면 언어: 홈에서 고른 말로 이 화면도 번역 -->
+</body>
+</html>
