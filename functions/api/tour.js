@@ -80,7 +80,9 @@ export async function onRequestPost(context) {
         }
         if (wx0 != null) {
           try {
-            const w = await metWx(wy0, wx0, String(cf0.timezone || 'UTC'));
+            /* v653 '📍 지금 있는 나라'를 직접 고른 경우: 그 나라 시간대(b.tz)로 오늘·내일을 나눔 (형식이 맞을 때만) */
+            const tz1 = /^[A-Za-z_]+\/[A-Za-z_\/+-]{1,40}$/.test(String(b.tz || '')) ? String(b.tz) : String(cf0.timezone || 'UTC');
+            const w = await metWx(wy0, wx0, tz1);
             if (w && w.days && w.days.length) return json({ ok: true, op, label: lab.trim(), cc: String(cf0.country || ''), wx: w, src: 'MET Norway (CC BY 4.0)' });
           } catch (e) {}
           return json({ ok: false, abroad: true, note: '이 나라 날씨를 받지 못했어요' });

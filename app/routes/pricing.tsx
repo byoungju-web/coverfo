@@ -138,6 +138,58 @@ function won(n: number) {
   return (Number(n) || 0).toLocaleString('ko-KR') + '원';
 }
 
+/* v653 💱 달러로 얼마인지 보기 — 보여 주기만 함. 결제 금액·결제 방법은 그대로 원화(KRW).
+   환율은 /api/fx (유럽중앙은행 기준환율 · Frankfurter · 무료) — 카드사가 실제로 적용하는 환율과는 다를 수 있음 */
+type Fx = { rate: number; date: string };
+let usdP: Promise<Fx | null> | null = null;
+function usdRate(): Promise<Fx | null> {
+  if (!usdP) {
+    usdP = fetch('/api/fx?from=USD')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: any) => (j && j.ok && j.rate > 0 ? { rate: Number(j.rate), date: String(j.date || '') } : null))
+      .catch(() => null);
+  }
+  return usdP;
+}
+function usdDefault(): boolean {
+  try {
+    const v = localStorage.getItem('cf_usd_show');
+    if (v === '1' || v === '0') return v === '1';
+    const ui = localStorage.getItem('cf_ui') || 'auto';
+    return ui !== 'ko' && ui !== 'auto' ? true : !/^ko/i.test(navigator.language || 'ko');
+  } catch {
+    return false;
+  }
+}
+function useUsd() {
+  const [fx, setFx] = useState<Fx | null>(null);
+  const [show, setShow] = useState<boolean>(false);
+  useEffect(() => {
+    let on = true;
+    setShow(usdDefault());
+    usdRate().then((v) => {
+      if (on) setFx(v);
+    });
+    const f = () => setShow(usdDefault());
+    window.addEventListener('cf-usd', f);
+    return () => {
+      on = false;
+      window.removeEventListener('cf-usd', f);
+    };
+  }, []);
+  const toggle = () => {
+    try {
+      localStorage.setItem('cf_usd_show', show ? '0' : '1');
+    } catch {}
+    window.dispatchEvent(new Event('cf-usd'));
+  };
+  return { fx, show, toggle };
+}
+function usd(krw: number, fx: Fx | null) {
+  if (!fx) return '';
+  return '≈ $' + ((Number(krw) || 0) / fx.rate).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
 function loadToss(): Promise<any> {
   return new Promise((resolve, reject) => {
     const w = window as any;
@@ -195,6 +247,7 @@ function subLeft(sub: Sub | null) {
 }
 
 function SubBox({ token, scfg, sub, reload }: { token: string; scfg: SubCfg | null; sub: Sub | null; reload: () => void }) {
+  const usdv = useUsd();   /* v653 💱 */
   const plans = scfg?.plans || [];
   const [plan, setPlan] = useState<string>('');
   const [agree, setAgree] = useState(false);
@@ -345,6 +398,7 @@ function SubBox({ token, scfg, sub, reload }: { token: string; scfg: SubCfg | nu
                 <div className="mt-1 text-2xl font-bold text-bolt-elements-textPrimary">
                   {won(p.amount)} <span className="text-xs font-medium text-bolt-elements-textSecondary">/월</span>
                 </div>
+                {usdv.show && usdv.fx ? <div className="text-xs font-semibold text-emerald-700">{usd(p.amount, usdv.fx)} /월</div> : null}
                 <div className="text-sm font-semibold text-bolt-elements-textPrimary">매달 {p.credits.toLocaleString()} 크레딧</div>
                 <div className="text-xs text-bolt-elements-textSecondary">1크레딧당 {Math.round(p.amount / p.credits)}원 · 1개월마다 자동 갱신</div>
                 <ul className="mt-2 flex flex-col gap-0.5 text-xs text-bolt-elements-textPrimary">
@@ -393,6 +447,7 @@ function SubBox({ token, scfg, sub, reload }: { token: string; scfg: SubCfg | nu
 }
 
 function ChargeBox() {
+  const usdv = useUsd();   /* v653 💱 */
   const [cfg, setCfg] = useState<Cfg | null>(null);
   const [token, setToken] = useState<string>('');
   const [me, setMe] = useState<Me | null>(null);
@@ -557,6 +612,25 @@ function ChargeBox() {
         )}
       </div>
 
+      {/* v653 💱 통화 단추 — 달러로 얼마인지 같이 보기 (결제는 원화 그대로) */}
+      <div className="flex items-center justify-between gap-3 rounded-xl border border-bolt-elements-borderColor px-4 py-3">
+        <div className="min-w-0 text-xs leading-snug text-bolt-elements-textSecondary">
+          {usdv.show
+            ? usdv.fx
+              ? '💱 1달러 = ' + Math.round(usdv.fx.rate).toLocaleString('ko-KR') + '원 (' + usdv.fx.date + ' 유럽중앙은행 기준환율) · 달러는 참고용이고 결제는 원화로 돼요. 카드사 환율·수수료에 따라 실제 금액은 달라질 수 있어요.'
+              : '💱 환율을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.'
+            : '💱 달러로 얼마인지 같이 볼 수 있어요'}
+        </div>
+        <button
+          type="button"
+          onClick={usdv.toggle}
+          className="shrink-0 rounded-full border border-bolt-elements-borderColor px-3 py-1.5 text-sm font-semibold text-bolt-elements-textPrimary"
+          aria-pressed={usdv.show}
+        >
+          {usdv.show ? '₩ 원화만' : '$ 달러도 보기'}
+        </button>
+      </div>
+
       {/* v287 탭 2개 — 안내문(충전 · 포도톡 연결) 대신 */}
       {/* v288 고른 탭은 진한 보라 바탕 + ✓, 안 고른 탭은 흰 바탕 + 회색 글씨 (전에는 고른 탭이 흰색이라 반대로 보였음) */}
       <div className="grid grid-cols-2 gap-2">
@@ -608,6 +682,7 @@ function ChargeBox() {
               {p.credits.toLocaleString()} <span className="text-xs font-medium text-bolt-elements-textSecondary">크레딧</span>
             </div>
             <div className="text-sm font-semibold text-bolt-elements-textPrimary">{won(p.amount)}</div>
+            {usdv.show && usdv.fx ? <div className="text-xs font-semibold text-emerald-700">{usd(p.amount, usdv.fx)}</div> : null}
             <div className="text-xs text-bolt-elements-textSecondary">1크레딧당 {Math.round(p.amount / p.credits)}원</div>
           </button>
         ))}

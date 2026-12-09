@@ -3,7 +3,7 @@
    · 환율은 Frankfurter(frankfurter.dev · 오픈소스 · 키 없음)가 내려주는 유럽중앙은행(ECB) 기준환율을 그대로 쓴다.
      ECB 기준환율은 영업일마다 한 번(중부유럽 16시 무렵) 갱신되고, 은행·카드사가 실제로 적용하는 환율과는 다르다 → 화면에 그렇게 적는다.
    · 받는 것은 통화 코드 하나뿐. 저장·기록하지 않는다. 같은 통화는 1시간 동안 Cloudflare 캐시를 쓴다. */
-const OK = ['JPY', 'USD', 'EUR', 'CNY', 'HKD', 'THB', 'SGD', 'PHP', 'AUD', 'GBP', 'CAD', 'MYR', 'IDR', 'NZD', 'CHF'];
+const OK = ['JPY', 'USD', 'EUR', 'CNY', 'HKD', 'THB', 'SGD', 'PHP', 'AUD', 'GBP', 'CAD', 'MYR', 'IDR', 'NZD', 'CHF', 'INR', 'TRY', 'MXN', 'BRL'];   /* v653 홈 AI 여행 파트너 💱 환율 줄: 인도·튀르키예·멕시코·브라질 더함 (모두 ECB 기준환율에 있는 돈) */
 
 function json(body, status = 200, cache = 'no-store') {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': cache } });
