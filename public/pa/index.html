@@ -19,7 +19,7 @@ svg.lc{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-
 header{position:sticky;top:0;z-index:30;background:rgba(255,248,240,.95);padding:12px 16px 8px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .top{display:flex;align-items:center;justify-content:space-between}
 .brand{display:flex;align-items:center;gap:6px}
-.logo{display:grid;place-items:center;width:36px;height:36px;border-radius:16px;background:#6C2BD9;color:#fff;box-shadow:0 4px 6px -1px rgba(0,0,0,.1),0 2px 4px -2px rgba(0,0,0,.1)}
+.logo{display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:#fff;overflow:hidden;color:#fff;box-shadow:0 4px 6px -1px rgba(0,0,0,.1),0 2px 4px -2px rgba(0,0,0,.1)}
 .word{font-size:28px;line-height:1;letter-spacing:-.025em;color:#1E1B2E}
 .cnt{border-radius:999px;background:#FF3D8A;padding:2px 8px;font-size:11px;font-weight:800;color:#fff}
 .xbtn{position:relative;display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:999px;background:#fff;color:#1E1B2E;box-shadow:0 1px 2px rgba(0,0,0,.05)}
@@ -64,7 +64,7 @@ main{flex:1;padding:0 16px 48px}
 <div class="app">
   <header>
     <div class="top">
-      <div class="brand"><span class="logo" id="lg"></span><span class="word fd">coverfo</span><span class="cnt" id="cnt">34</span></div>
+      <div class="brand"><span class="logo" id="lg"></span><span class="word fd"><span style="color:#ff4d8d">podo</span><span style="color:#19b86a">ya</span></span><span class="cnt" id="cnt">34</span></div>
       <button type="button" class="xbtn" id="x" aria-label="닫기"></button>
     </div>
     <h1 class="fd">오늘은 내가<br>다 챙길게</h1>
@@ -101,7 +101,7 @@ main{flex:1;padding:0 16px 48px}
   function $(i){ return document.getElementById(i); }
   function svg(n,sz){ return '<svg class="lc" viewBox="0 0 24 24" width="'+sz+'" height="'+sz+'" aria-hidden="true">'+(IC[n]||"")+'</svg>'; }
   function esc(s){ return String(s).replace(/[&<>"]/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
-  $("lg").innerHTML=svg("Grape",22); $("x").innerHTML=svg("X",20); $("si").innerHTML=svg("Search",18); $("mic").innerHTML=svg("Mic",19); $("pi").innerHTML=svg("Plus",16);
+  $("lg").innerHTML='<img src="/pa/podo.png" alt="" width="36" height="36" style="width:100%;height:100%;display:block;border-radius:12px">';   /* v652 🍇 포도 아이콘 */ $("x").innerHTML=svg("X",20); $("si").innerHTML=svg("Search",18); $("mic").innerHTML=svg("Mic",19); $("pi").innerHTML=svg("Plus",16);
   $("cnt").textContent=CARDS.length;
 
   var tab="전체";

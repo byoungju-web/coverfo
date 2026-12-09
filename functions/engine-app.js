@@ -112,7 +112,7 @@ h3 .right{margin-left:auto}
 <body>
 <div class="wrap">
   <header>
-    <a class="logo" href="/" target="_top">cover<b>fo</b> <span style="font-weight:600;font-size:12px;color:#888;margin-left:2px">엔진</span></a>
+    <a class="logo" href="/" target="_top"><img src="/pa/podo.png" alt="" width="26" height="26" style="border-radius:8px;display:block"><span><span style="color:#ff4d8d">podo</span><span style="color:#19b86a">ya</span></span> <span style="font-weight:600;font-size:12px;color:#888;margin-left:2px">엔진</span></a>
     <span style="display:flex;gap:6px;align-items:center"><span class="credit" id="credit" title="크레딧"><i></i>크레딧 확인 중…</span><span class="credit" id="status"><i style="background:#ccc"></i>확인 중…</span></span>
   </header>
 
@@ -993,7 +993,7 @@ h3 .right{margin-left:auto}
 })();
 </script>
 <!-- v321: 화면 언어(번역) — 홈과 같은 cf-ui-lang.js -->
-<script src="/cf-ui-lang.js?v=5" defer></script>
+<script src="/cf-ui-lang.js?v=6" defer></script>
 </body>
 </html>
 `;

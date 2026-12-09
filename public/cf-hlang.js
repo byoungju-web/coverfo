@@ -2,6 +2,9 @@
    ① 이름: coverfo → podoya, 왼쪽 그림 → 🍇 포도 아이콘 (글자색은 v649 그대로: 앞 분홍 · 뒤 초록)
    ② 오른쪽에 🌐 화면 언어 — 설정의 '화면 언어'와 같은 목록(자동 · 한국어 · 다른 언어 27가지).
       고르면 설정과 똑같이 cf-ui-lang.js 의 set() 을 부른다 (답변 언어도 같이 바뀜 · 한국어로 돌아가면 새로 고침).
+   ③ v652 헤더 줄: 포도 아이콘·podoya 를 메뉴 단추 바로 옆(왼쪽)으로 · 로그인 단추는 오른쪽 끝
+   ④ v652 홈 입력칸 모양: 위 = 입력칸 + 보내기(종이비행기) · 점선 · [＋][사진][마이크] · 아래 = [무엇이든 물어보기][앱 생성하기 · 3D · 영상]
+      (색은 그대로 · 단추가 하는 일도 그대로 — 보내기는 입력칸 Enter 와 같은 길)
    헤더는 React 가 그리므로, 그려진 뒤에 찾아서 바꾸고 다시 그려지면 또 바꾼다. */
 (function () {
   if (window.__cfHlang) return; window.__cfHlang = 1;
@@ -56,11 +59,55 @@
     ".cf-hlang .g{font-size:17px;line-height:1}.cf-hlang .t{overflow:hidden;text-overflow:ellipsis;min-width:0}.cf-hlang .v{font-size:11px;color:#8a84a3}" +
     ".cf-hlang select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;border:0}" +
     ".cf-hlang .c{display:none;font-size:12.5px}.cf-hlang.sm{padding:0 7px;gap:2px}.cf-hlang.sm .t{display:none}.cf-hlang.sm .c{display:inline}" +
-    ".cf-hlang:focus-within{outline:3px solid #7c3aed;outline-offset:2px}";
+    ".cf-hlang:focus-within{outline:3px solid #7c3aed;outline-offset:2px}" +
+    /* ③ 헤더 줄: 메뉴 · 로고를 왼쪽에 붙이고 로그인은 오른쪽 끝 (React 가 그린 순서와 상관없이) */
+    "header>div:first-child{justify-content:flex-start!important;gap:8px!important}" +
+    "header>div:first-child>#cf-menu-btn{order:0}header>div:first-child>div.flex.items-center.gap-3{order:1}" +
+    "header>div:first-child>#cf-auth{order:3;margin-left:auto}header>div:first-child>div:not(.gap-3):not(#cf-auth){order:4}" +
+    /* ④ 홈 입력칸 */
+    ".v4-inwrap.cf-in2 textarea{padding-right:54px!important}" +
+    ".v4-inwrap.cf-in2 .relative>.absolute.right-0.top-0{display:none!important}" +
+    ".cf-send{position:absolute;top:-6px;right:-6px;z-index:2;width:44px;height:44px;border:0;border-radius:50%;background:#d9d2f1;color:#fff;display:grid;place-items:center;cursor:pointer;transition:background .15s}" +
+    ".cf-send.on{background:#7c3aed}.cf-send svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}" +
+    ".v4-inwrap.cf-in2 .relative+div.flex{flex-direction:column!important;align-items:stretch!important;gap:12px!important;margin-top:10px!important;padding-top:14px;border-top:1.5px dashed #e4e1ec}" +
+    ".v4-inwrap.cf-in2 .relative+div.flex>div:first-child{gap:8px!important;flex-wrap:wrap}" +
+    ".v4-inwrap.cf-in2 button[data-cf-icon]{width:auto!important;min-width:40px;height:40px!important;padding:0 14px;border-radius:999px;display:inline-flex!important;align-items:center;justify-content:center;gap:6px}" +
+    ".v4-inwrap.cf-in2 button[title='파일 첨부']{padding:0;width:40px!important}" +
+    ".v4-inwrap.cf-in2 .cf-lb{font-size:14px;font-weight:700;color:#222;white-space:nowrap}" +
+    ".v4-inwrap.cf-in2 .cf-action-row{display:grid!important;grid-template-columns:1fr 1fr;gap:10px;width:100%;margin:0!important}" +
+    ".v4-inwrap.cf-in2 .cf-action-row>.cf-action-btn{width:100%!important;min-height:48px;margin:0!important;justify-content:center;text-align:center;flex-wrap:wrap}" +
+    ".v4-inwrap.cf-in2 .cf-action-row>.cf-action-btn[style*='display: none']{display:none!important}" +
+    ".v4-inwrap.cf-in2 .cf-action-btn.ask .low-tag{display:none}" +
+    ".cf-bub{display:inline-flex;margin-right:6px}.cf-bub svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}";
   (document.head || document.documentElement).appendChild(css);
 
+  /* ④ 홈 입력칸 */
+  var SEND = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4z"/></svg>';
+  var BUB = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>';
+  function lab(b, t) { if (b && !b.querySelector(".cf-lb")) { var s = document.createElement("span"); s.className = "cf-lb"; s.textContent = t; b.appendChild(s); } }
+  function hinput() {
+    var w = document.querySelector(".v4-inwrap"); if (!w) return;
+    var box = w.querySelector('textarea[placeholder*="시켜만"]'); if (!box || !box.parentNode) return;
+    var rel = box.parentNode;
+    if (!rel.querySelector(".cf-send")) {
+      var b = document.createElement("button"); b.type = "button"; b.className = "cf-send"; b.setAttribute("aria-label", "보내기"); b.innerHTML = SEND;
+      b.addEventListener("click", function () {
+        if (!box.value.trim()) { try { box.focus(); } catch (e) {} return; }
+        try { box.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true, cancelable: true })); } catch (e) {}
+      });
+      rel.appendChild(b);
+      var on = function () { b.classList.toggle("on", !!box.value.trim()); };
+      box.addEventListener("input", on); setInterval(on, 800);
+    }
+    w.classList.add("cf-in2");
+    lab(w.querySelector('button[title="이미지 첨부"]'), "사진");
+    lab(w.querySelector('button[data-cf-mic],button[title="음성 입력"]'), "마이크");
+    var ask = w.querySelector(".cf-action-btn.ask");
+    if (ask && !ask.querySelector(".cf-bub")) { var i = document.createElement("span"); i.className = "cf-bub"; i.innerHTML = BUB; ask.insertBefore(i, ask.firstChild); }
+  }
+
   var t = 0;
-  function apply() { var h = document.querySelector("header"); if (!h) return; try { brand(h); } catch (e) {} try { langBox(h); var b = document.getElementById("cf-hlang"); if (b) place(h, b); } catch (e) {} }
+  function apply() { try { hinput(); } catch (e) {} var h = document.querySelector("header"); if (!h) return; try { brand(h); } catch (e) {} try { langBox(h); var b = document.getElementById("cf-hlang"); if (b) place(h, b); } catch (e) {} try { hinput(); } catch (e) {} }
   function soon() { if (t) return; t = setTimeout(function () { t = 0; apply(); }, 250); }
   function start() {
     apply();

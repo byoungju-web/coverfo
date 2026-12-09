@@ -796,7 +796,7 @@ render();
 <script src="/relay-media.js"></script>
 <script src="/relay-shorts.js"></script>
 <!-- v321: 화면 언어(번역) — 홈과 같은 cf-ui-lang.js -->
-<script src="/cf-ui-lang.js?v=5" defer></script>
+<script src="/cf-ui-lang.js?v=6" defer></script>
 </body>
 </html>`;
 
