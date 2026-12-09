@@ -69,13 +69,12 @@
     ".v4-inwrap.cf-in2 .relative>.absolute.right-0.top-0{display:none!important}" +
     ".cf-send{position:absolute;top:-6px;right:-6px;z-index:2;width:44px;height:44px;border:0;border-radius:50%;background:#d9d2f1;color:#fff;display:grid;place-items:center;cursor:pointer;transition:background .15s}" +
     ".cf-send.on{background:#7c3aed}.cf-send svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}" +
-    ".v4-inwrap.cf-in2 .relative+div.flex{flex-direction:column!important;align-items:stretch!important;gap:10px!important;margin-top:8px!important;padding-top:0;border-top:0}" +
-    "html body .v4-inwrap.cf-in2 textarea[placeholder*='시켜만']{min-height:34px!important}" +
+    ".v4-inwrap.cf-in2 .relative+div.flex{flex-direction:column!important;align-items:stretch!important;gap:6px!important;margin-top:4px!important;padding-top:0;border-top:0}" +
+    "html body .v4-inwrap.cf-in2 textarea[placeholder*='시켜만']{min-height:50px!important}" +
     ".v4-inwrap.cf-in2 .relative+div.flex>div:first-child{gap:8px!important;flex-wrap:wrap}" +
-    ".v4-inwrap.cf-in2 button[data-cf-icon]{width:auto!important;min-width:34px;height:34px!important;padding:0 12px;border-radius:999px;display:inline-flex!important;align-items:center;justify-content:center;gap:5px}" +
+    ".v4-inwrap.cf-in2 button[data-cf-icon]{width:34px!important;min-width:34px;height:34px!important;padding:0;border-radius:999px;display:inline-flex!important;align-items:center;justify-content:center}" +
     ".v4-inwrap.cf-in2 button[data-cf-icon] svg{width:17px!important;height:17px!important}" +
     ".v4-inwrap.cf-in2 button[title='파일 첨부']{padding:0;width:34px!important}" +
-    ".v4-inwrap.cf-in2 .cf-lb{font-size:13px;font-weight:700;color:#222;white-space:nowrap}" +
     ".v4-inwrap.cf-in2 .cf-action-row{display:grid!important;grid-template-columns:1fr 1fr;gap:10px;width:100%;margin:0!important}" +
     ".v4-inwrap.cf-in2 .cf-action-row>.cf-action-btn{width:100%!important;min-height:48px;margin:0!important;justify-content:center;text-align:center;flex-wrap:wrap}" +
     ".v4-inwrap.cf-in2 .cf-action-row>.cf-action-btn[style*='display: none']{display:none!important}" +
@@ -86,7 +85,6 @@
   /* ④ 홈 입력칸 */
   var SEND = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4z"/></svg>';
   var BUB = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>';
-  function lab(b, t) { if (b && !b.querySelector(".cf-lb")) { var s = document.createElement("span"); s.className = "cf-lb"; s.textContent = t; b.appendChild(s); } }
   function hinput() {
     var w = document.querySelector(".v4-inwrap"); if (!w) return;
     var box = w.querySelector('textarea[placeholder*="시켜만"]'); if (!box || !box.parentNode) return;
@@ -103,8 +101,6 @@
     }
     w.classList.add("cf-in2");
     if (!box.__cfFit) { box.__cfFit = 1; try { box.rows = 1; box.style.height = "auto"; box.style.height = Math.max(34, box.scrollHeight) + "px"; } catch (e) {} }   /* v654 입력칸 높이 다시 맞춤 (낮아진 최소 높이) */
-    lab(w.querySelector('button[title="이미지 첨부"]'), "사진");
-    lab(w.querySelector('button[data-cf-mic],button[title="음성 입력"]'), "마이크");
     var ask = w.querySelector(".cf-action-btn.ask");
     if (ask && !ask.querySelector(".cf-bub")) { var i = document.createElement("span"); i.className = "cf-bub"; i.innerHTML = BUB; ask.insertBefore(i, ask.firstChild); }
   }
