@@ -308,8 +308,17 @@ $("close").onclick=function(){
 };
 
 /* ── 불러오기 ── */
+/* v665 🤖 다른 비서에서 넘어온 부탁 (?mode=plan|chat&ask=…) — 예: 🎁 선물 비서 "받고 싶은 선물 물어봐 줘", 🚌 교통 비서 "약속 시간 맞춰 줘"
+   · 친구 포도야는 지금처럼 그 친구가 "알려 줘도 된다"고 적은 것만 답함 (잠금 금고·민감 정보는 서버가 막음) · 한 건 0.5크레딧은 부른 사람 */
+var PEND=(function(){ try{ var u=new URLSearchParams(location.search), m=u.get("mode"), a=u.get("ask"); if(m==="plan"||m==="chat"){ history.replaceState(null,"",location.pathname+location.hash); return {mode:m,ask:String(a||"").slice(0,150)}; } }catch(e){} return null; })();
+function pendGo(){
+  if(!PEND||PEND.told) return; PEND.told=1; var fr=(D&&D.friends)||[];
+  if(!fr.length){ toast("친구 포도야가 아직 없어요 · 초대 링크로 친구를 먼저 맺어 주세요"); return; }
+  if(fr.length===1){ startSheet(fr[0].pid,PEND.mode); return; }
+  toast("어느 친구 포도야에게 물어볼지 골라 주세요 · 부탁 글은 미리 넣어 둘게요");
+}
 function load(){
-  return api({op:"me"}).then(function(j){ D=j; $("main").hidden=false; $("login").hidden=true; syncUiLang(); drawMe(); drawFr(); drawTalks(); },function(e){ if(e.login) needLogin(); else { $("main").hidden=false; toast(e.message); } });
+  return api({op:"me"}).then(function(j){ D=j; $("main").hidden=false; $("login").hidden=true; syncUiLang(); drawMe(); drawFr(); drawTalks(); pendGo(); },function(e){ if(e.login) needLogin(); else { $("main").hidden=false; toast(e.message); } });
 }
 function drawMe(){
   var p=D.profile||{};
@@ -490,6 +499,7 @@ function startSheet(pid,mode){
     +'<p class="sm mu" style="margin:10px 2px 0;line-height:1.6">두 포도야가 각자 주인이 "알려 줘도 된다"고 한 것만 가지고 번갈아 이야기해요 (최대 8마디). '+(mode==="plan"?"후보를 맞추면 두 사람이 같은 걸 골라야 확정돼요.":"")+' 한 건 <b>0.5크레딧</b>.</p>'
     +'<button class="btn pri" id="tGo">🤝 포도야끼리 이야기 시키기</button><button class="btn wh" id="tX">닫기</button><div id="tOut"></div>';
   $("sh").classList.add("on");
+  if(PEND&&PEND.mode===mode&&$("tAsk")){ $("tAsk").value=PEND.ask; PEND=null; }   /* v665 */
   $("shIn").onclick=function(e){
     var b=e.target.closest("[data-idea]"); if(b){ $("tAsk").value=b.getAttribute("data-idea"); return; }
     if(e.target.id==="tX"){ $("sh").classList.remove("on"); return; }

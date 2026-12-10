@@ -23,10 +23,12 @@
       lk:[["https://www.gov.kr","정부24 · 미환급금 찾기 · 보조금24"],["https://www.fine.fss.or.kr","파인 · 잠자는 내 돈 찾기"]],
       note:"조회·신청은 모두 무료예요. 수수료를 달라거나 인증번호를 묻는 연락은 사칭일 수 있어요."},
     waiting:{mq:"단골 가게 식당 예약",n:"⏳ 기다림 + 예약",q:"⏳ 웨이팅·예약 잘 됐어요?",r:[{t:"🔔 내일 \"잘 됐어요?\" 물어보기",x:"⏳ 어제 웨이팅·예약 잘 됐어요?",d:1,chk:1},{t:"📅 예약 전날 알려줘",x:"📅 내일 예약이 있어요",ask:"dt",pre:1}],
-      m:"예: 자주 가는 가게는 ○○ 홍대점",nx:[["go","🚌 교통 + 약속"]]},
+      m:"예: 자주 가는 가게는 ○○ 홍대점",nx:[["go","🚌 교통 + 약속"]],
+      pal:{mode:"plan",t:"🤝 같이 갈 친구 포도야와 시간 맞추기",a:"같이 밥 먹을 시간 맞춰 줘"}},
     gift:{n:"🎁 기념일 + 선물",q:"🎁 선물 잘 전했어요?",r:[{t:"🔔 3일 뒤 \"잘 전했어요?\" 물어보기",x:"🎁 선물 잘 전했어요?",d:3,chk:1},{t:"📅 매년 이 기념일 7일 전에 알려줘",x:"🎁 기념일 7일 전 · 선물 챙길까요?",k:"yearly",ask:"date",pre:7}],
       m:"예: 엄마 생일 5월 3일, 꽃 좋아하심",nx:[["meme","😂 축하 밈 만들기"]],mq:"생일 기념일 선물 좋아 엄마 아빠 친구",
-      call:[{t:"🌷 꽃집·케이크 가게에 픽업 되는지",a:"○○ 꽃집에 오늘 저녁 꽃다발 픽업 되는지 물어봐 줘"}]},
+      call:[{t:"🌷 꽃집·케이크 가게에 픽업 되는지",a:"○○ 꽃집에 오늘 저녁 꽃다발 픽업 되는지 물어봐 줘"}],
+      pal:{mode:"chat",t:"🤝 친구 포도야에게 받고 싶은 선물 물어보기",a:"요즘 받고 싶은 선물 종류 알려 줄 수 있어?"}},
     clinic:{n:"🩺 병원 / 약",ph:1,q:"🩺 좀 나아졌어요?",r:[{t:"🔔 3일 뒤 \"좀 나았어요?\" 물어보기",x:"🩺 좀 나아졌어요? 포도야가 확인해요",d:3,chk:1},{t:"⏰ 매일 약 먹을 시간 알려줘",x:"⏰ 챙겨 먹을 시간이에요",k:"daily",ask:"time"}],
       m:"예: 자주 가는 곳은 ○○동 근처",nx:[],note:"숨쉬기 힘들거나 가슴이 아프면 바로 119에 전화하세요."},
     haggle:{mq:"중고 당근 거래",n:"💬 흥정 / 문의",q:"💬 답장 왔어요?",r:[{t:"🔔 내일 \"답장 왔어요?\" 물어보기",x:"💬 문의한 곳, 답장 왔어요?",d:1,chk:1}],
@@ -43,7 +45,8 @@
       m:"예: 추위를 많이 타요",nx:[["ootd","👗 코디 배틀"]]},
     go:{n:"🚌 교통 + 약속",q:"🚌 약속 늦지 않았어요?",r:[{t:"📅 매주 같은 약속 알림",x:"🚌 오늘 약속 있어요 · 출발 시간 확인",k:"weekly",ask:"dt"}],
       m:"예: 집은 ○○역, 회사는 ○○역",nx:[["wear","👕 날씨 + 옷"]],mq:"집 회사 역 출근 약속",
-      call:[{t:"🍽 약속한 식당에 \"조금 늦어요\" 전하기",a:"○○ 식당에 오늘 예약한 사람인데 10분쯤 늦는다고 전해 줘"}]},
+      call:[{t:"🍽 약속한 식당에 \"조금 늦어요\" 전하기",a:"○○ 식당에 오늘 예약한 사람인데 10분쯤 늦는다고 전해 줘"}],
+      pal:{mode:"plan",t:"🤝 친구 포도야와 약속 시간 맞추기",a:"이번 주 저녁에 만날 시간 맞춰 줘"}},
     move:{n:"🏃 운동 + 건강",ph:1,q:"🏃 오늘 운동 했어요?",r:[{t:"⏰ 매일 운동 시간 알림",x:"🏃 운동할 시간이에요",k:"daily",ask:"time"},{t:"📅 매주 이 요일·시간 운동 알림",x:"🏃 오늘 운동하는 날이에요",k:"weekly",ask:"dt"}],
       m:"예: 아침보다 저녁 운동이 편해요",nx:[["clinic","🩺 병원 / 약"]],
       call:[{t:"🏋 헬스장·필라테스에 물어보기",a:"○○ 헬스장에 체험 수업 되는지, 운영 시간 물어봐 줘"}]},
@@ -83,6 +86,8 @@
     world:{n:"🌍 세계 배틀",chat:1,bd:1,r:[],m:"",nx:[["brag","🏆 자랑 배틀"]]}
   };
   var C=CFG[PATH]; if(!C) return;
+  /* v665 🔁 루틴: 단계가 있는 비서마다 "매주 이 비서 다시 열기" (기존 알림 · 무료 · 누르면 이 비서가 열림) */
+  if(!C.chat&&!C.bd) C.r=C.r.concat([{t:"🔁 루틴: 매주 이 시각에 이 비서 다시 열기",x:("🔁 루틴: "+C.n.replace(/^\S+\s/,"")+" 할 시간이에요").slice(0,60),k:"weekly",ask:"dt"}]);
   var LAST=C.last||5;
 
   function $(i){ return document.getElementById(i); }
@@ -276,6 +281,10 @@
         h+='<h4>📞 포도야가 대신 물어보기</h4><p class="sub">가게 이름을 고쳐 적고 누르면 AI 전화 화면이 열려요. 거는 건 그 화면에서 확인한 뒤에요.</p>';
         C.call.forEach(function(c,i){ h+='<p class="sub" style="margin:6px 0 4px;font-weight:800;color:#241A45">'+esc(c.t)+'</p><div class="mem"><input id="cfk-c'+i+'" maxlength="100" value="'+esc(c.a)+'" aria-label="'+esc(c.t)+'"><button type="button" class="go" data-k="call" data-i="'+i+'">📞 걸러 가기</button></div>'; });
       }
+      if(C.pal){   /* v665 🤝 친구 포도야 (/pal/) — 친구가 "알려 줘도 된다"고 한 것만 답함 · 0.5크레딧은 부른 사람 */
+        h+='<h4>🤝 친구 포도야에게</h4><p class="sub">친구가 "알려 줘도 된다"고 한 일반적인 것(빈 시간·좋아하는 것)만 답해요. 전화·주소·돈·건강 같은 건 묻지도 답하지도 않아요. 한 건 0.5크레딧.</p>'
+          +'<p class="sub" style="margin:6px 0 4px;font-weight:800;color:#241A45">'+esc(C.pal.t)+'</p><div class="mem"><input id="cfk-pal" maxlength="150" value="'+esc(C.pal.a)+'" aria-label="'+esc(C.pal.t)+'"><button type="button" class="go" data-k="pal">🤝 물어보기</button></div>';
+      }
       if(C.nx&&C.nx.length) h+='<h4>➡️ 이어서 할 비서</h4><div class="row">'+C.nx.map(function(x){ return '<a class="chip" href="/'+x[0]+'/">'+esc(x[1])+'</a>'; }).join("")+'</div>';
       if(C.lk&&C.lk.length) h+='<h4>🔗 공식 사이트</h4><div class="row">'+C.lk.map(function(x){ return '<a class="chip" href="'+esc(x[0])+'" target="_blank" rel="noopener">'+esc(x[1])+'</a>'; }).join("")+'</div>';
       h+='<p class="sub" style="margin-top:12px"><a href="/tasks/" style="color:#6C4DFF;font-weight:800;text-decoration:none">📋 맡긴 일 모두 보기 ›</a></p>';   /* v664 */
@@ -295,6 +304,7 @@
     if(k==="set"){ var v2=$("cfk-v"+i); return addRemind(C.r[i],v2&&v2.value,b,i); }
     if(k==="mem"){ var m=$("cfk-mem"); return remember(m&&m.value,b); }
     if(k==="nd"){ delNote(i); draw(); return; }
+    if(k==="pal"){ var pi=$("cfk-pal"), pa=String(pi&&pi.value||"").trim(); if(pa.length<2){ toast("무엇을 물어볼지 적어 주세요"); return; } tlog("🤝 친구 포도야에게: "+pa); close(); nav("/pal/?mode="+C.pal.mode+"&ask="+encodeURIComponent(pa)); return; }
     if(k==="next"){ var nx=planNext(); if(nx){ close(); nav(urlOf(nx)); } return; }
     if(k==="call"){ var ci=$("cfk-c"+i), q=String(ci&&ci.value||"").trim(); if(q.length<4){ toast("무엇을 물어볼지 적어 주세요"); return; } tlog("📞 AI 전화로 묻기: "+q); close(); nav("/call/?ask="+encodeURIComponent(q)); return; }
     if(k==="push"){ b.disabled=true; pushOn().then(function(){ NEEDPUSH=false; toast("🔔 이제 화면을 닫아도 알림이 와요"); var x=$("cfk-push"); if(x) x.hidden=true; },function(er){ b.disabled=false; toast(er&&er.login?"🔑 로그인하면 알림을 켤 수 있어요":((er&&er.msg)||"알림을 켜지 못했어요")); }); return; }

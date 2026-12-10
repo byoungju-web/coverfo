@@ -1,8 +1,9 @@
 /* coverfo 💬 채팅 · 👥 일반채팅 — public/cf-chat.js (v296 · v299: 알림을 누르면 #cr=방ID 로 그 방 열기)
    · 홈의 💬 채팅 · 👥 일반채팅 아이콘을 누르면 포도톡 창 대신 이 화면이 coverfo 안에서 바로 열린다 (🌐 통역톡은 cf-trans.js)
    · 💬 채팅 = 둘이서 (1:1, 2명) · 👥 일반채팅 = 코드로만 들어오는 방 (100명) · 🌏 오픈채팅 = 목록에 보여 누구나 들어오는 방
-   · 서버 /api/chat (coverfo 로그인) · 무료 — 크레딧을 쓰지 않는다
-   · 초대 링크: coverfo.com/#c=코드6자리 · 대화는 30일 뒤 자동 삭제 · 차단·신고 */
+   · 서버 /api/chat (coverfo 로그인) · 무료 — 크레딧을 쓰지 않는다 (v665 예외: 🤖 @포도야 를 부르면 부른 사람 크레딧)
+   · 초대 링크: coverfo.com/#c=코드6자리 · 대화는 30일 뒤 자동 삭제 · 차단·신고
+   · v665 🤖 @포도야: 메시지에 @포도야 를 붙이면 포도야가 방 대화를 보고 답함 (서버 functions/api/chatroom.js) — 답은 왼쪽 보라 말풍선 · 차단·신고 단추 없음 */
 (function () {
   if (window.cfChatOpen) return;
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]; }); };
@@ -31,6 +32,7 @@
     '#cfc .c-chat{display:flex;flex-direction:column;gap:6px;padding-bottom:8px}' +
     '#cfc .m{max-width:80%;padding:9px 12px;border-radius:14px;font-size:15px;line-height:1.5;word-break:break-word;white-space:pre-wrap}#cfc .m .t{display:block;font-size:11px;opacity:.7;margin-top:2px;text-align:right}' +
     '#cfc .m.me{align-self:flex-end;background:#6d28d9;color:#fff;border-bottom-right-radius:4px}#cfc .m.you{align-self:flex-start;background:#fff;border:1px solid #ebe6f5;border-bottom-left-radius:4px;cursor:pointer}' +
+    '#cfc .m.bot{align-self:flex-start;background:#F3EEFF;border:1px solid #DDD1FB;border-bottom-left-radius:4px;color:#241A45}#cfc .m.bot .who{color:#6d28d9}#cfc .pdy-wait{align-self:flex-start;font-size:12.5px;color:#6d28d9;padding:4px 6px}' +
     '#cfc .m .who{font-size:11.5px;font-weight:800;color:#6d28d9;margin-bottom:2px;white-space:normal}#cfc .m .act{display:none;gap:6px;margin-top:6px;white-space:normal}#cfc .m.sel .act{display:flex}' +
     '#cfc .c-send{flex:none;display:flex;gap:8px;align-items:flex-end;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid #ece8f5}' +
     '#cfc .c-send textarea{flex:1;min-height:44px;max-height:120px;resize:none}#cfc .mic{width:48px;height:44px;border-radius:12px;border:0;background:#efeaf9;font-size:20px;cursor:pointer}#cfc .mic.on{background:#ef4444;color:#fff}' +
@@ -149,7 +151,7 @@
     var r = S.room;
     $('cfc-body').innerHTML = '<div class="c-card" style="padding:10px 12px"><div class="c-row" id="cfc-tools"></div><div id="cfc-mem" style="font-size:12px;color:#7a7390;margin-top:6px"></div></div><div class="c-chat" id="cfc-chat"></div>';
     tools();
-    $('cfc-foot').innerHTML = '<div class="c-send"><button type="button" class="mic" data-a="mic" title="말로 입력">🎤</button><textarea class="c-in" id="cfc-text" maxlength="1000" placeholder="메시지를 쓰세요"></textarea><button type="button" class="c-btn" data-a="send">보내기</button></div>';
+    $('cfc-foot').innerHTML = '<div class="c-send"><button type="button" class="mic" data-a="mic" title="말로 입력">🎤</button><textarea class="c-in" id="cfc-text" maxlength="1000" placeholder="메시지를 쓰세요 · @포도야 를 붙이면 포도야가 답해요"></textarea><button type="button" class="c-btn" data-a="send">보내기</button></div>';
     S.after = 0; S.first = true; S.mem = false;
     pull(); S.poll = setInterval(function () { if (!document.hidden) pull(); }, 2500);
   }
@@ -158,6 +160,7 @@
     t.innerHTML = '<span class="chip" style="margin:0">' + (r.kind === 'direct' ? '💬 1:1' : r.pub ? '🌏 오픈' : '👥 일반') + ' · ' + esc(r.code) + '</span>' +
       '<button type="button" class="c-btn g s" data-a="invite">🔗 초대</button>' +
       '<button type="button" class="c-btn g s" data-a="mem">👥 참여자</button>' +
+      '<button type="button" class="c-btn g s" data-a="pdy" title="부른 사람 크레딧을 써요">🤖 @포도야 부르기</button>' +
       '<button type="button" class="c-btn g s" data-a="mynick">✏️ 내 이름</button>' +
       (r.mine ? '<button type="button" class="c-btn g s" data-a="rename">방 이름</button>' : '') +
       (blocked ? '<button type="button" class="c-btn g s" data-a="unblock">차단 풀기 (' + blocked + ')</button>' : '') +
@@ -180,9 +183,11 @@
       (j.msgs || []).forEach(function (m) {
         S.after = Math.max(S.after, m.id);
         if (m.hidden) return;
-        var d = document.createElement('div'); d.className = 'm ' + (m.mine ? 'me' : 'you'); d.setAttribute('data-mid', m.id);
-        d.innerHTML = (m.mine ? '' : '<div class="who">' + esc(m.nick) + '</div>') + esc(m.text) + '<span class="t">' + esc(hhmm(m.at)) + '</span>' +
-          (m.mine ? '' : '<div class="act"><button type="button" class="c-btn g s" data-a="block" data-m="' + m.id + '">🚫 차단</button><button type="button" class="c-btn g s" data-a="report" data-m="' + m.id + '">🚨 신고</button></div>');
+        var bot = m.nick === '🤖 포도야';   /* v665 @포도야 답 — 부른 사람 이름으로 저장되지만 왼쪽에 포도야로 보임 · 차단·신고 단추 없음 */
+        if (bot) { var pw = $('cfc-pdyw'); if (pw) pw.remove(); }
+        var d = document.createElement('div'); d.className = 'm ' + (bot ? 'bot' : m.mine ? 'me' : 'you'); d.setAttribute('data-mid', m.id);
+        d.innerHTML = (m.mine && !bot ? '' : '<div class="who">' + esc(m.nick) + '</div>') + esc(m.text) + '<span class="t">' + esc(hhmm(m.at)) + '</span>' +
+          (m.mine || bot ? '' : '<div class="act"><button type="button" class="c-btn g s" data-a="block" data-m="' + m.id + '">🚫 차단</button><button type="button" class="c-btn g s" data-a="report" data-m="' + m.id + '">🚨 신고</button></div>');
         box.appendChild(d);
       });
       if ((j.msgs && j.msgs.length) || S.first) { var bd = $('cfc-body'); bd.scrollTop = bd.scrollHeight; }
@@ -194,8 +199,16 @@
   function sendNow() {
     var ta = $('cfc-text'); if (!ta || S.busy) return; var t = ta.value.trim(); if (!t) return;
     S.busy = true; var btn = ov.querySelector('[data-a="send"]'); if (btn) btn.disabled = true;
-    api({ op: 'send', room: S.room.id, text: t }).then(function () { ta.value = ''; S.busy = false; if (btn) btn.disabled = false; pull(); },
+    api({ op: 'send', room: S.room.id, text: t }).then(function (j) { ta.value = ''; S.busy = false; if (btn) btn.disabled = false; pdyNote(j && j.pdy); pull(); },
       function (e) { S.busy = false; if (btn) btn.disabled = false; var box = $('cfc-chat'); if (box) { var d = document.createElement('div'); d.innerHTML = errBox(e); box.appendChild(d.firstChild); } });
+  }
+  /* v665 🤖 @포도야: 보낸 뒤 '답 쓰는 중' 표시 · 크레딧이 모자라면 그 까닭 (답은 몇 초 뒤 방에 올라옴) */
+  function pdyNote(p) {
+    if (!p) return; var box = $('cfc-chat'); if (!box) return;
+    var d = document.createElement('div');
+    if (p.error) { d.innerHTML = errBox({ message: '🤖 ' + p.error }); box.appendChild(d.firstChild || d); }
+    else { var old = $('cfc-pdyw'); if (old) old.remove(); d.className = 'pdy-wait'; d.id = 'cfc-pdyw'; d.textContent = '🤖 포도야가 답을 쓰는 중… (' + (p.cost != null ? p.cost : 1) + '크레딧)'; box.appendChild(d); setTimeout(function () { if (d.parentNode) d.remove(); }, 40000); }
+    var bd = $('cfc-body'); if (bd) bd.scrollTop = bd.scrollHeight;
   }
   function enter(room) { S.room = room; S.blocked = 0; render(); }
 
@@ -240,6 +253,7 @@
       try { navigator.clipboard.writeText(msg).then(function () { note('초대 링크를 복사했어요. 카카오톡·문자에 붙여 넣으세요.', true); }); } catch (x) { note(link, true); }
       return;
     }
+    if (a === 'pdy') { var ti = $('cfc-text'); if (ti) { if (!/@\s*포도야/.test(ti.value)) ti.value = '@포도야 ' + ti.value; ti.focus(); } return; }
     if (a === 'mynick') {
       var nv = prompt('이 방에서 쓸 내 이름', ''); if (nv == null || !nv.trim()) return;
       api({ op: 'nick', room: S.room.id, nick: nv.trim() }).then(function () { ls.set('cfc_nick', nv.trim()); note('이름을 바꿨어요. 앞으로 보내는 말부터 새 이름으로 보여요.', true); pull(); }, function (er) { note(er.message); });

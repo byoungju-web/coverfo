@@ -53,6 +53,7 @@ main{flex:1;padding:0 16px 48px;overflow-x:clip}
 .cd{margin:4px 0 0;min-height:32px;font-size:12px;line-height:1.375;color:#6B667D;overflow-wrap:anywhere}
 .none{margin-top:32px;text-align:center;font-size:13px;color:#6B667D}
 .tkb{margin-left:auto;margin-right:8px;border:0;border-radius:999px;background:#fff;padding:9px 12px;font-size:12.5px;font-weight:800;color:#1E1B2E;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.aib[hidden],.rts[hidden],.today[hidden],.plan[hidden]{display:none}
 .aib{margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .aib button{border:0;border-radius:999px;background:#1E1B2E;color:#fff;padding:10px 14px;font-size:13px;font-weight:800;cursor:pointer}
 .aib button:disabled{opacity:.6}.aib span{font-size:11.5px;color:#6B667D}
@@ -63,6 +64,15 @@ main{flex:1;padding:0 16px 48px;overflow-x:clip}
 .plan li span{flex:1;line-height:1.45}.plan li small{display:block;color:#6B667D;font-size:12px}
 .plan li button,.plan .row button{border:0;border-radius:12px;background:#F3EEFF;color:#1E1B2E;padding:8px 11px;font-size:12.5px;font-weight:800;cursor:pointer;flex:none}
 .plan .row{display:flex;gap:6px;margin-top:10px}.plan .row .p{background:#6C2BD9;color:#fff}
+.today{margin-top:12px;border-radius:20px;background:#fff;padding:14px;box-shadow:0 6px 20px rgba(108,43,217,.08)}
+.today .h{display:flex;align-items:center;gap:6px;font-size:14.5px;font-weight:800}.today .h small{font-weight:600;color:#6B667D;font-size:12px}
+.today .ln{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px dashed #EDE6F8;font-size:13.5px}.today .ln:first-of-type{border-top:0}
+.today .ln span{flex:1;line-height:1.45}.today .ln small{display:block;color:#6B667D;font-size:12px}
+.today .ln button{border:0;border-radius:12px;background:#F3EEFF;color:#1E1B2E;padding:8px 11px;font-size:12.5px;font-weight:800;cursor:pointer;flex:none}
+.rts{margin-top:10px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.rts::-webkit-scrollbar{display:none}
+.rts button{flex:none;border:1.5px solid #E5DCFB;background:#fff;border-radius:999px;padding:8px 12px;font-size:12.5px;font-weight:800;color:#1E1B2E;cursor:pointer}
+.rts button.x{border:0;background:none;color:#9A93AD;padding:8px 4px}
+.plan .rt{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}.plan .rt input{flex:1;min-width:120px;border:1.5px solid #EDE6F8;border-radius:12px;padding:8px 10px;font-size:13px}
 .nt{margin:18px 2px 0;font-size:11.5px;line-height:1.55;color:#7A7396}
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:50;max-width:88%;border-radius:999px;background:#1E1B2E;color:#fff;padding:10px 16px;font-size:13px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.on{opacity:1}
@@ -85,6 +95,8 @@ main{flex:1;padding:0 16px 48px;overflow-x:clip}
     <div class="aib" id="aib" hidden><button type="button" id="aiGo">🤖 AI가 나눠서 맡기기 · <span id="aiCost" style="color:inherit;font-size:inherit">1</span>크레딧</button><span>여러 가지를 한 번에 말했을 때 · 낱말로 찾기는 무료</span></div>
   </header>
   <main>
+    <section class="today" id="today" hidden></section>
+    <div class="rts" id="rts" hidden></div>
     <section class="plan" id="plan" hidden></section>
     <div class="tabs ns" id="tabs" role="tablist"></div>
     <div class="cap"><b id="cap">비서 36개</b><span>눌러서 바로 써보기</span></div>
@@ -97,12 +109,14 @@ main{flex:1;padding:0 16px 48px;overflow-x:clip}
 <script>
 (function(){
   var CARDS=[{"id": 1, "k": "money", "n": "돈 찾아주기", "d": "놓친 환급금·포인트, 찾는 곳 알려줘요", "c": "업무", "i": "Wallet", "t": "#FFF0D6", "o": "#FF8A00", "u": "/money/", "w": ["돈", "환급", "환불", "포인트", "구독", "놓친"]}, {"id": 2, "k": "wait", "n": "기다림 + 예약", "d": "웨이팅, 포도야가 전화로 물어봐요", "c": "업무", "i": "CalendarClock", "t": "#E9E5FF", "o": "#6C2BD9", "u": "/waiting/", "w": ["웨이팅", "줄 서", "대기", "기다림", "기다려", "예약"]}, {"id": 3, "k": "gift", "n": "기념일 + 선물", "d": "기념일 챙기고 선물까지 골라줘요", "c": "생활", "i": "Gift", "t": "#FFE3EE", "o": "#FF3D8A", "u": "/gift/", "w": ["선물", "기념일", "생일", "어버이날", "결혼기념"]}, {"id": 4, "k": "med", "n": "병원 / 약", "d": "병원 찾고, 물어보고, 약까지 챙겨요", "c": "생활", "i": "Pill", "t": "#DFF7F0", "o": "#00A98A", "u": "/clinic/", "w": ["병원", "약", "아파", "아프", "감기", "기침", "열나", "진료", "약국"]}, {"id": 5, "k": "haggle", "n": "흥정 / 문의", "d": "어렵게 말하기, 대신 해줄게요", "c": "업무", "i": "MessageCircle", "t": "#FFF0D6", "o": "#FF7A1A", "u": "/haggle/", "w": ["흥정", "문의", "깎", "할인", "가격", "물어봐"]}, {"id": 6, "k": "work", "n": "업무", "d": "자료 모아 핵심 3줄·PPT까지 만들어요", "c": "업무", "i": "BookOpen", "t": "#E3F0FF", "o": "#2D8CFF", "u": "/work/", "w": ["업무", "회의", "자료", "PPT", "ppt", "발표", "문서", "이메일", "보고서"]}, {"id": 7, "k": "fix", "n": "차 / 집수리", "d": "차 소리·집 고장, 원인 짚어줘요", "c": "생활", "i": "Wrench", "t": "#EDE9FE", "o": "#5B4BD6", "u": "/fix/", "w": ["고장", "수리", "세탁기", "보일러", "자동차", "에어컨", "누수", "소리 나"]}, {"id": 8, "k": "lang", "n": "외국어", "d": "말하고 싶은 문장, 바로 번역해요", "c": "세계", "i": "Languages", "t": "#DFF7F0", "o": "#009B7A", "u": "/lang/", "w": ["외국어", "번역", "영어", "일본어", "중국어", "뭐라고 해", "통역"]}, {"id": 9, "k": "fridge", "n": "냉장고 + 요리", "d": "있는 재료로 오늘 메뉴 정해줘요", "c": "생활", "i": "ChefHat", "t": "#FFF0D6", "o": "#FF6B00", "u": "/fridge/", "w": ["냉장고", "요리", "레시피", "메뉴", "반찬", "해먹", "재료", "먹지"]}, {"id": 10, "k": "wear", "n": "날씨 + 옷", "d": "오늘 날씨에 맞는 옷 골라줘요", "c": "생활", "i": "CloudSun", "t": "#E3F0FF", "o": "#FF8A00", "u": "/wear/", "w": ["옷", "입지", "입을", "날씨"]}, {"id": 11, "k": "go", "n": "교통 + 약속", "d": "늦지 않게 출발 시간 알려줘요", "c": "생활", "i": "Bus", "t": "#E9E5FF", "o": "#2D8CFF", "u": "/go/", "w": ["약속", "교통", "출발", "지하철", "버스", "늦지", "가는 길"]}, {"id": 12, "k": "move", "n": "운동 + 건강", "d": "오늘 할 운동, 같이 골라줘요", "c": "생활", "i": "HeartPulse", "t": "#FFE3EE", "o": "#FF3D8A", "u": "/move/", "w": ["운동", "헬스", "걸음", "스트레칭", "건강"]}, {"id": 13, "k": "care", "n": "반려동물", "d": "강아지·고양이 일정도 같이 챙겨요", "c": "생활", "i": "PawPrint", "t": "#FFF7CC", "o": "#E5A800", "u": "/pet/", "w": ["강아지", "고양이", "반려", "산책", "사료", "펫"]}, {"id": 14, "k": "tz", "n": "시차 비서", "d": "시차 계산하고 연락 시간 잡아줘요", "c": "세계", "i": "Globe", "t": "#E3F0FF", "o": "#5B4BD6", "u": "/tz/", "w": ["시차", "몇 시", "시간대", "뉴욕", "런던"]}, {"id": 15, "k": "pay", "n": "해외 결제 비서", "d": "해외 결제, 환율·수수료 먼저 봐요", "c": "세계", "i": "CreditCard", "t": "#E9E5FF", "o": "#6C2BD9", "u": "/pay/", "w": ["해외 결제", "해외결제", "카드", "환율", "수수료", "환전", "달러"]}, {"id": 16, "k": "sleep", "n": "잠 비서", "d": "잘 시각 정하고 시간 맞춰 알려줘요", "c": "생활", "i": "Moon", "t": "#EDE9FE", "o": "#4A3A8A", "u": "/sleep/", "w": ["잠", "자야", "수면", "잠이 안", "졸려"]}, {"id": 17, "k": "manner", "n": "글로벌 매너 비서", "d": "나라별 예절, 실수 전에 알려줘요", "c": "세계", "i": "Handshake", "t": "#DFF7F0", "o": "#007A6B", "u": "/manner/", "w": ["매너", "예절", "팁", "금기", "실수"]}, {"id": 18, "k": "lost", "n": "잃어버린 물건 비서", "d": "찾을 곳·신고할 곳 같이 정리해요", "c": "생활", "i": "PackageSearch", "t": "#FFF0D6", "o": "#E85D00", "u": "/lost/", "w": ["잃어버", "분실", "어디 뒀", "못 찾", "지갑"]}, {"id": 19, "k": "ticket", "n": "티켓팅 비서", "d": "티켓팅 시간, 미리 준비해줘요", "c": "소통", "i": "Ticket", "t": "#FFE3EE", "o": "#FF3D8A", "u": "/ticket/", "w": ["티켓", "콘서트", "예매", "팬미팅"]}, {"id": 20, "k": "fan", "n": "덕질 / 취미 비서", "d": "좋아하는 거, 더 깊게 파줘요", "c": "소통", "i": "Sparkles", "t": "#E9E5FF", "o": "#FF3D8A", "u": "/fan/", "w": ["덕질", "최애", "아이돌", "취미", "컴백", "굿즈"]}, {"id": 21, "k": "home1", "n": "첫 자취 비서", "d": "처음 자취, 할 일부터 정리해요", "c": "생활", "i": "House", "t": "#DFF7F0", "o": "#00A98A", "u": "/home1/", "w": ["자취", "이사", "원룸"]}, {"id": 22, "k": "due", "n": "마감 비서", "d": "마감 전에 끝내게 시간을 쪼개줘요", "c": "업무", "i": "Hourglass", "t": "#FFF7CC", "o": "#E85D00", "u": "/due/", "w": ["마감", "과제", "제출", "데드라인"]}, {"id": 23, "k": "brag", "n": "자랑 배틀", "d": "오늘 자랑, 배틀로 붙여줘요", "c": "소통", "i": "Trophy", "t": "#FFF7CC", "o": "#E5A800", "u": "/brag/", "w": ["자랑"]}, {"id": 24, "k": "roulette", "n": "챌린지 룰렛", "d": "오늘 챌린지, 룰렛으로 골라줘요", "c": "소통", "i": "Dices", "t": "#FFE3EE", "o": "#6C2BD9", "u": "/roulette/", "w": ["룰렛", "챌린지"]}, {"id": 25, "k": "short", "n": "숏폼 자동", "d": "숏폼 아이디어·자막까지 만들어줘요", "c": "소통", "i": "Clapperboard", "t": "#E3F0FF", "o": "#FF3D8A", "u": "/short/", "w": ["숏폼", "쇼츠", "릴스", "틱톡", "영상"]}, {"id": 26, "k": "ootd", "n": "코디 배틀", "d": "오늘 코디, 배틀로 붙여줘요", "c": "소통", "i": "Shirt", "t": "#E9E5FF", "o": "#FF7A1A", "u": "/ootd/", "w": ["코디", "ootd", "OOTD", "패션"]}, {"id": 27, "k": "meme", "n": "밈 비서", "d": "오늘 기분에 맞는 밈 만들어줘요", "c": "소통", "i": "Laugh", "t": "#FFF7CC", "o": "#FF3D8A", "u": "/meme/", "w": ["밈", "웃긴"]}, {"id": 28, "k": "taste", "n": "취향 친구", "d": "취향 맞는 친구 찾아줘요", "c": "소통", "i": "Users", "t": "#DFF7F0", "o": "#2D8CFF", "u": "/taste/", "w": ["취향", "친구 찾"]}, {"id": 29, "k": "cheer", "n": "익명 응원", "d": "익명으로 응원 나눠요", "c": "소통", "i": "HeartHandshake", "t": "#FFE3EE", "o": "#FF3D8A", "u": "/cheer/", "w": ["응원", "익명", "위로"]}, {"id": 30, "k": "duet", "n": "듀엣", "d": "듀엣 친구 찾고 영상 나란히 붙여요", "c": "소통", "i": "Mic", "t": "#E9E5FF", "o": "#6C2BD9", "u": "/duet/", "w": ["듀엣", "같이 부를"]}, {"id": 31, "k": "room", "n": "방 자랑 배틀", "d": "내 방 자랑, 배틀로 붙여줘요", "c": "소통", "i": "Armchair", "t": "#FFF0D6", "o": "#FF6B00", "u": "/room/", "w": ["방 자랑", "내 방", "방꾸", "인테리어"]}, {"id": 32, "k": "playlist", "n": "플레이리스트 배틀", "d": "플레이리스트로 대결해줘요", "c": "소통", "i": "ListMusic", "t": "#FFE3EE", "o": "#2D8CFF", "u": "/playlist/", "w": ["플레이리스트", "플리", "노래", "음악"]}, {"id": 33, "k": "kortrip", "n": "한국 여행", "d": "외국인 한국 여행, 공항부터 출국까지", "c": "세계", "i": "Plane", "t": "#E3F0FF", "o": "#2D8CFF", "u": "/kortrip/", "w": ["한국 여행", "한국여행", "korea", "Korea", "외국인"]}, {"id": 34, "k": "abroad", "n": "해외여행", "d": "해외여행, 출국부터 귀국까지 함께해요", "c": "세계", "i": "Luggage", "t": "#DFF7F0", "o": "#009B7A", "u": "/abroad/", "w": ["해외여행", "해외 여행", "여행", "출국", "공항", "여권", "비행기"]}, {"id": 35, "k": "visitors", "n": "For visitors", "d": "한국 앱 쓰는 법, 영어로 안내해요", "c": "세계", "i": "Globe", "t": "#E3F0FF", "o": "#2450E6", "u": "/travel/", "w": ["for visitors", "visitors", "visitor", "English", "영어 안내", "외국인 손님", "관광객"]}, {"id": 36, "k": "world", "n": "세계 배틀", "d": "내 자랑으로 다른 나라와 겨뤄요", "c": "소통", "i": "Swords", "t": "#EDE9FE", "o": "#6D28D9", "u": "/world/", "w": ["세계 배틀", "세계배틀", "나라 대결", "다른 나라", "월드", "world", "VS"]}], IC={"Wallet": "<path d=\"M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1\"/><path d=\"M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4\"/>", "CalendarClock": "<path d=\"M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5\"/><path d=\"M16 2v4\"/><path d=\"M8 2v4\"/><path d=\"M3 10h5\"/><path d=\"M17.5 17.5 16 16.3V14\"/><circle cx=\"16\" cy=\"16\" r=\"6\"/>", "Gift": "<rect x=\"3\" y=\"8\" width=\"18\" height=\"4\" rx=\"1\"/><path d=\"M12 8v13\"/><path d=\"M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7\"/><path d=\"M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5\"/>", "Pill": "<path d=\"m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z\"/><path d=\"m8.5 8.5 7 7\"/>", "MessageCircle": "<path d=\"M7.9 20A9 9 0 1 0 4 16.1L2 22Z\"/>", "BookOpen": "<path d=\"M12 7v14\"/><path d=\"M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z\"/>", "Wrench": "<path d=\"M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z\"/>", "Languages": "<path d=\"m5 8 6 6\"/><path d=\"m4 14 6-6 2-3\"/><path d=\"M2 5h12\"/><path d=\"M7 2h1\"/><path d=\"m22 22-5-10-5 10\"/><path d=\"M14 18h6\"/>", "ChefHat": "<path d=\"M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z\"/><path d=\"M6 17h12\"/>", "CloudSun": "<path d=\"M12 2v2\"/><path d=\"m4.93 4.93 1.41 1.41\"/><path d=\"M20 12h2\"/><path d=\"m19.07 4.93-1.41 1.41\"/><path d=\"M15.947 12.65a4 4 0 0 0-5.925-4.128\"/><path d=\"M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z\"/>", "Bus": "<path d=\"M8 6v6\"/><path d=\"M15 6v6\"/><path d=\"M2 12h19.6\"/><path d=\"M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3\"/><circle cx=\"7\" cy=\"18\" r=\"2\"/><path d=\"M9 18h5\"/><circle cx=\"16\" cy=\"18\" r=\"2\"/>", "HeartPulse": "<path d=\"M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z\"/><path d=\"M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27\"/>", "PawPrint": "<circle cx=\"11\" cy=\"4\" r=\"2\"/><circle cx=\"18\" cy=\"8\" r=\"2\"/><circle cx=\"20\" cy=\"16\" r=\"2\"/><path d=\"M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z\"/>", "Globe": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\"/><path d=\"M2 12h20\"/>", "CreditCard": "<rect width=\"20\" height=\"14\" x=\"2\" y=\"5\" rx=\"2\"/><line x1=\"2\" x2=\"22\" y1=\"10\" y2=\"10\"/>", "Moon": "<path d=\"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z\"/>", "Handshake": "<path d=\"m11 17 2 2a1 1 0 1 0 3-3\"/><path d=\"m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4\"/><path d=\"m21 3 1 11h-2\"/><path d=\"M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3\"/><path d=\"M3 4h8\"/>", "PackageSearch": "<path d=\"M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14\"/><path d=\"m7.5 4.27 9 5.15\"/><polyline points=\"3.29 7 12 12 20.71 7\"/><line x1=\"12\" x2=\"12\" y1=\"22\" y2=\"12\"/><circle cx=\"18.5\" cy=\"15.5\" r=\"2.5\"/><path d=\"M20.27 17.27 22 19\"/>", "Ticket": "<path d=\"M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z\"/><path d=\"M13 5v2\"/><path d=\"M13 17v2\"/><path d=\"M13 11v2\"/>", "Sparkles": "<path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"/><path d=\"M20 3v4\"/><path d=\"M22 5h-4\"/><path d=\"M4 17v2\"/><path d=\"M5 18H3\"/>", "House": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/>", "Hourglass": "<path d=\"M5 22h14\"/><path d=\"M5 2h14\"/><path d=\"M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22\"/><path d=\"M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2\"/>", "Trophy": "<path d=\"M6 9H4.5a2.5 2.5 0 0 1 0-5H6\"/><path d=\"M18 9h1.5a2.5 2.5 0 0 0 0-5H18\"/><path d=\"M4 22h16\"/><path d=\"M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22\"/><path d=\"M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22\"/><path d=\"M18 2H6v7a6 6 0 0 0 12 0V2Z\"/>", "Dices": "<rect width=\"12\" height=\"12\" x=\"2\" y=\"10\" rx=\"2\" ry=\"2\"/><path d=\"m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6\"/><path d=\"M6 18h.01\"/><path d=\"M10 14h.01\"/><path d=\"M15 6h.01\"/><path d=\"M18 9h.01\"/>", "Clapperboard": "<path d=\"M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Z\"/><path d=\"m6.2 5.3 3.1 3.9\"/><path d=\"m12.4 3.4 3.1 4\"/><path d=\"M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z\"/>", "Shirt": "<path d=\"M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z\"/>", "Laugh": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M18 13a6 6 0 0 1-6 5 6 6 0 0 1-6-5h12Z\"/><line x1=\"9\" x2=\"9.01\" y1=\"9\" y2=\"9\"/><line x1=\"15\" x2=\"15.01\" y1=\"9\" y2=\"9\"/>", "Users": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><path d=\"M16 3.13a4 4 0 0 1 0 7.75\"/>", "HeartHandshake": "<path d=\"M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z\"/><path d=\"M12 5 9.04 7.96a2.17 2.17 0 0 0 0 3.08c.82.82 2.13.85 3 .07l2.07-1.9a2.82 2.82 0 0 1 3.79 0l2.96 2.66\"/><path d=\"m18 15-2-2\"/><path d=\"m15 18-2-2\"/>", "Mic": "<path d=\"M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z\"/><path d=\"M19 10v2a7 7 0 0 1-14 0v-2\"/><line x1=\"12\" x2=\"12\" y1=\"19\" y2=\"22\"/>", "Armchair": "<path d=\"M19 9V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v3\"/><path d=\"M3 16a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v1.5a.5.5 0 0 1-.5.5h-9a.5.5 0 0 1-.5-.5V11a2 2 0 0 0-4 0z\"/><path d=\"M5 18v2\"/><path d=\"M19 18v2\"/>", "ListMusic": "<path d=\"M21 15V6\"/><path d=\"M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z\"/><path d=\"M12 12H3\"/><path d=\"M16 6H3\"/><path d=\"M12 18H3\"/>", "Plane": "<path d=\"M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z\"/>", "Luggage": "<path d=\"M6 20a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2\"/><path d=\"M8 18V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v14\"/><path d=\"M10 20h4\"/><circle cx=\"16\" cy=\"20\" r=\"2\"/><circle cx=\"8\" cy=\"20\" r=\"2\"/>", "Grape": "<path d=\"M22 5V2l-5.89 5.89\"/><circle cx=\"16.6\" cy=\"15.89\" r=\"3\"/><circle cx=\"8.11\" cy=\"7.4\" r=\"3\"/><circle cx=\"12.35\" cy=\"11.65\" r=\"3\"/><circle cx=\"13.91\" cy=\"5.85\" r=\"3\"/><circle cx=\"18.15\" cy=\"10.09\" r=\"3\"/><circle cx=\"6.56\" cy=\"13.2\" r=\"3\"/><circle cx=\"10.8\" cy=\"17.44\" r=\"3\"/><circle cx=\"5\" cy=\"19\" r=\"3\"/>", "Swords": "<polyline points=\"14.5 17.5 3 6 3 3 6 3 17.5 14.5\"/><line x1=\"13\" x2=\"19\" y1=\"19\" y2=\"13\"/><line x1=\"16\" x2=\"20\" y1=\"16\" y2=\"20\"/><line x1=\"19\" x2=\"21\" y1=\"21\" y2=\"19\"/><polyline points=\"14.5 6.5 18 3 21 3 21 6 17.5 9.5\"/><line x1=\"5\" x2=\"9\" y1=\"14\" y2=\"18\"/><line x1=\"7\" x2=\"4\" y1=\"17\" y2=\"20\"/><line x1=\"3\" x2=\"5\" y1=\"19\" y2=\"21\"/>", "Search": "<circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/>", "Plus": "<path d=\"M5 12h14\"/><path d=\"M12 5v14\"/>", "X": "<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>"};
-  var TABS=["전체","생활","소통","업무","세계"];
+  /* v665 일하는 비서 23 · 함께 노는 곳 13 — 예전 '소통'(게시판 중심) 13개를 '놀이' 탭으로 나눔. '전체'는 일하는 비서만 */
+  CARDS.forEach(function(c){ if(c.c==="소통") c.c="놀이"; });
+  var TABS=["전체","생활","업무","세계","놀이"], TABL={"놀이":"🎈 놀이"};
   function $(i){ return document.getElementById(i); }
   function svg(n,sz){ return '<svg class="lc" viewBox="0 0 24 24" width="'+sz+'" height="'+sz+'" aria-hidden="true">'+(IC[n]||"")+'</svg>'; }
   function esc(s){ return String(s).replace(/[&<>"]/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
   $("lg").innerHTML='<img src="/pa/podo.png" alt="" width="36" height="36" style="width:100%;height:100%;display:block;border-radius:12px">';   /* v652 🍇 포도 아이콘 */ $("x").innerHTML=svg("X",20); $("si").innerHTML=svg("Search",18); $("mic").innerHTML=svg("Mic",19);
-  $("cnt").textContent=CARDS.length;
+  $("cnt").textContent=CARDS.filter(function(c){ return c.c!=="놀이"; }).length+"+"+CARDS.filter(function(c){ return c.c==="놀이"; }).length;
 
   var tab="전체";
   var tt; function toast(m){ var t=$("toast"); t.textContent=m; t.classList.add("on"); clearTimeout(tt); tt=setTimeout(function(){ t.classList.remove("on"); },2200); }
@@ -123,16 +137,16 @@ main{flex:1;padding:0 16px 48px;overflow-x:clip}
       return CARDS.map(function(c){ return [c,score(c,q)]; }).filter(function(x){ return x[1]>0; })
         .sort(function(a,b){ return b[1]-a[1]||a[0].id-b[0].id; });
     }
-    return CARDS.filter(function(c){ return tab==="전체"||c.c===tab; }).map(function(c){ return [c,0]; });
+    return CARDS.filter(function(c){ return tab==="전체"?c.c!=="놀이":c.c===tab; }).map(function(c){ return [c,0]; });
   }
   function drawTabs(){
     var q=norm($("q").value);
-    $("tabs").innerHTML=TABS.map(function(t){ var on=!q&&t===tab; return '<button type="button" role="tab" aria-selected="'+on+'" class="'+(on?"on":"")+'" data-tab="'+t+'">'+t+'</button>'; }).join("");
+    $("tabs").innerHTML=TABS.map(function(t){ var on=!q&&t===tab; return '<button type="button" role="tab" aria-selected="'+on+'" class="'+(on?"on":"")+'" data-tab="'+t+'">'+(TABL[t]||t)+'</button>'; }).join("");
   }
   function draw(){
     drawTabs();
     var L=list();
-    $("cap").textContent=(norm($("q").value)?"찾은 비서 ":"비서 ")+L.length+"개";
+    $("cap").textContent=norm($("q").value)?"찾은 비서 "+L.length+"개":tab==="놀이"?"함께 놀기 "+L.length+"개":"비서 "+L.length+"개";
     $("grid").innerHTML=L.map(function(x){ var c=x[0];
       return '<button type="button" class="card" data-k="'+c.k+'">'
         +'<div class="cr"><span class="ci" style="background:'+c.t+';color:'+c.o+'">'+svg(c.i,22)+'</span><span class="no">'+String(c.id).padStart(2,"0")+'</span></div>'
@@ -195,9 +209,77 @@ main{flex:1;padding:0 16px 48px;overflow-x:clip}
     var P=$("plan"), it=PLAN&&PLAN.items||[];
     P.innerHTML='<div class="h">🤖 '+esc(reply||(it.length?"이렇게 나눠서 맡길게요":"맞는 비서를 찾지 못했어요"))+'</div>'
       +(it.length?'<ol>'+it.map(function(x,i){ return '<li><span>'+(i+1)+'. <b>'+esc(x.n)+'</b><small>'+esc(x.say)+'</small></span><button type="button" data-pl="'+i+'">열기</button></li>'; }).join("")+'</ol>':'')
-      +'<div class="row">'+(it.length?'<button type="button" class="p" id="plGo">순서대로 시작 ›</button>':'')+'<button type="button" id="plX">닫기</button></div>';
+      +'<div class="row">'+(it.length?'<button type="button" class="p" id="plGo">순서대로 시작 ›</button>':'')+'<button type="button" id="plX">닫기</button></div>'
+      +(it.length&&!PLAN.rt?'<div class="rt"><input id="rtName" maxlength="20" placeholder="루틴 이름 (예: 금요일 저녁)" aria-label="루틴 이름"><button type="button" id="rtSave">🔁 루틴으로 저장</button></div>':'')
+      +(PLAN.rt?'<div class="rt"><input id="rtAt" type="datetime-local" aria-label="루틴 알림 시각"><button type="button" id="rtAlarm">⏰ 매주 이 시각에 알려줘</button></div>':'');
     P.hidden=false; try{ P.scrollIntoView({block:"nearest"}); }catch(e){}
   }
+  /* ── v665 🔁 루틴: 한 마디로 나눈 순서를 이름 붙여 저장 (이 폰에만 · cf_pa_routines · 다시 할 땐 AI·크레딧 없이) ──
+     ⏰ 매주 알림은 기존 /api/hub remind_add (무료) — 알림을 누르면 /pa/?rt=루틴 으로 열려 순서가 준비됨 */
+  function rts(){ try{ var a=JSON.parse(localStorage.getItem("cf_pa_routines")||"[]"); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+  function rtW(a){ try{ localStorage.setItem("cf_pa_routines",JSON.stringify(a.slice(0,10))); }catch(e){} }
+  function drawRts(){
+    var a=rts(), R=$("rts"); if(!a.length){ R.hidden=true; return; }
+    R.innerHTML=a.map(function(r){ return '<button type="button" data-rt="'+esc(r.id)+'">🔁 '+esc(r.name)+'</button><button type="button" class="x" data-rtx="'+esc(r.id)+'" aria-label="'+esc(r.name)+' 루틴 지우기">✕</button>'; }).join("");
+    R.hidden=false;
+  }
+  function rtSave(){
+    if(!PLAN||!PLAN.items.length) return;
+    var nm=String(($("rtName")||{}).value||"").trim().slice(0,20)||PLAN.items.map(function(x){ return x.n; }).join(" · ").slice(0,20);
+    var id=Date.now().toString(36), a=rts().filter(function(r){ return r.name!==nm; });
+    a.unshift({id:id,name:nm,text:PLAN.text,items:PLAN.items.map(function(x){ return {p:x.p,n:x.n,say:x.say}; })}); rtW(a);
+    PLAN.rt=id; drawRts(); drawPlan("🔁 \""+nm+"\" 루틴으로 저장했어요 · 다음엔 눌러서 바로 시작해요"); toast("🔁 루틴을 저장했어요");
+  }
+  function rtStart(id){
+    var r=null; rts().forEach(function(x){ if(x.id===id) r=x; }); if(!r) return;
+    PLAN={at:Date.now(),text:r.text||r.name,rt:r.id,items:r.items.map(function(x){ return {p:x.p,n:x.n,say:x.say,done:0}; })};
+    drawPlan("🔁 "+r.name+" — 순서대로 시작할까요?");
+  }
+  function rtDel(id){ var r=null; rts().forEach(function(x){ if(x.id===id) r=x; }); if(!r||!confirm("\""+r.name+"\" 루틴을 지울까요?")) return; rtW(rts().filter(function(x){ return x.id!==id; })); drawRts(); }
+  function rtAlarm(b){
+    var v=String(($("rtAt")||{}).value||""), at=new Date(v); if(!v||isNaN(at)){ toast("⏰ 날짜·시각을 골라 주세요"); return; }
+    while(at<=new Date()) at.setDate(at.getDate()+7);
+    var r=null; rts().forEach(function(x){ if(PLAN&&x.id===PLAN.rt) r=x; }); if(!r) return;
+    b.disabled=true;
+    token().then(function(t){ if(!t) throw {login:1};
+      return fetch("/api/hub",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify({op:"remind_add",text:("🔁 루틴: "+r.name).slice(0,60),kind:"weekly",at:at.toISOString(),off:-new Date().getTimezoneOffset(),hh:at.getHours(),mm:at.getMinutes(),dow:at.getDay(),dom:at.getDate(),url:"/pa/?rt="+r.id})})
+        .then(function(x){ return x.json().then(function(j){ if(!x.ok||j.error) throw {msg:j.error||("오류 "+x.status)}; return j; }); });
+    }).then(function(j){ toast("⏰ 매주 "+"일월화수목금토".charAt(at.getDay())+"요일 "+String(at.getHours()).padStart(2,"0")+":"+String(at.getMinutes()).padStart(2,"0")+"에 알려 줄게요"+(j&&j.subs===0?" · 🔔 알림 관리에서 알림 받기를 켜 주세요":"")); b.textContent="✓ 알림 넣음"; },
+      function(e){ b.disabled=false; toast(e&&e.login?"🔑 로그인하면 알림을 넣을 수 있어요":((e&&e.msg)||"알림을 넣지 못했어요")); });
+  }
+
+  /* ── v665 ☀️ 오늘 챙길 것: 오늘 울릴 알림 · 7일 안 기념일 · 배송 알림 · 진행 중 맡긴 일 (실제 저장된 것만 · 로그인한 경우 서버 것도) ── */
+  var TD=[];
+  function hm2(d){ return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); }
+  function dLeft(d){   /* 기념일까지 남은 날 (yearly md 'MM-DD' · once 'YYYY-MM-DD' · monthly dom) */
+    var t0=new Date(); t0.setHours(0,0,0,0); var t=null, y=t0.getFullYear(), m=t0.getMonth();
+    if(d.kind==="once"){ var o=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d.day||""); if(!o) return null; t=new Date(+o[1],+o[2]-1,+o[3]); if(t<t0) return null; }
+    else if(d.kind==="monthly"){ var dom=+d.dom||1; t=new Date(y,m,Math.min(dom,new Date(y,m+1,0).getDate())); if(t<t0) t=new Date(y,m+1,Math.min(dom,new Date(y,m+2,0).getDate())); }
+    else { var mm=/^(\d{2})-(\d{2})$/.exec(d.md||""); if(!mm) return null; t=new Date(y,+mm[1]-1,+mm[2]); if(t<t0) t=new Date(y+1,+mm[1]-1,+mm[2]); }
+    return Math.round((t-t0)/864e5);
+  }
+  function drawToday(){
+    var T=$("today"); if(!TD.length){ T.hidden=true; return; }
+    TD.sort(function(a,b){ return a.o-b.o; });
+    var d=new Date();
+    T.innerHTML='<div class="h">☀️ 오늘 챙길 것 <small>'+(d.getMonth()+1)+"월 "+d.getDate()+"일("+"일월화수목금토".charAt(d.getDay())+")"+'</small></div>'
+      +TD.slice(0,6).map(function(x,i){ return '<div class="ln"><span>'+esc(x.t)+(x.s?'<small>'+esc(x.s)+'</small>':'')+'</span>'+(x.u?'<button type="button" data-td="'+i+'">'+esc(x.b||"열기")+'</button>':'')+'</div>'; }).join("");
+    T.hidden=false;
+  }
+  function tdGo(i){ var x=TD[i]; if(x&&x.u) openUrl(x.u); }
+  function loadToday(){
+    TD=[];
+    try{ var tk=JSON.parse(localStorage.getItem("cf_pa_tasks")||"[]"); (Array.isArray(tk)?tk:[]).forEach(function(t){ if(t&&!t.done&&Date.now()-(t.up||t.at)<7*864e5) TD.push({o:40,t:"▶ "+(t.n||t.p)+" · "+(t.st||1)+"/"+(t.last||5)+" 단계",s:"하다 만 일",u:"/"+t.p+"/",b:"이어서"}); }); }catch(e){}
+    drawToday();
+    token().then(function(t){ if(!t) return;
+      var P=function(path,body){ return fetch(path,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify(body)}).then(function(r){ return r.ok?r.json():{}; }).catch(function(){ return {}; }); };
+      var end=new Date(); end.setHours(23,59,59,999);
+      P("/api/hub",{op:"remind_list"}).then(function(j){ (j.items||[]).forEach(function(r){ var at=new Date(r.next_at); if(r.is_on&&at<=end&&at>=new Date(Date.now()-3600e3)) TD.push({o:10+at.getHours()/100,t:"⏰ "+hm2(at)+" "+r.text,u:r.url||"/alarms/",b:r.url?"열기":"알림"}); }); drawToday(); });
+      P("/api/pdy",{op:"get"}).then(function(j){ if(j.set&&j.set.on_day===false) return; (j.days||[]).forEach(function(d){ if(!d.is_on) return; var L=dLeft(d); if(L!=null&&L<=7) TD.push({o:20+L/10,t:"🎁 "+d.title+" "+(L===0?"오늘":"D-"+L),s:d.gift?"정한 선물: "+d.gift:"",u:d.gift?"":"/gift/?q="+encodeURIComponent(d.title+" 선물"),b:"선물 챙기기"}); }); drawToday(); });
+      P("/api/parcel",{op:"watches"}).then(function(j){ (j.items||[]).forEach(function(x){ if(x.notify&&!x.done&&!x.notified) TD.push({o:30,t:"📦 "+(x.label||x.carrier||"택배")+(x.status?" · "+x.status:""),s:x.last_where||""}); }); drawToday(); });
+    });
+  }
+
   function planOpen(i){
     if(!PLAN||!PLAN.items[i]) return;
     try{ localStorage.setItem("cf_pa_plan",JSON.stringify(PLAN)); }catch(e){}   /* 각 비서 마무리 창(cf-pa-kit.js)이 "다음 맡긴 일"을 이어 줌 · 📋 맡긴 일에도 보임 */
@@ -215,6 +297,11 @@ main{flex:1;padding:0 16px 48px;overflow-x:clip}
     if(b.hasAttribute("data-pl")){ planOpen(+b.getAttribute("data-pl")); return; }
     if(b.id==="plGo"){ planOpen(0); return; }
     if(b.id==="plX"){ $("plan").hidden=true; return; }
+    if(b.id==="rtSave"){ rtSave(); return; }
+    if(b.id==="rtAlarm"){ rtAlarm(b); return; }
+    if(b.hasAttribute("data-rt")){ rtStart(b.getAttribute("data-rt")); return; }
+    if(b.hasAttribute("data-rtx")){ rtDel(b.getAttribute("data-rtx")); return; }
+    if(b.hasAttribute("data-td")){ tdGo(+b.getAttribute("data-td")); return; }
   });
 
   /* 🎙 말하기 — 브라우저 음성 인식(ko-KR). 말소리는 coverfo 서버로 보내지 않아요 */
@@ -264,7 +351,9 @@ main{flex:1;padding:0 16px 48px;overflow-x:clip}
   },{passive:true});
   document.addEventListener("touchcancel",function(){ SW=null; var g=$("grid"); g.style.transition="transform .18s ease-out"; g.style.transform=""; },{passive:true});
 
-  try{ var u=new URLSearchParams(location.search), t0=u.get("tab"); if(t0&&TABS.indexOf(t0)>=0) tab=t0; }catch(e){}
+  drawRts(); loadToday();
+  try{ var rq=new URLSearchParams(location.search).get("rt"); if(rq){ history.replaceState(null,"",location.pathname); setTimeout(function(){ rtStart(rq); },100); } }catch(e){}
+  try{ var u=new URLSearchParams(location.search), t0=u.get("tab"); if(t0==="소통") t0="놀이"; if(t0&&TABS.indexOf(t0)>=0) tab=t0; }catch(e){}
   draw();
 })();
 </script>
