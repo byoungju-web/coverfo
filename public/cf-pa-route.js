@@ -1,0 +1,80 @@
+/* coverfo 🤖 홈 입력칸 → 포도야 비서 바로 실행 — public/cf-pa-route.js (v666)
+   © 2026 coverfo All Rights Reserved
+
+   홈 입력칸(무엇이든 시켜만 주세요!!)에 글로 쓰거나 🎙 말로 한 부탁이 비서가 할 일이면 채팅 대신 그 비서를 열어 첫 단계부터 시작한다.
+     예) "엄마 생일 선물 골라줘" → 🎁 기념일 + 선물 · "세탁기에서 소리 나" → 🔧 차 / 집수리 · "오늘 뭐 입지?" → 👕 날씨 + 옷
+   · 홈의 Enter · ➤ 보내기 · 🎙 말하기 · "무엇이든 물어보기" 가 모두 같은 길(tryQuick)을 지나므로 거기서 window.cfPaHome(text) 한 번만 부른다.
+   · 물어보는 말·알아봐 달라는 말("○○ 알아봐줘", "왜 ~야", "뜻", "차이")은 지금처럼 채팅으로 (비서로 보내지 않음).
+   · 비서 고르기는 이 폰에서 낱말 규칙으로만 (서버·AI·크레딧 없음). 맞는 규칙이 없으면 지금 흐름(빠른 실행 → 채팅) 그대로.
+   · 💬 단추(입력칸 🎙 옆): 누르면 어떤 말이든 비서·빠른 실행을 거치지 않고 바로 채팅으로.
+   · 결제·충전 코드는 건드리지 않음. */
+(function(){
+  if(window.cfPaHome) return;
+  /* 채팅으로 보낼 말: 알아봐·검색·뜻·이유·설명·차이·역사 */
+  var ASK=/(알아\s*봐|알아\s*봐\s*줘|검색|조사해|뜻이|뜻\s*(알려|뭐)|의미|역사|이유|왜\s|^왜|설명해|차이(가|점|는)|정보\s*(알려|좀)|궁금)/;
+  /* 순서대로 처음 맞는 비서 (q: 그 비서가 ?q= 로 첫 단계를 받는지) */
+  var R=[
+    ["money","💰 돈 찾아주기",/(환급금|미환급|놓친\s*돈|숨은\s*돈|잠자는\s*돈|카드\s*포인트\s*(찾|조회)|안\s*쓰는\s*구독)/,0],
+    ["waiting","⏳ 기다림 + 예약",/(웨이팅|줄\s*서|대기\s*(몇|팀|시간)|몇\s*팀)/,1],
+    ["gift","🎁 기념일 + 선물",/(선물\s*(골라|추천|챙겨|사\s|살|뭐)|기념일\s*(챙겨|선물)|생일\s*선물|어버이날|결혼\s*기념일|집들이\s*선물)/,1],
+    ["clinic","🩺 병원 / 약",/(아파(?!트)|아프|감기|기침|열이\s*나|열나|두통|복통|목이\s*아|병원\s*(찾아|예약|가야|알려)|약\s*(챙겨|먹을\s*시간)|진료\s*예약)/,1],
+    ["haggle","💬 흥정 / 문의",/(흥정|깎아\s*줘|가격\s*(깎|흥정|문의)|할인\s*(받아|요청|부탁))/,1],
+    ["work","📚 업무",/(회의\s*자료|ppt|피피티|발표\s*자료|보고서\s*(써|만들|작성)|회의록)/i,1],
+    ["fix","🔧 차 / 집수리",/(고장|수리\s*(해|불러|기사)|누수|물이\s*새|안\s*켜져|작동\s*(안|이\s*안)|소리가\s*나|소리\s*나)/,1],
+    ["lang","🗣 외국어",/(번역해|통역해|(영어|일본어|중국어|태국어|베트남어|외국어)로\s*(말|뭐|번역|바꿔)|뭐라고\s*해)/,1],
+    ["fridge","🍳 냉장고 + 요리",/(냉장고|뭐\s*해\s*먹|해\s*먹을|반찬\s*(뭐|추천)|있는\s*재료로)/,1],
+    ["wear","👕 날씨 + 옷",/(뭐\s*입|입을\s*옷|옷\s*(골라|추천)|코디\s*추천)/,1],
+    ["go","🚌 교통 + 약속",/(약속\s*(시간|늦|장소까지)|출발\s*(시간|해야)|몇\s*시에\s*(출발|나가)|늦지\s*않게)/,1],
+    ["move","🏃 운동 + 건강",/(운동\s*(뭐|추천|골라|할까|루틴)|스트레칭|홈트)/,1],
+    ["pet","🐾 반려동물",/(강아지|고양이|반려\s*(견|묘|동물)|댕댕이|냥이|사료|산책\s*시간)/,1],
+    ["tz","🌐 시차 비서",/(시차|(뉴욕|런던|파리|도쿄|베를린|시드니|엘에이|두바이|방콕|싱가포르|밴쿠버|토론토)\s*(은|는)?\s*(지금\s*)?몇\s*시|해외\s*(회의|미팅)\s*시간)/,1],
+    ["pay","💳 해외 결제",/(해외\s*결제|환전|해외\s*카드\s*수수료|달러로\s*결제)/,1],
+    ["sleep","🌙 잠 비서",/(잠이\s*안|잠\s*안\s*와|수면\s*(계획|시간)|잘\s*시간|몇\s*시에\s*자|불면)/,1],
+    ["manner","🤝 글로벌 매너",/(매너|예절|팁\s*문화|금기)/,1],
+    ["lost","🔎 잃어버린 물건",/(잃어버|분실|두고\s*(왔|내렸)|어디\s*뒀는지)/,1],
+    ["ticket","🎟️ 티켓팅",/(티켓팅|예매\s*(오픈|준비)|콘서트\s*예매|팬미팅\s*예매)/,1],
+    ["fan","💜 덕질 / 취미",/(최애|덕질|컴백\s*(언제|소식)|굿즈)/,1],
+    ["home1","🏠 첫 자취",/(자취|첫\s*이사|원룸\s*(구|계약)|전입\s*신고)/,0],
+    ["due","⏰ 마감 비서",/(마감|과제\s*(해야|제출|계획)|제출\s*(기한|까지|해야))/,0],
+    ["meme","😂 밈 비서",/(밈\s*(만들|골라|추천))/,0],
+    ["roulette","🎡 챌린지 룰렛",/(룰렛|오늘\s*챌린지)/,0],
+    ["duet","🎤 듀엣",/(듀엣)/,0],
+    ["cheer","💌 익명 응원",/(익명\s*(응원|으로\s*위로)|위로\s*받고\s*싶)/,0],
+    ["brag","🏆 자랑 배틀",/(자랑\s*(배틀|하고\s*싶|할래))/,0],
+    ["world","🌍 세계 배틀",/(세계\s*배틀|나라\s*대결)/,0]
+  ];
+  function pick(t){
+    t=String(t||"").replace(/포도야[,，]?\s*/g,"").trim(); if(t.length<2) return null;
+    if(ASK.test(t)) return null;   /* 물어보기·알아봐 → 채팅 */
+    for(var i=0;i<R.length;i++) if(R[i][2].test(t)) return {p:R[i][0],n:R[i][1],q:!!R[i][3],t:t};
+    return null;
+  }
+  function toast(m){ var t=document.getElementById("cf-quick-toast"); if(!t){ t=document.createElement("div"); t.id="cf-quick-toast"; t.setAttribute("data-cf-noui","1"); t.style.cssText="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1f1b33;color:#fff;padding:10px 16px;border-radius:999px;font-size:13px;z-index:99999;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:92vw;line-height:1.4"; document.body.appendChild(t); } t.textContent=m; t.style.display=""; clearTimeout(t.__t); t.__t=setTimeout(function(){ t.style.display="none"; },2400); }
+  function open(u){ try{ if(window.cfPageOpen&&window.cfPageOpen(u)) return; }catch(e){} location.href=u; }
+  /* 홈 길(tryQuick)이 부름: 비서가 할 일이면 열고 true */
+  window.cfPaPick=pick;
+  window.cfPaHome=function(text){
+    var r=pick(text); if(!r) return false;
+    toast("🤖 "+r.n+" 비서가 시작해요 · 채팅으로 물으려면 💬");
+    var u="/"+r.p+"/"+(r.q?"?q="+encodeURIComponent(r.t):"");
+    setTimeout(function(){ open(u); },250);
+    return true;
+  };
+
+  /* ── 💬 채팅으로 바로 (입력칸 🎙 옆 동그란 단추) ── */
+  var BUB='<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>';
+  function box(){ return document.querySelector('textarea[placeholder*="시켜만"]'); }
+  function addChat(){
+    var mic=document.querySelector('[data-cf-mic="1"]'); if(!mic||!mic.parentNode) return false;
+    if(document.getElementById("cf-chat-only")) return true;
+    var b=document.createElement("button"); b.type="button"; b.id="cf-chat-only"; b.className=mic.className; b.setAttribute("title","채팅으로 바로 묻기"); b.setAttribute("aria-label","채팅으로 바로 묻기"); b.setAttribute("data-cf-icon","1"); b.innerHTML=BUB;
+    b.addEventListener("click",function(e){
+      e.preventDefault(); e.stopPropagation();
+      var x=box(), t=x?String(x.value||"").trim():"";
+      location.href="/chat"+(t?"?prompt="+encodeURIComponent(t)+"&mode=discuss":"");
+    },true);
+    mic.parentNode.insertBefore(b,mic.nextSibling);
+    return true;
+  }
+  var n=0, iv=setInterval(function(){ if(addChat()||++n>150) clearInterval(iv); },200);
+})();
