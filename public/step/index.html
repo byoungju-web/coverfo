@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F7F4FF">
+<title>🪜 단계 비서 · coverfo</title>
+<!-- coverfo 🪜 포도야 단계 비서 — public/step/index.html (v667)
+     © 2026 coverfo All Rights Reserved
+     말·글로 무엇을 시키든 단계로 나눠 끝까지 진행하고 마지막에 꼭 답을 준다. 서버는 functions/api/step.js
+     · 단계: 1 받기 → 2 이해 → 3 계획 → 4 실행 ×N(최대 11) → 5 확인 → 6 답 → 7 챙기기 — 7단계 앱 엔진(/engine)처럼 칸마다 대기·진행 중·완료·건너뜀·막힘
+     · 짧은 질문은 3단계(받기→이해→답), 비서 하나로 되는 일은 낱말 규칙(cf-pa-route.js · 무료)으로 바로, 일이 많으면 7단계를 넘음
+     · 웹 검색 = 채팅과 같은 검색(/api/brave-search · Brave) — 검색은 무료, 결과를 AI가 정리하는 칸만 크레딧
+     · 크레딧(2026-12-11 결정): 계획·조사·정리·점검·답 칸마다 1 (서버 값) · 시작 전에 합계를 보여 줌 · 실패하면 돌려받음 · 멈추면 남은 칸은 안 씀
+     · 전화·예약·결제·메시지는 하지 않음 — 답 카드의 단추를 눌러 기존 화면(비서·📞 AI 전화·앱 엔진)으로 감
+     · 출처가 없는 사실은 "확인한 것"에 넣지 않음. 기록(📋 맡긴 일)은 이 폰에만 · 결제·충전 코드는 건드리지 않음 -->
+<style>
+:root{--ink:#241A45;--mu:#61587F;--mu2:#8C82AD;--ln:#ECE6F8;--bg:#F7F4FF;--pu:#6C4DFF;--ok:#1E9E62;--warn:#C77700;--bad:#D14343}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;-webkit-text-size-adjust:100%}
+button,textarea,input{font:inherit;color:inherit}
+.app{max-width:480px;margin:0 auto;padding:14px 14px calc(40px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:flex-start;gap:10px}
+.top h1{margin:4px 0 0;font-size:22px}
+.top .k{margin:0;font-size:11.5px;font-weight:800;letter-spacing:.06em;color:var(--pu)}
+.x{border:0;background:#fff;border-radius:999px;padding:10px 14px;font-weight:800;font-size:13.5px;box-shadow:0 2px 8px rgba(36,26,69,.08);cursor:pointer}
+.lead{margin:8px 0 0;font-size:14px;line-height:1.6;color:var(--mu)}
+.card{background:#fff;border-radius:20px;padding:14px;margin-top:12px;box-shadow:0 2px 10px rgba(36,26,69,.05)}
+.card h2{margin:0 0 8px;font-size:15.5px}
+textarea{width:100%;min-height:76px;border:1.5px solid var(--ln);border-radius:14px;padding:11px 12px;font-size:15px;line-height:1.5;resize:vertical;background:#FCFBFF}
+textarea:focus,input:focus{outline:none;border-color:var(--pu)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.btn{border:0;border-radius:12px;background:var(--ink);color:#fff;font-weight:800;font-size:13.5px;padding:10px 14px;cursor:pointer;flex:none}
+.btn.p{background:var(--pu)}
+.btn.s{background:#F3EEFF;color:var(--ink)}
+.btn:disabled{opacity:.5;cursor:default}
+.hint{font-size:12px;color:var(--mu2);line-height:1.5}
+.st{list-style:none;margin:0;padding:0}
+.st li{border-top:1px solid var(--ln);padding:10px 0}
+.st li:first-child{border-top:0}
+.st .r{display:flex;gap:10px;align-items:center}
+.st .no{flex:none;width:26px;height:26px;border-radius:50%;background:#F3EEFF;color:var(--pu);font-weight:800;font-size:12.5px;display:grid;place-items:center}
+.st .nm{flex:1;min-width:0;font-size:14px;font-weight:700}
+.st .nm small{display:block;font-weight:400;font-size:12px;color:var(--mu);margin-top:2px;line-height:1.45;word-break:break-all}
+.pill{flex:none;font-size:11.5px;font-weight:800;border-radius:999px;padding:4px 9px;background:#F4F2F8;color:var(--mu2)}
+.pill.run{background:#EEE9FF;color:var(--pu)}
+.pill.done{background:#E7F7EF;color:var(--ok)}
+.pill.skip{background:#F4F4F6;color:#B5B5B5}
+.pill.bad{background:#FDECEC;color:var(--bad)}
+.st li.skip .nm{color:#B5B5B5}
+.st .tm{flex:none;font-size:11px;color:var(--mu2);min-width:34px;text-align:right}
+.st .out{margin:8px 0 0 36px;font-size:12.5px;line-height:1.55;color:var(--mu);white-space:pre-wrap;word-break:break-word}
+.st .out a{color:var(--pu)}
+.pln li{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px dashed var(--ln);font-size:13.5px}
+.pln li:first-child{border-top:0}
+.pln ol{margin:0;padding:0;list-style:none}
+.pln li span{flex:1;min-width:0}
+.pln li small{display:block;color:var(--mu);font-size:12px;margin-top:2px}
+.pln .c{flex:none;font-size:11.5px;font-weight:800;color:var(--mu2)}
+.del{border:0;background:none;color:var(--mu2);font-size:16px;cursor:pointer;padding:4px 6px;flex:none}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{border:1.5px solid var(--ln);background:#fff;border-radius:999px;padding:7px 12px;font-size:13px;cursor:pointer}
+.ans h3{margin:12px 0 6px;font-size:13.5px}
+.ans p{margin:0;font-size:14.5px;line-height:1.65}
+.ans ul{margin:0;padding-left:18px}
+.ans li{font-size:13.5px;line-height:1.6;margin:3px 0}
+.ans li a{color:var(--pu);font-size:12px;word-break:break-all}
+.ans .go{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.tag{display:inline-block;font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:#FFF3E0;color:var(--warn);margin-left:4px;vertical-align:1px}
+.note{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#F7F4FF;font-size:12.5px;line-height:1.6;color:var(--mu)}
+input[type=datetime-local],.in{border:1.5px solid var(--ln);border-radius:12px;padding:9px 10px;font-size:14px;background:#FCFBFF;flex:1;min-width:0}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(16px);opacity:0;z-index:50;max-width:calc(100% - 28px);width:max-content;background:#1b1631;color:#fff;border-radius:14px;padding:11px 14px;font-size:13.5px;transition:.2s;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%)}
+</style>
+</head>
+<body>
+<main class="app">
+  <div class="top"><div style="flex:1"><p class="k">COVERFO 포도야</p><h1>🪜 단계 비서</h1></div><button type="button" class="x" id="close" aria-label="닫기">✕ 닫기</button></div>
+  <p class="lead">무엇이든 말하거나 써 주세요. 단계로 나눠 끝까지 하고, 마지막에 꼭 답을 드려요.</p>
+
+  <section class="card" id="cIn">
+    <textarea id="q" maxlength="400" placeholder="예) 다음 주 제주 출장 준비해 줘 · 전기차 보조금 올해 얼마야?" aria-label="맡길 일"></textarea>
+    <div class="row"><button type="button" class="btn p" id="go">🪜 맡기기</button><button type="button" class="btn s" id="toChat">💬 채팅으로 묻기</button></div>
+    <p class="hint" id="costHint" style="margin:8px 0 0">AI가 쓰는 칸(계획·조사·정리·점검·답)만 칸마다 크레딧이 들어요. 시작 전에 합계를 보여 드려요.</p>
+  </section>
+
+  <section class="card" id="cAsk" hidden></section>
+  <section class="card pln" id="cPlan" hidden></section>
+
+  <section class="card" id="cSteps" hidden>
+    <div class="row" style="margin:0 0 6px;justify-content:space-between"><h2 style="margin:0" id="stTitle">진행 단계</h2><button type="button" class="btn s" id="stop" hidden>■ 멈추기</button></div>
+    <ul class="st" id="st"></ul>
+  </section>
+
+  <section class="card ans" id="cAns" hidden></section>
+  <section class="card" id="cFol" hidden></section>
+
+  <p class="note">🔒 포도야는 전화·예약·결제·메시지 보내기를 대신 누르지 않아요. 그런 일은 답에 나온 단추를 눌러 직접 확인하고 진행해요. 출처가 없는 정보는 "확인한 것"에 넣지 않아요.</p>
+  <p style="margin:18px 0 0;text-align:center;font-size:11px;color:#9A94AE">coverfo.com All Rights Reserved</p>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script src="/cf-pa-route.js?v=2"></script>
+<script>
+(function(){
+"use strict";
+function $(i){ return document.getElementById(i); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); }
+function rd(k,d){ try{ var v=JSON.parse(localStorage.getItem(k)||"null"); return v==null?d:v; }catch(e){ return d; } }
+function wr(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+function toast(m){ var t=$("toast"); t.textContent=m; t.className="toast on"; clearTimeout(t.__t); t.__t=setTimeout(function(){ t.className="toast"; },3200); }
+function nav(u){ try{ if(window.parent!==window&&window.parent.pageGo){ window.parent.pageGo(u); return; } }catch(e){} location.href=u; }
+function host(u){ try{ return new URL(u).hostname.replace(/^www\./,""); }catch(e){ return ""; } }
+var QOK={waiting:1,gift:1,clinic:1,haggle:1,work:1,fix:1,lang:1,fridge:1,wear:1,go:1,move:1,pet:1,tz:1,pay:1,sleep:1,manner:1,lost:1,ticket:1,fan:1,kortrip:1,abroad:1};
+function paUrl(k,say){ return "/"+k+"/"+(QOK[k]&&say?"?q="+encodeURIComponent(say):""); }
+var COST={plan:1,research:1,think:1,check:1,answer:1}, MAX=11;
+try{ fetch("/api/step").then(function(r){ return r.json(); }).then(function(j){ if(j&&j.costs) COST=j.costs; if(j&&j.max) MAX=j.max; }).catch(function(){}); }catch(e){}
+
+/* 로그인 키 — /pa/ 와 같은 방식 */
+function token(){
+  try{ var c=window.__cfSbClient||(window.parent&&window.parent!==window?window.parent.__cfSbClient:null); if(c&&c.auth&&c.auth.getSession) return c.auth.getSession().then(function(r){ var s=r&&r.data&&r.data.session; return s?s.access_token:null; }); }catch(e){}
+  try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var t=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)); if(t) return Promise.resolve(t); } } }catch(e){}
+  return Promise.resolve(null);
+}
+function post(path,body){
+  return token().then(function(t){ if(!t) throw {login:1};
+    return fetch(path,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify(body)})
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){
+        if(r.status===401) throw {login:1};
+        if(r.status===402) throw {credit:1,msg:"크레딧이 부족해요 ("+(j.need||1)+"크레딧 필요)"};
+        if(!r.ok||j.error) throw {msg:j.error||("오류 "+r.status)};
+        return j; }); });
+  });
+}
+function api(op,body){ body.op=op; body.text=S.text; return post("/api/step",body).then(function(j){ if(j.cost) S.spent+=j.cost; return j; }); }
+/* 웹 검색 = 채팅 🌐 과 같은 검색 (/api/brave-search) */
+function search(q){ return post("/api/brave-search",{q:q,count:6}).then(function(j){ return (j&&j.results)||[]; }); }
+function errMsg(e){ return e&&e.login?"로그인이 필요해요":(e&&e.msg)||"연결이 안 됐어요"; }
+
+/* ── 상태 ── */
+var S=null;
+function fresh(text){ return {text:text,rows:[],ex:[],plan:null,asked:0,stop:0,spent:0,when:"",busy:1}; }
+function row(key,name){ var r={key:key,name:name,st:"wait",sub:"",out:"",t0:0,t1:0}; S.rows.push(r); return r; }
+var PILL={wait:["","대기"],run:["run","진행 중"],done:["done","완료"],skip:["skip","건너뜀"],bad:["bad","막힘"]};
+function draw(){
+  if(!S) return;
+  $("cSteps").hidden=false;
+  $("stTitle").textContent="진행 단계 · "+S.rows.length+"단계";
+  $("st").innerHTML=S.rows.map(function(r,i){
+    var p=PILL[r.st]||PILL.wait, tm=r.t1&&r.t0?((r.t1-r.t0)/1000).toFixed(1)+"초":"";
+    return '<li class="'+(r.st==="skip"?"skip":"")+'"><div class="r"><span class="no">'+(i+1)+'</span><span class="nm">'+esc(r.name)+(r.sub?'<small>'+esc(r.sub)+'</small>':'')+'</span><span class="tm">'+tm+'</span><span class="pill '+p[0]+'">'+p[1]+'</span></div>'+(r.out?'<div class="out">'+r.out+'</div>':'')+'</li>';
+  }).join("");
+}
+function set(r,st,sub,out){ if(st==="run"){ r.t0=Date.now(); r.t1=0; } else if(st!=="wait"&&r.t0) r.t1=Date.now(); r.st=st; if(sub!=null) r.sub=sub; if(out!=null) r.out=out; draw(); }
+
+/* ── 시작 ── */
+function start(text){
+  text=String(text||"").replace(/\s+/g," ").trim().slice(0,400);
+  if(text.length<2){ toast("무엇을 맡길지 말하거나 써 주세요"); return; }
+  if(S&&S.busy){ toast("진행 중이에요 · 멈춘 다음 새로 맡겨 주세요"); return; }
+  S=fresh(text);
+  ["cAsk","cPlan","cAns","cFol"].forEach(function(id){ $(id).hidden=true; $(id).innerHTML=""; });
+  S.R1=row("recv","받기"); S.R2=row("know","이해"); S.R3=row("plan","계획");
+  S.R5=row("check","확인"); S.R6=row("ans","답"); S.R7=row("fol","챙기기");
+  set(S.R1,"done",text); set(S.R2,"run","무슨 부탁인지 보는 중…");
+  $("go").disabled=true; $("stop").hidden=false;
+  /* 2 이해: 비서 하나로 되는 일이면 낱말 규칙으로 바로 (무료 · 홈과 같은 규칙) */
+  var pk=null; try{ pk=window.cfPaPick?window.cfPaPick(text):null; }catch(e){}
+  if(pk){
+    set(S.R2,"done","비서 하나로 되는 일 → "+pk.n+" (낱말로 판단 · 무료)");
+    S.rows=S.rows.filter(function(r){ return r!==S.R3&&r!==S.R5; });   /* 비서 하나: 받기 → 이해 → 실행 → 답 → 챙기기 (5단계) */
+    S.plan={kind:"assist",steps:[{t:"pa",k:pk.p,n:pk.n,say:text}]};
+    buildExec(); runExec(); return;
+  }
+  doPlan(false);
+}
+function doPlan(noask){
+  set(S.R2,"run","AI가 이해하는 중…"); set(S.R3,"run","단계를 나누는 중…");
+  api("plan",{noask:!!noask}).then(function(j){
+    S.when=j.when||"";
+    if(j.ask&&!noask){ set(S.R2,"done",j.understood||""); set(S.R3,"wait","대답을 받으면 계획해요"); showAsk(j); return; }
+    set(S.R2,"done",j.understood||"");
+    S.plan=j;
+    if(j.kind==="quick"&&j.answer){
+      set(S.R3,"skip","바로 답할 수 있는 질문");
+      S.rows=S.rows.filter(function(r){ return r!==S.R3; });
+      set(S.R5,"skip","최신 정보가 필요 없는 일반 정보");
+      S.rows=S.rows.filter(function(r){ return r!==S.R5&&r!==S.R7; });
+      quickAnswer(j); return;
+    }
+    if(!j.steps||!j.steps.length){
+      set(S.R3,"skip",j.reply||"나눌 일이 없어요");
+      S.rows=S.rows.filter(function(r){ return r!==S.R5&&r!==S.R7; });
+      localAnswer(j.kind==="chat"?"이 부탁은 채팅에서 이어서 이야기하는 게 더 잘 맞아요.":(j.reply||"이 부탁은 단계로 나눌 일이 없었어요.")); return;
+    }
+    set(S.R3,"done",(j.reply||"")+" · 실행 "+j.steps.length+"칸");
+    showPlan();
+  },function(e){ fail(S.R2,e,true); });
+}
+function fail(r,e,early){
+  set(r,"bad",errMsg(e));
+  if(early){ set(S.R3,"skip","이해 단계에서 멈춤"); set(S.R5,"skip",""); set(S.R7,"skip",""); }
+  if(e&&e.login){ localAnswer("로그인하면 단계 비서가 끝까지 해 드려요. 지금은 채팅으로 물어보실 수 있어요.",1); return; }
+  localAnswer("이 단계에서 막혔어요 ("+errMsg(e)+"). 아래 단추로 채팅에서 이어서 물어보실 수 있어요.",1);
+}
+
+/* 되묻기 (한 번만) */
+function showAsk(j){
+  var A=$("cAsk");
+  A.innerHTML='<h2>🤔 '+esc(j.ask)+'</h2>'+(j.choices&&j.choices.length?'<div class="chips">'+j.choices.map(function(c,i){ return '<button type="button" class="chip" data-ch="'+i+'">'+esc(c)+'</button>'; }).join("")+'</div>':'')
+    +'<div class="row"><input class="in" id="askIn" maxlength="80" placeholder="직접 쓰기" aria-label="대답"><button type="button" class="btn p" id="askGo">보내기</button></div><p class="hint" style="margin:8px 0 0">한 번만 여쭤봐요 · 묻는 동안 크레딧은 안 들어요</p>';
+  A.hidden=false; A.__ch=j.choices||[];
+}
+function answerAsk(v){
+  v=String(v||"").trim(); if(!v){ toast("대답을 골라 주시거나 써 주세요"); return; }
+  $("cAsk").hidden=true; S.text=(S.text+" — "+v).slice(0,400); S.R1.sub=S.text; doPlan(true);
+}
+
+/* 3 계획 보여 주기 → 시작 */
+function costOfStep(x){ return x.t==="search"?COST.research:x.t==="think"?COST.think:0; }
+function needCheck(){ return S.plan.steps.some(function(x){ return x.t==="search"||x.t==="think"; }); }
+function total(){ var n=0; S.plan.steps.forEach(function(x){ n+=costOfStep(x); }); if(needCheck()) n+=COST.check+COST.answer; return n; }
+var ICON={pa:"🤖",search:"🔍",think:"📝",call:"📞",make:"🧊"};
+var KIND={pa:"비서",search:"조사",think:"정리",call:"AI 전화",make:"앱 만들기"};
+function showPlan(){
+  var P=$("cPlan"), st=S.plan.steps;
+  P.innerHTML='<h2>📋 이렇게 진행할게요 · 실행 '+st.length+'칸</h2><ol>'+st.map(function(x,i){
+      var c=costOfStep(x);
+      return '<li><span>'+ICON[x.t]+' <b>'+esc(x.t==="pa"?(x.n||x.k):KIND[x.t])+'</b><small>'+esc(x.t==="search"?x.q:x.say)+'</small></span><span class="c">'+(c?c+"크레딧":"무료")+'</span>'+(st.length>1?'<button type="button" class="del" data-px="'+i+'" aria-label="'+(i+1)+'번 칸 빼기">✕</button>':'')+'</li>'; }).join("")+'</ol>'
+    +'<p class="hint" style="margin:8px 0 0">'+(needCheck()?'확인('+COST.check+') · 답 정리('+COST.answer+') 포함 · ':'')+'남은 칸 합계 <b>'+total()+'크레딧</b> (계획 '+(S.spent||0)+'크레딧은 이미 썼어요) · 확인에서 다시 조사하면 그 칸만 '+COST.research+'크레딧 더 · 실패한 칸은 돌려받아요</p>'
+    +'<div class="row"><button type="button" class="btn p" id="plGo">시작 ›</button><button type="button" class="btn s" id="plX">그만두기</button></div>';
+  P.hidden=false; try{ P.scrollIntoView({block:"nearest"}); }catch(e){}
+  S.busy=0; $("stop").hidden=true; $("go").disabled=false;
+}
+function buildExec(){
+  var at=S.rows.indexOf(S.R5); if(at<0) at=S.rows.indexOf(S.R6);
+  S.ex=S.plan.steps.slice(0,MAX).map(function(x){ var r={key:"ex",name:(x.t==="pa"&&/^[\uD800-\uDBFF\u2600-\u27BF]/.test(x.n||"")?"":ICON[x.t]+" ")+"실행 · "+(x.t==="pa"?(x.n||x.k):KIND[x.t]),st:"wait",sub:x.t==="search"?"검색: "+x.q:x.say,out:"",t0:0,t1:0,x:x}; return r; });
+  Array.prototype.splice.apply(S.rows,[at,0].concat(S.ex));
+  draw();
+}
+
+/* 4 실행 ×N — 한 칸씩 차례로 (칸 하나 = 서버 요청 하나) */
+function runExec(){
+  S.busy=1; $("go").disabled=true; $("stop").hidden=false; $("cPlan").hidden=true;
+  var i=0;
+  (function next(){
+    if(S.stop){ S.ex.slice(i).forEach(function(r){ set(r,"skip","멈춤"); }); return afterExec(); }
+    if(i>=S.ex.length) return afterExec();
+    var r=S.ex[i++]; set(r,"run");
+    doStep(r).then(next,function(e){ set(r,"bad",errMsg(e)); r.err=e; if(e&&(e.login||e.credit)) S.noMore=e; next(); });
+  })();
+}
+function ctx(){ return S.ex.filter(function(r){ return r.res; }).map(function(r){ var x=r.res; return "- "+r.sub+": "+(x.summary||"")+(x.facts?x.facts.map(function(f){ return " / "+f.t; }).join(""):"")+(x.out?" / "+x.out:""); }).join("\n").slice(0,2500); }
+function doStep(r){
+  var x=r.x;
+  if(S.noMore&&(x.t==="search"||x.t==="think")) return Promise.reject(S.noMore);
+  if(x.t==="pa"){ set(r,"done",x.say,'답에서 <b>'+esc(x.n||x.k)+'</b> 비서를 열어 이어서 진행해요 (무료)'); return Promise.resolve(); }
+  if(x.t==="call"){ set(r,"done",x.say,'전화는 걸기 전에 꼭 확인받아요 · 답에서 📞 AI 전화로 (무료로 준비)'); return Promise.resolve(); }
+  if(x.t==="make"){ set(r,"done",x.say,'답에서 🧊 7단계 앱 엔진으로 넘겨요'); return Promise.resolve(); }
+  if(x.t==="think") return api("think",{say:x.say,ctx:ctx()}).then(function(j){ r.res={out:j.out,guess:j.guess}; set(r,"done",null,esc(j.out)+(j.guess?' <span class="tag">추측 포함</span>':'')); });
+  /* 조사: 채팅의 검색 → 없으면 검색어를 줄여 한 번 더 → 그래도 없으면 '찾지 못함' (AI·크레딧 안 씀) */
+  return research(r,x.q);
+}
+function shortQ(q){ return String(q).replace(/(알아\s*봐\s*줘?|검색해\s*줘?|조사해\s*줘?|찾아\s*줘|알려\s*줘|해\s*줘)/g," ").replace(/\s+/g," ").trim().split(" ").slice(0,5).join(" "); }
+function research(r,q){
+  set(r,"run","검색: "+q+" (채팅과 같은 검색)");
+  return search(q).then(function(rs){
+    if(rs.length) return rs;
+    var q2=shortQ(q); if(!q2||q2===q) return rs;
+    set(r,"run","검색어를 바꿔 한 번 더: "+q2); q=q2; return search(q2);
+  }).then(function(rs){
+    if(!rs.length){ r.res={summary:"검색 결과를 찾지 못했어요",facts:[],none:1}; set(r,"bad","찾지 못함: "+q,"검색 결과가 없어 정리하지 않았어요 (크레딧 안 씀)"); return; }
+    set(r,"run","결과 "+rs.length+"개 정리 중… (검색: "+q+")");
+    return api("research",{q:q,results:rs}).then(function(j){
+      r.res={summary:j.summary,facts:j.facts||[],found:j.found}; r.x.q=q;
+      set(r,j.found?"done":"bad",(j.found?"":"답이 될 결과가 없음 · ")+"검색: "+q,esc(j.summary)+(j.facts&&j.facts.length?"\n"+j.facts.map(function(f){ return "· "+esc(f.t)+' <a href="'+esc(f.src)+'" target="_blank" rel="noopener">'+esc(host(f.src))+'</a>'; }).join("\n"):""));
+    });
+  });
+}
+function items(){ return S.ex.map(function(r){ var x=r.res||{}; return {t:r.x.t,say:r.x.t==="search"?r.x.q:r.x.say,st:r.st==="done"?"done":r.st==="bad"?"blocked":"skipped",summary:x.summary||"",facts:x.facts||[],out:x.out||""}; }); }
+
+/* 5 확인 → (안 맞으면 다른 검색어로 한 번 더) → 6 답 */
+function afterExec(){
+  var ai=S.ex.some(function(r){ return r.res&&!r.res.none; });
+  if(!ai){ if(S.rows.indexOf(S.R5)>=0) set(S.R5,"skip","AI가 찾은 결과가 없어 확인할 것이 없어요"); return localAnswer(); }
+  if(S.stop){ set(S.R5,"skip","멈춤 · 한 것까지로 답해요"); return finalAnswer(); }
+  if(S.noMore){ set(S.R5,"bad",errMsg(S.noMore)); return localAnswer(); }
+  set(S.R5,"run","결과가 부탁과 맞는지 보는 중…");
+  api("check",{items:items()}).then(function(j){
+    var redo=(j.issues||[]).filter(function(x){ var r=S.ex[x.i]; return r&&r.x.t==="search"&&x.q&&!r.redone; }).slice(0,2);
+    var msg=j.good?"확인 완료":(j.issues||[]).map(function(x){ return (x.i+1)+"번 실행: "+x.why; }).join(" · ");
+    if(!redo.length){ set(S.R5,"done",msg); return finalAnswer(); }
+    set(S.R5,"run","안 맞는 칸을 다른 방법으로 다시: "+msg);
+    var k=0;
+    (function again(){
+      if(k>=redo.length||S.stop){ set(S.R5,"done",msg+" · 다시 해 봤어요"); return finalAnswer(); }
+      var it=redo[k++], r=S.ex[it.i]; r.redone=1; set(r,"run");
+      research(r,it.q).then(again,function(e){ set(r,"bad",errMsg(e)); again(); });
+    })();
+  },function(e){ set(S.R5,"bad",errMsg(e)+" · 확인 없이 답해요"); finalAnswer(); });
+}
+function finalAnswer(){
+  set(S.R6,"run","답을 정리하는 중…");
+  api("answer",{items:items()}).then(function(j){ set(S.R6,"done","확인한 것 · 정리한 것 · 확인 못 한 것으로 나눠 답"); showAnswer(j); follow(); },
+    function(e){ set(S.R6,"bad",errMsg(e)+" · 찾은 그대로 보여 드려요"); localAnswer(); });
+}
+function quickAnswer(j){
+  set(S.R6,"done","일반 정보로 바로 답 (계획 칸에서 함께 · 추가 크레딧 없음)");
+  showAnswer({conclusion:j.answer,confirmed:[],made:[],unconfirmed:["최신 정보(가격·일정·규정 등)는 확인하지 않았어요"],next:[]});
+  done();
+}
+/* AI 답 정리 없이 화면에서 만드는 답 (무료) — 비서·전화·앱만 있거나, 막혔을 때 */
+function localAnswer(msg,chatOnly){
+  if(S.R6.st!=="bad") set(S.R6,"done",chatOnly?"채팅으로 이어서 물어보실 수 있어요":"한 것 그대로 정리 (무료)");
+  var conf=[], made=[], unc=[];
+  S.ex.forEach(function(r){ var x=r.res; if(!x) return;
+    (x.facts||[]).forEach(function(f){ conf.push(f); });
+    if(x.out) made.push(x.out);
+    if(x.none||r.st==="bad") unc.push((r.x.q||r.x.say)+" — 확인 못 함"); });
+  S.ex.forEach(function(r){ if(r.st==="bad"&&!r.res) unc.push((r.x.q||r.x.say)+" — "+(r.sub||"막힘")); });
+  var acts=S.ex.filter(function(r){ return r.x.t==="pa"||r.x.t==="call"||r.x.t==="make"; }).length;
+  showAnswer({conclusion:msg||(acts?"아래 단추를 눌러 순서대로 이어서 진행해 주세요.":"찾은 것을 정리했어요."),confirmed:conf,made:made,unconfirmed:unc,next:[]},chatOnly);
+  if(!chatOnly&&S.ex.length) follow(); else done();
+}
+function showAnswer(j,chatOnly){
+  var A=$("cAns"), acts=S.ex.filter(function(r){ return r.x.t==="pa"||r.x.t==="call"||r.x.t==="make"; });
+  var h='<h2>💡 답</h2><p>'+esc(j.conclusion||"")+'</p>';
+  if(j.confirmed&&j.confirmed.length) h+='<h3>✅ 확인한 것</h3><ul>'+j.confirmed.map(function(c){ return '<li>'+esc(c.t)+' <a href="'+esc(c.src)+'" target="_blank" rel="noopener">'+esc(host(c.src))+'</a></li>'; }).join("")+'</ul>';
+  if(j.made&&j.made.length) h+='<h3>📝 포도야가 정리한 것 <span class="tag">확인한 사실 아님</span></h3><ul>'+j.made.map(function(c){ return '<li style="white-space:pre-wrap">'+esc(c)+'</li>'; }).join("")+'</ul>';
+  if(j.unconfirmed&&j.unconfirmed.length) h+='<h3>⚠️ 확인 못 한 것</h3><ul>'+j.unconfirmed.map(function(c){ return '<li>'+esc(c)+'</li>'; }).join("")+'</ul>';
+  if(acts.length||(j.next&&j.next.length)) h+='<h3>➡️ 다음에 할 수 있는 것</h3>'+(j.next&&j.next.length?'<ul>'+j.next.map(function(c){ return '<li>'+esc(c)+'</li>'; }).join("")+'</ul>':'')
+    +(acts.length?'<div class="go">'+acts.map(function(r,i){ var x=r.x; return '<button type="button" class="btn'+(i?" s":"")+'" data-act="'+S.ex.indexOf(r)+'">'+(x.t==="pa"&&/^[\uD800-\uDBFF\u2600-\u27BF]/.test(x.n||"")?"":ICON[x.t]+' ')+esc(x.t==="pa"?(x.n||x.k)+" 열기":x.t==="call"?"AI 전화로 묻기 (걸기 전 확인)":"앱 엔진으로")+'</button>'; }).join("")+'</div>':'');
+  h+='<div class="row"><button type="button" class="btn s" id="say">🔊 읽어 주기</button><button type="button" class="btn s" id="copy">📋 복사</button><button type="button" class="btn s" id="more">💬 채팅으로 더 묻기</button></div>';
+  if(S.spent) h+='<p class="hint" style="margin:8px 0 0">이번에 쓴 크레딧: '+S.spent+'</p>';
+  A.innerHTML=h; A.hidden=false; A.__j=j; try{ A.scrollIntoView({block:"start",behavior:"smooth"}); }catch(e){}
+}
+function plain(){ var j=$("cAns").__j||{}; return [j.conclusion].concat((j.confirmed||[]).map(function(c){ return "- "+c.t+" ("+c.src+")"; }),(j.made||[]),(j.unconfirmed||[]).map(function(c){ return "- 확인 못 함: "+c; }),(j.next||[]).map(function(c){ return "- "+c; })).filter(Boolean).join("\n"); }
+
+/* 7 챙기기 — 📋 맡긴 일(이 폰) · 비서 순서(cf_pa_plan) · ⏰ 알림(원할 때만, 기존 /api/hub remind_add · 무료) */
+function follow(){
+  var pa=S.ex.filter(function(r){ return r.x.t==="pa"||r.x.t==="call"; });
+  var a=rd("cf_pa_tasks",[]); if(!Array.isArray(a)) a=[];
+  a.unshift({id:Date.now().toString(36),p:"step",n:"🪜 "+S.text.slice(0,24),st:1,last:1,at:Date.now(),up:Date.now(),done:pa.length?0:1,end:pa.length?0:Date.now(),
+    log:S.rows.map(function(r,i){ return [Date.now(),(i+1)+". "+r.name+" — "+(PILL[r.st]||PILL.wait)[1]]; }).slice(-30)});
+  wr("cf_pa_tasks",a.slice(0,40));
+  if(pa.length) wr("cf_pa_plan",{at:Date.now(),text:S.text,items:pa.map(function(r){ return {p:r.x.t==="call"?"call":r.x.k,n:r.x.t==="call"?"📞 AI 전화":(r.x.n||r.x.k),say:r.x.say,done:0}; })});
+  var F=$("cFol"), w=S.when&&S.when.length>=10?S.when.slice(0,16):"";
+  if(w.length===10) w+="T09:00";
+  F.innerHTML='<h2>🔔 챙기기</h2><p class="hint" style="margin:0">📋 맡긴 일에 적어 뒀어요'+(pa.length?' · 비서를 열면 다음 순서도 이어서 안내해요':'')+'.</p>'
+    +'<div class="row"><input type="datetime-local" id="remAt" value="'+esc(w)+'" aria-label="알림 시각"><button type="button" class="btn s" id="remGo">⏰ 이때 알려줘</button></div>'
+    +'<div class="row"><button type="button" class="btn s" id="tasks">📋 맡긴 일 보기</button></div>';
+  F.hidden=false;
+  set(S.R7,"done","맡긴 일에 기록"+(pa.length?" · 비서 순서 저장":"")+(w?" · 알림 시각 제안":""));
+  done();
+}
+function done(){ S.busy=0; $("stop").hidden=true; $("go").disabled=false; }
+function remind(){
+  var v=String(($("remAt")||{}).value||""), at=new Date(v);
+  if(!v||isNaN(at)||at<Date.now()){ toast("⏰ 앞으로의 날짜·시각을 골라 주세요"); return; }
+  post("/api/hub",{op:"remind_add",text:"🪜 "+S.text.slice(0,60),kind:"once",at:at.toISOString(),off:-new Date().getTimezoneOffset(),hh:at.getHours(),mm:at.getMinutes(),dow:at.getDay(),dom:at.getDate(),url:"/step/"})
+    .then(function(){ toast("⏰ 알림을 맞췄어요 · 🔔 알림 관리에서 끌 수 있어요"); set(S.R7,"done","알림 맞춤: "+v.replace("T"," ")); },function(e){ toast("⏰ "+errMsg(e)); });
+}
+
+/* ── 이벤트 ── */
+$("go").addEventListener("click",function(){ start($("q").value); });
+$("q").addEventListener("keydown",function(e){ if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){ e.preventDefault(); start($("q").value); } });
+$("toChat").addEventListener("click",function(){ var t=String($("q").value||"").trim(); nav("/chat"+(t?"?prompt="+encodeURIComponent(t)+"&mode=discuss":"")); });
+$("stop").addEventListener("click",function(){ if(S&&S.busy){ S.stop=1; toast("■ 지금 칸까지 하고 멈춰요 · 남은 칸 크레딧은 안 써요"); } });
+document.addEventListener("click",function(e){
+  var b=e.target&&e.target.closest?e.target.closest("button"):null; if(!b) return;
+  if(b.id==="close"){ try{ if(window.parent!==window&&window.parent.cfPageClose){ window.parent.cfPageClose(); return; } }catch(x){} if(history.length>1) history.back(); else location.href="/"; return; }
+  if(b.hasAttribute("data-ch")){ answerAsk(($("cAsk").__ch||[])[+b.getAttribute("data-ch")]); return; }
+  if(b.id==="askGo"){ answerAsk(($("askIn")||{}).value); return; }
+  if(b.hasAttribute("data-px")){ S.plan.steps.splice(+b.getAttribute("data-px"),1); showPlan(); return; }
+  if(b.id==="plGo"){ buildExec(); runExec(); return; }
+  if(b.id==="plX"){ $("cPlan").hidden=true; S.rows=S.rows.filter(function(r){ return r!==S.R5&&r!==S.R6&&r!==S.R7; }); set(S.R3,"skip","그만둠"); done(); return; }
+  if(b.hasAttribute("data-act")){ var r=S.ex[+b.getAttribute("data-act")], x=r&&r.x; if(!x) return;
+    if(x.t==="pa") nav(paUrl(x.k,x.say)); else if(x.t==="call") nav("/call/?ask="+encodeURIComponent(x.say)); else nav("/engine?mode=app&prompt="+encodeURIComponent(S.text)); return; }
+  if(b.id==="say"){ try{ var u=new SpeechSynthesisUtterance(plain()); u.lang="ko-KR"; speechSynthesis.cancel(); speechSynthesis.speak(u); }catch(x){ toast("이 기기는 읽어 주기를 못 해요"); } return; }
+  if(b.id==="copy"){ try{ navigator.clipboard.writeText(plain()).then(function(){ toast("📋 복사했어요"); },function(){ toast("복사하지 못했어요"); }); }catch(x){ toast("복사하지 못했어요"); } return; }
+  if(b.id==="more"){ nav("/chat?prompt="+encodeURIComponent(S?S.text:"")+"&mode=discuss"); return; }
+  if(b.id==="remGo"){ remind(); return; }
+  if(b.id==="tasks"){ nav("/tasks/"); return; }
+});
+/* 홈 입력칸에서 넘어오면 ?q= 로 바로 시작 */
+try{ var q0=new URLSearchParams(location.search).get("q"); if(q0){ $("q").value=q0.slice(0,400); start(q0); } }catch(e){}
+})();
+</script>
+</body>
+</html>

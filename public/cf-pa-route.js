@@ -1,4 +1,4 @@
-/* coverfo 🤖 홈 입력칸 → 포도야 비서 바로 실행 — public/cf-pa-route.js (v666)
+/* coverfo 🤖 홈 입력칸 → 포도야 비서 바로 실행 — public/cf-pa-route.js (v666 · v667)
    © 2026 coverfo All Rights Reserved
 
    홈 입력칸(무엇이든 시켜만 주세요!!)에 글로 쓰거나 🎙 말로 한 부탁이 비서가 할 일이면 채팅 대신 그 비서를 열어 첫 단계부터 시작한다.
@@ -7,7 +7,9 @@
    · 물어보는 말·알아봐 달라는 말("○○ 알아봐줘", "왜 ~야", "뜻", "차이")은 지금처럼 채팅으로 (비서로 보내지 않음).
    · 비서 고르기는 이 폰에서 낱말 규칙으로만 (서버·AI·크레딧 없음). 맞는 규칙이 없으면 지금 흐름(빠른 실행 → 채팅) 그대로.
    · 💬 단추(입력칸 🎙 옆): 누르면 어떤 말이든 비서·빠른 실행을 거치지 않고 바로 채팅으로.
-   · 결제·충전 코드는 건드리지 않음. */
+   · 결제·충전 코드는 건드리지 않음.
+   v667 🪜 단계 비서: 비서·빠른 실행 어디에도 안 맞아 채팅으로 가던 부탁 중 "해 줘·준비·챙겨·정리·계획" 같은 일 시키는 말은 /step/ (단계 비서)로.
+     물어보기·알아봐·뜻·왜(ASK), 인사·잡담, 글쓰기·번역·요약·코드처럼 채팅이 더 잘 맞는 말은 지금처럼 채팅으로 (2026-12-11 결정). 판단은 낱말 규칙(무료). */
 (function(){
   if(window.cfPaHome) return;
   /* 채팅으로 보낼 말: 알아봐·검색·뜻·이유·설명·차이·역사 */
@@ -53,6 +55,21 @@
   function open(u){ try{ if(window.cfPageOpen&&window.cfPageOpen(u)) return; }catch(e){} location.href=u; }
   /* 홈 길(tryQuick)이 부름: 비서가 할 일이면 열고 true */
   window.cfPaPick=pick;
+  /* v667 채팅이 더 잘 맞는 말 (인사·잡담 · 글쓰기·번역·요약·코드 · 묻는 말) */
+  var CHATY=/(안녕|고마워|감사|ㅋㅋ|ㅎㅎ|심심|사랑해|잘\s*자|반가|(글|시|소설|가사|편지|이메일|메일|자기소개서|댓글|문장)\s*(을|를)?\s*(써|지어|작성)|써\s*줘|작성해|요약해|번역|코드|프로그램\s*짜|함수|뭐야\s*\??$|어때\s*\??$|할까\s*\??$|\?\s*$)/;
+  /* v667 일을 시키는 말 → 단계 비서 */
+  var DOIT=/(해\s*줘|해\s*주세요|해\s*줄래|줘\s*$|주세요\s*$|준비|챙겨|정리해|계획|짜\s*줘|찾아\s*줘|맡길|맡겨|알아서|부탁)/;
+  window.cfStepWant=function(text){
+    var t=String(text||"").replace(/포도야[,，]?\s*/g,"").trim(); if(t.length<4) return false;
+    if(ASK.test(t)||CHATY.test(t)) return false;
+    return DOIT.test(t);
+  };
+  window.cfStepOpen=function(text){
+    toast("🪜 단계 비서가 나눠서 진행해요 · 채팅으로 물으려면 💬");
+    var u="/step/?q="+encodeURIComponent(String(text||"").slice(0,400));
+    setTimeout(function(){ open(u); },250);
+    return true;
+  };
   window.cfPaHome=function(text){
     var r=pick(text); if(!r) return false;
     toast("🤖 "+r.n+" 비서가 시작해요 · 채팅으로 물으려면 💬");
