@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F7F4FF">
+<title>📋 맡긴 일 · coverfo</title>
+<!-- coverfo 📋 맡긴 일 — public/tasks/index.html (v664)
+     © 2026 coverfo All Rights Reserved
+     포도야 비서에게 맡긴 일을 한 화면에: 진행 중 · 결과 기다리는 중 · 끝난 일 + 🤖 한 마디로 맡긴 순서
+     · 기록은 이 폰에만 (localStorage cf_pa_tasks — 비서 화면의 /cf-pa-kit.js 가 적음 · cf_pa_plan — /pa/ 의 한 마디로 맡기기)
+     · "결과 기다리는 중"은 내 알림(/api/hub remind_list) 중 비서가 넣은 "됐어요?" 알림(주소에 ?chk=1)이 켜져 있는 것 — 로그인한 경우만
+     · 포도야가 한 일 = 비서 화면에서 이용자가 누른 것(단계·알림·기억·결과 확인·AI 전화 열기)만 적음. 지어낸 기록 없음
+     · 결제·충전 코드는 건드리지 않음 -->
+<style>
+:root{--ink:#241A45;--mu:#61587F;--mu2:#8C82AD;--ln:#ECE6F8;--bg:#F7F4FF;--pu:#6C4DFF}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit}
+.app{max-width:480px;margin:0 auto;padding:14px 14px calc(40px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:flex-start;gap:10px}
+.top h1{margin:4px 0 0;font-size:22px}
+.top .k{margin:0;font-size:11.5px;font-weight:800;letter-spacing:.06em;color:var(--pu)}
+.x{border:0;background:#fff;border-radius:999px;padding:10px 14px;font-weight:800;font-size:13.5px;box-shadow:0 2px 8px rgba(36,26,69,.08);cursor:pointer}
+.lead{margin:8px 0 0;font-size:14px;line-height:1.6;color:var(--mu)}
+.card{background:#fff;border-radius:20px;padding:14px;margin-top:12px;box-shadow:0 2px 10px rgba(36,26,69,.05)}
+.card h2{margin:0 0 6px;font-size:15.5px}
+.it{padding:12px 0;border-top:1px solid var(--ln)}
+.it:first-of-type{border-top:0}
+.it .r{display:flex;gap:10px;align-items:flex-start}
+.it .t{flex:1;min-width:0}
+.it b{display:block;font-size:14.5px}
+.it small{display:block;margin-top:3px;font-size:12.5px;color:var(--mu);line-height:1.5}
+.bar{height:6px;border-radius:99px;background:#EEE9FA;margin-top:7px;overflow:hidden}.bar i{display:block;height:100%;background:var(--pu);border-radius:99px}
+.btn{border:0;border-radius:12px;background:var(--ink);color:#fff;font-weight:800;font-size:13px;padding:9px 12px;cursor:pointer;flex:none}
+.btn.s{background:#F3EEFF;color:var(--ink)}
+.del{border:0;background:none;color:var(--mu2);font-size:16px;cursor:pointer;padding:6px;flex:none}
+details{margin-top:6px}summary{font-size:12.5px;color:var(--pu);font-weight:800;cursor:pointer}
+details ul{margin:6px 0 0;padding:0 0 0 2px;list-style:none}details li{font-size:12.5px;color:var(--mu);padding:3px 0;line-height:1.45}
+.empty{padding:12px 0 4px;text-align:center;font-size:13px;color:var(--mu2)}
+.note{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#F7F4FF;font-size:12.5px;line-height:1.6;color:var(--mu)}
+.pl li{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px dashed var(--ln);font-size:13.5px}.pl li:first-child{border-top:0}.pl li span{flex:1}
+.pl ol{margin:0;padding:0;list-style:none}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(16px);opacity:0;z-index:50;max-width:calc(100% - 28px);width:max-content;background:#1b1631;color:#fff;border-radius:14px;padding:11px 14px;font-size:13.5px;transition:.2s;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%)}
+</style>
+</head>
+<body>
+<main class="app">
+  <div class="top"><div style="flex:1"><p class="k">COVERFO 포도야 비서</p><h1>📋 맡긴 일</h1></div><button type="button" class="x" id="close" aria-label="닫기">✕ 닫기</button></div>
+  <p class="lead">포도야 비서에게 맡긴 일이 어디까지 됐는지 한눈에 봐요. 이 폰에서 맡긴 일만 보여요.</p>
+  <section class="card pl" id="cPlan" hidden></section>
+  <section class="card" id="cRun"></section>
+  <section class="card" id="cWait"></section>
+  <section class="card" id="cDone"></section>
+  <p class="note">📝 "포도야가 한 일"에는 비서 화면에서 직접 누른 것(단계·알림·기억·결과 확인·AI 전화 열기)만 적혀요. 이 기록은 이 폰에만 있고, 지우면 되돌릴 수 없어요.</p>
+  <p style="margin:18px 0 0;text-align:center;font-size:11px;color:#9A94AE">coverfo.com All Rights Reserved</p>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function(){
+"use strict";
+function $(i){ return document.getElementById(i); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); }
+function rd(k,d){ try{ var v=JSON.parse(localStorage.getItem(k)||"null"); return v==null?d:v; }catch(e){ return d; } }
+function wr(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+function toast(m){ var t=$("toast"); t.textContent=m; t.className="toast on"; clearTimeout(t.__t); t.__t=setTimeout(function(){ t.className="toast"; },3000); }
+function hm(ts){ var d=new Date(ts); return (d.getMonth()+1)+"/"+d.getDate()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); }
+var QOK={waiting:1,gift:1,clinic:1,haggle:1,work:1,fix:1,lang:1,fridge:1,wear:1,go:1,move:1,pet:1,tz:1,pay:1,sleep:1,manner:1,lost:1,ticket:1,fan:1,kortrip:1,abroad:1};
+function urlOf(x){ if(x.p==="call") return "/call/?ask="+encodeURIComponent(x.say||""); return "/"+x.p+"/"+(QOK[x.p]&&x.say?"?q="+encodeURIComponent(x.say):""); }
+function nav(u){ try{ if(window.parent!==window&&window.parent.pageGo){ window.parent.pageGo(u); return; } }catch(e){} location.href=u; }
+
+function token(){
+  try{ var c=window.__cfSbClient||(window.parent&&window.parent!==window?window.parent.__cfSbClient:null); if(c&&c.auth&&c.auth.getSession) return c.auth.getSession().then(function(r){ var s=r&&r.data&&r.data.session; return s?s.access_token:null; }); }catch(e){}
+  try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var t=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)); if(t) return Promise.resolve(t); } } }catch(e){}
+  return Promise.resolve(null);
+}
+
+var WAIT={};   /* 비서 → 켜져 있는 "됐어요?" 알림 */
+function loadWait(){
+  return token().then(function(t){ if(!t) return;
+    return fetch("/api/hub",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify({op:"remind_list"})})
+      .then(function(r){ return r.json(); }).then(function(j){
+        (j&&j.items||[]).forEach(function(r){ var m=/^\/([a-z0-9-]+)\/\?chk=1/.exec(r.url||""); if(m&&r.is_on){ if(!WAIT[m[1]]||Date.parse(r.next_at)<Date.parse(WAIT[m[1]].next_at)) WAIT[m[1]]=r; } });
+      });
+  }).catch(function(){});
+}
+function tasks(){ var a=rd("cf_pa_tasks",[]); return Array.isArray(a)?a:[]; }
+function card(t,kind){
+  var pct=Math.max(0,Math.min(100,Math.round((t.st||1)/(t.last||5)*100)));
+  var line=kind==="run"?(t.st||1)+"/"+(t.last||5)+" 단계 · 마지막 "+hm(t.up||t.at)
+    :kind==="wait"?"⏳ "+hm(Date.parse(WAIT[t.p].next_at))+"에 \""+esc(WAIT[t.p].text)+"\" 물어볼게요"
+    :"✅ "+hm(t.end||t.up||t.at)+" 끝남";
+  var log=(t.log||[]).slice().reverse();
+  return '<div class="it"><div class="r"><span class="t"><b>'+esc(t.n||t.p)+'</b><small>'+line+'</small>'+(kind==="run"?'<div class="bar"><i style="width:'+pct+'%"></i></div>':'')+'</span>'
+    +'<button type="button" class="btn'+(kind==="done"?" s":"")+'" data-open="'+esc(t.p)+'">'+(kind==="run"?"이어서 하기":"열기")+'</button>'
+    +'<button type="button" class="del" data-del="'+esc(t.id)+'" aria-label="지우기">✕</button></div>'
+    +(log.length?'<details><summary>포도야가 한 일 '+log.length+'개</summary><ul>'+log.map(function(x){ return '<li>'+hm(x[0])+' · '+esc(x[1])+'</li>'; }).join("")+'</ul></details>':'')
+    +'</div>';
+}
+function draw(){
+  var a=tasks(), now=Date.now();
+  var run=a.filter(function(t){ return !t.done&&now-(t.up||t.at)<30*86400e3; });
+  var wait=a.filter(function(t){ return t.done&&WAIT[t.p]; });
+  var done=a.filter(function(t){ return t.done&&!WAIT[t.p]; }).slice(0,20);
+  $("cRun").innerHTML='<h2>▶ 진행 중 '+run.length+'</h2>'+(run.length?run.map(function(t){ return card(t,"run"); }).join(""):'<div class="empty">진행 중인 일이 없어요</div>');
+  $("cWait").innerHTML='<h2>⏳ 결과 기다리는 중 '+wait.length+'</h2>'+(wait.length?wait.map(function(t){ return card(t,"wait"); }).join(""):'<div class="empty">"됐어요?" 물어볼 일이 없어요</div>');
+  $("cDone").innerHTML='<h2>✅ 끝난 일 '+done.length+'</h2>'+(done.length?done.map(function(t){ return card(t,"done"); }).join(""):'<div class="empty">아직 끝난 일이 없어요</div>');
+  var p=rd("cf_pa_plan",null);
+  if(p&&p.items&&p.items.length&&now-p.at<2*86400e3){
+    var nx=null; p.items.forEach(function(x){ if(!nx&&!x.done) nx=x; });
+    $("cPlan").innerHTML='<h2>🤖 한 마디로 맡긴 순서</h2><p style="margin:0 0 6px;font-size:12.5px;color:#61587F">"'+esc(p.text||"")+'"</p><ol>'
+      +p.items.map(function(x,i){ return '<li><span>'+(x.done?"✅ ":(i+1)+". ")+esc(x.n||x.p)+(x.say?' — '+esc(x.say):'')+'</span>'+(x.done?'':'<button type="button" class="btn'+(x===nx?'':' s')+'" data-pl="'+i+'">'+(x===nx?"이어서":"열기")+'</button>')+'</li>'; }).join("")
+      +'</ol><div style="margin-top:8px"><button type="button" class="btn s" data-a="plx">이 순서 지우기</button></div>';
+    $("cPlan").hidden=false;
+  } else $("cPlan").hidden=true;
+}
+document.addEventListener("click",function(e){
+  var b=e.target.closest&&e.target.closest("button"); if(!b) return;
+  if(b.id==="close"){ try{ if(window.parent!==window&&window.parent.cfPageClose){ window.parent.cfPageClose(); return; } }catch(x){} if(history.length>1) history.back(); else location.href="/"; return; }
+  var o=b.getAttribute("data-open"); if(o){ nav("/"+o+"/"); return; }
+  var d=b.getAttribute("data-del"); if(d){ if(!confirm("이 기록을 지울까요?")) return; wr("cf_pa_tasks",tasks().filter(function(t){ return t.id!==d; })); toast("🗑 지웠어요"); draw(); return; }
+  var pl=b.getAttribute("data-pl"); if(pl!=null){ var p=rd("cf_pa_plan",null); if(p&&p.items[+pl]) nav(urlOf(p.items[+pl])); return; }
+  if(b.getAttribute("data-a")==="plx"){ try{ localStorage.removeItem("cf_pa_plan"); }catch(x){} draw(); return; }
+});
+draw(); loadWait().then(draw);
+})();
+</script>
+</body>
+</html>

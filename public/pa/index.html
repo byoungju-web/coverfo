@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>🍇 포도야 비서 · coverfo</title>
+<!-- v664 🤖 한 마디로 맡기기: [AI가 나눠서 맡기기] → /api/pa-route (1번에 크레딧) → 비서 순서 → 각 비서에 ?q= 로 넘김 · 📋 맡긴 일(/tasks/) 단추
+     · 낱말로 찾기·비서 열기는 서버를 부르지 않아 무료 (찾은 말은 그 비서 첫 단계로 넘김) -->
 <meta name="theme-color" content="#FFF8F0">
 <style>
 :root{--surface:#FFF8F0;--ink:#1E1B2E;--muted:#6B667D;--violet:#6C2BD9;--pink:#FF3D8A}
@@ -50,6 +52,17 @@ main{flex:1;padding:0 16px 48px;overflow-x:clip}
 .cn{margin:12px 0 0;font-size:15px;font-weight:800;line-height:1.25;overflow-wrap:anywhere}
 .cd{margin:4px 0 0;min-height:32px;font-size:12px;line-height:1.375;color:#6B667D;overflow-wrap:anywhere}
 .none{margin-top:32px;text-align:center;font-size:13px;color:#6B667D}
+.tkb{margin-left:auto;margin-right:8px;border:0;border-radius:999px;background:#fff;padding:9px 12px;font-size:12.5px;font-weight:800;color:#1E1B2E;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.aib{margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.aib button{border:0;border-radius:999px;background:#1E1B2E;color:#fff;padding:10px 14px;font-size:13px;font-weight:800;cursor:pointer}
+.aib button:disabled{opacity:.6}.aib span{font-size:11.5px;color:#6B667D}
+.plan{margin-top:12px;border-radius:20px;background:#fff;padding:14px;box-shadow:0 6px 20px rgba(108,43,217,.1)}
+.plan .h{font-size:14px;font-weight:800;line-height:1.5}
+.plan ol{margin:8px 0 0;padding:0;list-style:none}
+.plan li{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px dashed #EDE6F8;font-size:13.5px}.plan li:first-child{border-top:0}
+.plan li span{flex:1;line-height:1.45}.plan li small{display:block;color:#6B667D;font-size:12px}
+.plan li button,.plan .row button{border:0;border-radius:12px;background:#F3EEFF;color:#1E1B2E;padding:8px 11px;font-size:12.5px;font-weight:800;cursor:pointer;flex:none}
+.plan .row{display:flex;gap:6px;margin-top:10px}.plan .row .p{background:#6C2BD9;color:#fff}
 .nt{margin:18px 2px 0;font-size:11.5px;line-height:1.55;color:#7A7396}
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:50;max-width:88%;border-radius:999px;background:#1E1B2E;color:#fff;padding:10px 16px;font-size:13px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.on{opacity:1}
@@ -61,7 +74,7 @@ main{flex:1;padding:0 16px 48px;overflow-x:clip}
   <header>
     <div class="top">
       <div class="brand"><span class="logo" id="lg"></span><span class="word fd"><span style="color:#ff4d8d">podo</span><span style="color:#19b86a">ya</span></span><span class="cnt" id="cnt">36</span></div>
-      <button type="button" class="xbtn" id="x" aria-label="닫기"></button>
+      <a class="tkb" href="/tasks/" id="tkb">📋 맡긴 일</a><button type="button" class="xbtn" id="x" aria-label="닫기"></button>
     </div>
     <h1 class="fd">오늘은 내가<br>다 챙길게</h1>
     <div class="ask">
@@ -69,8 +82,10 @@ main{flex:1;padding:0 16px 48px;overflow-x:clip}
       <input id="q" placeholder="포도야, ...라고 말해보세요" aria-label="비서에게 말해보세요" maxlength="80" enterkeyhint="go" autocomplete="off">
       <button type="button" class="mic" id="mic" aria-label="말하기"></button>
     </div>
+    <div class="aib" id="aib" hidden><button type="button" id="aiGo">🤖 AI가 나눠서 맡기기 · <span id="aiCost" style="color:inherit;font-size:inherit">1</span>크레딧</button><span>여러 가지를 한 번에 말했을 때 · 낱말로 찾기는 무료</span></div>
   </header>
   <main>
+    <section class="plan" id="plan" hidden></section>
     <div class="tabs ns" id="tabs" role="tablist"></div>
     <div class="cap"><b id="cap">비서 36개</b><span>눌러서 바로 써보기</span></div>
     <div class="grid" id="grid"></div>
@@ -129,10 +144,16 @@ main{flex:1;padding:0 16px 48px;overflow-x:clip}
   function byK(k){ for(var i=0;i<CARDS.length;i++) if(CARDS[i].k===k) return CARDS[i]; return null; }
 
   /* 비서 열기: 홈의 덮개(cf-page.js) 안이면 같은 덮개에서, 아니면 이 창에서 */
-  function openCard(c){
+  /* v664: 적은 말을 그 비서 첫 단계로 넘김 (?q= 를 받는 비서만) — "한 마디로" 바로 시작 */
+  var QOK={waiting:1,gift:1,clinic:1,haggle:1,work:1,fix:1,lang:1,fridge:1,wear:1,go:1,move:1,pet:1,tz:1,pay:1,sleep:1,manner:1,lost:1,ticket:1,fan:1,kortrip:1,abroad:1};
+  function slug(c){ return String(c.u||"").replace(/\//g,""); }
+  function openUrl(u){
+    try{ if(window.parent!==window&&window.parent.cfPageOpen&&window.parent.cfPageOpen(u)) return; }catch(e){}
+    location.href=u;
+  }
+  function openCard(c,say){
     if(!c) return;
-    try{ if(window.parent!==window&&window.parent.cfPageOpen&&window.parent.cfPageOpen(c.u)) return; }catch(e){}
-    location.href=c.u;
+    openUrl(say&&QOK[slug(c)]?c.u+"?q="+encodeURIComponent(say):c.u);
   }
   function closeMe(){
     try{ if(window.parent!==window&&window.parent.cfPageClose){ window.parent.cfPageClose(); return; } }catch(e){}
@@ -142,17 +163,58 @@ main{flex:1;padding:0 16px 48px;overflow-x:clip}
     var L=draw(); var q=norm($("q").value); if(!q) return;
     if(!L.length){ toast("맞는 비서를 못 찾았어요"); return; }
     if(fromVoice&&L.length>1&&L[0][1]===L[1][1]) return;   /* 비슷한 비서가 여럿이면 고르게 둔다 */
-    toast(L[0][0].n+" 열어요"); setTimeout(function(){ openCard(L[0][0]); },fromVoice?700:250);
+    toast(L[0][0].n+" 열어요"); setTimeout(function(){ openCard(L[0][0],q); },fromVoice?700:250);
   }
 
   $("x").addEventListener("click",closeMe);
-  $("q").addEventListener("input",function(){ draw(); });
+  $("q").addEventListener("input",function(){ draw(); aiShow(); });
+
+  /* ── v664 🤖 한 마디로 맡기기: AI가 여러 비서로 나눔 (/api/pa-route · 1번에 크레딧 — 낱말로 찾기는 무료) ── */
+  function token(){
+    try{ var c=window.__cfSbClient||(window.parent&&window.parent!==window?window.parent.__cfSbClient:null); if(c&&c.auth&&c.auth.getSession) return c.auth.getSession().then(function(r){ var s=r&&r.data&&r.data.session; return s?s.access_token:null; }); }catch(e){}
+    try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var t=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)); if(t) return Promise.resolve(t); } } }catch(e){}
+    return Promise.resolve(null);
+  }
+  function aiShow(){ $("aib").hidden=norm($("q").value).length<4; }
+  try{ fetch("/api/pa-route").then(function(r){ return r.json(); }).then(function(j){ if(j&&j.cost!=null) $("aiCost").textContent=j.cost; }).catch(function(){}); }catch(e){}
+  var PLAN=null;
+  function bySlug(k){ for(var i=0;i<CARDS.length;i++) if(slug(CARDS[i])===k) return CARDS[i]; return null; }
+  function aiRoute(){
+    var q=norm($("q").value); if(q.length<2) return;
+    var b=$("aiGo"); b.disabled=true; var old=b.innerHTML; b.textContent="🤖 나누는 중…";
+    token().then(function(t){ if(!t) throw {login:1};
+      return fetch("/api/pa-route",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify({text:q})})
+        .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(r.status===401) throw {login:1}; if(r.status===402) throw {msg:"크레딧이 부족해요 ("+(j.need||1)+"크레딧 필요)"}; if(!r.ok||j.error) throw {msg:j.error||("오류 "+r.status)}; return j; }); });
+    }).then(function(j){
+      b.disabled=false; b.innerHTML=old;
+      PLAN={at:Date.now(),text:q,items:(j.tasks||[]).map(function(x){ var c=bySlug(x.k); return {p:x.k,n:x.k==="call"?"📞 AI 전화":(c?c.n:x.k),say:x.say||"",done:0}; })};
+      drawPlan(j.reply||"");
+    },function(e){ b.disabled=false; b.innerHTML=old; toast(e&&e.login?"🔑 로그인하면 AI로 나눠 맡길 수 있어요":((e&&e.msg)||"나누지 못했어요")); });
+  }
+  function drawPlan(reply){
+    var P=$("plan"), it=PLAN&&PLAN.items||[];
+    P.innerHTML='<div class="h">🤖 '+esc(reply||(it.length?"이렇게 나눠서 맡길게요":"맞는 비서를 찾지 못했어요"))+'</div>'
+      +(it.length?'<ol>'+it.map(function(x,i){ return '<li><span>'+(i+1)+'. <b>'+esc(x.n)+'</b><small>'+esc(x.say)+'</small></span><button type="button" data-pl="'+i+'">열기</button></li>'; }).join("")+'</ol>':'')
+      +'<div class="row">'+(it.length?'<button type="button" class="p" id="plGo">순서대로 시작 ›</button>':'')+'<button type="button" id="plX">닫기</button></div>';
+    P.hidden=false; try{ P.scrollIntoView({block:"nearest"}); }catch(e){}
+  }
+  function planOpen(i){
+    if(!PLAN||!PLAN.items[i]) return;
+    try{ localStorage.setItem("cf_pa_plan",JSON.stringify(PLAN)); }catch(e){}   /* 각 비서 마무리 창(cf-pa-kit.js)이 "다음 맡긴 일"을 이어 줌 · 📋 맡긴 일에도 보임 */
+    var x=PLAN.items[i];
+    if(x.p==="call"){ openUrl("/call/?ask="+encodeURIComponent(x.say)); return; }
+    var c=bySlug(x.p); if(c) openCard(c,x.say);
+  }
   $("q").addEventListener("keydown",function(e){ if(e.key==="Enter"){ e.preventDefault(); go(false); } });
   document.addEventListener("click",function(e){
     var b=e.target.closest&&e.target.closest("button"); if(!b) return;
     if(b.hasAttribute("data-tab")){ tab=b.getAttribute("data-tab"); $("q").value=""; draw(); return; }
     if(b.hasAttribute("data-go")){ openCard(byK(b.getAttribute("data-go"))); return; }
-    if(b.hasAttribute("data-k")){ openCard(byK(b.getAttribute("data-k"))); return; }
+    if(b.hasAttribute("data-k")){ openCard(byK(b.getAttribute("data-k")),norm($("q").value)); return; }
+    if(b.id==="aiGo"){ aiRoute(); return; }
+    if(b.hasAttribute("data-pl")){ planOpen(+b.getAttribute("data-pl")); return; }
+    if(b.id==="plGo"){ planOpen(0); return; }
+    if(b.id==="plX"){ $("plan").hidden=true; return; }
   });
 
   /* 🎙 말하기 — 브라우저 음성 인식(ko-KR). 말소리는 coverfo 서버로 보내지 않아요 */
