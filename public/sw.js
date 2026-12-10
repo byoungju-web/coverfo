@@ -1,9 +1,8 @@
 // coverfo Service Worker — 캐시 버전을 올려야 변경사항이 반영됩니다
-const CACHE_VERSION = 'coverfo-v657';
+const CACHE_VERSION = 'coverfo-v658';
 
-const PRECACHE_URLS = [
-  '/',
-];
+// v658 화면(페이지) 주소는 미리 담아 두지 않음 — 옛 화면이 다시 나오지 않게
+const PRECACHE_URLS = [];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -39,6 +38,8 @@ self.addEventListener('fetch', (event) => {
   // v447: 영상·결과 파일(/media/…)과 구간(Range) 요청은 서비스워커를 거치지 않고 브라우저가 직접 받음
   //       (영상 재생은 조각(206)으로 받는데, 캐시는 조각 응답을 저장할 수 없음 · 큰 영상까지 캐시에 쌓이지 않게)
   if (url.pathname.indexOf('/media/') === 0 || event.request.headers.has('range')) return;
+  // v658 화면 열기·새로고침(페이지 이동)은 늘 서버에서 새로 받음 — 저장해 둔 옛 화면(예전 홈)을 대신 보여 주지 않음
+  if (event.request.mode === 'navigate') return;
 
   event.respondWith(
     fetch(event.request)

@@ -69,8 +69,8 @@
     /* ④ 홈 입력칸 */
     ".v4-inwrap.cf-in2 textarea{padding-right:54px!important}" +
     ".v4-inwrap.cf-in2 .relative>.absolute.right-0.top-0{display:none!important}" +
-    ".cf-send{position:absolute;top:-6px;right:-6px;z-index:2;width:44px;height:44px;border:0;border-radius:50%;background:#d9d2f1;color:#fff;display:grid;place-items:center;cursor:pointer;transition:background .15s}" +
-    ".cf-send.on{background:#7c3aed}.cf-send svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}" +
+    ".v4-inwrap .cf-send{position:absolute;top:-6px;right:-6px;z-index:2;width:44px;height:44px;border:0;border-radius:50%;background:#d9d2f1;color:#fff;display:grid;place-items:center;cursor:pointer;transition:background .15s}" +
+    ".v4-inwrap .cf-send.on{background:#7c3aed}.v4-inwrap .cf-send svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}" +
     ".v4-inwrap.cf-in2 .relative+div.flex{flex-direction:column!important;align-items:stretch!important;gap:6px!important;margin-top:4px!important;padding-top:0;border-top:0}" +
     "html body .v4-inwrap.cf-in2 textarea[placeholder*='시켜만']{min-height:50px!important}" +
     ".v4-inwrap.cf-in2 .relative+div.flex>div:first-child{gap:8px!important;flex-wrap:wrap}" +
