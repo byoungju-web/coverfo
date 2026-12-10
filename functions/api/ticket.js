@@ -1,6 +1,7 @@
 // functions/api/ticket.js — coverfo 🎟️ 티켓팅 비서 · 후기 댓글 (v631) · v632 💜 덕질 후기도 같은 규칙으로 (board=fan)
 // © 2026 coverfo All Rights Reserved
 //
+//   v663 🔔 알림 관리: GET ?op=notify → { on } · POST {op:'notify_set', on} (cf_trip_profile.board_notify · sql/cf_alarm_v1.sql)
 //   v662 🔔 내 글에 댓글·답글·응원(♥)이 오면 글쓴이에게 웹 알림 (기존 ⏰ 알림 표 cf_remind 사용 · 무료 · 30분에 한 번 · 아래 notify)
 //   v657 📷 사진(최대 5장) · 💬 댓글(인스타그램식: 글마다 댓글·답글) — 필요한 것: sql/cf_ticket_v4_media.sql 1회 실행 (media · parent_id · reply_to 칸)
 //        · PUT  /api/ticket?board=ootd  (본문 = 사진 파일 jpg/webp · 폰에서 줄이고 위치정보 지운 뒤) → { u:'/media/tk/<id>/…' }  사진 게시판에서만
@@ -132,6 +133,7 @@ export async function onRequestGet(context) {
   const country = countryOf(request);
   if (url.searchParams.get('op') === 'rank') return json(await worldRank(c));   // v656 🌍 나라별 순위
   if (url.searchParams.get('op') === 'replies') return json(await replies(c, num(url.searchParams.get('id')), uid));   // v657 💬 글의 댓글
+  if (url.searchParams.get('op') === 'notify') return json(await notifyGet(c, uid));   // v663 🔔 알림 관리: 게시판 반응 알림 켜짐·꺼짐
   const need = ANYLANG.has(boardOf(url.searchParams.get('board'))) ? '' : (COUNTRY[country] || '');
   const p = uid ? await profile(c, uid) : null;
   const me = { login: !!uid, nick: p ? p.nick : '', has_profile: !!p, age_ok: p ? !!p.age_ok : null, country, country_name: CNAME[country] || '', need: need ? { code: need, label: LANGS[need] } : null };
@@ -168,6 +170,7 @@ export async function onRequestPost(context) {
   const op = String(b.op || '');
   const uid = await userId(request, c);
   if (!uid) return json({ error: '로그인하면 댓글을 쓸 수 있어요', login: true }, 401);
+  if (op === 'notify_set') return json(await notifySet(c, uid, b.on === true));   // v663 🔔 알림 관리 (닉네임·나이 확인과 무관)
 
   if (op === 'del') {
     const id = num(b.id); if (!id) return json({ error: 'id 가 없습니다' }, 400);
@@ -332,6 +335,7 @@ async function notify(c, owner, me, board, what) {
     if (!owner || owner === me) return;
     const pg = BOARD_PAGE[board]; if (!pg) return;
     if (!(await count(c, `hub_push?user_id=eq.${owner}`))) return;   // 알림 받을 브라우저가 없으면 넣지 않음
+    if (await count(c, `cf_trip_profile?user_id=eq.${owner}&board_notify=eq.false`)) return;   // v663 🔔 알림 관리에서 끈 사람 (칸이 아직 없으면 0 → 켜짐)
     const text = (what === 'like' ? '♥ 내 글에 응원이 왔어요' : what === 'reply' ? '💬 내 댓글에 답글이 달렸어요' : '💬 내 글에 댓글이 달렸어요') + ' · ' + pg[1];
     const since = new Date(Date.now() - 30 * 60e3).toISOString();
     if (await count(c, `cf_remind?user_id=eq.${owner}&text=eq.${encodeURIComponent(text)}&created_at=gte.${since}`)) return;
@@ -339,6 +343,21 @@ async function notify(c, owner, me, board, what) {
     const r = await fetch(`${c.url}/rest/v1/cf_remind`, { method: 'POST', headers: hdr(c, { Prefer: 'return=minimal' }), body: JSON.stringify(Object.assign({ url: pg[0] }, base)) });
     if (!r.ok) await fetch(`${c.url}/rest/v1/cf_remind`, { method: 'POST', headers: hdr(c, { Prefer: 'return=minimal' }), body: JSON.stringify(base) });   // url 칸이 아직 없을 때
   } catch { }
+}
+/* v663 🔔 알림 관리: 게시판 반응 알림 켜짐·꺼짐 — cf_trip_profile.board_notify (sql/cf_alarm_v1.sql · 없으면 켜짐으로 보임) */
+async function notifyGet(c, uid) {
+  if (!uid) return { ok: true, login: false, on: true };
+  const r = await get(c, `cf_trip_profile?user_id=eq.${uid}&select=board_notify`);
+  if (r === null) return { ok: true, login: true, on: true, setup: true };   // 칸이 아직 없음
+  return { ok: true, login: true, profile: !!r[0], on: !(r[0] && r[0].board_notify === false) };
+}
+async function notifySet(c, uid, on) {
+  const have = await get(c, `cf_trip_profile?user_id=eq.${uid}&select=board_notify`);
+  if (have === null) return { error: '알림 설정 칸이 아직 없어요. Supabase 에서 sql/cf_alarm_v1.sql 을 한 번 실행해 주세요.', setup: true };
+  if (!have[0]) return { ok: true, on: true, profile: false, note: '게시판에 글을 올린 적이 없어서 받을 알림이 없어요' };
+  const r = await fetch(`${c.url}/rest/v1/cf_trip_profile?user_id=eq.${uid}`, { method: 'PATCH', headers: hdr(c, { Prefer: 'return=minimal' }), body: JSON.stringify({ board_notify: on }) });
+  if (!r.ok) return { error: '바꾸지 못했어요 (' + r.status + ')' };
+  return { ok: true, on };
 }
 async function notifyLike(c, id, me) {
   let row = ((await get(c, `cf_ticket_comments?id=eq.${id}&select=user_id,board,parent_id`)) || [])[0];

@@ -28,7 +28,7 @@
 //   v302 📮 발송 채널: 예약 실행 결과를 지메일(있으면)에 더해 계정의 cf_deliver 설정대로 텔레그램 · 🔔 coverfo 알림으로도 보낸다
 //        (sql/cf_deliver.sql · 설정은 /api/podoya deliver_save). 표가 없거나 보내기에 실패해도 실행 결과에는 영향 없음.
 //   v327 ⏰ 알림 (sql/cf_remind.sql 1번 실행 · 무료 · 켜 둔 알림 30개까지):
-//   { op:"remind_list" } → { items, subs(알림 받을 브라우저 수) } · { op:"remind_add", text, kind, at, off, hh, mm, dow, dom } · { op:"remind_del", id }
+//   { op:"remind_list" } → { items, subs(알림 받을 브라우저 수) } · { op:"remind_add", text, kind, at, off, hh, mm, dow, dom, url?(v662) } · { op:"remind_del", id } · v663 { op:"remind_set", id, on } 켜기·끄기
 //     kind: once·daily·weekly·monthly·yearly(v398 매년 기념일, dom=날짜·달은 처음 울릴 때의 달). at = 처음 울릴 때(ISO, 화면이 그 기기 시각으로 계산), off = 그 기기의 UTC 차이(분, 한국 540).
 //     울릴 때가 되면 cron_due 가 웹 알림(🔔 알림을 켠 브라우저)으로 보낸다. 정확도는 coverfo-cron 이 cron_due 를 부르는 간격만큼.
 //   v327 🏃 한 마디 루틴 (같은 sql · 무료 · 20개까지): { op:"mr_list" } · { op:"mr_save", name, cmds:[…최대 5], old? } · { op:"mr_del", name }
@@ -164,6 +164,7 @@ export async function onRequestPost(context) {
     if (op === 'remind_list') return json(await remindList(env, uid));
     if (op === 'remind_add') return json(await remindAdd(env, uid, b));
     if (op === 'remind_del') return json(await remindDel(env, uid, b));
+    if (op === 'remind_set') return json(await remindSet(env, uid, b));   /* v663 🔔 알림 관리: 켜기·끄기 */
     if (op === 'mr_list') return json({ ok: true, items: await mrList(env, uid) });
     if (op === 'mr_save') return json(await mrSave(env, uid, b));
     if (op === 'mr_del') return json(await mrDel(env, uid, b));
@@ -1307,10 +1308,12 @@ function remindTag(r) {
 function remindUrl(u) { const s = String(u || ''); return /^\/[a-z0-9-]{1,20}\/(\?[a-z0-9=&_-]{1,40})?$/.test(s) ? s : ''; }
 async function remindList(env, uid) {
   try {
-    const items = await sbReq(env, 'GET', 'cf_remind?select=id,text,kind,next_at,hh,mm,dow,dom,is_on&user_id=eq.' + encodeURIComponent(uid) + '&order=is_on.desc,next_at.asc&limit=60');
+    /* v663: select=* — url 칸(sql/cf_remind_v2_url.sql)이 있으면 함께 (알림 관리에서 어느 비서 알림인지 보여 줌) */
+    const rows = await sbReq(env, 'GET', 'cf_remind?select=*&user_id=eq.' + encodeURIComponent(uid) + '&order=is_on.desc,next_at.asc&limit=60');
+    const items = (Array.isArray(rows) ? rows : []).map((r) => ({ id: r.id, text: r.text, kind: r.kind, next_at: r.next_at, hh: r.hh, mm: r.mm, dow: r.dow, dom: r.dom, is_on: r.is_on, url: remindUrl(r.url) }));
     let subs = 0;
     try { const s = await sbReq(env, 'GET', 'hub_push?select=endpoint&user_id=eq.' + encodeURIComponent(uid) + '&limit=10'); subs = Array.isArray(s) ? s.length : 0; } catch {}
-    return { ok: true, items: Array.isArray(items) ? items : [], subs, push: !!(env.VAPID_PUBLIC && env.VAPID_PRIVATE), max: REMIND_MAX };
+    return { ok: true, items, subs, push: !!(env.VAPID_PUBLIC && env.VAPID_PRIVATE), max: REMIND_MAX };
   } catch (e) { throw remindErr(e); }
 }
 async function remindAdd(env, uid, b) {
@@ -1340,6 +1343,34 @@ async function remindAdd(env, uid, b) {
     let subs = 0;
     try { const s = await sbReq(env, 'GET', 'hub_push?select=endpoint&user_id=eq.' + encodeURIComponent(uid) + '&limit=10'); subs = Array.isArray(s) ? s.length : 0; } catch {}
     return { ok: true, item: Array.isArray(row) ? row[0] : null, subs, push: !!(env.VAPID_PUBLIC && env.VAPID_PRIVATE) };
+  } catch (e) { throw remindErr(e); }
+}
+/* v663 🔔 알림 관리: 하나씩 켜기·끄기 (지우지 않고 그대로 둠)
+   · 켤 때: 켜 둔 알림 30개까지 · 울릴 때가 지난 반복 알림은 다음 차례로 옮겨서 켠다 · 이미 지난 한 번짜리는 켤 수 없음(새로 맞추기) */
+async function remindSet(env, uid, b) {
+  if (!/^\d{1,18}$/.test(String(b.id))) throw httpErr(400, '바꿀 알림을 알려 주세요');
+  const on = b.on === true;
+  try {
+    const rows = await sbReq(env, 'GET', 'cf_remind?select=*&user_id=eq.' + encodeURIComponent(uid) + '&id=eq.' + String(b.id) + '&limit=1');
+    const r = Array.isArray(rows) && rows[0];
+    if (!r) throw httpErr(404, '없는 알림이에요');
+    if (!on) {
+      await sbReq(env, 'PATCH', 'cf_remind?user_id=eq.' + encodeURIComponent(uid) + '&id=eq.' + String(b.id), { is_on: false }, 'return=minimal');
+      return { ok: true, id: r.id, is_on: false, next_at: r.next_at };
+    }
+    if (r.is_on) return { ok: true, id: r.id, is_on: true, next_at: r.next_at };
+    const now = Date.now();
+    let next = Date.parse(r.next_at);
+    if (!isFinite(next) || next <= now) {
+      if (r.kind === 'once') throw httpErr(400, '이미 지난 한 번짜리 알림이에요. 새로 맞춰 주세요');
+      next = remindNext(r, isFinite(next) ? next : now, now);
+      if (!next) throw httpErr(400, '다음 울릴 때를 찾지 못했어요. 새로 맞춰 주세요');
+    }
+    const cnt = await sbReq(env, 'GET', 'cf_remind?select=id&user_id=eq.' + encodeURIComponent(uid) + '&is_on=eq.true&limit=' + (REMIND_MAX + 1));
+    if (Array.isArray(cnt) && cnt.length >= REMIND_MAX) throw httpErr(400, '켜 둔 알림은 ' + REMIND_MAX + '개까지예요. 다른 알림을 먼저 꺼 주세요.');
+    const at = new Date(next).toISOString();
+    await sbReq(env, 'PATCH', 'cf_remind?user_id=eq.' + encodeURIComponent(uid) + '&id=eq.' + String(b.id), { is_on: true, next_at: at }, 'return=minimal');
+    return { ok: true, id: r.id, is_on: true, next_at: at };
   } catch (e) { throw remindErr(e); }
 }
 async function remindDel(env, uid, b) {

@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F7F4FF">
+<title>🔔 알림 관리 · coverfo</title>
+<!-- coverfo 🔔 알림 관리 — public/alarms/index.html (v663)
+     © 2026 coverfo All Rights Reserved
+     coverfo 가 보내는 알림을 한 화면에서 켜고 끈다. 새 기능이 아니라 이미 있는 설정들을 모아 놓은 화면.
+       📱 이 폰으로 받기      : 웹 알림 구독 켜기·끄기·시험 (/api/hub push_key · push_sub · push_unsub · push_test — 사이드바 🔔 알림과 같은 방식)
+       ☀️ 아침 브리핑         : /api/hub brief_get · brief_save (지금 설정 그대로 두고 켜짐만 바꿈 · 만들 때마다 크레딧은 기존 그대로)
+       🍇 기념일 알림 친구    : /api/pdy get · set_save {on_day} (무료)
+       🧠 먼저 챙기기 · 📅 일정 : /api/memory get · set {nudge} (보낼 때만 크레딧 — 기존 그대로)
+       💬 게시판 반응         : /api/ticket ?op=notify · notify_set (무료 · sql/cf_alarm_v1.sql)
+       💛 카톡으로도 받기      : /api/hub kakao_status · kakao_set (연결한 사람만)
+       📦 배송완료 알림        : /api/parcel watches · unwatch (기존 동작 그대로: 배송완료 전에 끄면 크레딧을 돌려줌)
+       ⏰ 내가 맞춘 알림       : /api/hub remind_list · remind_set(v663 켜기·끄기) · remind_del
+     · 결제·충전 코드는 건드리지 않음 · 화면에 보이는 숫자는 서버가 돌려준 실제 값만 -->
+<style>
+:root{--ink:#241A45;--mu:#61587F;--mu2:#8C82AD;--ln:#ECE6F8;--bg:#F7F4FF;--pu:#6C4DFF;--ok:#0B8A5E;--warn:#B42318}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}
+.app{max-width:480px;margin:0 auto;padding:14px 14px calc(40px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:flex-start;gap:10px}
+.top h1{flex:1;margin:4px 0 0;font-size:22px}
+.top .k{margin:0;font-size:11.5px;font-weight:800;letter-spacing:.06em;color:var(--pu)}
+.x{border:0;background:#fff;border-radius:999px;padding:10px 14px;font-weight:800;font-size:13.5px;box-shadow:0 2px 8px rgba(36,26,69,.08);cursor:pointer}
+.lead{margin:8px 0 0;font-size:14px;line-height:1.6;color:var(--mu)}
+.card{background:#fff;border-radius:20px;padding:14px;margin-top:12px;box-shadow:0 2px 10px rgba(36,26,69,.05)}
+.card h2{margin:0 0 4px;font-size:15.5px}
+.card .sub{margin:0 0 8px;font-size:12.5px;color:var(--mu2);line-height:1.55}
+.row{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--ln)}
+.row:first-of-type{border-top:0}
+.row .ic{flex:none;width:36px;height:36px;border-radius:12px;background:#F3EEFF;display:flex;align-items:center;justify-content:center;font-size:18px}
+.row .t{flex:1;min-width:0}
+.row .t b{display:block;font-size:14.5px}
+.row .t small{display:block;margin-top:2px;font-size:12.5px;color:var(--mu);line-height:1.45;overflow-wrap:anywhere}
+.row .t small.w{color:var(--warn)}
+.sw{flex:none;position:relative;width:50px;height:30px;border:0;border-radius:999px;background:#D8D2E6;cursor:pointer;transition:background .15s;padding:0}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .15s}
+.sw[aria-checked="true"]{background:var(--pu)}.sw[aria-checked="true"]::after{transform:translateX(20px)}
+.sw:disabled{opacity:.5}
+.btn{border:0;border-radius:12px;background:var(--ink);color:#fff;font-weight:800;font-size:13.5px;padding:10px 13px;cursor:pointer;flex:none}
+.btn.s{background:#F3EEFF;color:var(--ink)}.btn.r{background:#FFF0EE;color:var(--warn)}
+.btn:disabled{opacity:.55}
+.del{flex:none;border:0;background:none;color:var(--mu2);font-size:17px;cursor:pointer;padding:6px}
+.tabs{display:flex;gap:6px;margin:4px 0 6px}
+.tabs button{border:1.5px solid var(--ln);background:#fff;border-radius:999px;padding:8px 13px;font-weight:800;font-size:13px;cursor:pointer}
+.tabs button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.empty{padding:14px 0 6px;text-align:center;font-size:13px;color:var(--mu2)}
+.note{margin:8px 0 0;padding:10px 12px;border-radius:12px;background:#F7F4FF;font-size:12.5px;line-height:1.6;color:var(--mu)}
+.note.w{background:#FFF4E5;color:#7A4A00}
+.bar{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(16px);opacity:0;z-index:50;max-width:calc(100% - 28px);width:max-content;background:#1b1631;color:#fff;border-radius:14px;padding:11px 14px;font-size:13.5px;line-height:1.45;transition:.2s;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%)}
+@media (prefers-reduced-motion:reduce){.sw,.sw::after,.toast{transition:none}}
+</style>
+</head>
+<body>
+<main class="app">
+  <div class="top"><div style="flex:1"><p class="k">COVERFO 설정</p><h1>🔔 알림 관리</h1></div><button type="button" class="x" id="close" aria-label="닫기">✕ 닫기</button></div>
+  <p class="lead">coverfo 가 보내는 알림을 여기서 한 번에 켜고 끌 수 있어요.</p>
+  <section class="card" id="cPhone"><h2>📱 이 폰으로 받기</h2><div class="empty">확인하는 중…</div></section>
+  <section class="card" id="cKinds"><h2>알림 종류</h2><p class="sub">끄면 그 종류의 알림이 더 이상 오지 않아요. 설정 내용(시각·기념일 등)은 그대로 남아요.</p><div class="empty">불러오는 중…</div></section>
+  <section class="card" id="cMine"><h2>⏰ 내가 맞춘 알림</h2><div class="empty">불러오는 중…</div></section>
+  <section class="card" id="cLocal">
+    <h2>앱 아이콘의 숫자 (빨간 1)</h2>
+    <p class="note">폰 홈 화면 아이콘의 숫자는 <b>폰 알림창에 남아 있는 알림 수</b>예요 (안드로이드가 붙이는 표시). 화면 맨 위에서 아래로 쓸어내려 알림창을 열면 그 알림이 있어요. 알림을 지우면 숫자도 없어져요.</p>
+    <p class="note"><b>🎙 coverfo 소리 앱</b>은 이름을 부르면 대답하는 기능이 켜져 있는 동안 알림창에 <b>지울 수 없는 알림 1개</b>("… 하고 부르면 대답해요")를 늘 띄워 둬요. 그래서 소리 앱 아이콘에는 1이 계속 보일 수 있어요. 숫자 표시만 끄려면: 폰 <b>설정 → 알림 → (고급 설정) → 앱 아이콘 배지</b>에서 끌 수 있어요 (폰 기종마다 이름이 조금 달라요).</p>
+  </section>
+  <p style="margin:18px 0 0;text-align:center;font-size:11px;color:#9A94AE">coverfo.com All Rights Reserved</p>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function(){
+"use strict";
+function $(i){ return document.getElementById(i); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); }
+function toast(m){ var t=$("toast"); t.textContent=m; t.className="toast on"; clearTimeout(t.__t); t.__t=setTimeout(function(){ t.className="toast"; },3200); }
+function inApp(){ var A=window.CoverfoApp||(window.parent!==window&&window.parent.CoverfoApp); return !!(A&&typeof A.remindSync==="function"); }
+function appSync(){ try{ var A=window.CoverfoApp||(window.parent!==window&&window.parent.CoverfoApp); if(A&&typeof A.remindSync==="function") token().then(function(t){ try{ A.remindSync(t||"",false); }catch(e){} }); }catch(e){} }
+
+/* ── 로그인 열쇠 (다른 비서 화면들과 같은 방식) ── */
+function token(){
+  try{ var c=window.__cfSbClient||(window.parent&&window.parent!==window?window.parent.__cfSbClient:null); if(c&&c.auth&&c.auth.getSession) return c.auth.getSession().then(function(r){ var s=r&&r.data&&r.data.session; return s?s.access_token:null; }); }catch(e){}
+  try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var t=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)); if(t) return Promise.resolve(t); } } }catch(e){}
+  return Promise.resolve(null);
+}
+function call(method,path,body){
+  return token().then(function(t){ if(!t) throw {login:1};
+    var o={method:method,headers:{Authorization:"Bearer "+t}}; if(body){ o.headers["Content-Type"]="application/json"; o.body=JSON.stringify(body); }
+    return fetch(path,o).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(r.status===401) throw {login:1}; if(!r.ok||j.error) throw {msg:j.error||("오류 "+r.status),setup:j.setup}; return j; }); });
+  });
+}
+function post(path,body){ return call("POST",path,body); }
+function errMsg(e){ return e&&e.login?"🔑 로그인하면 알림을 관리할 수 있어요":((e&&e.msg)||"잠깐 문제가 생겼어요. 다시 해 주세요"); }
+
+/* ── 📱 이 폰으로 받기 ── */
+function pushOk(){ return ("serviceWorker" in navigator)&&("PushManager" in window)&&("Notification" in window); }
+function b64(s){ s=s.replace(/-/g,"+").replace(/_/g,"/"); while(s.length%4) s+="="; var r=atob(s), o=new Uint8Array(r.length); for(var i=0;i<r.length;i++) o[i]=r.charCodeAt(i); return o; }
+function phoneState(){
+  if(inApp()) return Promise.resolve("app");
+  if(!pushOk()) return Promise.resolve("na");
+  return navigator.serviceWorker.getRegistration("/brief").then(function(reg){ return reg&&reg.pushManager?reg.pushManager.getSubscription():null; })
+    .then(function(sub){ return sub&&Notification.permission==="granted"?"on":"off"; },function(){ return "off"; });
+}
+function drawPhone(){
+  phoneState().then(function(st){
+    var h='<h2>📱 이 폰으로 받기</h2>';
+    if(st==="app") h+='<div class="row"><span class="ic">📱</span><span class="t"><b>coverfo 소리 앱이 알림을 띄워요</b><small>이 앱에서는 폰이 직접 알림을 보여 줘요. 끄려면 폰 설정 → 앱 → coverfo 소리 → 알림</small></span></div>';
+    else if(st==="na") h+='<div class="row"><span class="ic">🚫</span><span class="t"><b>이 브라우저는 알림을 받을 수 없어요</b><small>크롬·엣지에서 열거나, 아이폰은 홈 화면에 추가한 앱에서 켜 주세요 (iOS 16.4 이상)</small></span></div>';
+    else h+='<div class="row"><span class="ic">'+(st==="on"?"🔔":"🔕")+'</span><span class="t"><b>'+(st==="on"?"이 폰으로 알림이 와요":"이 폰은 알림이 꺼져 있어요")+'</b><small>'+(st==="on"?"아래에서 켠 알림이 이 폰으로 와요":"켜야 아래 알림들이 이 폰으로 와요")+'</small></span>'
+      +(st==="on"?'<button type="button" class="btn r" data-a="poff">끄기</button>':'<button type="button" class="btn" data-a="pon">켜기</button>')+'</div>'
+      +(st==="on"?'<div class="bar"><button type="button" class="btn s" data-a="ptest">시험 알림 보내기</button></div>':'');
+    $("cPhone").innerHTML=h;
+  });
+}
+function phoneOn(b){
+  b.disabled=true;
+  Notification.requestPermission().then(function(p){
+    if(p!=="granted") throw {msg:"알림이 막혀 있어요 · 주소창 왼쪽 자물쇠(ⓘ) → 알림 → 허용으로 바꾼 뒤 다시 눌러 주세요"};
+    return navigator.serviceWorker.register("/brief-sw.js",{scope:"/brief"});
+  }).then(function(reg){ return new Promise(function(res){ if(reg.active) return res(reg); var w=reg.installing||reg.waiting; if(!w) return res(reg); w.addEventListener("statechange",function(){ if(w.state==="activated") res(reg); }); setTimeout(function(){ res(reg); },8000); }); })
+  .then(function(reg){ return post("/api/hub",{op:"push_key"}).then(function(k){ if(!k.key) throw {msg:"웹 알림 설정이 아직 없어요"}; return reg.pushManager.getSubscription().then(function(o){ return o||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(k.key)}); }); }); })
+  .then(function(sub){ return post("/api/hub",{op:"push_sub",sub:sub.toJSON()}); })
+  .then(function(){ toast("🔔 이제 이 폰으로 알림이 와요"); drawPhone(); },function(e){ b.disabled=false; toast(errMsg(e)); });
+}
+function phoneOff(b){
+  b.disabled=true;
+  navigator.serviceWorker.getRegistration("/brief").then(function(reg){ return reg&&reg.pushManager.getSubscription(); })
+    .then(function(sub){ if(!sub) return; var ep=sub.endpoint; return sub.unsubscribe().then(function(){ return post("/api/hub",{op:"push_unsub",endpoint:ep}); }); })
+    .then(function(){ toast("🔕 이 폰 알림을 껐어요"); drawPhone(); },function(e){ b.disabled=false; toast(errMsg(e)); });
+}
+
+/* ── 알림 종류 ── */
+var K={};   /* 종류별 상태 */
+function sw(key,on,dis){ return '<button type="button" class="sw" role="switch" aria-checked="'+(on?"true":"false")+'" data-sw="'+key+'"'+(dis?" disabled":"")+' aria-label="켜기·끄기"></button>'; }
+function hm(h,m){ return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0"); }
+var DAYN="일월화수목금토";
+function loadKinds(){
+  var P=[
+    post("/api/hub",{op:"brief_get"}).then(function(j){ K.brief=j; },function(e){ K.brief={err:e}; }),
+    post("/api/pdy",{op:"get"}).then(function(j){ K.pdy=j; },function(e){ K.pdy={err:e}; }),
+    post("/api/memory",{op:"get"}).then(function(j){ K.mem=j; },function(e){ K.mem={err:e}; }),
+    call("GET","/api/ticket?op=notify").then(function(j){ K.board=j; },function(e){ K.board={err:e}; }),
+    post("/api/hub",{op:"kakao_status"}).then(function(j){ K.kakao=j; },function(e){ K.kakao={err:e}; }),
+    post("/api/parcel",{op:"watches"}).then(function(j){ K.parcel=j; },function(e){ K.parcel={err:e}; })
+  ];
+  return Promise.all(P).then(drawKinds);
+}
+function drawKinds(){
+  var anyLogin=[K.brief,K.pdy,K.mem,K.kakao].some(function(x){ return x&&x.err&&x.err.login; });
+  if(anyLogin){ $("cKinds").innerHTML='<h2>알림 종류</h2><div class="empty">🔑 로그인하면 알림을 관리할 수 있어요</div>'; return; }
+  var h='<h2>알림 종류</h2><p class="sub">끄면 그 종류의 알림이 더 이상 오지 않아요. 설정 내용(시각·기념일 등)은 그대로 남아요.</p>';
+  /* ☀️ 아침 브리핑 */
+  var b=K.brief, bs=b&&b.settings;
+  if(bs) h+='<div class="row"><span class="ic">☀️</span><span class="t"><b>아침 브리핑</b><small>'+(bs.days&&bs.days.length===7?"매일":"매주 "+(bs.days||[]).map(function(d){ return DAYN.charAt(d); }).join("·"))+' '+hm(bs.hh,bs.mm)+' · 만들 때마다 '+esc(b.cost)+'크레딧</small></span>'+sw("brief",bs.on)+'</div>';
+  else h+='<div class="row"><span class="ic">☀️</span><span class="t"><b>아침 브리핑</b><small class="w">'+esc(errMsg(b&&b.err))+'</small></span></div>';
+  /* 🍇 기념일 알림 친구 */
+  var p=K.pdy;
+  if(p&&p.set){ var nOn=(p.days||[]).filter(function(d){ return d.is_on; }).length; h+='<div class="row"><span class="ic">🍇</span><span class="t"><b>기념일 알림</b><small>켠 기념일 '+nOn+'개 · D-7·D-3·당일 '+esc(p.set.hh)+'시 · 무료'+(nOn?"":" · 기념일을 넣으면 와요")+'</small></span>'+sw("pdy",p.set.on_day)+'</div>'; }
+  else h+='<div class="row"><span class="ic">🍇</span><span class="t"><b>기념일 알림</b><small class="w">'+esc(errMsg(p&&p.err))+'</small></span></div>';
+  /* 🧠 먼저 챙기기 */
+  var m=K.mem;
+  if(m&&!m.err) h+='<div class="row"><span class="ic">🧠</span><span class="t"><b>먼저 챙기기 · 📅 일정 미리 알림</b><small>생일 3일 전·당일, 구글 캘린더 일정 전 · 보낼 때만 '+esc(m.nudgeCost!=null?m.nudgeCost:1)+'크레딧</small></span>'+sw("mem",!!m.nudge)+'</div>';
+  else h+='<div class="row"><span class="ic">🧠</span><span class="t"><b>먼저 챙기기</b><small class="w">'+esc(errMsg(m&&m.err))+'</small></span></div>';
+  /* 💬 게시판 반응 */
+  var bd=K.board;
+  if(bd&&!bd.err) h+='<div class="row"><span class="ic">💬</span><span class="t"><b>게시판 반응</b><small>'+(bd.setup?'<span style="color:#B42318">설정 칸이 아직 없어요 (SQL 실행 필요) · 지금은 켜진 채로 와요</span>':"내 글에 댓글·답글·응원(♥)이 오면 · 무료")+'</small></span>'+sw("board",bd.on!==false,!!bd.setup)+'</div>';
+  else h+='<div class="row"><span class="ic">💬</span><span class="t"><b>게시판 반응</b><small class="w">'+esc(errMsg(bd&&bd.err))+'</small></span></div>';
+  /* 💛 카톡으로도 받기 */
+  var kk=K.kakao;
+  if(kk&&kk.ready&&kk.linked) h+='<div class="row"><span class="ic">💛</span><span class="t"><b>카톡으로도 받기</b><small>관심 주제 뉴스·기념일·먼저 챙기기를 카톡 \'나에게\'로'+(kk.error?' · <span style="color:#B42318">'+esc(kk.error)+'</span>':"")+'</small></span>'+sw("kakao",kk.on)+'</div>';
+  else if(kk&&kk.ready) h+='<div class="row"><span class="ic">💛</span><span class="t"><b>카톡으로도 받기</b><small>카카오톡이 연결되어 있지 않아요 · ☀️ 아침 브리핑 화면에서 연결할 수 있어요</small></span><a class="btn s" href="/brief" style="text-decoration:none">열기</a></div>';
+  /* 📦 배송완료 */
+  var pc=K.parcel, live=pc&&pc.items?pc.items.filter(function(x){ return x.notify&&!x.done&&!x.notified; }):[];
+  if(pc&&pc.items){
+    h+='<div class="row"><span class="ic">📦</span><span class="t"><b>배송완료 알림</b><small>'+(live.length?"알림 켠 택배 "+live.length+"건 · 배송완료 전에 끄면 크레딧을 돌려줘요":"알림 켠 택배가 없어요")+'</small></span></div>';
+    live.forEach(function(x){ h+='<div class="row" style="padding-left:46px"><span class="t"><b style="font-size:13.5px">'+esc(x.label||x.carrier||"택배")+'</b><small>'+esc(x.status||"")+(x.last_where?" · "+esc(x.last_where):"")+'</small></span><button type="button" class="btn s" data-pk="'+esc(x.id)+'">끄기</button></div>'; });
+  }
+  h+='<div class="row"><span class="ic">🗨️</span><span class="t"><b>채팅 새 메시지</b><small>포도톡 채팅방 새 메시지 · 위의 "이 폰으로 받기"를 켜 두면 와요</small></span></div>';
+  $("cKinds").innerHTML=h;
+}
+function setSw(btn,on){ btn.setAttribute("aria-checked",on?"true":"false"); }
+function toggleKind(key,btn){
+  var want=btn.getAttribute("aria-checked")!=="true"; setSw(btn,want); btn.disabled=true;
+  var job;
+  if(key==="brief"){ var s=K.brief.settings; job=post("/api/hub",{op:"brief_save",on:want,hh:s.hh,mm:s.mm,days:s.days,city:s.city,topics:s.topics,voice_a:s.voice_a,voice_b:s.voice_b}).then(function(j){ K.brief.settings=j.settings||s; }); }
+  else if(key==="pdy") job=post("/api/pdy",{op:"set_save",on_day:want}).then(function(j){ if(j.set) K.pdy.set=j.set; });
+  else if(key==="mem") job=post("/api/memory",{op:"set",nudge:want}).then(function(){ K.mem.nudge=want; });
+  else if(key==="board") job=post("/api/ticket",{op:"notify_set",on:want}).then(function(j){ if(j.note) toast("💬 "+j.note); K.board.on=j.on; });
+  else if(key==="kakao") job=post("/api/hub",{op:"kakao_set",on:want}).then(function(){ K.kakao.on=want; });
+  job.then(function(){ btn.disabled=false; toast(want?"🔔 켰어요":"🔕 껐어요"); drawKinds(); },function(e){ setSw(btn,!want); btn.disabled=false; toast(errMsg(e)); });
+}
+
+/* ── ⏰ 내가 맞춘 알림 ── */
+var PG={money:"💰 돈 찾아주기",waiting:"⏳ 기다림 + 예약",gift:"🎁 기념일 + 선물",clinic:"🩺 병원 / 약",haggle:"💬 흥정 / 문의",work:"📚 업무",fix:"🔧 차 / 집수리",lang:"🗣 외국어",fridge:"🍳 냉장고 + 요리",wear:"👕 날씨 + 옷",go:"🚌 교통 + 약속",move:"🏃 운동 + 건강",pet:"🐾 반려동물",tz:"🌐 시차 비서",pay:"💳 해외 결제",sleep:"🌙 잠 비서",manner:"🤝 글로벌 매너",lost:"🔎 잃어버린 물건",ticket:"🎟️ 티켓팅",fan:"💜 덕질 / 취미",home1:"🏠 첫 자취",due:"⏰ 마감 비서",brag:"🏆 자랑 배틀",roulette:"🎡 챌린지 룰렛","short":"🎬 숏폼 자동",ootd:"👗 코디 배틀",meme:"😂 밈 비서",taste:"🍇 취향 친구",cheer:"💌 익명 응원",duet:"🎤 듀엣",room:"🛋️ 방 자랑 배틀",playlist:"🎧 플레이리스트",abroad:"🧳 해외여행",world:"🌍 세계 배틀",kortrip:"🇰🇷 한국 여행"};
+var R={items:[],tab:"on",max:30};
+function srcOf(r){ var m=/^\/([a-z0-9-]+)\//.exec(r.url||""); return m&&PG[m[1]]?PG[m[1]]:"⏰ 직접 맞춘 알림"; }
+function when(r){
+  var d=new Date(r.next_at); if(isNaN(d)) return "";
+  var t=hm(d.getHours(),d.getMinutes());
+  if(r.kind==="daily") return "매일 "+t;
+  if(r.kind==="weekly") return "매주 "+DAYN.charAt(d.getDay())+"요일 "+t;
+  if(r.kind==="monthly") return "매달 "+d.getDate()+"일 "+t;
+  if(r.kind==="yearly") return "매년 "+(d.getMonth()+1)+"월 "+d.getDate()+"일 "+t;
+  return (d.getMonth()+1)+"월 "+d.getDate()+"일("+DAYN.charAt(d.getDay())+") "+t+(r.is_on?"":(d<new Date()?" · 지난 알림":""));
+}
+function loadMine(){
+  return post("/api/hub",{op:"remind_list"}).then(function(j){ R.items=j.items||[]; R.max=j.max||30; drawMine(); },function(e){ $("cMine").innerHTML='<h2>⏰ 내가 맞춘 알림</h2><div class="empty">'+esc(errMsg(e))+'</div>'; });
+}
+function drawMine(){
+  var on=R.items.filter(function(r){ return r.is_on; }), off=R.items.filter(function(r){ return !r.is_on; });
+  var L=R.tab==="on"?on:off;
+  var h='<h2>⏰ 내가 맞춘 알림</h2><p class="sub">비서 화면·홈에서 맞춘 알림이에요. 켜 둔 알림은 '+R.max+'개까지 · 무료</p>'
+    +'<div class="tabs"><button type="button" data-tab="on" class="'+(R.tab==="on"?"on":"")+'">켜짐 '+on.length+'</button><button type="button" data-tab="off" class="'+(R.tab==="off"?"on":"")+'">꺼짐 '+off.length+'</button></div>';
+  if(!L.length) h+='<div class="empty">'+(R.tab==="on"?"켜 둔 알림이 없어요":"꺼 둔 알림이 없어요")+'</div>';
+  L.forEach(function(r){
+    var past=r.kind==="once"&&new Date(r.next_at)<new Date();
+    h+='<div class="row"><span class="t"><small style="margin:0 0 2px;color:#8C82AD">'+esc(srcOf(r))+'</small><b>'+esc(r.text)+'</b><small>'+esc(when(r))+'</small></span>'
+      +sw("r"+r.id,r.is_on,!r.is_on&&past)+'<button type="button" class="del" data-del="'+esc(r.id)+'" aria-label="지우기">✕</button></div>';
+  });
+  if(R.tab==="on"&&on.length>1) h+='<div class="bar"><button type="button" class="btn r" data-a="alloff">모두 끄기</button></div>';
+  if(R.tab==="off"&&off.some(function(r){ return r.kind==="once"&&new Date(r.next_at)<new Date(); })) h+='<p class="note">지난 한 번짜리 알림은 다시 켤 수 없어요. 울린 지 30일이 지나면 저절로 지워져요.</p>';
+  $("cMine").innerHTML=h;
+}
+function toggleMine(id,btn){
+  var want=btn.getAttribute("aria-checked")!=="true"; setSw(btn,want); btn.disabled=true;
+  post("/api/hub",{op:"remind_set",id:id,on:want}).then(function(j){
+    R.items.forEach(function(r){ if(String(r.id)===String(id)){ r.is_on=j.is_on; r.next_at=j.next_at||r.next_at; } });
+    appSync(); toast(want?"🔔 다시 켰어요 · "+when(R.items.filter(function(r){ return String(r.id)===String(id); })[0]||{}):"🔕 껐어요 · 꺼짐 탭에 남아 있어요"); drawMine();
+  },function(e){ setSw(btn,!want); btn.disabled=false; toast(errMsg(e)); });
+}
+function delMine(id){
+  if(!confirm("이 알림을 지울까요? (끄기만 하려면 스위치를 누르세요)")) return;
+  post("/api/hub",{op:"remind_del",id:id}).then(function(){ R.items=R.items.filter(function(r){ return String(r.id)!==String(id); }); appSync(); toast("🗑 지웠어요"); drawMine(); },function(e){ toast(errMsg(e)); });
+}
+function allOff(btn){
+  var on=R.items.filter(function(r){ return r.is_on; }); if(!on.length) return;
+  if(!confirm("켜 둔 알림 "+on.length+"개를 모두 끌까요? (지우지 않고 꺼짐 탭에 남아요)")) return;
+  btn.disabled=true;
+  var i=0, fail=0;
+  (function next(){
+    if(i>=on.length){ appSync(); toast(fail?"🔕 "+(on.length-fail)+"개 껐어요 · "+fail+"개는 못 껐어요":"🔕 모두 껐어요"); drawMine(); return; }
+    var r=on[i++]; post("/api/hub",{op:"remind_set",id:r.id,on:false}).then(function(){ r.is_on=false; next(); },function(){ fail++; next(); });
+  })();
+}
+
+/* ── 누르기 ── */
+document.addEventListener("click",function(e){
+  var b=e.target.closest&&e.target.closest("button"); if(!b) return;
+  if(b.id==="close"){ try{ if(window.parent!==window&&window.parent.cfPageClose){ window.parent.cfPageClose(); return; } }catch(x){} if(history.length>1) history.back(); else location.href="/"; return; }
+  var a=b.getAttribute("data-a");
+  if(a==="pon") return phoneOn(b);
+  if(a==="poff") return phoneOff(b);
+  if(a==="ptest"){ b.disabled=true; post("/api/hub",{op:"push_test"}).then(function(j){ b.disabled=false; toast(j.sent?"🔔 시험 알림을 보냈어요":"보낼 곳이 없어요 · 알림을 다시 켜 주세요"); },function(er){ b.disabled=false; toast(errMsg(er)); }); return; }
+  if(a==="alloff") return allOff(b);
+  var s=b.getAttribute("data-sw");
+  if(s){ if(s.charAt(0)==="r"&&/^r\d+$/.test(s)) return toggleMine(s.slice(1),b); return toggleKind(s,b); }
+  var t=b.getAttribute("data-tab"); if(t){ R.tab=t; drawMine(); return; }
+  var d=b.getAttribute("data-del"); if(d) return delMine(d);
+  var pk=b.getAttribute("data-pk");
+  if(pk){ if(!confirm("이 택배의 배송완료 알림을 끌까요?")) return; b.disabled=true; post("/api/parcel",{op:"unwatch",id:pk}).then(function(j){ toast(j.refunded?"📦 껐어요 · 크레딧을 돌려줬어요":"📦 껐어요"); return loadKinds(); },function(er){ b.disabled=false; toast(errMsg(er)); }); return; }
+});
+
+drawPhone(); loadKinds(); loadMine();
+})();
+</script>
+</body>
+</html>

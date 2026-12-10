@@ -139,6 +139,8 @@
         if(j&&j.subs===0&&!inApp()){ toast("🔔 "+rep+hm(at)+" 알림을 넣었어요 · 아래에서 알림 받기를 켜 주세요"); showPush(); }
         else toast("🔔 "+rep+hm(at)+"에 알려 줄게요");
         if(idx!=null) DONE[idx]=1;
+        /* v663 소리 앱 안이면 앱이 바로 알림을 맞추게 (홈의 ⏰ 알림과 같은 방식) */
+        try{ var A=window.CoverfoApp||(window.parent!==window&&window.parent.CoverfoApp); if(A&&typeof A.remindSync==="function") token().then(function(t){ try{ A.remindSync(t||"",true); }catch(x){} }); }catch(x){}
         if(btn){ btn.textContent="✓ "+btn.textContent.replace(/^✓ /,""); btn.classList.add("ok"); }
       },function(e){ if(btn) btn.disabled=false; toast(e&&e.login?"🔑 로그인하면 알림을 넣을 수 있어요":((e&&e.msg)||"알림을 넣지 못했어요")); });
   }
@@ -220,6 +222,7 @@
           if(p.ask) h+='<div class="ask" id="cfk-a'+i+'" hidden><input id="cfk-v'+i+'" type="'+(p.ask==="time"?"time":p.ask==="date"?"date":"datetime-local")+'" aria-label="'+esc(p.t)+' 날짜·시각"><button type="button" class="go" data-k="set" data-i="'+i+'">넣기</button></div>';
         });
       }
+      if(C.r.length||C.bd) h+='<p class="sub" style="margin:2px 0 8px"><a href="/alarms/" style="color:#6C4DFF;font-weight:800;text-decoration:none">🔔 내 알림 모두 보기 · 켜고 끄기 ›</a></p>';   /* v663 */
       h+='<div id="cfk-push" hidden><span>🔔 화면을 닫아도 알림을 받으려면 켜 주세요</span><button type="button" class="go" data-k="push">켜기</button></div>';
       if(C.m){
         h+='<h4>🧠 기억해 둘 것</h4><p class="sub">'+(C.ph?"🔒 이 비서의 기억은 서버에 두지 않고 <b>이 폰에만</b> 저장해요.":"다음엔 다시 묻지 않게 한 줄만 적어 두세요. (내 비서 기억 · 누를 때만 저장)")+'</p>'+
