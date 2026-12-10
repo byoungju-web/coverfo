@@ -84,7 +84,8 @@ function pad(n){ return (n<10?"0":"")+n; }
 function cur(){ return ST.cur||null; }
 function res(){ var c=cur(); return c&&ST.res[c.id]||null; }
 function step(){ var c=cur(), r=res(); if(!c) return 1; if(c.step) return c.step; if(!r) return 2; return 3; }
-function setStep(n){ var c=cur(); if(c){ c.step=n; save(); } draw(); }
+try{ window.cfPaGo=setStep; }catch(e){}   /* v662 🤖 비서 마무리(cf-pa-kit.js)가 단계를 알 수 있게 */
+function setStep(n){ try{ if(window.cfPaStep) window.cfPaStep(n); }catch(e){} var c=cur(); if(c){ c.step=n; save(); } draw(); }
 /* 출발 계산: 결과 받은 때 + 대기 − 가는 시간 − 5분 */
 function plan(){
   var c=cur(), r=res(); if(!c||!r||r.mins==null) return null;
@@ -246,5 +247,6 @@ draw(); pageAlarm();
 })();
 </script>
 <script src="/cf-ui-lang.js?v=6" defer></script><!-- v651 🌐 화면 언어: 홈에서 고른 말로 이 화면도 번역 -->
+<script src="/cf-pa-kit.js?v=1" defer></script><!-- v662 🤖 비서 마무리: 다시 챙기기·기억·이어서 할 비서 -->
 </body>
 </html>

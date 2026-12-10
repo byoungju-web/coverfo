@@ -131,7 +131,8 @@ function getDays(){ return pdy({op:"get"}).then(function(j){ DAYS=(j.days||[]).c
 /* 지금 챙기는 것 */
 function C(){ return ST.cur||null; }
 function step(){ var c=C(); return c&&c.step||1; }
-function go(n){ var c=C(); if(c){ c.step=n; save(); } draw(); try{ window.scrollTo(0,0); }catch(e){} }
+try{ window.cfPaGo=go; }catch(e){}   /* v662 🤖 비서 마무리(cf-pa-kit.js)가 단계를 알 수 있게 */
+function go(n){ try{ if(window.cfPaStep) window.cfPaStep(n); }catch(e){} var c=C(); if(c){ c.step=n; save(); } draw(); try{ window.scrollTo(0,0); }catch(e){} }
 
 /* ── 그리기 ── */
 function draw(){
@@ -279,5 +280,6 @@ getDays().then(function(){ if(step()===1){ draw(); if(Q) fill(Q); } });
 })();
 </script>
 <script src="/cf-ui-lang.js?v=6" defer></script><!-- v651 🌐 화면 언어: 홈에서 고른 말로 이 화면도 번역 -->
+<script src="/cf-pa-kit.js?v=1" defer></script><!-- v662 🤖 비서 마무리: 다시 챙기기·기억·이어서 할 비서 -->
 </body>
 </html>

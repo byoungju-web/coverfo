@@ -146,7 +146,8 @@ function split(T){ var a=Math.max(5,Math.round(T*0.25/5)*5), c=Math.max(5,Math.r
 function startAt(){ if(ST.run&&ST.run.t0) return new Date(ST.run.t0); var n=new Date(); n.setSeconds(0,0); return n; }   /* 지금 바로 시작 기준 — 타이머·알림과 같은 시각 */
 function blocks(){ var s=startAt(), p=split(ST.mins), out=[], t=s.getTime();
   for(var i=0;i<3;i++){ out.push({i:i,from:new Date(t),to:new Date(t+p[i]*6e4),min:p[i]}); t+=p[i]*6e4; } return out; }
-function go(n){ ST.step=n; save(); draw(); try{ window.scrollTo(0,0); }catch(e){} }
+try{ window.cfPaGo=go; }catch(e){}   /* v662 🤖 비서 마무리(cf-pa-kit.js)가 단계를 알 수 있게 */
+function go(n){ try{ if(window.cfPaStep) window.cfPaStep(n); }catch(e){} ST.step=n; save(); draw(); try{ window.scrollTo(0,0); }catch(e){} }
 /* 타이머 (이 폰 시계) */
 function elapsed(){ var r=ST.run; if(!r) return 0; return Math.floor(((r.acc||0)+(r.on?Date.now()-r.on:0))/1000); }
 function mmss(s){ return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0"); }
@@ -319,5 +320,6 @@ load(); if(ST.step===2) ST.step=3; if(ST.step===5&&!ST.run) ST.step=1; draw(); l
 })();
 </script>
 <script src="/cf-ui-lang.js?v=6" defer></script><!-- v651 🌐 화면 언어: 홈에서 고른 말로 이 화면도 번역 -->
+<script src="/cf-pa-kit.js?v=1" defer></script><!-- v662 🤖 비서 마무리: 다시 챙기기·기억·이어서 할 비서 -->
 </body>
 </html>

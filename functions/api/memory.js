@@ -17,7 +17,7 @@
 // · 저장하지 않는 것: 건강·병명·약, 긴 숫자(전화·카드·계좌처럼 보이는 것), 비밀번호·주민번호. 다른 표(cf_me·cf_remind·cf_share·cf_parcel·cf_trail)는 읽기만 한다.
 
 const CATS = ['me', 'person', 'place', 'like', 'habit'];
-const SRCS = ['talk', 'home', 'center', 'book', 'habit', 'tour'];   /* v381 tour: 🗺 관광 정보 카드의 ⭐ 저장 */
+const SRCS = ['talk', 'home', 'center', 'book', 'habit', 'tour', 'pa'];   /* v381 tour: 🗺 관광 정보 카드의 ⭐ 저장 · v662 pa: 🤖 포도야 비서 마무리의 [🧠 기억하기] */
 const MAX_ITEMS = 200;
 const NUDGE_COST = 1;
 

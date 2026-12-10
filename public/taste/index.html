@@ -177,7 +177,8 @@ function cardText(){ return ("🍇 취향 카드 · "+filled().map(function(f){ 
 function pickF(){ var id=ST.pick; for(var i=0;i<M.found.length;i++) if(M.found[i].id===id) return M.found[i]; return M.found[0]||null; }
 function helloText(f){ var m=f&&f.match[0]; return m?HELLO[m.k].replace("{}",m.w):"취향 카드 보고 인사해요! 같은 거 좋아해서 반가워요"; }
 function sendText(){ var f=pickF(); return ("👋 "+(f?f.nick+"님께":"")+" · "+String(ST.msg||"").trim()).slice(0,120); }
-function go(n){ ST.step=n; save(); M.res=null; draw(); try{ window.scrollTo(0,0); }catch(e){} }
+try{ window.cfPaGo=go; }catch(e){}   /* v662 🤖 비서 마무리(cf-pa-kit.js)가 단계를 알 수 있게 */
+function go(n){ try{ if(window.cfPaStep) window.cfPaStep(n); }catch(e){} ST.step=n; save(); M.res=null; draw(); try{ window.scrollTo(0,0); }catch(e){} }
 
 function draw(){
   var n=ST.step;
@@ -354,5 +355,6 @@ draw(); loadC();
 })();
 </script>
 <script src="/cf-ui-lang.js?v=6" defer></script><!-- v651 🌐 화면 언어: 홈에서 고른 말로 이 화면도 번역 -->
+<script src="/cf-pa-kit.js?v=1" defer></script><!-- v662 🤖 비서 마무리: 다시 챙기기·기억·이어서 할 비서 -->
 </body>
 </html>

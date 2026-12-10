@@ -8,13 +8,12 @@
 <!-- coverfo 😴 잠 비서 — public/sleep/index.html (v628 · 🤖 포도야 비서 · 보내 주신 시안 디자인 기준)
      © 2026 coverfo All Rights Reserved
      5단계: ① "포도야, 내일 파리 가" → ② 시차 확인 중 (파리는 N시간 느려) → ③ 수면 계획 3개 (오늘 밤 자기 / 비행기에서 자기 / 도착 후 낮잠·밤잠)
-            → ④ "알람 맞출게" → ⑤ 알림 넣음 + 돈 찾아주기 비서 연결 + 시차 적응 팁
+            → ④ "알람 맞출게" → ⑤ 알림 넣음 + 시차·해외여행 비서 연결(v662) + 시차 적응 팁
      · 시차: 브라우저 세계 시간대 정보(Intl · IANA)로 그 날짜 기준 계산 (서머타임 포함) · AI·서버 안 씀
      · 출발 시각·비행 시간·공항까지 걸리는 시간·평소 잠자는 시간은 내가 적은 값만 씀 (항공편 조회 안 함)
      · 계획 규칙: 출발 3시간 전 공항 도착(국제선 권장) → 일어날 시각 → 7시간 이상 잘 수 있게 잘 시각을 거꾸로 계산
        기내 수면 = 비행 중 도착지가 밤(22시~7시)인 구간 · 도착 낮잠은 현지 오후 3시 전·30분 이하 — 일반적인 시차 적응 권고 (진단·처방 아님)
      · 알림: 기존 /api/hub remind_add (로그인 필요 · 무료) — 푸시라서 비행기 모드·데이터가 꺼져 있으면 안 올 수 있어 폰 시계 알람도 권함
-     · "자는 동안 환급 찾았어"처럼 확인하지 않은 결과는 만들지 않음 → 💰 돈 찾아주기 비서로 연결만
      · 이 기기에만 저장: 도시·출발 시각·비행 시간·평소 습관 (localStorage cf-sleep-v1) -->
 <style>
 *{box-sizing:border-box}
@@ -105,7 +104,8 @@ function rang(w){ return w+(jong(w)?"이랑":"랑"); }
 function eun(w){ return w+(jong(w)?"은":"는"); }
 function iga(w){ return w+(jong(w)?"이":"가"); }
 function city(){ return CITY.filter(function(c){ return c[0]===ST.city; })[0]||CITY[0]; }
-function go(n){ C().step=n; save(); draw(); try{ window.scrollTo(0,0); }catch(e){} }
+try{ window.cfPaGo=go; }catch(e){}   /* v662 🤖 비서 마무리(cf-pa-kit.js)가 단계를 알 수 있게 */
+function go(n){ try{ if(window.cfPaStep) window.cfPaStep(n); }catch(e){} C().step=n; save(); draw(); try{ window.scrollTo(0,0); }catch(e){} }
 
 /* ── 시각 계산 (Intl) ── */
 function parts(d,tz){ var o={}; new Intl.DateTimeFormat("en-US",{timeZone:tz,hourCycle:"h23",year:"numeric",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric",weekday:"short"}).formatToParts(d).forEach(function(p){ o[p.type]=p.value; });
@@ -200,7 +200,7 @@ function draw(){
     h='<div class="ok"><div class="h">⏰ 알림 '+R.filter(function(x){ return x.ok; }).length+'개 설정 완료</div><b class="t">'+(p5.past?"지금 바로":esc(hm(parts(p5.bed,MYTZ))))+'부터<br>잘 자는 걸로 할게요.</b>'
      +'<ul>'+R.map(function(x){ return '<li class="'+(x.ok?"":"no")+'">'+esc(x.t)+'<small>'+esc(x.s)+'</small></li>'; }).join("")+'</ul>'
      +'<p class="warn">🔔 알림은 인터넷으로 오는 푸시예요. 비행기 모드나 데이터가 꺼져 있으면 오지 않을 수 있어요. 꼭 일어나야 하는 시각('+esc(hm(parts(p5.wake,MYTZ)))+')은 <b>폰 시계 알람</b>도 함께 맞춰 주세요.</p></div>'
-     +'<div class="yel"><div class="h">✨ 자고 일어나서 할 일</div><b>놓친 환급금·포인트가 있는지<br>일어나서 확인해 볼까요?</b><p>💰 돈 찾아주기 비서가 찾을 곳을 알려 줘요. 포도야가 자는 동안 대신 찾지는 않아요.</p><button type="button" id="sMoney">💰 돈 찾아주기 열기</button></div>'
+     +'<div class="yel"><div class="h">✨ 도착해서 할 일</div><b>현지 시간·할 일도<br>이어서 챙겨 볼까요?</b><p>🌐 시차 비서는 한국과 연락하기 좋은 시간을, 🧳 해외여행 비서는 도착한 뒤 할 일을 같이 봐요.</p><button type="button" id="sTz">🌐 시차 비서 열기</button> <button type="button" id="sAbroad">🧳 해외여행 열기</button></div>'
      +'<div class="tips"><h3>시차 적응 팁</h3><ul>'
      +'<li><span>·</span><span>도착한 날 현지 아침·낮에 햇빛을 쬐면 몸이 '+esc(c[0])+' 시간에 더 빨리 맞춰져요.</span></li>'
      +'<li><span>·</span><span>기내에서는 물을 자주 마시고, 술은 줄여요. 커피는 '+esc(c[0])+' 아침 시간에 마셔요.</span></li>'
@@ -257,7 +257,8 @@ document.addEventListener("click",function(e){
   if(b.hasAttribute("data-sel")){ var k=b.getAttribute("data-sel"); MEM.sel[k]=!MEM.sel[k]; return draw(); }
   if(id==="sAlarm"){ if(!MEM.sel.night&&!MEM.sel.plane&&!MEM.sel.land){ toast("계획을 하나 이상 골라 주세요"); return; } return setAlarms(); }
   if(id==="sBack") return go(1);
-  if(id==="sMoney"){ location.href="/money/"; return; }
+  if(id==="sTz"){ location.href="/tz/"; return; }   /* v662 잠 → 시차·해외여행으로 (예전 💰 돈 찾아주기 연결은 관련이 없어 정리) */
+  if(id==="sAbroad"){ location.href="/abroad/"; return; }
   if(id==="sNew"){ MEM.plan=null; MEM.res=null; return go(1); }
 });
 
@@ -266,5 +267,6 @@ try{ var Q=new URLSearchParams(location.search).get("q"); if(Q){ history.replace
 })();
 </script>
 <script src="/cf-ui-lang.js?v=6" defer></script><!-- v651 🌐 화면 언어: 홈에서 고른 말로 이 화면도 번역 -->
+<script src="/cf-pa-kit.js?v=1" defer></script><!-- v662 🤖 비서 마무리: 다시 챙기기·기억·이어서 할 비서 -->
 </body>
 </html>

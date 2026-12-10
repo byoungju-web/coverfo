@@ -149,7 +149,8 @@ function caps(){ var t=what(), c=cat(); return [
   {tag:"당당하게",text:t+". 나 좀 봐줘 😎"},
   {tag:"기록 자랑",text:t+"! 어제의 나보다 한 걸음 더, 이게 성장이다 📈"},
   {tag:"감성 한 스푼",text:t+". "+c[4]}]; }
-function go(n){ ST.step=n; save(); M.res=null; draw(); try{ window.scrollTo(0,0); }catch(e){} }
+try{ window.cfPaGo=go; }catch(e){}   /* v662 🤖 비서 마무리(cf-pa-kit.js)가 단계를 알 수 있게 */
+function go(n){ try{ if(window.cfPaStep) window.cfPaStep(n); }catch(e){} ST.step=n; save(); M.res=null; draw(); try{ window.scrollTo(0,0); }catch(e){} }
 
 function draw(){
   var n=ST.step;
@@ -313,5 +314,6 @@ draw(); loadC(); if(ST.step===5) loadRank();
 })();
 </script>
 <script src="/cf-ui-lang.js?v=6" defer></script><!-- v651 🌐 화면 언어: 홈에서 고른 말로 이 화면도 번역 -->
+<script src="/cf-pa-kit.js?v=1" defer></script><!-- v662 🤖 비서 마무리: 다시 챙기기·기억·이어서 할 비서 -->
 </body>
 </html>

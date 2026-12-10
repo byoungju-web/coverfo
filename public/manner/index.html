@@ -230,7 +230,8 @@ function pick(){ var c=ctry(), s=ST.s, a=c.m.filter(function(x){ return x[3].ind
   c.m.forEach(function(x){ if(a.length<3&&a.indexOf(x)<0) a.push(x); }); return a.slice(0,3); }
 function extra(){ var sh=pick(), r=ctry().m.filter(function(x){ return sh.indexOf(x)<0; }); return r.filter(function(x){ return x[3].indexOf(ST.s)>=0; })[0]||r[0]||null; }
 function clr(){ M.tm.forEach(clearTimeout); M.tm=[]; }
-function go(n){ clr(); M.step=n;
+try{ window.cfPaGo=go; }catch(e){}   /* v662 🤖 비서 마무리(cf-pa-kit.js)가 단계를 알 수 있게 */
+function go(n){ try{ if(window.cfPaStep) window.cfPaStep(n); }catch(e){} clr(); M.step=n;
   if(n===2) M.tm.push(setTimeout(function(){ go(3); },1300));
   if(n===4) M.tm.push(setTimeout(function(){ M.ck=[true,true,true]; keep(); go(5); },950));
   draw(); try{ window.scrollTo(0,0); }catch(e){} }
@@ -304,5 +305,6 @@ try{ var Q=new URLSearchParams(location.search).get("q"); if(Q){ history.replace
 })();
 </script>
 <script src="/cf-ui-lang.js?v=6" defer></script><!-- v651 🌐 화면 언어: 홈에서 고른 말로 이 화면도 번역 -->
+<script src="/cf-pa-kit.js?v=1" defer></script><!-- v662 🤖 비서 마무리: 다시 챙기기·기억·이어서 할 비서 -->
 </body>
 </html>

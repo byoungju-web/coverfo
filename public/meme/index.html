@@ -167,7 +167,8 @@ function what(){ var t=String(ST.what||"").trim().replace(/[.!?~。！？\s]+$/,
 function memes(){ var w=what(); return mood()[3].map(function(m,i){ return {top:m[0].replace("{}",w),bot:m[1].replace("{}",w),tag:m[2],bg:COL[i][0],ac:COL[i][1]}; }); }
 function cur(){ return memes()[ST.pick]||memes()[0]; }
 function postText(){ var m=cur(); return ("😂 "+m.top+" / "+m.bot).slice(0,120); }
-function go(n){ ST.step=n; save(); M.res=null; draw(); try{ window.scrollTo(0,0); }catch(e){} }
+try{ window.cfPaGo=go; }catch(e){}   /* v662 🤖 비서 마무리(cf-pa-kit.js)가 단계를 알 수 있게 */
+function go(n){ try{ if(window.cfPaStep) window.cfPaStep(n); }catch(e){} ST.step=n; save(); M.res=null; draw(); try{ window.scrollTo(0,0); }catch(e){} }
 
 /* 밈 그림 (이 폰에서 그림 파일로) */
 function wrapT(ctx,text,maxW,max){ var out=[], line=""; String(text).split("").forEach(function(ch){ var t=line+ch; if(ctx.measureText(t).width>maxW&&line){ out.push(line); line=ch.trim()?ch:""; } else line=t; }); if(line) out.push(line); return out.slice(0,max||3); }
@@ -342,5 +343,6 @@ load(); if(ST.step===2) ST.step=3; draw(); loadC(); if(ST.step===5) loadRank();
 })();
 </script>
 <script src="/cf-ui-lang.js?v=6" defer></script><!-- v651 🌐 화면 언어: 홈에서 고른 말로 이 화면도 번역 -->
+<script src="/cf-pa-kit.js?v=1" defer></script><!-- v662 🤖 비서 마무리: 다시 챙기기·기억·이어서 할 비서 -->
 </body>
 </html>

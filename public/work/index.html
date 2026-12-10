@@ -107,7 +107,8 @@ function fresh(){ return {step:1,goal:"",slides:"5",mins:"5",src:{email:{text:""
 try{ S=JSON.parse(localStorage.getItem(KEY)||"null")||fresh(); }catch(e){ S=fresh(); }
 if(!S.src) S=fresh();
 function keep(){ try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){ toast("자료가 커서 이 폰에 다 저장하지 못했어요"); } }
-function go(n){ S.step=n; keep(); draw(); try{ window.scrollTo(0,0); }catch(e){} }
+try{ window.cfPaGo=go; }catch(e){}   /* v662 🤖 비서 마무리(cf-pa-kit.js)가 단계를 알 수 있게 */
+function go(n){ try{ if(window.cfPaStep) window.cfPaStep(n); }catch(e){} S.step=n; keep(); draw(); try{ window.scrollTo(0,0); }catch(e){} }
 
 /* ── 내 캐릭터 ── */
 var CUBE=["01_blue","02_green","03_yellow","04_pink","05_purple","06_mint","07_orange","08_galaxy"];
@@ -327,5 +328,6 @@ keep(); draw();
 })();
 </script>
 <script src="/cf-ui-lang.js?v=6" defer></script><!-- v651 🌐 화면 언어: 홈에서 고른 말로 이 화면도 번역 -->
+<script src="/cf-pa-kit.js?v=1" defer></script><!-- v662 🤖 비서 마무리: 다시 챙기기·기억·이어서 할 비서 -->
 </body>
 </html>

@@ -153,7 +153,8 @@ function dlab(d){ var n=new Date(), a=new Date(n.getFullYear(),n.getMonth(),n.ge
   return (k===0?"오늘":k===1?"내일":k===2?"모레":(d.getMonth()+1)+"월 "+d.getDate()+"일")+" "+hm(d); }
 function left(d){ var ms=d-Date.now(); if(ms<=0) return "오픈 시간이 지났어요"; var m=Math.floor(ms/6e4), D=Math.floor(m/1440), H=Math.floor(m%1440/60), N=m%60;
   return "오픈까지 "+(D?D+"일 ":"")+(D||H?H+"시간 ":"")+N+"분"; }
-function go(n){ ST.step=n; save(); draw(); try{ $("ttl").scrollIntoView({block:"nearest"}); }catch(e){} }
+try{ window.cfPaGo=go; }catch(e){}   /* v662 🤖 비서 마무리(cf-pa-kit.js)가 단계를 알 수 있게 */
+function go(n){ try{ if(window.cfPaStep) window.cfPaStep(n); }catch(e){} ST.step=n; save(); draw(); try{ $("ttl").scrollIntoView({block:"nearest"}); }catch(e){} }
 
 function draw(){
   var n=ST.step, d=openAt();
@@ -323,5 +324,6 @@ setInterval(function(){ if(ST.step===5){ var c=document.querySelector(".cd"), d=
 })();
 </script>
 <script src="/cf-ui-lang.js?v=6" defer></script><!-- v651 🌐 화면 언어: 홈에서 고른 말로 이 화면도 번역 -->
+<script src="/cf-pa-kit.js?v=1" defer></script><!-- v662 🤖 비서 마무리: 다시 챙기기·기억·이어서 할 비서 -->
 </body>
 </html>

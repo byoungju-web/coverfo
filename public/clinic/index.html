@@ -136,7 +136,8 @@ var CUBE=["01_blue","02_green","03_yellow","04_pink","05_purple","06_mint","07_o
 (function(){ var v=0,pic=""; try{ v=parseInt(localStorage.getItem("cf_sori_char")||"0",10)||0; pic=localStorage.getItem("cf_sori_pic")||""; }catch(e){}
   $("me").src=(v===9&&/^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+\/]+=*$/.test(pic))?pic:"/sori-char/cube/"+CUBE[(v>=1&&v<=8?v:4)-1]+"_speak.svg"; })();
 
-function go(n){ C().step=n; save(); draw(); try{ window.scrollTo(0,0); }catch(e){} }
+try{ window.cfPaGo=go; }catch(e){}   /* v662 🤖 비서 마무리(cf-pa-kit.js)가 단계를 알 수 있게 */
+function go(n){ try{ if(window.cfPaStep) window.cfPaStep(n); }catch(e){} C().step=n; save(); draw(); try{ window.scrollTo(0,0); }catch(e){} }
 function walk(m){ return m?Math.max(1,Math.round(m/67)):0; }
 function dist(m){ return !m?"":m<1000?m+"m":(m/1000).toFixed(1)+"km"; }
 function res(){ var c=C(); return c.hp&&ST.res[c.hp]||null; }
@@ -326,5 +327,6 @@ save(); draw();
 })();
 </script>
 <script src="/cf-ui-lang.js?v=6" defer></script><!-- v651 🌐 화면 언어: 홈에서 고른 말로 이 화면도 번역 -->
+<script src="/cf-pa-kit.js?v=1" defer></script><!-- v662 🤖 비서 마무리: 다시 챙기기·기억·이어서 할 비서 -->
 </body>
 </html>

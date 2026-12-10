@@ -183,7 +183,8 @@ function sub(c){ return c.t[1]+" · "+c.b[1]+(c.o[0]==="o0"?"":" · "+c.o[1]); }
 function why(c,i){ var w=wx(); return i===0?"오늘 "+(w.man?"고른 날씨":"기온")+"에 가장 잘 맞아요":c.o[0]!==combos()[0].o[0]?"겉옷을 바꾼 다른 느낌":"상의를 바꾼 다른 느낌"; }
 function postText(){ var c=combos()[ST.pick]; if(!c) return ""; var w=wx(); var s="👗 "+title(c)+" ("+c.b[1]+")"+(w.man?"":" · 🌡 "+w.lo+"~"+w.hi+"°"+(w.rain.length?" 비":""));
   var say=String(ST.say||"").trim(); return (s+(say?" | "+say:"")).slice(0,120); }
-function go(n){ ST.step=n; save(); M.res=null; draw(); try{ window.scrollTo(0,0); }catch(e){} }
+try{ window.cfPaGo=go; }catch(e){}   /* v662 🤖 비서 마무리(cf-pa-kit.js)가 단계를 알 수 있게 */
+function go(n){ try{ if(window.cfPaStep) window.cfPaStep(n); }catch(e){} ST.step=n; save(); M.res=null; draw(); try{ window.scrollTo(0,0); }catch(e){} }
 
 function draw(){
   var n=ST.step, w=wx();
@@ -354,5 +355,6 @@ draw(); loadC(); if(ST.step===5) loadRank();
 })();
 </script>
 <script src="/cf-ui-lang.js?v=6" defer></script><!-- v651 🌐 화면 언어: 홈에서 고른 말로 이 화면도 번역 -->
+<script src="/cf-pa-kit.js?v=1" defer></script><!-- v662 🤖 비서 마무리: 다시 챙기기·기억·이어서 할 비서 -->
 </body>
 </html>

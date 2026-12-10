@@ -189,7 +189,8 @@ function words(){ var o=[]; topic().toLowerCase().split(/[\s,，·\-\/|]+/).forE
 function cardText(){ var t=ty(); return (t[1]+" "+t[2]+" 듀엣"+(topic()?" · "+topic():"")+" 같이 할 사람! | 듀엣 모집").slice(0,120); }
 function pickF(){ for(var i=0;i<M.found.length;i++) if(M.found[i].id===ST.pick) return M.found[i]; return M.found[0]||null; }
 function helloText(f){ var t=ty(); return ("💗 "+f.nick+"님, "+t[1]+" "+(topic()||t[2])+" 듀엣 같이 해요!").slice(0,120); }
-function go(n){ ST.step=n; save(); M.res=null; draw(); try{ window.scrollTo(0,0); }catch(e){} }
+try{ window.cfPaGo=go; }catch(e){}   /* v662 🤖 비서 마무리(cf-pa-kit.js)가 단계를 알 수 있게 */
+function go(n){ try{ if(window.cfPaStep) window.cfPaStep(n); }catch(e){} ST.step=n; save(); M.res=null; draw(); try{ window.scrollTo(0,0); }catch(e){} }
 
 function draw(){
   var n=ST.step, t=ty();
@@ -412,5 +413,6 @@ draw(); loadC();
 })();
 </script>
 <script src="/cf-ui-lang.js?v=6" defer></script><!-- v651 🌐 화면 언어: 홈에서 고른 말로 이 화면도 번역 -->
+<script src="/cf-pa-kit.js?v=1" defer></script><!-- v662 🤖 비서 마무리: 다시 챙기기·기억·이어서 할 비서 -->
 </body>
 </html>

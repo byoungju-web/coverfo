@@ -894,7 +894,7 @@ async function cronDue(env, src) {
       const dk = r.user_id + '|' + String(r.text || '') + '|' + Date.parse(r.next_at);
       if (once.has(dk)) continue;
       once.add(dk);
-      await pushUser(env, r.user_id, { title: '⏰ coverfo 알림', body: String(r.text || '알림'), url: '/', tag: remindTag(r) }).catch(() => {});
+      await pushUser(env, r.user_id, { title: '⏰ coverfo 알림', body: String(r.text || '알림'), url: remindUrl(r.url) || '/', tag: remindTag(r) }).catch(() => {});
       reminds++;
     }
     /* 울린 지 30일 지난 한 번짜리 알림은 지운다 */
@@ -1303,6 +1303,8 @@ function remindTag(r) {
   const d = L.getUTCFullYear() + String(L.getUTCMonth() + 1).padStart(2, '0') + String(L.getUTCDate()).padStart(2, '0');
   return 'cf-sch-' + d + m[1];
 }
+/* v662 알림을 누르면 열 화면: coverfo 안의 짧은 주소만 (예: /gift/?chk=1 · 다른 사이트 주소는 받지 않음) */
+function remindUrl(u) { const s = String(u || ''); return /^\/[a-z0-9-]{1,20}\/(\?[a-z0-9=&_-]{1,40})?$/.test(s) ? s : ''; }
 async function remindList(env, uid) {
   try {
     const items = await sbReq(env, 'GET', 'cf_remind?select=id,text,kind,next_at,hh,mm,dow,dom,is_on&user_id=eq.' + encodeURIComponent(uid) + '&order=is_on.desc,next_at.asc&limit=60');
@@ -1329,7 +1331,12 @@ async function remindAdd(env, uid, b) {
     const same = await sbReq(env, 'GET', 'cf_remind?select=*&user_id=eq.' + encodeURIComponent(uid) + '&is_on=eq.true&kind=eq.' + kind + '&next_at=eq.' + encodeURIComponent(new Date(at).toISOString()) + '&text=eq.' + encodeURIComponent(text) + '&limit=1').catch(() => []);
     if (Array.isArray(same) && same.length) return { ok: true, item: same[0], same: true, push: !!(env.VAPID_PUBLIC && env.VAPID_PRIVATE), subs: 1 };
     if (Array.isArray(on) && on.length >= REMIND_MAX) throw httpErr(400, '켜 둔 알림은 ' + REMIND_MAX + '개까지예요. 필요 없는 알림을 지워 주세요.');
-    const row = await sbReq(env, 'POST', 'cf_remind', { user_id: uid, text, kind, next_at: new Date(at).toISOString(), off_min: off, hh, mm, dow, dom, is_on: true }, 'return=representation');
+    /* v662 🔗 알림을 누르면 열 화면(coverfo 안의 주소만) · sql/cf_remind_v2_url.sql 을 아직 안 돌렸으면 주소 없이 예전처럼 */
+    const base = { user_id: uid, text, kind, next_at: new Date(at).toISOString(), off_min: off, hh, mm, dow, dom, is_on: true };
+    const url = remindUrl(b.url);
+    let row;
+    try { row = await sbReq(env, 'POST', 'cf_remind', url ? Object.assign({ url }, base) : base, 'return=representation'); }
+    catch (e) { if (!url || !/url/.test(String((e && e.message) || e))) throw e; row = await sbReq(env, 'POST', 'cf_remind', base, 'return=representation'); }
     let subs = 0;
     try { const s = await sbReq(env, 'GET', 'hub_push?select=endpoint&user_id=eq.' + encodeURIComponent(uid) + '&limit=10'); subs = Array.isArray(s) ? s.length : 0; } catch {}
     return { ok: true, item: Array.isArray(row) ? row[0] : null, subs, push: !!(env.VAPID_PUBLIC && env.VAPID_PRIVATE) };

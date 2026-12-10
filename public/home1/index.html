@@ -147,7 +147,8 @@ function addD(d,k){ var x=new Date(d.getTime()); x.setDate(x.getDate()+k); retur
 function dstr(d){ return (d.getMonth()+1)+"월 "+d.getDate()+"일("+"일월화수목금토"[d.getDay()]+")"; }
 /* 전월세 신고 대상인지 (금액만으로 · 지역은 화면에 적어 둠) */
 function needReport(){ return num(ST.deposit)>6000||num(ST.rent)>30; }
-function go(n){ M.step=n; draw(); try{ window.scrollTo(0,0); }catch(e){} }
+try{ window.cfPaGo=go; }catch(e){}   /* v662 🤖 비서 마무리(cf-pa-kit.js)가 단계를 알 수 있게 */
+function go(n){ try{ if(window.cfPaStep) window.cfPaStep(n); }catch(e){} M.step=n; draw(); try{ window.scrollTo(0,0); }catch(e){} }
 
 /* ② 신청 순서 — 입주일로 날짜 계산 */
 function plan(){ var d=moveD();
@@ -329,5 +330,6 @@ load(); draw(); loadC();
 })();
 </script>
 <script src="/cf-ui-lang.js?v=6" defer></script><!-- v651 🌐 화면 언어: 홈에서 고른 말로 이 화면도 번역 -->
+<script src="/cf-pa-kit.js?v=1" defer></script><!-- v662 🤖 비서 마무리: 다시 챙기기·기억·이어서 할 비서 -->
 </body>
 </html>

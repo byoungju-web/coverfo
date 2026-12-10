@@ -1,6 +1,7 @@
 // functions/api/ticket.js — coverfo 🎟️ 티켓팅 비서 · 후기 댓글 (v631) · v632 💜 덕질 후기도 같은 규칙으로 (board=fan)
 // © 2026 coverfo All Rights Reserved
 //
+//   v662 🔔 내 글에 댓글·답글·응원(♥)이 오면 글쓴이에게 웹 알림 (기존 ⏰ 알림 표 cf_remind 사용 · 무료 · 30분에 한 번 · 아래 notify)
 //   v657 📷 사진(최대 5장) · 💬 댓글(인스타그램식: 글마다 댓글·답글) — 필요한 것: sql/cf_ticket_v4_media.sql 1회 실행 (media · parent_id · reply_to 칸)
 //        · PUT  /api/ticket?board=ootd  (본문 = 사진 파일 jpg/webp · 폰에서 줄이고 위치정보 지운 뒤) → { u:'/media/tk/<id>/…' }  사진 게시판에서만
 //        · POST {op:'add', board, body, media:[u…]}          → 글 (사진 있으면 글은 비어도 됨)
@@ -161,6 +162,7 @@ export async function onRequestGet(context) {
 
 export async function onRequestPost(context) {
   const { request, env } = context;
+  const wait = (pr) => { try { context.waitUntil(pr); } catch { } };   // v662 🔔 알림은 응답을 늦추지 않게 뒤에서
   const c = sb(env); if (!c) return json({ error: 'Supabase 설정이 없습니다' }, 500);
   let b = {}; try { b = await request.json(); } catch { return json({ error: '잘못된 요청입니다' }, 400); }
   const op = String(b.op || '');
@@ -190,7 +192,7 @@ export async function onRequestPost(context) {
     const pid = num(b.parent);
     let par = null;
     if (pid) {
-      par = ((await get(c, `cf_ticket_comments?id=eq.${pid}&status=eq.live&parent_id=is.null&select=id,board`)) || [])[0];
+      par = ((await get(c, `cf_ticket_comments?id=eq.${pid}&status=eq.live&parent_id=is.null&select=id,board,user_id`)) || [])[0];
       if (!par) return json({ error: '없거나 내려간 글이에요' }, 404);
       b.board = par.board;
     }
@@ -217,16 +219,21 @@ export async function onRequestPost(context) {
     const ins = { user_id: uid, nick: p.nick, lang: L.got, body, board: boardOf(b.board) };
     if (W && !pid) { ins.country = country; ins.topic = tp; }   // v656 🌍 세계 배틀만 나라·주제 저장
     if (media.length) ins.media = media;   // v657 📷
-    let rto = 0;
+    let rto = 0, rtoUid = '';
     if (pid) {   // v657 💬 답글은 같은 글의 댓글에만
       ins.parent_id = pid;
       rto = num(b.reply_to);
-      if (rto && !((await get(c, `cf_ticket_comments?id=eq.${rto}&parent_id=eq.${pid}&select=id`)) || []).length) rto = 0;
+      const rrow = rto ? ((await get(c, `cf_ticket_comments?id=eq.${rto}&parent_id=eq.${pid}&select=id,user_id`)) || [])[0] : null;
+      if (!rrow) rto = 0; else rtoUid = rrow.user_id;
       if (rto) ins.reply_to = rto;
     }
     const r = await fetch(`${c.url}/rest/v1/cf_ticket_comments`, { method: 'POST', headers: hdr(c, { Prefer: 'return=representation' }), body: JSON.stringify(ins) });
     if (!r.ok) return json({ error: '댓글을 올리지 못했어요 (' + r.status + ')' }, 500);
     const row = (await r.json())[0];
+    if (pid) {   // v662 🔔 글쓴이에게 '댓글이 달렸어요' · 답글이면 그 댓글 쓴 사람에게도
+      wait(notify(c, par.user_id, uid, par.board, 'cmt'));
+      if (rto && rtoUid && rtoUid !== par.user_id) wait(notify(c, rtoUid, uid, par.board, 'reply'));
+    }
     return json({ ok: true, item: Object.assign({ id: row.id, nick: ANON.has(boardOf(b.board)) ? '익명' : p.nick, lang: L.got, body, likes: 0, at: row.created_at, mine: true, liked: false, media, cmts: 0 }, pid ? { parent: pid, reply_to: rto || null } : {}, W && !pid ? { country, topic: tp } : {}) });
   }
 
@@ -239,6 +246,7 @@ export async function onRequestPost(context) {
     else await fetch(`${c.url}/rest/v1/cf_ticket_likes`, { method: 'POST', headers: hdr(c, { Prefer: 'resolution=ignore-duplicates,return=minimal' }), body: JSON.stringify({ comment_id: id, user_id: uid }) });
     const n = await count(c, `cf_ticket_likes?comment_id=eq.${id}`);
     await patch(c, `cf_ticket_comments?id=eq.${id}`, { likes: n });
+    if (!had) wait(notifyLike(c, id, uid));   // v662 🔔 글에 응원(♥)이 오면 글쓴이에게
     return json({ ok: true, liked: !had, likes: n });
   }
 
@@ -309,6 +317,35 @@ export async function onRequestPut(context) {
 /* ── 도우미 (trip.js 와 같은 방식) ── */
 function countryOf(request) { const c = request.cf && request.cf.country; return /^[A-Z]{2}$/.test(String(c || '')) ? String(c) : ''; }
 async function profile(c, uid) { const r = await get(c, `cf_trip_profile?user_id=eq.${uid}&select=nick,age_ok`); return r && r[0] ? r[0] : null; }
+/* ── v662 🔔 내 글에 댓글·답글·응원(♥)이 오면 글쓴이에게 알림 ──
+   · 기존 ⏰ 알림 표(cf_remind)에 '한 번짜리' 줄을 넣으면 hub.js 의 알림 보내기가 웹 알림으로 보낸다 (무료 · 크레딧 없음)
+   · 알림을 켠 브라우저가 있는 사람에게만 · 내가 한 것은 알리지 않음 · 같은 문구는 30분에 한 번만(몰아서) · 댓글 내용은 알림에 넣지 않음
+   · 알림을 누르면 그 게시판 화면이 열림 (sql/cf_remind_v2_url.sql 을 안 돌렸으면 홈이 열림) */
+const BOARD_PAGE = {
+  ticket: ['/ticket/', '🎟️ 티켓팅'], fan: ['/fan/', '💜 덕질'], home1: ['/home1/', '🏠 첫 자취'], due: ['/due/', '⏰ 마감'],
+  brag: ['/brag/', '🏆 자랑 배틀'], short: ['/short/', '🎬 숏폼'], ootd: ['/ootd/', '👗 코디 배틀'], meme: ['/meme/', '😂 밈'],
+  taste: ['/taste/', '🍇 취향 친구'], roulette: ['/roulette/', '🎡 챌린지 룰렛'], duet: ['/duet/', '🎤 듀엣'], cheer: ['/cheer/', '💌 익명 응원'],
+  room: ['/room/', '🛋️ 방 자랑'], playlist: ['/playlist/', '🎧 플레이리스트'], kortrip: ['/kortrip/', '🇰🇷 Korea trip'], world: ['/world/', '🌍 세계 배틀'],
+};
+async function notify(c, owner, me, board, what) {
+  try {
+    if (!owner || owner === me) return;
+    const pg = BOARD_PAGE[board]; if (!pg) return;
+    if (!(await count(c, `hub_push?user_id=eq.${owner}`))) return;   // 알림 받을 브라우저가 없으면 넣지 않음
+    const text = (what === 'like' ? '♥ 내 글에 응원이 왔어요' : what === 'reply' ? '💬 내 댓글에 답글이 달렸어요' : '💬 내 글에 댓글이 달렸어요') + ' · ' + pg[1];
+    const since = new Date(Date.now() - 30 * 60e3).toISOString();
+    if (await count(c, `cf_remind?user_id=eq.${owner}&text=eq.${encodeURIComponent(text)}&created_at=gte.${since}`)) return;
+    const base = { user_id: owner, text, kind: 'once', next_at: new Date(Date.now() + 30e3).toISOString(), off_min: 540, hh: 0, mm: 0, dow: 0, dom: 1, is_on: true };
+    const r = await fetch(`${c.url}/rest/v1/cf_remind`, { method: 'POST', headers: hdr(c, { Prefer: 'return=minimal' }), body: JSON.stringify(Object.assign({ url: pg[0] }, base)) });
+    if (!r.ok) await fetch(`${c.url}/rest/v1/cf_remind`, { method: 'POST', headers: hdr(c, { Prefer: 'return=minimal' }), body: JSON.stringify(base) });   // url 칸이 아직 없을 때
+  } catch { }
+}
+async function notifyLike(c, id, me) {
+  let row = ((await get(c, `cf_ticket_comments?id=eq.${id}&select=user_id,board,parent_id`)) || [])[0];
+  if (row === undefined) row = ((await get(c, `cf_ticket_comments?id=eq.${id}&select=user_id,board`)) || [])[0];   // v4 SQL 전
+  if (!row || row.parent_id) return;   // 글에 온 응원만 (댓글 ♥ 는 알리지 않음)
+  await notify(c, row.user_id, me, row.board, 'like');
+}
 async function get(c, path) { try { const r = await fetch(`${c.url}/rest/v1/${path}`, { headers: hdr(c) }); return r.ok ? await r.json() : null; } catch { return null; } }
 async function patch(c, path, body) { try { await fetch(`${c.url}/rest/v1/${path}`, { method: 'PATCH', headers: hdr(c, { Prefer: 'return=minimal' }), body: JSON.stringify(body) }); } catch {} }
 async function count(c, path) {

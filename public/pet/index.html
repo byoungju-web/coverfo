@@ -116,7 +116,8 @@ function day0(d){ var x=new Date(d); x.setHours(0,0,0,0); return x; }
 function dayDiff(a,b){ return Math.round((day0(b)-day0(a))/864e5); }
 function hmTxt(d){ var H=d.getHours(), M=d.getMinutes(); return (H<12?"오전 ":"오후 ")+(H%12||12)+"시"+(M?" "+M+"분":""); }
 function dTxt(d){ var k=dayDiff(new Date(),d); return k===0?"오늘":k===1?"내일":k===2?"모레":(d.getMonth()+1)+"월 "+d.getDate()+"일"; }
-function go(n){ C().step=n; save(); draw(); try{ window.scrollTo(0,0); }catch(e){} }
+try{ window.cfPaGo=go; }catch(e){}   /* v662 🤖 비서 마무리(cf-pa-kit.js)가 단계를 알 수 있게 */
+function go(n){ try{ if(window.cfPaStep) window.cfPaStep(n); }catch(e){} C().step=n; save(); draw(); try{ window.scrollTo(0,0); }catch(e){} }
 
 /* ── ① 병원·접종 일정 (내가 적은 날짜·시각) ── */
 function vacAt(){ var v=ST.vac; if(!/^\d{4}-\d{2}-\d{2}$/.test(v.date||"")) return null; var m=/^(\d{2}):(\d{2})$/.exec(v.time||"")||[0,"10","00"], p=v.date.split("-");
@@ -284,5 +285,6 @@ try{ if(new URLSearchParams(location.search).get("q")){ history.replaceState(nul
 })();
 </script>
 <script src="/cf-ui-lang.js?v=6" defer></script><!-- v651 🌐 화면 언어: 홈에서 고른 말로 이 화면도 번역 -->
+<script src="/cf-pa-kit.js?v=1" defer></script><!-- v662 🤖 비서 마무리: 다시 챙기기·기억·이어서 할 비서 -->
 </body>
 </html>

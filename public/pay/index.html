@@ -112,7 +112,8 @@ function cur(){ return CUR.filter(function(c){ return c[0]===ST.cur; })[0]||CUR[
 function amt(){ var v=parseFloat(String(N().amt||"").replace(/[^\d.]/g,"")); return v>0?Math.min(v,1e9):0; }
 function won(v){ return Math.round(v).toLocaleString("ko-KR")+"원"; }
 function fam(v){ var c=cur(); return (c[4]?(+v).toLocaleString("ko-KR",{maximumFractionDigits:2}):Math.round(v).toLocaleString("ko-KR"))+c[2]; }
-function go(n){ N().step=n; save(); draw(); try{ window.scrollTo(0,0); }catch(e){} }
+try{ window.cfPaGo=go; }catch(e){}   /* v662 🤖 비서 마무리(cf-pa-kit.js)가 단계를 알 수 있게 */
+function go(n){ try{ if(window.cfPaStep) window.cfPaStep(n); }catch(e){} N().step=n; save(); draw(); try{ window.scrollTo(0,0); }catch(e){} }
 
 /* ── 계산 (기준환율 × (1 + 내가 정한 수수료 %)) ── */
 function calc(){ var a=amt(), r=MEM.fx?MEM.fx.rate:0, base=a*r;
@@ -231,5 +232,6 @@ try{ var Q=new URLSearchParams(location.search).get("q"); if(Q){ history.replace
 })();
 </script>
 <script src="/cf-ui-lang.js?v=6" defer></script><!-- v651 🌐 화면 언어: 홈에서 고른 말로 이 화면도 번역 -->
+<script src="/cf-pa-kit.js?v=1" defer></script><!-- v662 🤖 비서 마무리: 다시 챙기기·기억·이어서 할 비서 -->
 </body>
 </html>

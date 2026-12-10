@@ -128,7 +128,8 @@ function load(){ try{ ST=JSON.parse(localStorage.getItem(KEY)||"{}")||{}; }catch
 function save(){ try{ localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){} }
 function fresh(){ return {step:1,sel:SPOT.map(function(x){ return x.id; }),res:{},at:Date.now()}; }
 function C(){ return ST.cur; }
-function go(n){ C().step=n; save(); draw(); try{ window.scrollTo(0,0); }catch(e){} }
+try{ window.cfPaGo=go; }catch(e){}   /* v662 🤖 비서 마무리(cf-pa-kit.js)가 단계를 알 수 있게 */
+function go(n){ try{ if(window.cfPaStep) window.cfPaStep(n); }catch(e){} C().step=n; save(); draw(); try{ window.scrollTo(0,0); }catch(e){} }
 function spot(id){ for(var i=0;i<SPOT.length;i++) if(SPOT[i].id===id) return SPOT[i]; return null; }
 function unused(){ return ST.subs.filter(function(s){ return s.un; }); }
 function subYear(){ return unused().reduce(function(a,s){ return a+(+s.p||0)*12; },0); }
@@ -284,5 +285,6 @@ save(); draw();
 })();
 </script>
 <script src="/cf-ui-lang.js?v=6" defer></script><!-- v651 🌐 화면 언어: 홈에서 고른 말로 이 화면도 번역 -->
+<script src="/cf-pa-kit.js?v=1" defer></script><!-- v662 🤖 비서 마무리: 다시 챙기기·기억·이어서 할 비서 -->
 </body>
 </html>
