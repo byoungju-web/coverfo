@@ -1,4 +1,4 @@
-// functions/api/step.js — coverfo 🪜 포도야 단계 비서 (v667)
+// functions/api/step.js — coverfo 🪜 포도야 단계 비서 (v667 · v669 AI 호출 고침)
 // © 2026 coverfo All Rights Reserved
 //
 // 말·글로 무엇을 시키든 단계로 나눠 끝까지 진행하고 마지막에 꼭 답을 주는 비서의 서버. 화면은 public/step/index.html.
@@ -297,7 +297,8 @@ const OPS = {
 async function askAI(env, sys, user, tool, max) {
   const r = await anthropicFetch(env, '/v1/messages', {
     method: 'POST',
-    body: JSON.stringify({ model: env.HUB_MODEL || MODEL_DEFAULT, max_tokens: max, system: sys, tools: [tool], tool_choice: { type: 'tool', name: tool.name }, messages: [{ role: 'user', content: user }] }),
+    /* v669: 이 모델은 tool_choice 로 도구를 강제하는 것(type tool·any)을 받지 않는다 (AI 오류 400 실측 — plan.js v293 과 같음) → 기본(auto) + 지시문으로 부르게 하고, 글로 답하면 그 안의 JSON 을 읽는다 */
+    body: JSON.stringify({ model: env.HUB_MODEL || MODEL_DEFAULT, max_tokens: max, system: sys, tools: [tool], messages: [{ role: 'user', content: user }] }),
   });
   const t = await r.text();
   let j = null;
@@ -305,6 +306,9 @@ async function askAI(env, sys, user, tool, max) {
   if (!r.ok || !j || !Array.isArray(j.content)) throw new Error('AI 오류 ' + r.status + ': ' + ((j && j.error && j.error.message) || t).slice(0, 120));
   const tu = j.content.find((c) => c && c.type === 'tool_use' && c.name === tool.name);
   if (tu && tu.input && typeof tu.input === 'object') return tu.input;
+  const txt = j.content.filter((c) => c && c.type === 'text').map((c) => c.text || '').join('\n');
+  const m = txt.match(/\{[\s\S]*\}/);
+  if (m) { try { const o = JSON.parse(m[0]); if (o && typeof o === 'object') return o; } catch {} }
   throw new Error('AI 가 답을 돌려주지 않았어요');
 }
 
