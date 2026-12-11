@@ -78,6 +78,8 @@ textarea:focus,input:focus{outline:none;border-color:var(--pu)}
 input[type=datetime-local],.in{border:1.5px solid var(--ln);border-radius:12px;padding:9px 10px;font-size:14px;background:#FCFBFF;flex:1;min-width:0}
 .map{width:100%;height:260px;border-radius:14px;overflow:hidden;background:#EEE9FF;margin-top:10px}
 .pin{width:24px;height:24px;border-radius:50%;background:#6C4DFF;color:#fff;font:800 12px/24px sans-serif;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.25);border:2px solid #fff}
+.pin.on{transform:scale(1.4);background:#D14343}
+.ph{cursor:zoom-in;border:0;padding:0}
 .pl{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--ln)}
 .pl:first-child{border-top:0}
 .ph{width:76px;height:76px;border-radius:12px;flex:none;position:relative;overflow:hidden;display:grid;place-items:center;background:#F3EEFF;font-size:26px}
@@ -119,6 +121,7 @@ input[type=datetime-local],.in{border:1.5px solid var(--ln);border-radius:12px;p
 </main>
 <div class="toast" id="toast" role="status"></div>
 <script src="/cf-pa-route.js?v=5"></script>
+<script src="/cf-place.js?v=1"></script><!-- v676 📖 사진 크게·자세히 -->
 <script>
 (function(){
 "use strict";
@@ -406,7 +409,7 @@ function toChat(t){ var u="/chat"+(t?"?prompt="+encodeURIComponent(String(t).sli
 /* ── v674 chat 단계 모드 결과 크게 보기 (카카오 지도 · 관광공사 사진) ── */
 var KIND={spot:"관광지",food:"음식점",stay:"숙소",fest:"축제·행사"}, SKY={1:"☀️ 맑음",3:"⛅ 구름많음",4:"☁️ 흐림"}, PTY={1:"🌧 비",2:"🌨 비/눈",3:"❄️ 눈",4:"🌦 소나기"};
 function ymd8(t){ t=String(t||""); return /^\d{8}$/.test(t)?(+t.slice(4,6))+"/"+(+t.slice(6,8)):t; }
-function kLink(p){ return p.x&&p.y?"https://map.kakao.com/link/map/"+encodeURIComponent(p.n)+","+p.y+","+p.x:"https://map.kakao.com/?q="+encodeURIComponent(p.n+" "+(p.a||"")); }
+function kLink(p){ return "https://map.kakao.com/link/to/"+encodeURIComponent(String(p.n).replace(/,/g," "))+","+p.y+","+p.x; }   /* v676 길찾기만 카카오맵으로 · 보기는 이 화면 지도에서 */
 var KK=null;
 function kakaoReady(key){
   if(KK) return KK;
@@ -440,10 +443,10 @@ function drawView(){
     h+='<div class="map" id="vMap"></div><p class="hint" id="vMapNote" style="margin:4px 0 0">번호는 도는 순서예요 · 선은 순서를 이은 것이고 실제 길이 아니에요 · 지도: 카카오맵</p>';
     if(d&&d.title) h+='<h3 style="margin:12px 0 0;font-size:15px">'+esc(d.title)+'</h3>';
     h+='<div>'+items.map(function(o,i){ var p=o.p, ic=p.k==="food"?"🍽":p.k==="stay"?"🏨":p.k==="fest"?"🎪":"📍";
-      return '<div class="pl"><div class="ph">'+ic+(p.img?'<img src="'+esc(p.img)+'" alt="" loading="lazy" onerror="this.remove()">':'')+'</div><div style="flex:1;min-width:0">'
+      return '<div class="pl" id="vp'+i+'"><button type="button" class="ph" data-pi="'+i+'" aria-label="'+esc(p.n)+' 자세히">'+ic+(p.img?'<img src="'+esc(p.img)+'" alt="" loading="lazy" onerror="this.remove()">':'')+'</button><div style="flex:1;min-width:0">'
         +'<div class="hint">'+(i+1)+'. '+esc(o.it.t||"")+' · '+esc(KIND[p.k]||"")+(p.k==="fest"&&p.s?' · '+esc(ymd8(p.s))+'~'+esc(ymd8(p.e)):'')+'</div>'
-        +'<div style="font-weight:800">'+esc(p.n)+'</div>'+(o.it.note?'<div style="font-size:13.5px">'+esc(o.it.note)+'</div>':'')+(p.a?'<div class="hint">'+esc(p.a)+'</div>':'')
-        +'<div class="row" style="margin-top:6px"><a class="btn s" style="text-decoration:none" href="'+esc(kLink(p))+'" target="_blank" rel="noopener">카카오맵</a>'
+        +'<div style="font-weight:800;cursor:pointer" data-pi="'+i+'">'+esc(p.n)+'</div>'+(o.it.note?'<div style="font-size:13.5px">'+esc(o.it.note)+'</div>':'')+(p.a?'<div class="hint">'+esc(p.a)+'</div>':'')
+        +'<div class="row" style="margin-top:6px">'+(p.x&&p.y?'<button type="button" class="btn s" data-fp="'+i+'">🗺 지도에서 보기</button><a class="btn s" style="text-decoration:none" href="'+esc(kLink(p))+'" target="_blank" rel="noopener">길찾기 ↗</a>':'')
         +(p.tel?'<a class="btn s" style="text-decoration:none" href="tel:'+esc(String(p.tel).replace(/[^0-9+]/g,""))+'">전화</a>':'')
         +(p.k==="food"||p.k==="stay"?'<button type="button" class="btn s" data-call="'+esc(p.n)+'">📞 AI 전화로 묻기</button>':'')+'</div></div></div>'; }).join("")+'</div>';
   } else if(x.body){ h+='<p style="white-space:pre-wrap;font-size:14px;line-height:1.6;margin:10px 0 0">'+esc(x.body)+'</p>'; }
@@ -453,21 +456,33 @@ function drawView(){
   if(c.wx&&c.wx.days&&c.wx.days.length) h+='<h3 style="margin:14px 0 4px;font-size:14.5px">🌤 날씨 ('+esc(c.wx.label||"")+' · 기상청 예보)</h3><div class="row" style="margin:0">'+c.wx.days.map(function(w){ return '<span class="btn s">'+esc(ymd8(w.d))+' '+esc(w.pty?(PTY[w.pty]||""):(SKY[w.sky]||""))+(w.lo!=null&&w.hi!=null?' '+esc(w.lo+"~"+w.hi+"°"):"")+'</span>'; }).join("")+'</div>';
   if(plan.tips&&plan.tips.length) h+='<h3 style="margin:14px 0 4px;font-size:14.5px">🎒 준비·주의</h3>'+plan.tips.slice(0,6).map(function(t){ return '<div style="font-size:13.5px">· '+esc(t)+'</div>'; }).join("");
   if(c.web&&c.web.length) h+='<h3 style="margin:14px 0 4px;font-size:14.5px">🔍 찾은 자료 (웹 검색)</h3>'+c.web.slice(0,6).map(function(w,i){ return '<div style="font-size:13px">['+(i+1)+'] <a href="'+esc(w.u)+'" target="_blank" rel="noopener" style="color:var(--pu)">'+esc(w.t)+'</a> <span class="hint">'+esc(host(w.u))+'</span></div>'; }).join("");
+  if(days.length&&c.region) h+='<div class="row"><a class="btn p" style="text-decoration:none" href="/course/?r='+encodeURIComponent(c.region)+(c.when?'&w='+encodeURIComponent(c.when):'')+'">🧳 내가 직접 골라 코스 만들기</a></div>';
   h+='<div class="row"><button type="button" class="btn p" id="vChat">💬 chat 대화로 돌아가기</button><button type="button" class="btn s" id="vList">← 기록 목록</button><button type="button" class="btn s" data-del="'+esc(x.id)+'">🗑 이 기록 지우기</button></div>'
     +'<p class="hint" style="margin:8px 0 0">'+(days.length?'사진·주소·축제 기간: 한국관광공사 · 위치: 카카오맵 · ':'')+'운영시간·가격은 방문 전에 꼭 확인해 주세요.</p>';
-  P.innerHTML=h; P.hidden=false; try{ P.scrollIntoView({block:"start"}); }catch(e){}
+  P.innerHTML=h; P.hidden=false; V.items=items; V.m=null; V.ov=[]; if(!V.pin){ try{ P.scrollIntoView({block:"start"}); }catch(e){} }
   var pts=items.map(function(o){ return o.p; }).filter(function(p){ return p.x&&p.y; });
   var el=$("vMap"); if(!el) return;
-  if(!pts.length){ el.remove(); $("vMapNote").textContent="좌표가 있는 장소가 없어 지도를 그리지 않았어요 · 장소마다 카카오맵 단추로 볼 수 있어요"; return; }
+  if(!pts.length){ el.remove(); $("vMapNote").textContent="좌표가 있는 장소가 없어 지도를 그리지 않았어요 · 장소마다 길찾기 단추로 카카오맵을 열 수 있어요"; return; }
   kakaoReady(c.js).then(function(){
     var m=new kakao.maps.Map(el,{center:new kakao.maps.LatLng(pts[0].y,pts[0].x),level:7}), bd=new kakao.maps.LatLngBounds(), path=[];
+    V.m=m; V.ov=[];
     pts.forEach(function(p,i){ var ll=new kakao.maps.LatLng(p.y,p.x); bd.extend(ll); path.push(ll);
-      new kakao.maps.CustomOverlay({map:m,position:ll,yAnchor:0.5,content:'<div class="pin" title="'+esc(p.n)+'">'+(items.indexOf(items.filter(function(o){ return o.p===p; })[0])+1)+'</div>'}); });
+      var dv=document.createElement("div"); dv.className="pin"; dv.title=p.n; dv.textContent=String(items.indexOf(items.filter(function(o){ return o.p===p; })[0])+1);
+      V.ov.push({p:p,div:dv,ll:ll});
+      new kakao.maps.CustomOverlay({map:m,position:ll,yAnchor:0.5,content:dv}); });
     if(path.length>1) new kakao.maps.Polyline({map:m,path:path,strokeWeight:3,strokeColor:"#6C4DFF",strokeOpacity:0.8,strokeStyle:"shortdash"});
     if(pts.length>1) m.setBounds(bd);
+    if(V.pin){ var pp=V.pin; V.pin=null; setTimeout(function(){ focusPlace(pp); },50); }
   },function(){
-    el.remove(); $("vMapNote").textContent="지도를 불러오지 못했어요 · 장소마다 카카오맵 단추로 볼 수 있어요";
+    el.remove(); $("vMapNote").textContent="지도를 불러오지 못했어요 · 장소마다 길찾기 단추로 카카오맵을 열 수 있어요";
   });
+}
+/* v676 🗺 지도에서 보기: 이 화면 지도에서 그곳을 크게 (카카오맵 앱으로 넘어가지 않음) */
+function focusPlace(p){
+  if(!p) return;
+  var el=$("vMap"); try{ (el||$("cView")).scrollIntoView({behavior:"smooth",block:"center"}); }catch(e){}
+  if(!V||!V.m) return;
+  V.ov.forEach(function(o){ o.div.classList.toggle("on",o.p===p); if(o.p===p){ V.m.setLevel(4); V.m.panTo(o.ll); } });
 }
 /* 저장된 결과 다시 보기 — 다시 실행하지 않으므로 크레딧이 들지 않음 */
 function openSaved(id){
@@ -499,7 +514,9 @@ $("q").addEventListener("keydown",function(e){ if(e.key==="Enter"&&!e.shiftKey&&
 $("toChat").addEventListener("click",function(){ var t=String($("q").value||"").trim(); nav("/chat"+(t?"?prompt="+encodeURIComponent(t)+"&mode=discuss":"")); });
 $("stop").addEventListener("click",function(){ if(S&&S.busy){ S.stop=1; toast("■ 지금 칸까지 하고 멈춰요 · 남은 칸 크레딧은 안 써요"); } });
 document.addEventListener("click",function(e){
-  var b=e.target&&e.target.closest?e.target.closest("button"):null; if(!b) return;
+  var b=e.target&&e.target.closest?e.target.closest("button,[data-pi]"):null; if(!b) return;
+  if(b.hasAttribute("data-pi")&&V&&V.items){ var o=V.items[+b.getAttribute("data-pi")]; if(o&&o.p&&window.cfPlace) cfPlace.open({c:o.p.c,ct:o.p.ct,n:o.p.n,a:o.p.a,img:o.p.img,tel:o.p.tel,x:o.p.x,y:o.p.y},{onMap:function(){ focusPlace(o.p); }}); return; }   /* v676 📖 */
+  if(b.hasAttribute("data-fp")&&V&&V.items){ var o2=V.items[+b.getAttribute("data-fp")]; if(o2) focusPlace(o2.p); return; }
   if(b.id==="close"){ try{ if(window.parent!==window&&window.parent.cfPageClose){ window.parent.cfPageClose(); return; } }catch(x){} if(history.length>1) history.back(); else location.href="/"; return; }
   if(b.hasAttribute("data-ch")){ answerAsk(($("cAsk").__ch||[])[+b.getAttribute("data-ch")]); return; }
   if(b.id==="askGo"){ answerAsk(($("askIn")||{}).value); return; }
@@ -537,7 +554,14 @@ window.addEventListener("pagehide",function(){ try{ speechSynthesis.cancel(); }c
 /* 홈 입력칸에서 넘어오면 ?q= 로 바로 시작 */
 /* ?id= 저장된 결과 다시 보기 (v670) · 아무것도 없으면 최근 작업 목록 */
 try{ var sp=new URLSearchParams(location.search), q0=sp.get("q"), id0=sp.get("id");
-  if(q0){ toChat(q0); } else if(id0) openSaved(id0); else showHist(); }catch(e){}   /* v674 ?q= 는 chat 단계 모드로 */
+  if(q0){ toChat(q0); } else if(id0) openSaved(id0); else showHist();
+  /* v676 chat 카드의 🗺 지도에서 보기(?pin=) · 사진 누름(?info=) → 그 장소가 있는 날을 열고 지도에서 보여 줌 / 자세히 */
+  var pin0=sp.get("pin")||sp.get("info");
+  if(id0&&pin0&&V&&V.x){ var dd=((V.x.plan||{}).days||[]).filter(function(d){ return d&&d.items&&d.items.length; });
+    for(var di=0;di<dd.length;di++){ if(dd[di].items.some(function(it){ return it.id===pin0; })){ V.day=di; break; } }
+    var pp=((V.x.card||{}).places||[]).filter(function(p){ return p.id===pin0; })[0];
+    if(pp){ if(sp.get("info")&&window.cfPlace){ drawView(); cfPlace.open(pp,{onMap:function(){ focusPlace(pp); }}); } else { V.pin=pp; drawView(); } } }
+}catch(e){}   /* v674 ?q= 는 chat 단계 모드로 */
 })();
 </script>
 </body>
