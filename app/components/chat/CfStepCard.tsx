@@ -1,5 +1,5 @@
 /*
- * coverfo 🪜 chat 단계 모드 카드 — v674 (2026-12-11)
+ * coverfo 🪜 chat 단계 모드 카드 — v674 (2026-12-11) · v675 글씨 키움(본문 15.5 · 장소 이름 16.5 · 사진 92)
  *
  * 서버(app/lib/.server/cfstep.ts)가 모은 자료(답에 붙은 'cfstep' 주석)와 AI 가 쓴 ```cfstep 코스(장소 id·시각·한 줄)를 합쳐 그린다.
  *  · 장소 이름·주소·사진·좌표·축제 기간은 모두 서버가 모은 자료에서 온다. AI 가 목록에 없는 id 를 쓰면 그 칸은 그리지 않는다.
@@ -83,18 +83,18 @@ const S = {
     padding: 14,
     background: 'var(--bolt-elements-background-depth-2)',
     color: 'var(--bolt-elements-textPrimary)',
-    fontSize: 14,
-    lineHeight: 1.55,
+    fontSize: 15.5,
+    lineHeight: 1.6,
   } as CSSProperties,
-  muted: { color: 'var(--bolt-elements-textSecondary)', fontSize: 12.5 } as CSSProperties,
-  h: { fontWeight: 700, fontSize: 14.5, margin: '14px 0 6px' } as CSSProperties,
+  muted: { color: 'var(--bolt-elements-textSecondary)', fontSize: 13.5 } as CSSProperties,
+  h: { fontWeight: 800, fontSize: 17, margin: '18px 0 8px' } as CSSProperties,
   btn: {
     border: '1px solid var(--bolt-elements-borderColor)',
     background: 'var(--bolt-elements-background-depth-1)',
     color: 'var(--bolt-elements-textPrimary)',
     borderRadius: 10,
     padding: '6px 10px',
-    fontSize: 12.5,
+    fontSize: 14,
     fontWeight: 600,
     cursor: 'pointer',
     textDecoration: 'none',
@@ -106,7 +106,7 @@ const S = {
       border: 0,
       borderRadius: 999,
       padding: '6px 12px',
-      fontSize: 13,
+      fontSize: 14.5,
       fontWeight: 700,
       cursor: 'pointer',
       background: on ? '#6C4DFF' : 'var(--bolt-elements-background-depth-1)',
@@ -309,7 +309,7 @@ export function CfStepCard(props: {
             {rows.map(({ it, p }, i) => (
               <div key={p.id + i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
                 <div
-                  style={{ width: 72, height: 72, borderRadius: 12, flex: 'none', position: 'relative', overflow: 'hidden', display: 'grid', placeItems: 'center', background: 'var(--bolt-elements-background-depth-1)', fontSize: 26 }}
+                  style={{ width: 92, height: 92, borderRadius: 14, flex: 'none', position: 'relative', overflow: 'hidden', display: 'grid', placeItems: 'center', background: 'var(--bolt-elements-background-depth-1)', fontSize: 26 }}
                 >
                   {p.k === 'food' ? '🍽' : p.k === 'stay' ? '🏨' : p.k === 'fest' ? '🎪' : '📍'}
                   {p.img && (
@@ -327,7 +327,7 @@ export function CfStepCard(props: {
                     {i + 1}. {it.t || ''} · {KIND[p.k] || ''}
                     {p.k === 'fest' && p.s ? ` · ${ymd(p.s)}~${ymd(p.e)}` : ''}
                   </div>
-                  <div style={{ fontWeight: 700 }}>{p.n}</div>
+                  <div style={{ fontWeight: 800, fontSize: 16.5 }}>{p.n}</div>
                   {it.note && <div>{it.note}</div>}
                   {p.a && <div style={S.muted}>{p.a}</div>}
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
@@ -357,7 +357,7 @@ export function CfStepCard(props: {
         <>
           <div style={S.h}>🎪 이 지역 축제·행사 (한국관광공사)</div>
           {fests.slice(0, 6).map((p: Place) => (
-            <div key={p.id} style={{ fontSize: 13.5 }}>
+            <div key={p.id} style={{ fontSize: 15 }}>
               · <b>{p.n}</b> {p.s ? `${ymd(p.s)}~${ymd(p.e)}` : ''} <span style={S.muted}>{p.a}</span>
             </div>
           ))}
@@ -368,7 +368,7 @@ export function CfStepCard(props: {
         <>
           <div style={S.h}>🏨 숙소 지역</div>
           {plan.stay.slice(0, 4).map((s, i) => (
-            <div key={i} style={{ fontSize: 13.5 }}>
+            <div key={i} style={{ fontSize: 15 }}>
               · <b>{s.area}</b> — {s.why}
             </div>
           ))}
@@ -379,7 +379,7 @@ export function CfStepCard(props: {
       {data.wx && data.wx.days && data.wx.days.length > 0 && (
         <>
           <div style={S.h}>🌤 날씨 ({data.wx.label} · 기상청 예보)</div>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', fontSize: 13 }}>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', fontSize: 14.5 }}>
             {data.wx.days.map((d: any, i: number) => (
               <span key={i} style={S.btn as any}>
                 {ymd(String(d.d))} {d.pty ? PTY[d.pty] || '' : SKY[d.sky] || ''} {d.lo != null && d.hi != null ? `${d.lo}~${d.hi}°` : ''}
@@ -395,7 +395,7 @@ export function CfStepCard(props: {
         <>
           <div style={S.h}>🎒 준비·주의</div>
           {plan.tips.slice(0, 6).map((t, i) => (
-            <div key={i} style={{ fontSize: 13.5 }}>
+            <div key={i} style={{ fontSize: 15 }}>
               · {t}
             </div>
           ))}
@@ -406,7 +406,7 @@ export function CfStepCard(props: {
         <>
           <div style={S.h}>🔍 찾은 자료 (웹 검색)</div>
           {data.web.slice(0, 6).map((w: any, i: number) => (
-            <div key={i} style={{ fontSize: 13 }}>
+            <div key={i} style={{ fontSize: 14.5 }}>
               [{i + 1}]{' '}
               <a href={w.u} target="_blank" rel="noopener noreferrer" style={{ color: '#6C4DFF' }}>
                 {w.t}
@@ -434,7 +434,7 @@ export function CfStepCard(props: {
           <div style={S.h}>✍️ 더 맞춰 볼까요?</div>
           {plan.ask.slice(0, 4).map((a, i) => (
             <div key={i} style={{ marginBottom: 6 }}>
-              <div style={{ fontSize: 13, fontWeight: 600 }}>{a.q}</div>
+              <div style={{ fontSize: 15, fontWeight: 700 }}>{a.q}</div>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
                 {(a.opts || []).slice(0, 5).map((o, j) => (
                   <button key={j} type="button" style={pick[i] === o ? { ...S.btn, ...S.main } : S.btn} onClick={() => setPick({ ...pick, [i]: o })}>

@@ -1,5 +1,5 @@
 // coverfo Service Worker — 캐시 버전을 올려야 변경사항이 반영됩니다
-const CACHE_VERSION = 'coverfo-v674';
+const CACHE_VERSION = 'coverfo-v675';
 
 // v658 화면(페이지) 주소는 미리 담아 두지 않음 — 옛 화면이 다시 나오지 않게
 const PRECACHE_URLS = [];
