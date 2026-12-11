@@ -13,9 +13,10 @@
  *
  * 크레딧 (2026-12-11 결정: 원가만, 30% 수수료 감안, 이익 없음)
  *   원가 ≈ 25원 (gpt-6-luna 입력 약 14k·출력 약 3k 토큰 ≈ $0.003 + Brave 검색 최대 3번 $0.015, 1달러 1,400원으로 넉넉히)
- *   1크레딧 순수입 = 가장 싼 묶음 82.5원 × 0.7 = 57.75원 → 25 ÷ 57.75 = 0.43 → 단계 모드 1번 = 0.5크레딧 (COST_CHAT_STEP 로 바꿀 수 있음)
- *   chat 문지기(chat-gate.ts)가 이미 뺀 값(묶음이면 0.2, 묶음이 없으면 COST_CHAT)을 빼고 모자란 만큼만 더 뺀다 (cf_spend).
- *   답을 못 만들면 더 뺀 것도 돌려준다 (cf_refund). 결제·충전 코드는 건드리지 않음.
+ *   1크레딧 순수입 = 가장 싼 묶음 82.5원 × 0.7 = 57.75원 → 25 ÷ 57.75 = 0.43크레딧 (COST_CHAT_STEP, 기본 0.5로 넉넉히)
+ *   v675: cf_spend 는 정수로만 차감 → chat 답 묶음 횟수로 냄: 1번 0.2 이므로 0.43 을 넘는 가장 가까운 값 = 3번 = 0.6크레딧
+ *   (chat 문지기가 1번을 이미 썼으니 2번 더). 묶음이 꺼져 있으면 chat 이 이미 1크레딧을 빼므로 더 빼지 않음.
+ *   답을 못 만들면 더 쓴 횟수를 돌려준다 (cf_chat_pack_undo). 결제·충전 코드는 건드리지 않음.
  *
  * 하지 않는 것
  *   · 건강·고민(병원/약 · 운동 + 건강 · 잠 · 익명 응원)과 놀이·배틀 비서는 단계 모드로 받지 않는다 (chat 대화는 서버에 저장되므로 · 12-10 결정)
@@ -244,16 +245,77 @@ export function cfStepCost(env: Env) {
   return Number.isFinite(n) && n >= 0 ? n : 0.5;
 }
 
-/** 이미 뺀 값 → 더 뺄 값 (소수 둘째 자리까지) */
-function extraOf(env: Env, charge: any): number {
+/* v675: cf_spend 는 정수로만 차감되므로(chat-gate.ts · sql/cf_wallet.sql 기록) 소수(0.3) 차감을 쓰지 않는다.
+   chat 답 묶음(1크레딧 = CHAT_PACK 번, 기본 5번 → 1번 0.2)을 더 쓰는 방식으로: 원가 0.43 을 넘는 가장 가까운 값 = 3번(0.6크레딧)
+   → 문지기(chat-gate)가 이미 1번을 썼으니 2번을 더 쓴다. 묶음이 비면 정수 1크레딧(cf_spend)으로 새 묶음을 연다 (chat-gate 와 같은 방식).
+   묶음이 꺼져 있으면(COST_CHAT 1크레딧) 이미 원가보다 많이 냈으므로 더 빼지 않는다. 답을 못 만들면 더 쓴 횟수를 cf_chat_pack_undo 로 돌려준다. */
+function packPlan(env: Env, charge: any): { extra: number; size: number; total: number } {
   if (!charge || !charge.userId) {
-    return 0;
+    return { extra: 0, size: 1, total: 0 };
   }
 
-  const total = cfStepCost(env);
-  const paid = charge.pack ? 1 / Math.max(1, Number(charge.pack.size || 5)) : Number(charge.cost || 0);
+  if (!charge.pack) {
+    return { extra: 0, size: 1, total: Number(charge.cost || 0) };
+  }
 
-  return Math.max(0, Math.round((total - paid) * 100) / 100);
+  const size = Math.max(1, Number(charge.pack.size || 5));
+  const need = Math.max(1, Math.ceil(cfStepCost(env) * size - 1e-9));
+
+  return { extra: need - 1, size, total: Math.round((need / size) * 100) / 100 };
+}
+
+async function balance(env: Env, user: string): Promise<{ free: number; paid: number } | null> {
+  try {
+    const url = String(env.SUPABASE_URL || '').replace(/\/+$/, '');
+    const key = String(env.SUPABASE_SERVICE_ROLE_KEY || '');
+    const r = await fetch(`${url}/rest/v1/cf_credits?select=free_balance,balance&user_id=eq.${encodeURIComponent(user)}&limit=1`, {
+      headers: { apikey: key, Authorization: `Bearer ${key}` },
+    });
+    const a: any = await r.json();
+
+    return a && a[0] ? { free: Number(a[0].free_balance || 0), paid: Number(a[0].balance || 0) } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** 묶음 extra 번 더 쓰기 → { ok, taken } (실패하면 이미 쓴 것은 돌려놓고 ok:false) */
+async function takeUses(env: Env, charge: any, plan: { extra: number; size: number }): Promise<{ ok: boolean; taken: number; why?: string }> {
+  let taken = 0;
+  const giveBack = async () => {
+    for (let i = 0; i < taken; i++) {
+      await rpc(env, 'cf_chat_pack_undo', { p_user: charge.userId }).catch(() => null);
+    }
+  };
+
+  try {
+    for (let i = 0; i < plan.extra; i++) {
+      const t: any = await rpc(env, 'cf_chat_pack_take', { p_user: charge.userId });
+
+      if (t && t.ok) {
+        taken++;
+        continue;
+      }
+
+      /* 묶음이 비었으면 정수 1크레딧으로 새 묶음 (이번 1번은 지금 쓰고 나머지를 넣음) */
+      const before = await balance(env, charge.userId);
+      const sp: any = await rpc(env, 'cf_spend', { p_user: charge.userId, p_cost: 1, p_kind: 'chat', p_prompt: '[chat] 🪜 단계 모드' });
+
+      if (!sp || !sp.ok) {
+        await giveBack();
+        return { ok: false, taken: 0, why: 'credit' };
+      }
+
+      const src = before && before.free - Number(sp.free || 0) > 0 ? 'free' : 'paid';
+      await rpc(env, 'cf_chat_pack_fill', { p_user: charge.userId, p_n: plan.size - 1, p_src: src });
+      taken++;
+    }
+
+    return { ok: true, taken };
+  } catch (e: any) {
+    await giveBack();
+    return { ok: false, taken: 0, why: String(e?.message || e).slice(0, 80) };
+  }
 }
 
 export type StepRun = { undo: () => Promise<void>; cost: number };
@@ -310,33 +372,38 @@ export async function cfStepRun(o: {
     return null;
   }
 
-  /* 크레딧: 모자라면 단계 모드 없이 지금 chat 그대로 */
-  const extra = extraOf(env, o.charge);
-  let job: any = null;
+  /* 크레딧: 모자라면 단계 모드 없이 지금 chat 그대로 — 그때는 진행 표시로 이유를 알려 줌 */
+  const plan = packPlan(env, o.charge);
+  let taken = 0;
 
-  if (extra > 0) {
-    const s: any = await rpc(env, 'cf_spend', {
-      p_user: o.charge.userId,
-      p_cost: extra,
-      p_kind: 'chat',
-      p_prompt: '[chat] 🪜 단계 모드',
-    }).catch(() => null);
+  if (plan.extra > 0) {
+    const r = await takeUses(env, o.charge, plan);
 
-    if (!s || !s.ok) {
+    if (!r.ok) {
+      o.progress(
+        'cfs0',
+        r.why === 'credit'
+          ? `🪜 단계 모드는 ${plan.total}크레딧이 필요해서, 이번에는 평소 chat으로 답해요`
+          : '🪜 단계 모드를 준비하지 못해 평소 chat으로 답해요',
+        true,
+      );
       return null;
     }
 
-    job = s.job_id ?? null;
+    taken = r.taken;
   }
 
   let undone = false;
   const undo = async () => {
-    if (undone || !job) {
+    if (undone) {
       return;
     }
 
     undone = true;
-    await rpc(env, 'cf_refund', { p_job: job }).catch(() => null);
+
+    for (let i = 0; i < taken; i++) {
+      await rpc(env, 'cf_chat_pack_undo', { p_user: o.charge.userId }).catch(() => null);
+    }
   };
 
   try {
@@ -352,7 +419,7 @@ export async function cfStepRun(o: {
       ask: lastText.slice(0, 200),
       region: '',
       when,
-      cost: cfStepCost(env),
+      cost: plan.total || cfStepCost(env),
       js: /^[A-Za-z0-9_-]{16,80}$/.test(String(env.KAKAO_JS_KEY || '').trim()) ? String(env.KAKAO_JS_KEY).trim() : '',
       places: [] as Place[],
       wx: null as any,
@@ -442,7 +509,12 @@ export async function cfStepRun(o: {
         `날씨(기상청): ${wxs}`,
         '',
         '답 쓰는 법:',
-        '1) 먼저 짧은 글: 한 줄 요약 + 날짜별 흐름 2~4줄 + 확인할 점. 자세한 장소 설명은 카드가 보여 주니 글에 길게 쓰지 마세요.',
+        '1) 먼저 읽기 좋은 글 (마크다운):',
+        '   - 첫 줄 제목: "## 지역 N박 M일 코스 — 날짜" (날짜를 모르면 빼기)',
+        '   - 요약 2~3줄: 이 코스의 흐름과 숙소 지역 추천 이유',
+        '   - 날짜마다 소제목 "### 1일 차 — 12월 24일(목), 동네 이름" 과 목록 4~6줄: "- **HH:MM | 장소 이름** 그곳에서 할 일·이동 방법 한두 문장"',
+        '   - 끝에 "### 이동·예약 팁" 2~4줄 (붐빔·예약·날씨·준비물 — 자료에 근거한 것만)',
+        '   - 글에 쓰는 장소도 아래 장소 목록에 있는 것만. 목록에 없는 곳을 지어내지 마세요.',
         '2) 글 끝에 반드시 ```cfstep 코드 블록 하나 (JSON):',
         '{"days":[{"d":"12/24(목)","title":"남포동·광안리","items":[{"t":"12:00","id":"S3","note":"한 줄"}]}],"stay":[{"area":"해운대","why":"이유"}],"tips":["준비물·주의"],"ask":[{"q":"여행 인원","opts":["혼자","커플 2명","가족 3~4명","친구들"]},{"q":"이동 수단","opts":["자가용","KTX + 대중교통","버스 + 대중교통"]}]}',
         '- items 의 id 는 위 목록의 id 만 쓰세요. 목록에 없는 장소는 코스에 넣지 마세요.',
@@ -510,7 +582,7 @@ export async function cfStepRun(o: {
         card.wx ? `날씨(기상청, ${card.wx.label}): ${JSON.stringify(card.wx.days)}` : '',
         '',
         det.pa && det.pa.k === 'wear' && !card.wx ? '날씨 자료가 없어요: 어느 지역인지 모르면 날씨를 지어내지 말고 지역을 물어보세요.' : '',
-        '답 쓰는 법: 결론 먼저, 그다음 단계별로 할 일(1. 2. 3.)을 짧게. 웹 검색에서 온 사실은 끝에 [번호]로 출처를 붙이세요.',
+        '답 쓰는 법 (마크다운): "## 제목" → 결론 2~3줄 → "### 단계별로 할 일" 1. 2. 3. (각 단계에 무엇을·어디서·주의할 점) → "### 확인할 것". 웹 검색에서 온 사실은 문장 끝에 [번호]로 출처를 붙이세요.',
         '가격·날짜·조건은 자료에 있을 때만 쓰고, 없으면 "확인 필요"라고 하세요. 지어내지 마세요.',
         det.pa && det.pa.g === 2 ? `실제 실행(전화·알림·예매 준비)은 ${nm} 화면에서 하니, 마지막에 그 화면에서 이어서 하라고 안내하세요.` : '',
       ]
@@ -539,9 +611,9 @@ export async function cfStepRun(o: {
     }
 
     o.annotate(card);
-    o.progress('cfs4', '🪜 ' + (det.kind === 'trip' ? '4 코스 짜는 중' : '3 답 정리 중') + ' · 단계 모드 ' + cfStepCost(env) + '크레딧', true)
+    o.progress('cfs4', '🪜 ' + (det.kind === 'trip' ? '4 코스 짜는 중' : '3 답 정리 중') + ' · 단계 모드 ' + card.cost + '크레딧', true)
 
-    return { undo, cost: cfStepCost(env) };
+    return { undo, cost: card.cost };
   } catch (e) {
     await undo();
     throw e;
