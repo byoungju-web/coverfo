@@ -13,7 +13,9 @@
      · 웹 검색 = 채팅과 같은 검색(/api/brave-search · Brave) — 검색은 무료, 결과를 AI가 정리하는 칸만 크레딧
      · 크레딧(2026-12-11 결정): 계획·조사·정리·점검·답 칸마다 1 (서버 값) · 시작 전에 합계를 보여 줌 · 실패하면 돌려받음 · 멈추면 남은 칸은 안 씀
      · 전화·예약·결제·메시지는 하지 않음 — 답 카드의 단추를 눌러 기존 화면(비서·📞 AI 전화·앱 엔진)으로 감
-     · 출처가 없는 사실은 "확인한 것"에 넣지 않음. 기록(📋 맡긴 일)은 이 폰에만 · 결제·충전 코드는 건드리지 않음 -->
+     · 출처가 없는 사실은 "확인한 것"에 넣지 않음. 기록(📋 맡긴 일)은 이 폰에만 · 결제·충전 코드는 건드리지 않음
+     · v670: 끝난 결과(단계·답)를 이 폰(localStorage cf-step-history, 최근 30개)에 저장 → 🎨 스튜디오(/mywork/) "비서" 칸에서 다시 보기
+       /step/?id=… 저장된 결과 다시 보기 (다시 실행·크레딧 없음) · 주소 없이 열면 최근 작업 목록 · 서버에는 저장하지 않음 -->
 <style>
 :root{--ink:#241A45;--mu:#61587F;--mu2:#8C82AD;--ln:#ECE6F8;--bg:#F7F4FF;--pu:#6C4DFF;--ok:#1E9E62;--warn:#C77700;--bad:#D14343}
 *{box-sizing:border-box}
@@ -85,6 +87,7 @@ input[type=datetime-local],.in{border:1.5px solid var(--ln);border-radius:12px;p
     <p class="hint" id="costHint" style="margin:8px 0 0">AI가 쓰는 칸(계획·조사·정리·점검·답)만 칸마다 크레딧이 들어요. 시작 전에 합계를 보여 드려요.</p>
   </section>
 
+  <section class="card" id="cHist" hidden></section>
   <section class="card" id="cAsk" hidden></section>
   <section class="card pln" id="cPlan" hidden></section>
 
@@ -139,13 +142,13 @@ function errMsg(e){ return e&&e.login?"로그인이 필요해요":(e&&e.msg)||"�
 
 /* ── 상태 ── */
 var S=null;
-function fresh(text){ return {text:text,rows:[],ex:[],plan:null,asked:0,stop:0,spent:0,when:"",busy:1}; }
+function fresh(text){ return {id:Date.now().toString(36),at:Date.now(),text:text,rows:[],ex:[],plan:null,asked:0,stop:0,spent:0,when:"",busy:1}; }
 function row(key,name){ var r={key:key,name:name,st:"wait",sub:"",out:"",t0:0,t1:0}; S.rows.push(r); return r; }
 var PILL={wait:["","대기"],run:["run","진행 중"],done:["done","완료"],skip:["skip","건너뜀"],bad:["bad","막힘"]};
 function draw(){
   if(!S) return;
   $("cSteps").hidden=false;
-  $("stTitle").textContent="진행 단계 · "+S.rows.length+"단계";
+  $("stTitle").textContent=(S.saved?"저장된 결과 · ":"진행 단계 · ")+S.rows.length+"단계";
   $("st").innerHTML=S.rows.map(function(r,i){
     var p=PILL[r.st]||PILL.wait, tm=r.t1&&r.t0?((r.t1-r.t0)/1000).toFixed(1)+"초":"";
     return '<li class="'+(r.st==="skip"?"skip":"")+'"><div class="r"><span class="no">'+(i+1)+'</span><span class="nm">'+esc(r.name)+(r.sub?'<small>'+esc(r.sub)+'</small>':'')+'</span><span class="tm">'+tm+'</span><span class="pill '+p[0]+'">'+p[1]+'</span></div>'+(r.out?'<div class="out">'+r.out+'</div>':'')+'</li>';
@@ -158,7 +161,7 @@ function start(text){
   text=String(text||"").replace(/\s+/g," ").trim().slice(0,400);
   if(text.length<2){ toast("무엇을 맡길지 말하거나 써 주세요"); return; }
   if(S&&S.busy){ toast("진행 중이에요 · 멈춘 다음 새로 맡겨 주세요"); return; }
-  S=fresh(text);
+  S=fresh(text); $("cHist").hidden=true;
   ["cAsk","cPlan","cAns","cFol"].forEach(function(id){ $(id).hidden=true; $(id).innerHTML=""; });
   S.R1=row("recv","받기"); S.R2=row("know","이해"); S.R3=row("plan","계획");
   S.R5=row("check","확인"); S.R6=row("ans","답"); S.R7=row("fol","챙기기");
@@ -333,6 +336,7 @@ function showAnswer(j,chatOnly){
   h+='<div class="row"><button type="button" class="btn s" id="say">🔊 읽어 주기</button><button type="button" class="btn s" id="copy">📋 복사</button><button type="button" class="btn s" id="more">💬 채팅으로 더 묻기</button></div>';
   if(S.spent) h+='<p class="hint" style="margin:8px 0 0">이번에 쓴 크레딧: '+S.spent+'</p>';
   A.innerHTML=h; A.hidden=false; A.__j=j; try{ A.scrollIntoView({block:"start",behavior:"smooth"}); }catch(e){}
+  if(!S.saved) saveHist();
 }
 function plain(){ var j=$("cAns").__j||{}; return [j.conclusion].concat((j.confirmed||[]).map(function(c){ return "- "+c.t+" ("+c.src+")"; }),(j.made||[]),(j.unconfirmed||[]).map(function(c){ return "- 확인 못 함: "+c; }),(j.next||[]).map(function(c){ return "- "+c; })).filter(Boolean).join("\n"); }
 
@@ -351,13 +355,48 @@ function follow(){
     +'<div class="row"><button type="button" class="btn s" id="tasks">📋 맡긴 일 보기</button></div>';
   F.hidden=false;
   set(S.R7,"done","맡긴 일에 기록"+(pa.length?" · 비서 순서 저장":"")+(w?" · 알림 시각 제안":""));
+  saveHist();
   done();
 }
 function done(){ S.busy=0; $("stop").hidden=true; $("go").disabled=false; }
+
+/* v670 결과 저장 — 이 폰에만 (cf-step-history · 최근 30개) → 🎨 스튜디오 "비서" 칸 · /step/?id= 로 다시 보기 */
+var HK="cf-step-history";
+function hist(){ var a=rd(HK,[]); return Array.isArray(a)?a:[]; }
+function saveHist(){
+  if(!S||!S.id) return;
+  var j=$("cAns").__j; if(!j) return;
+  var bad=S.rows.some(function(r){ return r.st==="bad"; });
+  var it={id:S.id,at:S.at,text:S.text,ok:!bad,spent:S.spent||0,when:S.when||"",ans:j,
+    rows:S.rows.map(function(r){ return {name:r.name,st:r.st,sub:String(r.sub||"").slice(0,300),out:String(r.out||"").slice(0,3000),t0:r.t0,t1:r.t1}; }),
+    acts:S.ex.filter(function(r){ return r.x&&(r.x.t==="pa"||r.x.t==="call"||r.x.t==="make"); }).map(function(r){ return {t:r.x.t,k:r.x.k||"",n:r.x.n||"",say:r.x.say||""}; })};
+  var a=hist().filter(function(x){ return x&&x.id!==S.id; }); a.unshift(it); wr(HK,a.slice(0,30));
+}
+function ago(t){ var d=new Date(t); if(isNaN(d)) return ""; return (d.getMonth()+1)+"/"+d.getDate()+" "+(d.getHours()<10?"0":"")+d.getHours()+":"+(d.getMinutes()<10?"0":"")+d.getMinutes(); }
+function showHist(){
+  var a=hist().slice(0,10), H=$("cHist"); if(!a.length){ H.hidden=true; return; }
+  H.innerHTML='<h2>🕘 최근 단계 비서 작업</h2><ul class="st">'+a.map(function(x){ return '<li><div class="r"><span class="nm">'+esc(x.text)+'<small>'+esc(ago(x.at))+' · '+(x.rows||[]).length+'단계'+(x.spent?' · '+x.spent+'크레딧':'')+'</small></span><span class="pill '+(x.ok?"done":"bad")+'">'+(x.ok?"완료":"막힘 있음")+'</span><button type="button" class="btn s" data-hid="'+esc(x.id)+'">보기</button></div></li>'; }).join("")+'</ul><p class="hint" style="margin:8px 0 0">이 폰에만 보관돼요 · 🎨 스튜디오의 "비서" 칸에서도 볼 수 있어요</p>';
+  H.hidden=false;
+}
+/* 저장된 결과 다시 보기 — 다시 실행하지 않으므로 크레딧이 들지 않음 */
+function openSaved(id){
+  var x=hist().filter(function(h){ return h&&h.id===id; })[0];
+  if(!x){ toast("저장된 결과를 찾지 못했어요 (이 폰에만 보관돼요)"); showHist(); return; }
+  S=fresh(x.text); S.id=x.id; S.at=x.at; S.saved=1; S.busy=0; S.spent=x.spent||0; S.when=x.when||"";
+  S.rows=(x.rows||[]).map(function(r){ return {name:r.name,st:r.st,sub:r.sub,out:r.out,t0:r.t0,t1:r.t1}; });
+  S.ex=(x.acts||[]).map(function(t){ return {x:t}; });
+  ["cHist","cAsk","cPlan","cFol"].forEach(function(i){ $(i).hidden=true; });
+  $("q").value=x.text; draw(); showAnswer(x.ans||{conclusion:""});
+  var F=$("cFol"), w=S.when&&S.when.length>=10?S.when.slice(0,16):""; if(w.length===10) w+="T09:00";
+  F.innerHTML='<h2>🔔 챙기기</h2><p class="hint" style="margin:0">'+esc(ago(x.at))+'에 한 작업이에요. 다시 맡기면 새로 진행해요 (AI 칸은 크레딧이 들어요).</p>'
+    +'<div class="row"><input type="datetime-local" id="remAt" value="'+esc(w)+'" aria-label="알림 시각"><button type="button" class="btn s" id="remGo">⏰ 이때 알려줘</button></div>'
+    +'<div class="row"><button type="button" class="btn s" id="again">🔁 다시 맡기기</button><button type="button" class="btn s" id="tasks">📋 맡긴 일 보기</button></div>';
+  F.hidden=false; $("go").disabled=false; $("stop").hidden=true;
+}
 function remind(){
   var v=String(($("remAt")||{}).value||""), at=new Date(v);
   if(!v||isNaN(at)||at<Date.now()){ toast("⏰ 앞으로의 날짜·시각을 골라 주세요"); return; }
-  post("/api/hub",{op:"remind_add",text:"🪜 "+S.text.slice(0,60),kind:"once",at:at.toISOString(),off:-new Date().getTimezoneOffset(),hh:at.getHours(),mm:at.getMinutes(),dow:at.getDay(),dom:at.getDate(),url:"/step/"})
+  post("/api/hub",{op:"remind_add",text:"🪜 "+S.text.slice(0,60),kind:"once",at:at.toISOString(),off:-new Date().getTimezoneOffset(),hh:at.getHours(),mm:at.getMinutes(),dow:at.getDay(),dom:at.getDate(),url:"/step/?id="+S.id})
     .then(function(){ toast("⏰ 알림을 맞췄어요 · 🔔 알림 관리에서 끌 수 있어요"); set(S.R7,"done","알림 맞춤: "+v.replace("T"," ")); },function(e){ toast("⏰ "+errMsg(e)); });
 }
 
@@ -380,10 +419,14 @@ document.addEventListener("click",function(e){
   if(b.id==="copy"){ try{ navigator.clipboard.writeText(plain()).then(function(){ toast("📋 복사했어요"); },function(){ toast("복사하지 못했어요"); }); }catch(x){ toast("복사하지 못했어요"); } return; }
   if(b.id==="more"){ nav("/chat?prompt="+encodeURIComponent(S?S.text:"")+"&mode=discuss"); return; }
   if(b.id==="remGo"){ remind(); return; }
+  if(b.hasAttribute("data-hid")){ openSaved(b.getAttribute("data-hid")); return; }
+  if(b.id==="again"){ S=null; start($("q").value); return; }
   if(b.id==="tasks"){ nav("/tasks/"); return; }
 });
 /* 홈 입력칸에서 넘어오면 ?q= 로 바로 시작 */
-try{ var q0=new URLSearchParams(location.search).get("q"); if(q0){ $("q").value=q0.slice(0,400); start(q0); } }catch(e){}
+/* ?id= 저장된 결과 다시 보기 (v670) · 아무것도 없으면 최근 작업 목록 */
+try{ var sp=new URLSearchParams(location.search), q0=sp.get("q"), id0=sp.get("id");
+  if(q0){ $("q").value=q0.slice(0,400); start(q0); } else if(id0) openSaved(id0); else showHist(); }catch(e){}
 })();
 </script>
 </body>

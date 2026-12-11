@@ -12,7 +12,8 @@
      · 결정: /api/share op mine (내가 만든 결정 링크 · 30일)
      · 여행쇼츠: 이 휴대폰 보관함 (/shorts/store.js · IndexedDB)
      · 이미지·영상: /api/gen?list=1 · 앱·3D: /api/engine-history + 이 브라우저 기록(cf-engine-history)
-     · 새 서버·새 비용 없음. 결제·충전 코드와 무관. -->
+     · 새 서버·새 비용 없음. 결제·충전 코드와 무관.
+     · v670 🪜 비서: 단계 비서(/step/)가 끝낸 결과 — 이 휴대폰 기록(cf-step-history) · 다시 보기는 /step/?id= (다시 실행 안 함 · 크레딧 없음) -->
 <style>
 :root{--bg:#F5F2FF;--card:#fff;--ink:#17132B;--sub:#6E6889;--line:#E4DFFF;--pri:#6C4DFF;--pri2:#3D7BFF;--soft:#EFEAFF;--amber:#FFF3DC;--mint:#E3F8EE;--pink:#FFE9F3;--lav:#ECEBFF;--err:#B42318;--ok:#0F7A4A}
 *{box-sizing:border-box}
@@ -40,7 +41,7 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(108,77,255,.45);outl
 .ic svg{width:26px;height:26px;stroke:var(--pri);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ic span{font-size:11px;font-weight:800;background:#fff;border-radius:999px;padding:2px 8px;color:var(--ink)}
 .ic.photo span{position:absolute;bottom:6px}
-.ic.dec{background-color:var(--amber)}.ic.sho{background-color:var(--lav)}.ic.img{background-color:var(--pink)}.ic.vid{background-color:var(--pink)}.ic.app{background-color:var(--mint)}.ic.d3{background-color:var(--mint)}
+.ic.dec{background-color:var(--amber)}.ic.sho{background-color:var(--lav)}.ic.img{background-color:var(--pink)}.ic.vid{background-color:var(--pink)}.ic.app{background-color:var(--mint)}.ic.d3{background-color:var(--mint)}.ic.stp{background-color:var(--soft)}
 .tx{flex:1;min-width:0}
 .bd{display:inline-block;font-size:11px;font-weight:800;color:var(--pri);background:var(--soft);border-radius:999px;padding:3px 9px}
 .bd.run{color:#B45309;background:#FFF4E5}
@@ -112,10 +113,11 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(108,77,255,.45);outl
     img:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>',
     vid:'<svg viewBox="0 0 24 24"><rect x="2" y="5" width="15" height="14" rx="3"/><path d="M17 10l5-3v10l-5-3"/></svg>',
     app:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>',
-    d3:'<svg viewBox="0 0 24 24"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 22V12M21 7l-9 5-9-5"/></svg>'
+    d3:'<svg viewBox="0 0 24 24"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 22V12M21 7l-9 5-9-5"/></svg>',
+    stp:'<svg viewBox="0 0 24 24"><path d="M7 3v18M17 3v18M7 7h10M7 12h10M7 17h10"/></svg>'
   };
-  var KN={dec:"결정",sho:"쇼츠",img:"이미지",vid:"영상",app:"앱",d3:"3D"};
-  var F=[["all","최신"],["dec","결정"],["sho","쇼츠"],["img","이미지"],["vid","영상"],["app","앱"],["d3","3D"]];
+  var KN={dec:"결정",sho:"쇼츠",img:"이미지",vid:"영상",app:"앱",d3:"3D",stp:"비서"};
+  var F=[["all","최신"],["stp","비서"],["dec","결정"],["sho","쇼츠"],["img","이미지"],["vid","영상"],["app","앱"],["d3","3D"]];
   var S={tok:"",filter:"all",items:[],shares:[]};
   function tok(){ try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var t=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)); if(t) return t; } } }catch(e){} return ""; }
   function getJSON(u){ return fetch(u,{headers:S.tok?{Authorization:"Bearer "+S.tok}:{},cache:"no-store"}).then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; }); }
@@ -147,9 +149,9 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(108,77,255,.45);outl
 
   /* ── 모으기 ── */
   /* v481: 빨리 보이게 — ① 지난번 목록(이 브라우저에 저장)을 먼저 보여 주고 ② 결정·쇼츠·이미지·앱을 오는 대로 하나씩 채운다 (가장 느린 것을 기다리지 않음) */
-  var CK="cf-mywork-cache", B={dec:[],sho:[],gen:[],eng:[]}, fresh={};
+  var CK="cf-mywork-cache", B={dec:[],sho:[],gen:[],eng:[],stp:[]}, fresh={};
   function merge(){
-    var out=[].concat(B.dec,B.sho,B.gen,B.eng);
+    var out=[].concat(B.dec,B.sho,B.gen,B.eng,B.stp);
     out.sort(function(a,b){ return (b.at||0)-(a.at||0); });
     S.items=out; draw();
     try{ localStorage.setItem(CK,JSON.stringify({shares:S.shares,items:out.slice(0,40).map(function(x){ var y={}; for(var k in x) if(k!=="html") y[k]=x[k]; return y; })})); }catch(e){}
@@ -174,6 +176,9 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(108,77,255,.45);outl
       });
       put("gen",o);
     }); else B.gen=[];
+    /* v670 🪜 단계 비서 결과 (이 휴대폰 기록) */
+    var st=[]; try{ var sv=JSON.parse(localStorage.getItem("cf-step-history")||"[]"); if(Array.isArray(sv)) st=sv; }catch(e){}
+    put("stp",st.filter(function(h){ return h&&h.id; }).map(function(h){ return {k:"stp",id:h.id,at:h.at||0,title:h.text||"단계 비서",badge:h.ok?"단계 비서 · 완료":"단계 비서 · 막힘 있음",meta:((h.rows||[]).length||0)+"단계 · "+when(h.at)+" · 이 폰에 보관"}; }));
     var local=[]; try{ var v=JSON.parse(localStorage.getItem("cf-engine-history")||"[]"); if(Array.isArray(v)) local=v; }catch(e){}
     (S.tok?getJSON("/api/engine-history"):Promise.resolve(null)).then(function(r){
       var seen={}, o=[];
@@ -184,7 +189,7 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(108,77,255,.45);outl
   }
 
   /* ── 그리기 ── */
-  var ACT={dec:["다시 공유","결과 보기"],sho:["공유하기","다시 만들기"],img:["다운로드","변형 만들기"],vid:["보기","스튜디오에서 열기"],app:["이어서 편집","미리보기"],d3:["이어서 편집","미리보기"]};
+  var ACT={stp:["다시 보기","다시 맡기기"],dec:["다시 공유","결과 보기"],sho:["공유하기","다시 만들기"],img:["다운로드","변형 만들기"],vid:["보기","스튜디오에서 열기"],app:["이어서 편집","미리보기"],d3:["이어서 편집","미리보기"]};
   function card(x,i){
     var a=ACT[x.k], photo=(x.k==="sho"&&x.thumb)||(x.k==="img"&&x.url);
     var ic='<span class="ic '+x.k+(photo?' photo':'')+'"'+(photo?' style="background-image:url(\''+esc(photo)+'\')"':'')+'>'+(photo?'':ICON[x.k])+'<span>'+KN[x.k]+'</span></span>';
@@ -210,7 +215,7 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(108,77,255,.45);outl
     h+=ds.length?'<div class="tl">'+ds.map(function(x){ return '<div class="e"><small>'+esc(when(x.created_at))+'</small><b>'+esc(x.final?x.final:x.title)+'</b><em>'+(x.people||0)+'명 투표 · '+(x.final?'확정':ended(x)?'마감':'진행 중')+'</em><button type="button" data-see="'+esc(x.id)+'">보기 ›</button></div>'; }).join("")+'</div>'
       :'<div class="empty" style="padding:18px">아직 같이 정한 기록이 없어요.<br>친구에게 링크 하나로 투표를 받아 보세요.</div>';
     h+='<button type="button" class="tip" data-new="shorts">여행 사진으로 30초 쇼츠를 만들어 볼까요?<i>›</i></button>';
-    h+='<p class="note">결정 링크는 30일 동안 보관돼요. 여행쇼츠는 이 휴대폰에만 보관돼요.</p>';
+    h+='<p class="note">결정 링크는 30일 동안 보관돼요. 여행쇼츠·단계 비서 결과는 이 휴대폰에만 보관돼요.</p>';
     $("main").innerHTML=h;
   }
 
@@ -233,6 +238,7 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(108,77,255,.45);outl
       return;
     }
     if(x.k==="sho"){ location.href=n===1?"/shorts/?v="+encodeURIComponent(x.id):"/shorts/"; return; }
+    if(x.k==="stp"){ location.href=n===1?"/step/?id="+encodeURIComponent(x.id):"/step/?q="+encodeURIComponent(x.title); return; }
     if(x.run){ topGo("/studio?show="+encodeURIComponent(x.id)); return; }
     if(x.k==="img"){ if(n===1){ var dl=document.createElement("a"); dl.href=x.url; dl.download="coverfo-image"; dl.target="_blank"; dl.rel="noopener"; document.body.appendChild(dl); dl.click(); dl.remove(); msg("✓ 이미지를 내려받았어요 (안 되면 새 창에서 길게 눌러 저장)"); } else topGo("/studio?show="+encodeURIComponent(x.id)); return; }
     if(x.k==="vid"){ if(n===1) preview(x.title,"",x.url,"vid"); else topGo("/studio?show="+encodeURIComponent(x.id)); return; }
