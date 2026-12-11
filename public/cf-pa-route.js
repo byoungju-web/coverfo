@@ -3,10 +3,11 @@
 
    홈 입력칸(무엇이든 시켜만 주세요!!)에 글로 쓰거나 🎙 말로 한 부탁이 비서가 할 일이면 채팅 대신 그 비서를 열어 첫 단계부터 시작한다.
      예) "엄마 생일 선물 골라줘" → 🎁 기념일 + 선물 · "세탁기에서 소리 나" → 🔧 차 / 집수리 · "오늘 뭐 입지?" → 👕 날씨 + 옷
-   · 홈의 Enter · ➤ 보내기 · 🎙 말하기 · "무엇이든 물어보기" 가 모두 같은 길(tryQuick)을 지나므로 거기서 window.cfPaHome(text) 한 번만 부른다.
+   · 홈의 Enter · ➤ 보내기 · 🎙 말하기가 모두 같은 길(tryQuick)을 지나므로 거기서 window.cfPaHome(text) 한 번만 부른다.
+     (v677: "무엇이든 물어보기"는 이 길을 거치지 않고 바로 chat 으로)
    · 물어보는 말·알아봐 달라는 말("○○ 알아봐줘", "왜 ~야", "뜻", "차이")은 지금처럼 채팅으로 (비서로 보내지 않음).
    · 비서 고르기는 이 폰에서 낱말 규칙으로만 (서버·AI·크레딧 없음). 맞는 규칙이 없으면 지금 흐름(빠른 실행 → 채팅) 그대로.
-   · 💬 단추(입력칸 🎙 옆): 누르면 어떤 말이든 비서·빠른 실행을 거치지 않고 바로 채팅으로.
+   · v677: 💬 단추는 지움 — 바로 채팅은 "무엇이든 물어보기" 단추로.
    · 결제·충전 코드는 건드리지 않음.
    v667 🪜 단계 비서: 비서·빠른 실행 어디에도 안 맞아 채팅으로 가던 부탁 중 "해 줘·준비·챙겨·정리·계획" 같은 일 시키는 말은 /step/ (단계 비서)로.
      뜻·의미·왜·설명(EXPLAIN), 인사·잡담, 글쓰기·번역·요약·코드처럼 채팅이 더 잘 맞는 말은 지금처럼 채팅으로 (2026-12-11 결정). 판단은 낱말 규칙(무료).
@@ -97,20 +98,5 @@
     return true;
   };
 
-  /* ── 💬 채팅으로 바로 (입력칸 🎙 옆 동그란 단추) ── */
-  var BUB='<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>';
-  function box(){ return document.querySelector('textarea[placeholder*="시켜만"]'); }
-  function addChat(){
-    var mic=document.querySelector('[data-cf-mic="1"]'); if(!mic||!mic.parentNode) return false;
-    if(document.getElementById("cf-chat-only")) return true;
-    var b=document.createElement("button"); b.type="button"; b.id="cf-chat-only"; b.className=mic.className; b.setAttribute("title","채팅으로 바로 묻기"); b.setAttribute("aria-label","채팅으로 바로 묻기"); b.setAttribute("data-cf-icon","1"); b.innerHTML=BUB;
-    b.addEventListener("click",function(e){
-      e.preventDefault(); e.stopPropagation();
-      var x=box(), t=x?String(x.value||"").trim():"";
-      location.href="/chat"+(t?"?prompt="+encodeURIComponent(t)+"&mode=discuss":"");
-    },true);
-    mic.parentNode.insertBefore(b,mic.nextSibling);
-    return true;
-  }
-  var n=0, iv=setInterval(function(){ if(addChat()||++n>150) clearInterval(iv); },200);
+  /* v677 💬 단추(입력칸 🎙 옆)는 지움 — '무엇이든 물어보기'가 바로 chat 으로 가는 일을 맡음 (2026-12-11 결정 · app/landing-html.ts) */
 })();
