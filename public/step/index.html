@@ -15,7 +15,8 @@
      · 전화·예약·결제·메시지는 하지 않음 — 답 카드의 단추를 눌러 기존 화면(비서·📞 AI 전화·앱 엔진)으로 감
      · 출처가 없는 사실은 "확인한 것"에 넣지 않음. 기록(📋 맡긴 일)은 이 폰에만 · 결제·충전 코드는 건드리지 않음
      · v670: 끝난 결과(단계·답)를 이 폰(localStorage cf-step-history, 최근 30개)에 저장 → 🎨 스튜디오(/mywork/) "비서" 칸에서 다시 보기
-       /step/?id=… 저장된 결과 다시 보기 (다시 실행·크레딧 없음) · 주소 없이 열면 최근 작업 목록 · 서버에는 저장하지 않음 -->
+       /step/?id=… 저장된 결과 다시 보기 (다시 실행·크레딧 없음) · 주소 없이 열면 최근 작업 목록 · 서버에는 저장하지 않음
+     · v673: 🔊 읽어 주기를 다시 누르면 멈춤. 다른 화면으로 넘어가거나 닫으면 읽기도 멈춤 -->
 <style>
 :root{--ink:#241A45;--mu:#61587F;--mu2:#8C82AD;--ln:#ECE6F8;--bg:#F7F4FF;--pu:#6C4DFF;--ok:#1E9E62;--warn:#C77700;--bad:#D14343}
 *{box-sizing:border-box}
@@ -112,7 +113,7 @@ function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ ret
 function rd(k,d){ try{ var v=JSON.parse(localStorage.getItem(k)||"null"); return v==null?d:v; }catch(e){ return d; } }
 function wr(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
 function toast(m){ var t=$("toast"); t.textContent=m; t.className="toast on"; clearTimeout(t.__t); t.__t=setTimeout(function(){ t.className="toast"; },3200); }
-function nav(u){ try{ if(window.parent!==window&&window.parent.pageGo){ window.parent.pageGo(u); return; } }catch(e){} location.href=u; }
+function nav(u){ try{ speechSynthesis.cancel(); }catch(e){} try{ if(window.parent!==window&&window.parent.pageGo){ window.parent.pageGo(u); return; } }catch(e){} location.href=u; }
 function host(u){ try{ return new URL(u).hostname.replace(/^www\./,""); }catch(e){ return ""; } }
 var QOK={waiting:1,gift:1,clinic:1,haggle:1,work:1,fix:1,lang:1,fridge:1,wear:1,go:1,move:1,pet:1,tz:1,pay:1,sleep:1,manner:1,lost:1,ticket:1,fan:1,kortrip:1,abroad:1};
 function paUrl(k,say){ return "/"+k+"/"+(QOK[k]&&say?"?q="+encodeURIComponent(say):""); }
@@ -415,7 +416,13 @@ document.addEventListener("click",function(e){
   if(b.id==="plX"){ $("cPlan").hidden=true; S.rows=S.rows.filter(function(r){ return r!==S.R5&&r!==S.R6&&r!==S.R7; }); set(S.R3,"skip","그만둠"); done(); return; }
   if(b.hasAttribute("data-act")){ var r=S.ex[+b.getAttribute("data-act")], x=r&&r.x; if(!x) return;
     if(x.t==="pa") nav(paUrl(x.k,x.say)); else if(x.t==="call") nav("/call/?ask="+encodeURIComponent(x.say)); else nav("/engine?mode=app&prompt="+encodeURIComponent(S.text)); return; }
-  if(b.id==="say"){ try{ var u=new SpeechSynthesisUtterance(plain()); u.lang="ko-KR"; speechSynthesis.cancel(); speechSynthesis.speak(u); }catch(x){ toast("이 기기는 읽어 주기를 못 해요"); } return; }
+  /* v673 🔊 읽어 주기 — 다시 누르면 멈춤 (읽는 동안 단추가 ⏹ 그만 읽기) */
+  if(b.id==="say"){ try{
+      if(speechSynthesis.speaking||speechSynthesis.pending){ speechSynthesis.cancel(); b.textContent="🔊 읽어 주기"; return; }
+      var u=new SpeechSynthesisUtterance(plain()); u.lang="ko-KR";
+      u.onend=u.onerror=function(){ var s2=$("say"); if(s2) s2.textContent="🔊 읽어 주기"; };
+      speechSynthesis.cancel(); speechSynthesis.speak(u); b.textContent="⏹ 그만 읽기";
+    }catch(x){ toast("이 기기는 읽어 주기를 못 해요"); } return; }
   if(b.id==="copy"){ try{ navigator.clipboard.writeText(plain()).then(function(){ toast("📋 복사했어요"); },function(){ toast("복사하지 못했어요"); }); }catch(x){ toast("복사하지 못했어요"); } return; }
   if(b.id==="more"){ nav("/chat?prompt="+encodeURIComponent(S?S.text:"")+"&mode=discuss"); return; }
   if(b.id==="remGo"){ remind(); return; }
@@ -423,6 +430,8 @@ document.addEventListener("click",function(e){
   if(b.id==="again"){ S=null; start($("q").value); return; }
   if(b.id==="tasks"){ nav("/tasks/"); return; }
 });
+/* v673 다른 화면으로 넘어가거나 덮개를 닫으면 읽기도 멈춤 */
+window.addEventListener("pagehide",function(){ try{ speechSynthesis.cancel(); }catch(x){} });
 /* 홈 입력칸에서 넘어오면 ?q= 로 바로 시작 */
 /* ?id= 저장된 결과 다시 보기 (v670) · 아무것도 없으면 최근 작업 목록 */
 try{ var sp=new URLSearchParams(location.search), q0=sp.get("q"), id0=sp.get("id");
