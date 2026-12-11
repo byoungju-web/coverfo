@@ -16,7 +16,10 @@
      · 출처가 없는 사실은 "확인한 것"에 넣지 않음. 기록(📋 맡긴 일)은 이 폰에만 · 결제·충전 코드는 건드리지 않음
      · v670: 끝난 결과(단계·답)를 이 폰(localStorage cf-step-history, 최근 30개)에 저장 → 🎨 스튜디오(/mywork/) "비서" 칸에서 다시 보기
        /step/?id=… 저장된 결과 다시 보기 (다시 실행·크레딧 없음) · 주소 없이 열면 최근 작업 목록 · 서버에는 저장하지 않음
-     · v673: 🔊 읽어 주기를 다시 누르면 멈춤. 다른 화면으로 넘어가거나 닫으면 읽기도 멈춤 -->
+     · v673: 🔊 읽어 주기를 다시 누르면 멈춤. 다른 화면으로 넘어가거나 닫으면 읽기도 멈춤
+     · v674 (2026-12-11 결정): 단계 비서는 chat 안의 '🪜 단계 모드'로 옮김 → 이 화면은 기록 보기 + 지우기만.
+       ?q= 로 오면 chat 으로 보냄. chat 단계 모드 결과(kind:'chat')는 여기서 카카오 지도·관광공사 사진으로 크게 보여 줌
+       (chat 화면은 앱 미리보기 때문에 COEP require-corp 라 카카오 지도 스크립트를 불러올 수 없어서 — app/entry.server.tsx) -->
 <style>
 :root{--ink:#241A45;--mu:#61587F;--mu2:#8C82AD;--ln:#ECE6F8;--bg:#F7F4FF;--pu:#6C4DFF;--ok:#1E9E62;--warn:#C77700;--bad:#D14343}
 *{box-sizing:border-box}
@@ -73,22 +76,33 @@ textarea:focus,input:focus{outline:none;border-color:var(--pu)}
 .tag{display:inline-block;font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:#FFF3E0;color:var(--warn);margin-left:4px;vertical-align:1px}
 .note{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#F7F4FF;font-size:12.5px;line-height:1.6;color:var(--mu)}
 input[type=datetime-local],.in{border:1.5px solid var(--ln);border-radius:12px;padding:9px 10px;font-size:14px;background:#FCFBFF;flex:1;min-width:0}
+.map{width:100%;height:260px;border-radius:14px;overflow:hidden;background:#EEE9FF;margin-top:10px}
+.pin{width:24px;height:24px;border-radius:50%;background:#6C4DFF;color:#fff;font:800 12px/24px sans-serif;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.25);border:2px solid #fff}
+.pl{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--ln)}
+.pl:first-child{border-top:0}
+.ph{width:76px;height:76px;border-radius:12px;flex:none;position:relative;overflow:hidden;display:grid;place-items:center;background:#F3EEFF;font-size:26px}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.tabs button{border:0;border-radius:999px;padding:7px 12px;font-weight:800;font-size:13px;background:#F3EEFF;color:var(--ink);cursor:pointer}
+.tabs button.on{background:var(--pu);color:#fff}
+.del2{background:#FDECEC!important;color:var(--bad)!important}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(16px);opacity:0;z-index:50;max-width:calc(100% - 28px);width:max-content;background:#1b1631;color:#fff;border-radius:14px;padding:11px 14px;font-size:13.5px;transition:.2s;pointer-events:none}
 .toast.on{opacity:1;transform:translateX(-50%)}
 </style>
 </head>
 <body>
 <main class="app">
-  <div class="top"><div style="flex:1"><p class="k">COVERFO 포도야</p><h1>🪜 단계 비서</h1></div><button type="button" class="x" id="close" aria-label="닫기">✕ 닫기</button></div>
-  <p class="lead">무엇이든 말하거나 써 주세요. 단계로 나눠 끝까지 하고, 마지막에 꼭 답을 드려요.</p>
+  <div class="top"><div style="flex:1"><p class="k">COVERFO 포도야</p><h1>🪜 단계 비서 기록</h1></div><button type="button" class="x" id="close" aria-label="닫기">✕ 닫기</button></div>
+  <p class="lead">단계 모드는 이제 💬 chat에서 해요. 여기서는 지난 결과를 지도·사진으로 다시 보고, 필요 없으면 지울 수 있어요.</p>
 
-  <section class="card" id="cIn">
+  <section class="card" id="cIn" hidden>
     <textarea id="q" maxlength="400" placeholder="예) 다음 주 제주 출장 준비해 줘 · 전기차 보조금 올해 얼마야?" aria-label="맡길 일"></textarea>
     <div class="row"><button type="button" class="btn p" id="go">🪜 맡기기</button><button type="button" class="btn s" id="toChat">💬 채팅으로 묻기</button></div>
     <p class="hint" id="costHint" style="margin:8px 0 0">AI가 쓰는 칸(계획·조사·정리·점검·답)만 칸마다 크레딧이 들어요. 시작 전에 합계를 보여 드려요.</p>
   </section>
 
   <section class="card" id="cHist" hidden></section>
+  <section class="card" id="cView" hidden></section>
   <section class="card" id="cAsk" hidden></section>
   <section class="card pln" id="cPlan" hidden></section>
 
@@ -104,7 +118,7 @@ input[type=datetime-local],.in{border:1.5px solid var(--ln);border-radius:12px;p
   <p style="margin:18px 0 0;text-align:center;font-size:11px;color:#9A94AE">coverfo.com All Rights Reserved</p>
 </main>
 <div class="toast" id="toast" role="status"></div>
-<script src="/cf-pa-route.js?v=4"></script>
+<script src="/cf-pa-route.js?v=5"></script>
 <script>
 (function(){
 "use strict";
@@ -374,24 +388,102 @@ function saveHist(){
   var a=hist().filter(function(x){ return x&&x.id!==S.id; }); a.unshift(it); wr(HK,a.slice(0,30));
 }
 function ago(t){ var d=new Date(t); if(isNaN(d)) return ""; return (d.getMonth()+1)+"/"+d.getDate()+" "+(d.getHours()<10?"0":"")+d.getHours()+":"+(d.getMinutes()<10?"0":"")+d.getMinutes(); }
+/* v674 기록 목록 — 보기 · 지우기(두 번 눌러 확인) · 모두 지우기 */
 function showHist(){
-  var a=hist().slice(0,10), H=$("cHist"); if(!a.length){ H.hidden=true; return; }
-  H.innerHTML='<h2>🕘 최근 단계 비서 작업</h2><ul class="st">'+a.map(function(x){ return '<li><div class="r"><span class="nm">'+esc(x.text)+'<small>'+esc(ago(x.at))+' · '+(x.rows||[]).length+'단계'+(x.spent?' · '+x.spent+'크레딧':'')+'</small></span><span class="pill '+(x.ok?"done":"bad")+'">'+(x.ok?"완료":"막힘 있음")+'</span><button type="button" class="btn s" data-hid="'+esc(x.id)+'">보기</button></div></li>'; }).join("")+'</ul><p class="hint" style="margin:8px 0 0">이 폰에만 보관돼요 · 🎨 스튜디오의 "비서" 칸에서도 볼 수 있어요</p>';
+  var a=hist(), H=$("cHist");
+  ["cView","cSteps","cAns","cFol","cAsk","cPlan"].forEach(function(i){ $(i).hidden=true; });
+  if(!a.length){ H.innerHTML='<h2>🕘 단계 비서 기록</h2><p class="hint" style="margin:0">아직 기록이 없어요. 💬 chat에서 "부산 1박 2일 코스 짜 줘"처럼 맡기면 여기에 남아요.</p><div class="row"><button type="button" class="btn p" id="goChat">💬 chat 열기</button></div>'; H.hidden=false; return; }
+  H.innerHTML='<h2>🕘 단계 비서 기록 · '+a.length+'개</h2><ul class="st">'+a.map(function(x){
+      var chat=x.kind==="chat", sub=esc(ago(x.at))+(chat?" · 💬 chat 단계 모드"+(x.card&&x.card.region?" · 📍 "+esc(x.card.region):""):" · "+(x.rows||[]).length+"단계")+(x.spent?" · "+x.spent+"크레딧":"");
+      return '<li><div class="r"><span class="nm">'+esc(x.text||"단계 비서")+'<small>'+sub+'</small></span><button type="button" class="btn s" data-hid="'+esc(x.id)+'">보기</button><button type="button" class="btn s" data-del="'+esc(x.id)+'" aria-label="이 기록 지우기">🗑</button></div></li>'; }).join("")
+    +'</ul><div class="row"><button type="button" class="btn s" id="delAll">🗑 모두 지우기</button><button type="button" class="btn s" id="goChat">💬 chat 열기</button></div><p class="hint" style="margin:8px 0 0">이 폰에만 보관돼요 · 🎨 스튜디오의 "비서" 칸에서도 볼 수 있어요</p>';
   H.hidden=false;
+}
+function delHist(id){ wr(HK,hist().filter(function(x){ return x&&x.id!==id; })); }
+/* chat 으로 (덮개 안이면 덮개 밖 전체 화면으로) */
+function toChat(t){ var u="/chat"+(t?"?prompt="+encodeURIComponent(String(t).slice(0,400))+"&mode=discuss":""); try{ speechSynthesis.cancel(); }catch(e){} try{ if(window.top!==window){ window.top.location.href=u; return; } }catch(e){} location.href=u; }
+
+/* ── v674 chat 단계 모드 결과 크게 보기 (카카오 지도 · 관광공사 사진) ── */
+var KIND={spot:"관광지",food:"음식점",stay:"숙소",fest:"축제·행사"}, SKY={1:"☀️ 맑음",3:"⛅ 구름많음",4:"☁️ 흐림"}, PTY={1:"🌧 비",2:"🌨 비/눈",3:"❄️ 눈",4:"🌦 소나기"};
+function ymd8(t){ t=String(t||""); return /^\d{8}$/.test(t)?(+t.slice(4,6))+"/"+(+t.slice(6,8)):t; }
+function kLink(p){ return p.x&&p.y?"https://map.kakao.com/link/map/"+encodeURIComponent(p.n)+","+p.y+","+p.x:"https://map.kakao.com/?q="+encodeURIComponent(p.n+" "+(p.a||"")); }
+var KK=null;
+function kakaoReady(key){
+  if(KK) return KK;
+  KK=new Promise(function(ok,no){
+    if(!key){ no(new Error("no key")); return; }
+    if(window.kakao&&kakao.maps&&kakao.maps.LatLng){ ok(); return; }
+    var sc=document.createElement("script"); sc.src="https://dapi.kakao.com/v2/maps/sdk.js?appkey="+encodeURIComponent(key)+"&autoload=false";
+    var t=setTimeout(function(){ no(new Error("timeout")); },9000);
+    sc.onload=function(){ try{ kakao.maps.load(function(){ clearTimeout(t); ok(); }); }catch(e){ clearTimeout(t); no(e); } };
+    sc.onerror=function(){ clearTimeout(t); no(new Error("load")); };
+    document.head.appendChild(sc);
+  });
+  KK.catch(function(){ KK=null; });
+  return KK;
+}
+var V=null;
+function openChat(x){
+  V={x:x,day:0};
+  ["cHist","cSteps","cAns","cFol","cAsk","cPlan"].forEach(function(i){ $(i).hidden=true; });
+  drawView();
+}
+function drawView(){
+  var x=V.x, c=x.card||{}, plan=x.plan||{}, by={}, P=$("cView");
+  (c.places||[]).forEach(function(p){ by[p.id]=p; });
+  var days=(plan.days||[]).filter(function(d){ return d&&d.items&&d.items.length; }), d=days[Math.min(V.day,Math.max(0,days.length-1))];
+  var items=d?d.items.map(function(it){ return {it:it,p:by[it.id]}; }).filter(function(o){ return o.p; }):[];
+  var h='<div class="row" style="margin:0;justify-content:space-between"><h2 style="margin:0">🪜 '+esc(x.text||"")+'</h2></div>'
+    +'<p class="hint" style="margin:4px 0 0">'+esc(ago(x.at))+(c.region?' · 📍 '+esc(c.region):'')+(c.when?' · '+esc(c.when):'')+(c.src&&c.src.length?' · 모은 자료: '+esc(c.src.join(" · ")):'')+'</p>';
+  if(days.length){
+    h+='<div class="tabs">'+days.map(function(dd,i){ return '<button type="button" data-day="'+i+'" class="'+(i===V.day?"on":"")+'">'+esc(dd.d||((i+1)+"일 차"))+'</button>'; }).join("")+'</div>';
+    h+='<div class="map" id="vMap"></div><p class="hint" id="vMapNote" style="margin:4px 0 0">번호는 도는 순서예요 · 선은 순서를 이은 것이고 실제 길이 아니에요 · 지도: 카카오맵</p>';
+    if(d&&d.title) h+='<h3 style="margin:12px 0 0;font-size:15px">'+esc(d.title)+'</h3>';
+    h+='<div>'+items.map(function(o,i){ var p=o.p, ic=p.k==="food"?"🍽":p.k==="stay"?"🏨":p.k==="fest"?"🎪":"📍";
+      return '<div class="pl"><div class="ph">'+ic+(p.img?'<img src="'+esc(p.img)+'" alt="" loading="lazy" onerror="this.remove()">':'')+'</div><div style="flex:1;min-width:0">'
+        +'<div class="hint">'+(i+1)+'. '+esc(o.it.t||"")+' · '+esc(KIND[p.k]||"")+(p.k==="fest"&&p.s?' · '+esc(ymd8(p.s))+'~'+esc(ymd8(p.e)):'')+'</div>'
+        +'<div style="font-weight:800">'+esc(p.n)+'</div>'+(o.it.note?'<div style="font-size:13.5px">'+esc(o.it.note)+'</div>':'')+(p.a?'<div class="hint">'+esc(p.a)+'</div>':'')
+        +'<div class="row" style="margin-top:6px"><a class="btn s" style="text-decoration:none" href="'+esc(kLink(p))+'" target="_blank" rel="noopener">카카오맵</a>'
+        +(p.tel?'<a class="btn s" style="text-decoration:none" href="tel:'+esc(String(p.tel).replace(/[^0-9+]/g,""))+'">전화</a>':'')
+        +(p.k==="food"||p.k==="stay"?'<button type="button" class="btn s" data-call="'+esc(p.n)+'">📞 AI 전화로 묻기</button>':'')+'</div></div></div>'; }).join("")+'</div>';
+  } else if(x.body){ h+='<p style="white-space:pre-wrap;font-size:14px;line-height:1.6;margin:10px 0 0">'+esc(x.body)+'</p>'; }
+  var fests=(c.places||[]).filter(function(p){ return p.k==="fest"; });
+  if(fests.length) h+='<h3 style="margin:14px 0 4px;font-size:14.5px">🎪 축제·행사 (한국관광공사)</h3>'+fests.slice(0,8).map(function(p){ return '<div style="font-size:13.5px">· <b>'+esc(p.n)+'</b> '+esc(p.s?ymd8(p.s)+"~"+ymd8(p.e):"")+' <span class="hint">'+esc(p.a||"")+'</span></div>'; }).join("");
+  if(plan.stay&&plan.stay.length) h+='<h3 style="margin:14px 0 4px;font-size:14.5px">🏨 숙소 지역</h3>'+plan.stay.slice(0,4).map(function(st){ return '<div style="font-size:13.5px">· <b>'+esc(st.area||"")+'</b> — '+esc(st.why||"")+'</div>'; }).join("");
+  if(c.wx&&c.wx.days&&c.wx.days.length) h+='<h3 style="margin:14px 0 4px;font-size:14.5px">🌤 날씨 ('+esc(c.wx.label||"")+' · 기상청 예보)</h3><div class="row" style="margin:0">'+c.wx.days.map(function(w){ return '<span class="btn s">'+esc(ymd8(w.d))+' '+esc(w.pty?(PTY[w.pty]||""):(SKY[w.sky]||""))+(w.lo!=null&&w.hi!=null?' '+esc(w.lo+"~"+w.hi+"°"):"")+'</span>'; }).join("")+'</div>';
+  if(plan.tips&&plan.tips.length) h+='<h3 style="margin:14px 0 4px;font-size:14.5px">🎒 준비·주의</h3>'+plan.tips.slice(0,6).map(function(t){ return '<div style="font-size:13.5px">· '+esc(t)+'</div>'; }).join("");
+  if(c.web&&c.web.length) h+='<h3 style="margin:14px 0 4px;font-size:14.5px">🔍 찾은 자료 (웹 검색)</h3>'+c.web.slice(0,6).map(function(w,i){ return '<div style="font-size:13px">['+(i+1)+'] <a href="'+esc(w.u)+'" target="_blank" rel="noopener" style="color:var(--pu)">'+esc(w.t)+'</a> <span class="hint">'+esc(host(w.u))+'</span></div>'; }).join("");
+  h+='<div class="row"><button type="button" class="btn p" id="vChat">💬 chat 대화로 돌아가기</button><button type="button" class="btn s" id="vList">← 기록 목록</button><button type="button" class="btn s" data-del="'+esc(x.id)+'">🗑 이 기록 지우기</button></div>'
+    +'<p class="hint" style="margin:8px 0 0">'+(days.length?'사진·주소·축제 기간: 한국관광공사 · 위치: 카카오맵 · ':'')+'운영시간·가격은 방문 전에 꼭 확인해 주세요.</p>';
+  P.innerHTML=h; P.hidden=false; try{ P.scrollIntoView({block:"start"}); }catch(e){}
+  var pts=items.map(function(o){ return o.p; }).filter(function(p){ return p.x&&p.y; });
+  var el=$("vMap"); if(!el) return;
+  if(!pts.length){ el.remove(); $("vMapNote").textContent="좌표가 있는 장소가 없어 지도를 그리지 않았어요 · 장소마다 카카오맵 단추로 볼 수 있어요"; return; }
+  kakaoReady(c.js).then(function(){
+    var m=new kakao.maps.Map(el,{center:new kakao.maps.LatLng(pts[0].y,pts[0].x),level:7}), bd=new kakao.maps.LatLngBounds(), path=[];
+    pts.forEach(function(p,i){ var ll=new kakao.maps.LatLng(p.y,p.x); bd.extend(ll); path.push(ll);
+      new kakao.maps.CustomOverlay({map:m,position:ll,yAnchor:0.5,content:'<div class="pin" title="'+esc(p.n)+'">'+(items.indexOf(items.filter(function(o){ return o.p===p; })[0])+1)+'</div>'}); });
+    if(path.length>1) new kakao.maps.Polyline({map:m,path:path,strokeWeight:3,strokeColor:"#6C4DFF",strokeOpacity:0.8,strokeStyle:"shortdash"});
+    if(pts.length>1) m.setBounds(bd);
+  },function(){
+    el.remove(); $("vMapNote").textContent="지도를 불러오지 못했어요 · 장소마다 카카오맵 단추로 볼 수 있어요";
+  });
 }
 /* 저장된 결과 다시 보기 — 다시 실행하지 않으므로 크레딧이 들지 않음 */
 function openSaved(id){
   var x=hist().filter(function(h){ return h&&h.id===id; })[0];
   if(!x){ toast("저장된 결과를 찾지 못했어요 (이 폰에만 보관돼요)"); showHist(); return; }
+  if(x.kind==="chat"){ openChat(x); return; }   /* v674 chat 단계 모드 결과 */
+  $("cView").hidden=true; $("cHist").hidden=true;
   S=fresh(x.text); S.id=x.id; S.at=x.at; S.saved=1; S.busy=0; S.spent=x.spent||0; S.when=x.when||"";
   S.rows=(x.rows||[]).map(function(r){ return {name:r.name,st:r.st,sub:r.sub,out:r.out,t0:r.t0,t1:r.t1}; });
   S.ex=(x.acts||[]).map(function(t){ return {x:t}; });
   ["cHist","cAsk","cPlan","cFol"].forEach(function(i){ $(i).hidden=true; });
   $("q").value=x.text; draw(); showAnswer(x.ans||{conclusion:""});
   var F=$("cFol"), w=S.when&&S.when.length>=10?S.when.slice(0,16):""; if(w.length===10) w+="T09:00";
-  F.innerHTML='<h2>🔔 챙기기</h2><p class="hint" style="margin:0">'+esc(ago(x.at))+'에 한 작업이에요. 다시 맡기면 새로 진행해요 (AI 칸은 크레딧이 들어요).</p>'
+  F.innerHTML='<h2>🔔 챙기기</h2><p class="hint" style="margin:0">'+esc(ago(x.at))+'에 한 작업이에요. 다시 맡기면 💬 chat 단계 모드로 새로 진행해요 (크레딧이 들어요).</p>'
     +'<div class="row"><input type="datetime-local" id="remAt" value="'+esc(w)+'" aria-label="알림 시각"><button type="button" class="btn s" id="remGo">⏰ 이때 알려줘</button></div>'
-    +'<div class="row"><button type="button" class="btn s" id="again">🔁 다시 맡기기</button><button type="button" class="btn s" id="tasks">📋 맡긴 일 보기</button></div>';
+    +'<div class="row"><button type="button" class="btn s" id="again">🔁 chat에서 다시 맡기기</button><button type="button" class="btn s" id="tasks">📋 맡긴 일 보기</button></div>';
   F.hidden=false; $("go").disabled=false; $("stop").hidden=true;
 }
 function remind(){
@@ -424,10 +516,20 @@ document.addEventListener("click",function(e){
       speechSynthesis.cancel(); speechSynthesis.speak(u); b.textContent="⏹ 그만 읽기";
     }catch(x){ toast("이 기기는 읽어 주기를 못 해요"); } return; }
   if(b.id==="copy"){ try{ navigator.clipboard.writeText(plain()).then(function(){ toast("📋 복사했어요"); },function(){ toast("복사하지 못했어요"); }); }catch(x){ toast("복사하지 못했어요"); } return; }
-  if(b.id==="more"){ nav("/chat?prompt="+encodeURIComponent(S?S.text:"")+"&mode=discuss"); return; }
+  if(b.id==="more"){ toChat(S?S.text:""); return; }
   if(b.id==="remGo"){ remind(); return; }
   if(b.hasAttribute("data-hid")){ openSaved(b.getAttribute("data-hid")); return; }
-  if(b.id==="again"){ S=null; start($("q").value); return; }
+  /* v674 지우기: 한 번 누르면 "정말 지울까요?" · 한 번 더 누르면 지움 */
+  if(b.hasAttribute("data-del")){ if(!b.__sure){ b.__sure=1; b.textContent="정말 지울까요?"; b.classList.add("del2"); setTimeout(function(){ if(b.isConnected){ b.__sure=0; b.textContent="🗑"; b.classList.remove("del2"); } },3000); return; }
+    delHist(b.getAttribute("data-del")); toast("🗑 기록을 지웠어요"); showHist(); return; }
+  if(b.id==="delAll"){ if(!b.__sure){ b.__sure=1; b.textContent="정말 모두 지울까요?"; b.classList.add("del2"); setTimeout(function(){ if(b.isConnected){ b.__sure=0; b.textContent="🗑 모두 지우기"; b.classList.remove("del2"); } },3000); return; }
+    wr(HK,[]); toast("🗑 기록을 모두 지웠어요"); showHist(); return; }
+  if(b.hasAttribute("data-day")&&V){ V.day=+b.getAttribute("data-day"); drawView(); return; }
+  if(b.hasAttribute("data-call")){ nav("/call/?ask="+encodeURIComponent(b.getAttribute("data-call")+" 문의")); return; }
+  if(b.id==="vChat"&&V){ var cu=String(V.x.chat||""); if(/^\/chat\/[\w-]+$/.test(cu)){ try{ if(window.top!==window){ window.top.location.href=cu; return; } }catch(x){} location.href=cu; } else toChat(V.x.text); return; }
+  if(b.id==="vList"){ V=null; showHist(); return; }
+  if(b.id==="goChat"){ toChat(""); return; }
+  if(b.id==="again"){ toChat(S&&S.text||$("q").value); return; }
   if(b.id==="tasks"){ nav("/tasks/"); return; }
 });
 /* v673 다른 화면으로 넘어가거나 덮개를 닫으면 읽기도 멈춤 */
@@ -435,7 +537,7 @@ window.addEventListener("pagehide",function(){ try{ speechSynthesis.cancel(); }c
 /* 홈 입력칸에서 넘어오면 ?q= 로 바로 시작 */
 /* ?id= 저장된 결과 다시 보기 (v670) · 아무것도 없으면 최근 작업 목록 */
 try{ var sp=new URLSearchParams(location.search), q0=sp.get("q"), id0=sp.get("id");
-  if(q0){ $("q").value=q0.slice(0,400); start(q0); } else if(id0) openSaved(id0); else showHist(); }catch(e){}
+  if(q0){ toChat(q0); } else if(id0) openSaved(id0); else showHist(); }catch(e){}   /* v674 ?q= 는 chat 단계 모드로 */
 })();
 </script>
 </body>

@@ -1,4 +1,4 @@
-/* coverfo 🤖 홈 입력칸 → 포도야 비서 바로 실행 — public/cf-pa-route.js (v666 · v667 · v671 · v672)
+/* coverfo 🤖 홈 입력칸 → 포도야 비서 바로 실행 — public/cf-pa-route.js (v666 · v667 · v671 · v672 · v674)
    © 2026 coverfo All Rights Reserved
 
    홈 입력칸(무엇이든 시켜만 주세요!!)에 글로 쓰거나 🎙 말로 한 부탁이 비서가 할 일이면 채팅 대신 그 비서를 열어 첫 단계부터 시작한다.
@@ -71,12 +71,17 @@
     if(CHATY.test(t)) return false;
     return DOIT.test(t);
   };
+  /* v674 단계 비서는 chat 안의 🪜 단계 모드로 (2026-12-11 결정) — chat 서버(app/lib/.server/cfstep.ts)가 같은 규칙으로 알아보고
+     관광공사·기상청·웹 검색 자료를 먼저 모아 답에 지도·장소 카드를 붙인다. chat 은 덮개가 아니라 전체 화면으로 연다 */
   window.cfStepOpen=function(text){
-    toast("🪜 단계 비서가 나눠서 진행해요 · 채팅으로 물으려면 💬");
-    var u="/step/?q="+encodeURIComponent(String(text||"").slice(0,400));
-    setTimeout(function(){ open(u); },250);
+    toast("🪜 chat 단계 모드로 진행해요");
+    var u="/chat?prompt="+encodeURIComponent(String(text||"").slice(0,400))+"&mode=discuss";
+    setTimeout(function(){ location.href=u; },250);
     return true;
   };
+  /* v674 화면에서 그대로 하는 비서 (chat 으로 옮기지 않음): 건강·고민(병원/약 · 운동 + 건강 · 잠 · 익명 응원) — chat 대화는 서버에 저장돼서,
+     놀이·배틀(밈 · 룰렛 · 듀엣 · 자랑 · 세계 배틀) — 사진·영상을 올리고 겨루는 화면이라서. 나머지 비서 일은 chat 단계 모드로 */
+  var PAGE_ONLY={clinic:1,move:1,sleep:1,cheer:1,meme:1,roulette:1,duet:1,brag:1,world:1};
   /* v671 🗺 여행·나들이 코스·일정 짜기 → 단계 비서 (숙소 화면·🧳 한 번에 준비보다 먼저).
      "1월 20일 부산 여행 1박 2일 코스 만들어 줘"가 cf-quick.js 의 '몇 박 + 날짜 → 숙소' 규칙에 걸려 Hotels.com 만 열리던 것 (2026-12-11 실측) */
   var ITIN_T=/(가는데|갈\s*건데|놀러|여행|관광|투어|나들이|데이트|출장|휴가|소풍|드라이브|당일\s*치기|\d+\s*박)/;
@@ -85,6 +90,7 @@
   window.cfPaHome=function(text){
     if(window.cfItinWant(text)) return window.cfStepOpen(text);
     var r=pick(text); if(!r) return false;
+    if(!PAGE_ONLY[r.p]) return window.cfStepOpen(text);   /* v674 비서 일 18개 + 웨이팅·티켓팅·반려동물 → chat 단계 모드 (실행은 카드의 단추로 비서 화면) */
     toast("🤖 "+r.n+" 비서가 시작해요 · 채팅으로 물으려면 💬");
     var u="/"+r.p+"/"+(r.q?"?q="+encodeURIComponent(r.t):"");
     setTimeout(function(){ open(u); },250);

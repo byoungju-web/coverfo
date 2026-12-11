@@ -16,6 +16,7 @@ import { MCPService } from '~/lib/services/mcpService';
 import { StreamRecoveryManager } from '~/lib/.server/llm/stream-recovery';
 import { autoSearchQuery, braveSearch, formatBraveResults } from '~/lib/.server/brave'; // coverfo Brave 자동 검색
 import { chatGate, chatGateDone, chatGateUndoer, forceDiscussModel } from '~/lib/engine/chat-gate'; // coverfo 로그인·무료 횟수·크레딧 (서버 확인)
+import { cfStepRun } from '~/lib/.server/cfstep'; // coverfo v674 🪜 chat 단계 모드 (자료 먼저 모으고 AI 는 한 번)
 
 export async function action(args: ActionFunctionArgs) {
   return chatAction(args);
@@ -82,10 +83,11 @@ async function chatAction({ context, request }: ActionFunctionArgs) {
 
   const gateEnv: any = context.cloudflare?.env || {};
   const undoOnce = chatGateUndoer(gateEnv, gate.charge);
+  const cfStepUndo: { fn: null | (() => Promise<void>) } = { fn: null }; // v674 단계 모드로 더 뺀 크레딧 되돌리기
 
   // 응답이 끝난 뒤에도 되돌리기가 끝까지 실행되게 (Cloudflare waitUntil)
   const undoCharge = () => {
-    const p = undoOnce();
+    const p = Promise.all([undoOnce(), cfStepUndo.fn ? cfStepUndo.fn() : null]).then(() => undefined);
     const w = (context as any).cloudflare?.ctx;
 
     if (w && typeof w.waitUntil === 'function') {
@@ -139,12 +141,45 @@ async function chatAction({ context, request }: ActionFunctionArgs) {
          * 글 답변(discuss)에서 마지막 사용자 메시지가 최신 정보를 묻는 것처럼 보이면
          * (또는 "검색:" 으로 시작하면) Brave 로 먼저 찾아 그 결과를 메시지 뒤에 붙여 모델에 넘깁니다.
          * 키가 없거나 검색이 실패하면 아무것도 붙이지 않고 그냥 진행합니다(채팅이 막히지 않게).
+         *
+         * v674 🪜 단계 모드: 여행 코스·알아보기·포도야 비서 일이면 cfstep.ts 가 자료(관광공사·기상청·Brave)를 먼저 모아
+         * 메시지 뒤에 붙이고, 답에 'cfstep' 주석(장소·사진·좌표)을 달아 화면이 지도·장소 카드로 그립니다.
+         * 그때는 아래 자동 검색을 하지 않습니다 (검색을 두 번 하지 않게). 실패하면 지금처럼 그냥 진행합니다.
          */
+        let cfStepOn = false;
+
+        if (chatMode === 'discuss') {
+          try {
+            const run = await cfStepRun({
+              env: (context.cloudflare?.env || {}) as any,
+              request,
+              messages: processedMessages as any[],
+              charge: gate.charge,
+              progress: (label: string, message: string, done: boolean) =>
+                dataStream.writeData({
+                  type: 'progress',
+                  label,
+                  status: done ? 'complete' : 'in-progress',
+                  order: progressCounter++,
+                  message,
+                } satisfies ProgressAnnotation),
+              annotate: (a: any) => dataStream.writeMessageAnnotation(a),
+            });
+
+            if (run) {
+              cfStepOn = true;
+              cfStepUndo.fn = run.undo;
+            }
+          } catch (e: any) {
+            logger.warn('cf step mode skipped: ' + String(e?.message || e));
+          }
+        }
+
         try {
           const braveEnv: any = context.cloudflare?.env;
           const lastUser = processedMessages.filter((m) => m.role === 'user').slice(-1)[0];
           const lastText = lastUser && typeof lastUser.content === 'string' ? lastUser.content : '';
-          const q = chatMode === 'discuss' && braveEnv?.BRAVE_API_KEY ? autoSearchQuery(lastText) : null;
+          const q = !cfStepOn && chatMode === 'discuss' && braveEnv?.BRAVE_API_KEY ? autoSearchQuery(lastText) : null;
 
           if (q && lastUser) {
             dataStream.writeData({

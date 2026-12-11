@@ -16,6 +16,7 @@ import type {
   StepStartUIPart,
 } from '@ai-sdk/ui-utils';
 import { ToolInvocations } from './ToolInvocations';
+import { CfStepCard, splitCfStep } from './CfStepCard'; // coverfo v674 🪜 단계 모드 카드
 import type { ToolCallAnnotation } from '~/types/context';
 
 interface AssistantMessageProps {
@@ -97,6 +98,10 @@ export const AssistantMessage = memo(
       totalTokens: number;
     } = filteredAnnotations.find((annotation) => annotation.type === 'usage')?.value;
 
+    /* coverfo v674 🪜 단계 모드: 서버가 붙인 'cfstep' 자료가 있으면 ```cfstep 코스 블록은 글에서 빼고 카드로 그림 */
+    const cfStep: any = filteredAnnotations.find((annotation: any) => annotation.type === 'cfstep');
+    const shownContent = cfStep ? splitCfStep(content).body : content;
+
     const toolInvocations = parts?.filter((part) => part.type === 'tool-invocation');
     const toolCallAnnotations = filteredAnnotations.filter(
       (annotation) => annotation.type === 'toolCall',
@@ -177,8 +182,11 @@ export const AssistantMessage = memo(
           </div>
         </>
         <Markdown append={append} chatMode={chatMode} setChatMode={setChatMode} model={model} provider={provider} html>
-          {content}
+          {shownContent}
         </Markdown>
+        {cfStep && (
+          <CfStepCard data={cfStep} content={content} messageId={messageId} append={append} model={model} provider={provider} />
+        )}
         {toolInvocations && toolInvocations.length > 0 && (
           <ToolInvocations
             toolInvocations={toolInvocations}
