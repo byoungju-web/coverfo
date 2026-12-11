@@ -1,4 +1,4 @@
-/* coverfo 🤖 홈 입력칸 → 포도야 비서 바로 실행 — public/cf-pa-route.js (v666 · v667)
+/* coverfo 🤖 홈 입력칸 → 포도야 비서 바로 실행 — public/cf-pa-route.js (v666 · v667 · v671 · v672)
    © 2026 coverfo All Rights Reserved
 
    홈 입력칸(무엇이든 시켜만 주세요!!)에 글로 쓰거나 🎙 말로 한 부탁이 비서가 할 일이면 채팅 대신 그 비서를 열어 첫 단계부터 시작한다.
@@ -9,7 +9,8 @@
    · 💬 단추(입력칸 🎙 옆): 누르면 어떤 말이든 비서·빠른 실행을 거치지 않고 바로 채팅으로.
    · 결제·충전 코드는 건드리지 않음.
    v667 🪜 단계 비서: 비서·빠른 실행 어디에도 안 맞아 채팅으로 가던 부탁 중 "해 줘·준비·챙겨·정리·계획" 같은 일 시키는 말은 /step/ (단계 비서)로.
-     물어보기·알아봐·뜻·왜(ASK), 인사·잡담, 글쓰기·번역·요약·코드처럼 채팅이 더 잘 맞는 말은 지금처럼 채팅으로 (2026-12-11 결정). 판단은 낱말 규칙(무료). */
+     뜻·의미·왜·설명(EXPLAIN), 인사·잡담, 글쓰기·번역·요약·코드처럼 채팅이 더 잘 맞는 말은 지금처럼 채팅으로 (2026-12-11 결정). 판단은 낱말 규칙(무료).
+   v672: 알아봐·찾아봐·조사·검색·비교·확인·추천·정보 알려(RESEARCH)도 단계 비서로 (2026-12-11 결정). 비서 36개를 고를 때(pick)는 전처럼 ASK 면 고르지 않음. */
 (function(){
   if(window.cfPaHome) return;
   /* 채팅으로 보낼 말: 알아봐·검색·뜻·이유·설명·차이·역사 */
@@ -59,9 +60,15 @@
   var CHATY=/(안녕|고마워|감사|ㅋㅋ|ㅎㅎ|심심|사랑해|잘\s*자|반가|(글|시|소설|가사|편지|이메일|메일|자기소개서|댓글|문장)\s*(을|를)?\s*(써|지어|작성)|써\s*줘|작성해|요약해|번역|코드|프로그램\s*짜|함수|뭐야\s*\??$|어때\s*\??$|할까\s*\??$|\?\s*$)/;
   /* v667 일을 시키는 말 → 단계 비서 */
   var DOIT=/(해\s*줘|해\s*주세요|해\s*줄래|줘\s*$|주세요\s*$|준비|챙겨|정리해|계획|짜\s*줘|찾아\s*줘|맡길|맡겨|알아서|부탁)/;
+  /* v672 알아봐·찾아봐·조사·검색·비교·확인·추천·정보 알려 같은 "알아내 달라"는 말 → 단계 비서 (2026-12-11 결정 — 전에는 채팅)
+     뜻·의미·왜·이유·설명·원리·역사 같은 "설명해 달라"는 말과 인사·글쓰기·번역·코드는 지금처럼 채팅 */
+  var RESEARCH=/(알아\s*봐|알아\s*보|알아\s*내|찾아\s*봐|찾아\s*줘|찾아\s*주|검색|서치|조사|비교\s*해|비교\s*좀|비교\s*분석|확인\s*해\s*줘|확인\s*좀|체크\s*해|살펴\s*봐|뒤져|모아\s*줘|추려|골라\s*줘|추천\s*해|추천\s*좀|정보\s*(알려|좀|찾|모아)|(방법|조건|절차|서류|자격|요금|가격|일정|순서|후기|리뷰)\s*(좀\s*)?(알려|정리))/;
+  var EXPLAIN=/(뜻이|뜻\s*(알려|뭐|좀)|의미|역사|이유|왜\s|^왜|설명\s*해|원리|궁금|이란\s|이란\?|란\s*뭐)/;
   window.cfStepWant=function(text){
     var t=String(text||"").replace(/포도야[,，]?\s*/g,"").trim(); if(t.length<4) return false;
-    if(ASK.test(t)||CHATY.test(t)) return false;
+    if(EXPLAIN.test(t)) return false;
+    if(RESEARCH.test(t)) return true;
+    if(CHATY.test(t)) return false;
     return DOIT.test(t);
   };
   window.cfStepOpen=function(text){
@@ -70,7 +77,13 @@
     setTimeout(function(){ open(u); },250);
     return true;
   };
+  /* v671 🗺 여행·나들이 코스·일정 짜기 → 단계 비서 (숙소 화면·🧳 한 번에 준비보다 먼저).
+     "1월 20일 부산 여행 1박 2일 코스 만들어 줘"가 cf-quick.js 의 '몇 박 + 날짜 → 숙소' 규칙에 걸려 Hotels.com 만 열리던 것 (2026-12-11 실측) */
+  var ITIN_T=/(가는데|갈\s*건데|놀러|여행|관광|투어|나들이|데이트|출장|휴가|소풍|드라이브|당일\s*치기|\d+\s*박)/;
+  var ITIN_D=/(코스|일정|동선|루트|스케줄|여정|일정표)\s*(을|를|좀|도|로)?\s*(짜|만들|세워|잡아|추천|구성|정리|계획|부탁|알아|찾아|조사|검색|비교|해\s*줘|줘)/;
+  window.cfItinWant=function(text){ var t=String(text||""); return ITIN_T.test(t)&&ITIN_D.test(t)&&!EXPLAIN.test(t); };   /* v672: 코스 알아봐줘도 단계 비서 */
   window.cfPaHome=function(text){
+    if(window.cfItinWant(text)) return window.cfStepOpen(text);
     var r=pick(text); if(!r) return false;
     toast("🤖 "+r.n+" 비서가 시작해요 · 채팅으로 물으려면 💬");
     var u="/"+r.p+"/"+(r.q?"?q="+encodeURIComponent(r.t):"");
