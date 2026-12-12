@@ -1,56 +1,84 @@
 <svg data-state="listen" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" width="300" height="300">
+<!-- coverfo 소리 캐릭터 v682 (green) — 허리가 들어간 몸 · 큰 눈 · 톡톡 튀기 · 꾸벅 인사 · 데굴 구르기 · 눈 깜빡임 (CSS 움직임 · 움직임 줄이기 설정이면 멈춤) -->
 <defs>
- <linearGradient id="body-green" x1="0" y1="0" x2="0.9" y2="1">
-  <stop offset="0" stop-color="#D8FF86"/><stop offset=".42" stop-color="#78E91A"/><stop offset="1" stop-color="#269A13"/>
- </linearGradient>
- <linearGradient id="rim-green" x1="0" y1="0" x2="0" y2="1">
-  <stop offset="0" stop-color="#D8FF86"/><stop offset="1" stop-color="#269A13"/>
- </linearGradient>
- <filter id="glow-green" x="-80%" y="-80%" width="260%" height="260%">
-  <feGaussianBlur stdDeviation="8"/>
- </filter>
+ <linearGradient id="b-green" x1="0" y1="0" x2=".9" y2="1"><stop offset="0" stop-color="#D8FF86"/><stop offset=".45" stop-color="#78E91A"/><stop offset="1" stop-color="#269A13"/></linearGradient>
+ <linearGradient id="r-green" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D8FF86"/><stop offset="1" stop-color="#269A13"/></linearGradient>
+ <filter id="g-green" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="6"/></filter>
 </defs>
 <style>
- .whole { transform-box: fill-box; transform-origin: 50% 54%; animation: idle-green 2.6s ease-in-out infinite; }
- .cube { transform-box: fill-box; transform-origin: 50% 50%; }
- .face { transform-box: fill-box; transform-origin: 50% 50%; }
- .accents { transform-box: fill-box; transform-origin: 50% 50%; }
- svg[data-state="idle"] .whole { animation: idle-green 2.6s ease-in-out infinite; }
- svg[data-state="listen"] .whole { animation: listen-green 1.15s ease-in-out infinite; }
- svg[data-state="think"] .whole { animation: think-green 2.2s ease-in-out infinite; }
- svg[data-state="speak"] .whole { animation: speak-green .72s ease-in-out infinite; }
- svg[data-state="listen"] .accents { animation: pulse-green .85s ease-in-out infinite; }
- svg[data-state="think"] .spark { opacity:1; animation: sparkle-green 1.2s ease-in-out infinite alternate; }
- @keyframes idle-green { 0%,100% { transform:translateY(0) rotate(-1deg) scale(1); } 50% { transform:translateY(-9px) rotate(1.5deg) scale(1.025); } }
- @keyframes listen-green { 0%,100% { transform:translateY(0) rotate(-5deg) scale(1); } 50% { transform:translateY(-4px) rotate(5deg) scale(1.04); } }
- @keyframes think-green { 0%,100% { transform:translateY(0) rotate(-4deg) scale(1); } 50% { transform:translateY(-6px) rotate(4deg) scale(1.02); } }
- @keyframes speak-green { 0%,100% { transform:translateY(0) rotate(-2deg) scale(1); } 25% { transform:translateY(-7px) rotate(2deg) scale(1.055); } 55% { transform:translateY(0) rotate(-2deg) scale(.98); } 80% { transform:translateY(-4px) rotate(2deg) scale(1.035); } }
- @keyframes pulse-green { 0%,100% { transform:rotate(-5deg) scale(.92); } 50% { transform:rotate(5deg) scale(1.12); } }
- @keyframes sparkle-green { from { opacity:.25; transform:scale(.75) rotate(0deg); } to { opacity:1; transform:scale(1.25) rotate(25deg); } }
- @media (prefers-reduced-motion:reduce){ *{ animation:none!important; } }
+ .hop,.roll,.bow,.face,.eye,.armL,.armR,.shadow,.acc,.mo,.mc{transform-box:view-box}
+ .hop{transform-origin:150px 268px} .bow{transform-origin:150px 262px} .roll{transform-origin:150px 165px}
+ .shadow{transform-origin:150px 274px} .face{transform-origin:150px 150px}
+ .eyeL{transform-origin:118px 132px} .eyeR{transform-origin:182px 132px}
+ .armL{transform-origin:62px 182px} .armR{transform-origin:238px 182px} .acc{transform-origin:236px 64px}
+ .mo{transform-origin:150px 174px;opacity:0} .mc{transform-origin:150px 172px}
+ /* 대기 7초: 톡톡 두 번 → 손 흔들고 꾸벅 인사 → 데굴 한 바퀴 → 눈 깜빡 */
+ svg[data-state="idle"] .hop{animation:hopI 7s ease-in-out infinite}
+ svg[data-state="idle"] .shadow{animation:shI 7s ease-in-out infinite}
+ svg[data-state="idle"] .bow{animation:bowI 7s ease-in-out infinite}
+ svg[data-state="idle"] .face{animation:faceI 7s ease-in-out infinite}
+ svg[data-state="idle"] .roll{animation:rollI 7s cubic-bezier(.45,0,.3,1) infinite}
+ svg[data-state="idle"] .armR{animation:waveI 7s ease-in-out infinite}
+ svg[data-state="idle"] .eye{animation:blinkI 7s linear infinite}
+ svg[data-state="idle"] .acc{animation:accI 7s ease-in-out infinite}
+ @keyframes hopI{0%,100%{transform:translateY(0) scale(1,1)}3%{transform:translateY(0) scale(1.1,.88)}8%{transform:translateY(-30px) scale(.94,1.07)}13%{transform:translateY(0) scale(1.12,.86)}16%{transform:translateY(-16px) scale(.97,1.04)}20%{transform:translateY(0) scale(1.06,.93)}23%{transform:translateY(0) scale(1,1)}
+   58%{transform:translateY(0) scale(1,1)}61%{transform:translateY(0) scale(1.1,.88)}68%{transform:translateY(-34px) scale(.96,1.05)}75%{transform:translateY(0) scale(1.1,.88)}79%{transform:translateY(0) scale(1,1)}}
+ @keyframes shI{0%,100%,23%,58%,79%{transform:scale(1);opacity:.28}8%,68%{transform:scale(.6);opacity:.14}16%{transform:scale(.8);opacity:.2}}
+ @keyframes bowI{0%,32%,52%,100%{transform:none}38%,46%{transform:translateY(4px) scale(1.05,.84) skewX(-3deg)}}
+ @keyframes faceI{0%,32%,52%,100%{transform:none}38%,46%{transform:translateY(20px) scale(.96)}}
+ @keyframes rollI{0%,61%{transform:rotate(0)}75%,100%{transform:rotate(360deg)}}
+ @keyframes waveI{0%,24%,34%,100%{transform:rotate(0)}26%,30%{transform:rotate(-55deg)}28%,32%{transform:rotate(-25deg)}}
+ @keyframes blinkI{0%,36%,48%,84%,88%,100%{transform:scaleY(1)}38%,46%{transform:scaleY(.18)}86%{transform:scaleY(.1)}}
+ @keyframes accI{0%,100%{transform:rotate(0) scale(1)}8%,68%{transform:rotate(-10deg) scale(1.15)}13%,75%{transform:rotate(6deg) scale(.95)}}
+ /* 듣기: 고개 갸웃 + 작게 통통 + 소리 줄 크게 */
+ svg[data-state="listen"] .hop{animation:hopL 1.1s ease-in-out infinite}
+ svg[data-state="listen"] .roll{animation:tiltL 2.2s ease-in-out infinite}
+ svg[data-state="listen"] .acc{animation:accL .55s ease-in-out infinite alternate}
+ svg[data-state="listen"] .eye{animation:eyeL 2.2s ease-in-out infinite}
+ svg[data-state="listen"] .armL{animation:armUp 1.1s ease-in-out infinite}
+ @keyframes hopL{0%,100%{transform:translateY(0) scale(1.04,.95)}50%{transform:translateY(-12px) scale(.97,1.03)}}
+ @keyframes tiltL{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
+ @keyframes accL{from{transform:scale(.85) rotate(-6deg)}to{transform:scale(1.25) rotate(8deg)}}
+ @keyframes eyeL{0%,100%{transform:scale(1.08)}46%{transform:scale(1.08)}50%{transform:scale(1.08,.15)}54%{transform:scale(1.08)}}
+ @keyframes armUp{0%,100%{transform:rotate(0)}50%{transform:rotate(40deg)}}
+ /* 말하기: 입을 열었다 닫고 · 통통 튀며 · 양손 들썩 */
+ svg[data-state="speak"] .hop{animation:hopS .7s ease-in-out infinite}
+ svg[data-state="speak"] .shadow{animation:shS .7s ease-in-out infinite}
+ svg[data-state="speak"] .mo{animation:moS .35s ease-in-out infinite alternate}
+ svg[data-state="speak"] .mc{animation:mcS .35s ease-in-out infinite alternate}
+ svg[data-state="speak"] .armL{animation:armUp .7s ease-in-out infinite}
+ svg[data-state="speak"] .armR{animation:armUpR .7s ease-in-out infinite}
+ svg[data-state="speak"] .acc{animation:accL .35s ease-in-out infinite alternate}
+ @keyframes hopS{0%,100%{transform:translateY(0) scale(1.07,.92)}45%{transform:translateY(-18px) scale(.96,1.05)}}
+ @keyframes shS{0%,100%{transform:scale(1);opacity:.28}45%{transform:scale(.72);opacity:.16}}
+ @keyframes moS{from{opacity:0;transform:scaleY(.3)}to{opacity:1;transform:scaleY(1)}}
+ @keyframes mcS{from{opacity:1}to{opacity:0}}
+ @keyframes armUpR{0%,100%{transform:rotate(0)}50%{transform:rotate(-40deg)}}
+ @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
-<ellipse cx="150" cy="266" rx="83" ry="12" fill="#269A13" opacity=".24" filter="url(#glow-green)"/>
-<g class="whole">
- <g class="cube">
-  <rect x="57" y="66" width="186" height="190" rx="48" fill="url(#body-green)" stroke="url(#rim-green)" stroke-width="9"/>
-  <path d="M80 108 Q84 79 122 80" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" opacity=".9"/>
-  <path d="M210 90 Q226 98 228 118" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".28"/>
- </g>
+<ellipse class="shadow" cx="150" cy="274" rx="70" ry="9" fill="#269A13" opacity=".28" filter="url(#g-green)"/>
+<g class="hop"><g class="roll"><g class="bow">
+ <g class="armL"><rect x="30" y="174" width="38" height="17" rx="8.5" fill="url(#r-green)" transform="rotate(-18 62 182)"/></g>
+ <g class="armR"><rect x="232" y="174" width="38" height="17" rx="8.5" fill="url(#r-green)" transform="rotate(18 238 182)"/></g>
+ <ellipse cx="116" cy="262" rx="22" ry="11" fill="#269A13"/>
+ <ellipse cx="184" cy="262" rx="22" ry="11" fill="#269A13"/>
+ <path d="M108 62 C70 62 54 80 54 118 L54 148 C54 166 66 174 66 186 C66 198 56 206 56 224 C56 250 76 262 110 262 L190 262 C224 262 244 250 244 224 C244 206 234 198 234 186 C234 174 246 166 246 148 L246 118 C246 80 230 62 192 62 Z" fill="url(#b-green)" stroke="url(#r-green)" stroke-width="8" stroke-linejoin="round"/>
+ <path d="M76 112 Q80 82 116 82" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" opacity=".85"/>
+ <path d="M226 100 Q232 112 230 128" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".3"/>
+ <path d="M78 186 Q150 200 222 186" fill="none" stroke="#269A13" stroke-width="4" stroke-linecap="round" opacity=".22"/>
+ 
  <g class="face">
-  <ellipse cx="123" cy="151" rx="11" ry="16" fill="#11121B"/>
-  <ellipse cx="177" cy="151" rx="11" ry="16" fill="#11121B"/>
-  <circle cx="126" cy="145" r="4" fill="#fff"/><circle cx="180" cy="145" r="4" fill="#fff"/>
-  <path d="M135 178 Q150 197 165 178 Q163 202 150 202 Q137 202 135 178Z" fill="#64143D"/>
-  <ellipse cx="150" cy="193" rx="9" ry="5" fill="#FF789C"/>
+  <g class="eye eyeL"><ellipse cx="118" cy="132" rx="19" ry="25" fill="#11121B"/><circle cx="124" cy="122" r="7.5" fill="#fff"/><circle cx="111" cy="142" r="3.4" fill="#fff" opacity=".85"/></g>
+  <g class="eye eyeR"><ellipse cx="182" cy="132" rx="19" ry="25" fill="#11121B"/><circle cx="188" cy="122" r="7.5" fill="#fff"/><circle cx="175" cy="142" r="3.4" fill="#fff" opacity=".85"/></g>
+  <ellipse cx="90" cy="166" rx="13" ry="7.5" fill="#FF7FA8" opacity=".5"/>
+  <ellipse cx="210" cy="166" rx="13" ry="7.5" fill="#FF7FA8" opacity=".5"/>
+  <path class="mc" d="M137 168 Q150 182 163 168" fill="none" stroke="#3A1027" stroke-width="6" stroke-linecap="round"/>
+  <g class="mo"><path d="M134 166 Q150 168 166 166 Q164 192 150 192 Q136 192 134 166Z" fill="#64143D"/><ellipse cx="150" cy="184" rx="9" ry="5" fill="#FF789C"/></g>
  </g>
- <g class="accents" fill="#269A13">
-  <rect x="210" y="22" width="14" height="38" rx="7" transform="rotate(12 217 41)"/>
-  <rect x="239" y="34" width="14" height="38" rx="7" transform="rotate(34 246 53)"/>
-  <rect x="259" y="60" width="14" height="34" rx="7" transform="rotate(48 266 77)"/>
+ <g class="acc" fill="#269A13">
+  <rect x="212" y="30" width="13" height="34" rx="6.5" transform="rotate(12 218 47)"/>
+  <rect x="238" y="42" width="13" height="34" rx="6.5" transform="rotate(34 244 59)"/>
+  <rect x="256" y="66" width="13" height="30" rx="6.5" transform="rotate(48 262 81)"/>
  </g>
- <g class="spark" opacity="0">
-  <path d="M48 94 L54 108 L68 114 L54 120 L48 134 L42 120 L28 114 L42 108Z" fill="#D8FF86"/>
-  <circle cx="252" cy="181" r="5" fill="#fff"/>
- </g>
-</g>
+</g></g></g>
 </svg>
