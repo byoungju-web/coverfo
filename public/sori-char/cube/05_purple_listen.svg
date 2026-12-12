@@ -1,17 +1,18 @@
-<svg data-state="listen" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" width="300" height="300">
-<!-- coverfo 소리 캐릭터 v682 (purple) — 허리가 들어간 몸 · 큰 눈 · 톡톡 튀기 · 꾸벅 인사 · 데굴 구르기 · 눈 깜빡임 (CSS 움직임 · 움직임 줄이기 설정이면 멈춤) -->
+<svg data-state="listen" xmlns="http://www.w3.org/2000/svg" viewBox="-15 -30 330 330" width="300" height="300">
+<!-- coverfo 소리 캐릭터 — 포도 정장 시안 2 (포도알 7개 없이 매끈한 머리) (purple) · 움직임은 v682 와 같음 (톡톡 튀기 · 꾸벅 인사 · 데굴 구르기 · 깜빡임 · 듣기 · 말하기) -->
 <defs>
- <linearGradient id="b-purple" x1="0" y1="0" x2=".9" y2="1"><stop offset="0" stop-color="#E6C4FF"/><stop offset=".45" stop-color="#B85BFF"/><stop offset="1" stop-color="#7024D8"/></linearGradient>
- <linearGradient id="r-purple" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E6C4FF"/><stop offset="1" stop-color="#7024D8"/></linearGradient>
+ <radialGradient id="gr-purple" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#E6C4FF"/><stop offset=".5" stop-color="#B85BFF"/><stop offset="1" stop-color="#7024D8"/></radialGradient>
+ <radialGradient id="hd-purple" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="#E6C4FF"/><stop offset=".45" stop-color="#B85BFF"/><stop offset="1" stop-color="#7024D8"/></radialGradient>
+ <linearGradient id="suit-purple" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2B3256"/><stop offset="1" stop-color="#141830"/></linearGradient>
  <filter id="g-purple" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="6"/></filter>
 </defs>
 <style>
  .hop,.roll,.bow,.face,.eye,.armL,.armR,.shadow,.acc,.mo,.mc{transform-box:view-box}
- .hop{transform-origin:150px 268px} .bow{transform-origin:150px 262px} .roll{transform-origin:150px 165px}
- .shadow{transform-origin:150px 274px} .face{transform-origin:150px 150px}
- .eyeL{transform-origin:118px 132px} .eyeR{transform-origin:182px 132px}
- .armL{transform-origin:62px 182px} .armR{transform-origin:238px 182px} .acc{transform-origin:236px 64px}
- .mo{transform-origin:150px 174px;opacity:0} .mc{transform-origin:150px 172px}
+ .hop{transform-origin:150px 268px} .bow{transform-origin:150px 262px} .roll{transform-origin:150px 150px}
+ .shadow{transform-origin:150px 274px} .face{transform-origin:150px 130px}
+ .eyeL{transform-origin:120px 118px} .eyeR{transform-origin:180px 118px}
+ .armL{transform-origin:84px 206px} .armR{transform-origin:216px 206px} .acc{transform-origin:240px 64px}
+ .mo{transform-origin:150px 156px;opacity:0} .mc{transform-origin:150px 154px}
  /* 대기 7초: 톡톡 두 번 → 손 흔들고 꾸벅 인사 → 데굴 한 바퀴 → 눈 깜빡 */
  svg[data-state="idle"] .hop{animation:hopI 7s ease-in-out infinite}
  svg[data-state="idle"] .shadow{animation:shI 7s ease-in-out infinite}
@@ -56,29 +57,50 @@
  @keyframes armUpR{0%,100%{transform:rotate(0)}50%{transform:rotate(-40deg)}}
  @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
-<ellipse class="shadow" cx="150" cy="274" rx="70" ry="9" fill="#7024D8" opacity=".28" filter="url(#g-purple)"/>
+<ellipse class="shadow" cx="150" cy="274" rx="64" ry="9" fill="#1b1631" opacity=".28" filter="url(#g-purple)"/>
 <g class="hop"><g class="roll"><g class="bow">
- <g class="armL"><rect x="30" y="174" width="38" height="17" rx="8.5" fill="url(#r-purple)" transform="rotate(-18 62 182)"/></g>
- <g class="armR"><rect x="232" y="174" width="38" height="17" rx="8.5" fill="url(#r-purple)" transform="rotate(18 238 182)"/></g>
- <ellipse cx="116" cy="262" rx="22" ry="11" fill="#7024D8"/>
- <ellipse cx="184" cy="262" rx="22" ry="11" fill="#7024D8"/>
- <path d="M108 62 C70 62 54 80 54 118 L54 148 C54 166 66 174 66 186 C66 198 56 206 56 224 C56 250 76 262 110 262 L190 262 C224 262 244 250 244 224 C244 206 234 198 234 186 C234 174 246 166 246 148 L246 118 C246 80 230 62 192 62 Z" fill="url(#b-purple)" stroke="url(#r-purple)" stroke-width="8" stroke-linejoin="round"/>
- <path d="M76 112 Q80 82 116 82" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" opacity=".85"/>
- <path d="M226 100 Q232 112 230 128" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".3"/>
- <path d="M78 186 Q150 200 222 186" fill="none" stroke="#7024D8" stroke-width="4" stroke-linecap="round" opacity=".22"/>
+ <!-- 팔 (정장 소매 + 흰 소매 끝 + 포도알 손) -->
+ <g class="armL"><g transform="rotate(-24 84 206)"><rect x="46" y="198" width="44" height="17" rx="8.5" fill="url(#suit-purple)"/><rect x="44" y="198" width="9" height="17" rx="3" fill="#fff"/><circle cx="40" cy="206.5" r="10" fill="url(#gr-purple)"/></g></g>
+ <g class="armR"><g transform="rotate(24 216 206)"><rect x="210" y="198" width="44" height="17" rx="8.5" fill="url(#suit-purple)"/><rect x="247" y="198" width="9" height="17" rx="3" fill="#fff"/><circle cx="260" cy="206.5" r="10" fill="url(#gr-purple)"/></g></g>
+ <!-- 구두 -->
+ <ellipse cx="124" cy="264" rx="21" ry="9.5" fill="#15121F"/><ellipse cx="176" cy="264" rx="21" ry="9.5" fill="#15121F"/>
+ <ellipse cx="118" cy="260" rx="6" ry="2.4" fill="#fff" opacity=".35"/><ellipse cx="170" cy="260" rx="6" ry="2.4" fill="#fff" opacity=".35"/>
+ <!-- 정장 (어깨 → 들어간 허리 → 밑단) -->
+ <path d="M84 206 C84 194 100 188 118 188 L182 188 C200 188 216 194 216 206 L212 222 C206 230 204 236 206 244 L210 256 C210 260 206 262 200 262 L100 262 C94 262 90 260 90 256 L94 244 C96 236 94 230 88 222 Z" fill="url(#suit-purple)"/>
+ <!-- 흰 셔츠 V -->
+ <path d="M124 188 L176 188 L150 236 Z" fill="#fff"/>
+ <!-- 넥타이 -->
+ <path d="M142 190 L158 190 L155 201 L145 201 Z" fill="#E8B923"/>
+ <path d="M145 201 L155 201 L160 236 L150 246 L140 236 Z" fill="#E8B923"/>
+ <path d="M147 210 L156 206 M146 222 L158 216 M146 234 L159 228" stroke="#fff" stroke-width="2.2" opacity=".35" stroke-linecap="round"/>
+ <!-- 옷깃 -->
+ <path d="M124 188 L150 236 L134 224 L118 196 Z" fill="#3A4270"/><path d="M176 188 L150 236 L166 224 L182 196 Z" fill="#3A4270"/>
+ <!-- 단추 · 주머니 행커치프 -->
+ <circle cx="150" cy="248" r="3" fill="#0D0F1E"/><circle cx="150" cy="257" r="3" fill="#0D0F1E"/>
+ <path d="M184 214 L200 214" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".5"/><path d="M186 214 l4 -6 4 6 4 -5" fill="none" stroke="#E8B923" stroke-width="2.4" stroke-linejoin="round"/>
+ <!-- 머리: 매끈한 포도알 (동그란 포도알 모양) -->
+ <path d="M150 46 C200 46 232 80 232 124 C232 170 196 202 150 202 C104 202 68 170 68 124 C68 80 100 46 150 46 Z" fill="url(#hd-purple)"/>
+ <path d="M94 100 Q100 70 134 60" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" opacity=".75"/>
+ <circle cx="206" cy="86" r="6" fill="#fff" opacity=".45"/>
+ <path d="M90 176 Q150 214 210 176" fill="none" stroke="#7024D8" stroke-width="5" stroke-linecap="round" opacity=".18"/>
  
+ <!-- 포도 꼭지 · 잎 · 덩굴손 -->
+ <path d="M150 50 Q148 38 156 26" fill="none" stroke="#7A4A22" stroke-width="7" stroke-linecap="round"/>
+ <path d="M156 30 C168 14 194 16 200 30 C188 30 178 38 170 44 C166 38 162 34 156 30 Z" fill="#4CB82C"/>
+ <path d="M160 32 Q176 26 194 28" fill="none" stroke="#2E7D18" stroke-width="2" stroke-linecap="round"/>
+ <path d="M151 40 C138 32 128 40 134 48 C138 53 145 48 141 44" fill="none" stroke="#5DBB3A" stroke-width="3.2" stroke-linecap="round"/>
  <g class="face">
-  <g class="eye eyeL"><ellipse cx="118" cy="132" rx="19" ry="25" fill="#11121B"/><circle cx="124" cy="122" r="7.5" fill="#fff"/><circle cx="111" cy="142" r="3.4" fill="#fff" opacity=".85"/></g>
-  <g class="eye eyeR"><ellipse cx="182" cy="132" rx="19" ry="25" fill="#11121B"/><circle cx="188" cy="122" r="7.5" fill="#fff"/><circle cx="175" cy="142" r="3.4" fill="#fff" opacity=".85"/></g>
-  <ellipse cx="90" cy="166" rx="13" ry="7.5" fill="#FF7FA8" opacity=".5"/>
-  <ellipse cx="210" cy="166" rx="13" ry="7.5" fill="#FF7FA8" opacity=".5"/>
-  <path class="mc" d="M137 168 Q150 182 163 168" fill="none" stroke="#3A1027" stroke-width="6" stroke-linecap="round"/>
-  <g class="mo"><path d="M134 166 Q150 168 166 166 Q164 192 150 192 Q136 192 134 166Z" fill="#64143D"/><ellipse cx="150" cy="184" rx="9" ry="5" fill="#FF789C"/></g>
+  <g class="eye eyeL"><ellipse cx="120" cy="118" rx="18" ry="24" fill="#11121B"/><circle cx="126" cy="108" r="7.2" fill="#fff"/><circle cx="113" cy="128" r="3.2" fill="#fff" opacity=".85"/></g>
+  <g class="eye eyeR"><ellipse cx="180" cy="118" rx="18" ry="24" fill="#11121B"/><circle cx="186" cy="108" r="7.2" fill="#fff"/><circle cx="173" cy="128" r="3.2" fill="#fff" opacity=".85"/></g>
+  <ellipse cx="94" cy="150" rx="12" ry="7" fill="#FF7FA8" opacity=".55"/>
+  <ellipse cx="206" cy="150" rx="12" ry="7" fill="#FF7FA8" opacity=".55"/>
+  <path class="mc" d="M138 150 Q150 163 162 150" fill="none" stroke="#3A1027" stroke-width="6" stroke-linecap="round"/>
+  <g class="mo"><path d="M135 148 Q150 150 165 148 Q163 173 150 173 Q137 173 135 148Z" fill="#64143D"/><ellipse cx="150" cy="166" rx="8.5" ry="4.6" fill="#FF789C"/></g>
  </g>
  <g class="acc" fill="#7024D8">
-  <rect x="212" y="30" width="13" height="34" rx="6.5" transform="rotate(12 218 47)"/>
-  <rect x="238" y="42" width="13" height="34" rx="6.5" transform="rotate(34 244 59)"/>
-  <rect x="256" y="66" width="13" height="30" rx="6.5" transform="rotate(48 262 81)"/>
+  <rect x="226" y="34" width="12" height="30" rx="6" transform="rotate(20 232 49)"/>
+  <rect x="248" y="50" width="12" height="30" rx="6" transform="rotate(42 254 65)"/>
+  <rect x="262" y="76" width="12" height="26" rx="6" transform="rotate(58 268 89)"/>
  </g>
 </g></g></g>
 </svg>
