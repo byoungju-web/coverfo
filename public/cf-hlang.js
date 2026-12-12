@@ -12,6 +12,7 @@
       · 아래 칸은 말로열기 · 릴레이 · 마켓 · 📱 실용앱 4칸
    ⑧ v685 ➤ 보내기는 소리 아이콘과 같은 크기(36px) · 소리 아이콘 오른쪽에 가는 🎙 마이크 표시(움직이지 않음)
       — 마이크 표시는 소리 단추(#cf-live-btn) 안에 넣어서, 누르면 소리 아이콘과 똑같이 열림 (길게 누르기도 같음)
+   ⑨ v686 소리 아이콘과 ➤ 보내기 사이를 조금 더 띄움 (2px → 12px)
    헤더는 React 가 그리므로, 그려진 뒤에 찾아서 바꾸고 다시 그려지면 또 바꾼다. */
 (function () {
   if (window.__cfHlang) return; window.__cfHlang = 1;
@@ -98,7 +99,7 @@
     ".v4-inwrap #cf-live-btn>b.cf-mic-mark svg{width:11px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;animation:none!important}" +
     "body.cf-sori-up #cf-talk .tk-card .tk-head[data-cf-fn]{grid-template-columns:repeat(4,minmax(0,1fr))!important}" +
     /* ⑦ v684 소리 옆 ➤ 보내기 */
-    ".v4-inwrap .cf-sori-send{width:36px;height:36px;min-width:36px;margin:0 0 0 2px;padding:0;border:0;border-radius:50%;background:linear-gradient(135deg,#8b6bff,#5b3ce6);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none;box-shadow:0 4px 12px -4px rgba(91,60,230,.55);-webkit-tap-highlight-color:transparent;transition:opacity .15s,transform .15s}" +
+    ".v4-inwrap .cf-sori-send{width:36px;height:36px;min-width:36px;margin:0 0 0 12px;padding:0;border:0;border-radius:50%;background:linear-gradient(135deg,#8b6bff,#5b3ce6);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none;box-shadow:0 4px 12px -4px rgba(91,60,230,.55);-webkit-tap-highlight-color:transparent;transition:opacity .15s,transform .15s}" +
     ".v4-inwrap .cf-sori-send:active{transform:scale(.93)}.v4-inwrap .cf-sori-send.off{opacity:.38}" +
     ".v4-inwrap .cf-sori-send svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;margin-left:-2px}" +
     ".cf-bub{display:inline-flex;margin-right:6px}.cf-bub svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}";

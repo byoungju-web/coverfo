@@ -151,11 +151,9 @@ export const AssistantMessage = memo(
               </Popover>
             )}
             <div className="flex w-full items-center justify-between">
-              {usage && (
-                <div>
-                  Tokens: {usage.totalTokens} (prompt: {usage.promptTokens}, completion: {usage.completionTokens})
-                </div>
-              )}
+              {/* v686 'Tokens: … (prompt · completion)' 줄은 이용자에게 보이지 않게 지움 (크레딧은 따로 보여 줌) */}
+              <div />
+
               {(onRewind || onFork) && messageId && (
                 <div className="flex gap-2 flex-col lg:flex-row ml-auto">
                   {onRewind && (
