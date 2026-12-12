@@ -84,7 +84,7 @@ async function voicePref(env, uid) {
     if (!r.ok) return { voice: '', style: '' };
     const row = (await r.json())[0];
     const d = row && row.data && typeof row.data === 'object' ? row.data : {};
-    return { voice: VOICES.includes(d.avoice) ? d.avoice : '', style: VSTYLE[d.avstyle] ? d.avstyle : '' };
+    return { voice: VOICES.includes(d.avoice) ? d.avoice : '', style: VSTYLE[d.avstyle] ? d.avstyle : '', name: aName(d.aname) };
   } catch { return { voice: '', style: '' }; }
 }
 function applyVoice(session, pref) {
@@ -93,6 +93,23 @@ function applyVoice(session, pref) {
   if (pref.voice) out.voice = pref.voice;
   const st = VSTYLE[pref.style];
   if (st && st.speed !== 1) out.speed = st.speed;
+}
+/* v685 소리 이름 (cf_me.aname · 포도야 🧠 내 기억의 '비서 이름'과 같은 값 · 12자 · 글자·숫자·띄어쓰기만) */
+function aName(v) { return String(v || '').replace(/[^0-9A-Za-z가-힣 ]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12); }
+async function nameSave(env, uid, b) {
+  const c = sb(env);
+  if (!c) return json({ error: '저장소 설정이 없어요' }, 500);
+  const h = { apikey: c.svc, Authorization: 'Bearer ' + c.svc, 'Content-Type': 'application/json' };
+  let d = null;
+  try {
+    const r = await fetch(c.url + '/rest/v1/cf_me?select=data&user_id=eq.' + encodeURIComponent(uid) + '&limit=1', { headers: h });
+    if (!r.ok) return json({ error: '읽지 못했어요 (' + r.status + ')' }, 500);
+    const row = (await r.json())[0]; d = row && row.data && typeof row.data === 'object' ? row.data : {};
+  } catch { return json({ error: '읽지 못했어요' }, 500); }
+  d.aname = aName(b.name);
+  const w = await fetch(c.url + '/rest/v1/cf_me', { method: 'POST', headers: Object.assign({ Prefer: 'resolution=merge-duplicates,return=minimal' }, h), body: JSON.stringify({ user_id: uid, data: d, updated_at: new Date().toISOString() }) });
+  if (!w.ok) return json({ error: '저장하지 못했어요 (' + w.status + ')' }, 500);
+  return json({ ok: true, name: d.aname });
 }
 /* 목소리 · 스타일 저장 (다른 소리 설정은 그대로 두고 두 값만 바꿈) */
 async function voiceSave(env, uid, b) {
@@ -346,7 +363,8 @@ async function personaLine(env, uid, hasWakeName) {
   const one = (v, n) => String(v || '').replace(/[\u0000-\u001f"]/g, ' ').trim().slice(0, n);
   const P = [];
   const an = one(m.aname, 12);
-  if (an && !hasWakeName) P.push(`Your name is "${an}".`);
+  /* v685 이름 고르기: 소리 화면에서 고른 이름(cf_me.aname)은 소리 앱(부르는 이름이 따로 있어도)에서도 내 이름으로 씀 */
+  if (an) P.push(hasWakeName ? `Your own name is "${an}" (introduce yourself as "${an}", not as 소리). The user may also call you "${an}".` : `Your name is "${an}" (introduce yourself as "${an}", not as 소리).`);
   const un = one(m.name, 30);
   if (un) P.push(`Address the user as "${un}".`);
   if (SPEAK[m.aspeak]) P.push(SPEAK[m.aspeak]);
@@ -748,7 +766,8 @@ export async function onRequestPost(context) {
 
   if (op === 'end') { if (call) await hangup(env, call); return json({ ok: true }); }
   /* v544 🎙 소리 목소리 · 말하는 스타일 (무료) */
-  if (op === 'voice_get') { const p = await voicePref(env, uid); return json({ ok: true, voice: p.voice || VOICE, style: p.style, voices: VOICES }); }
+  if (op === 'voice_get') { const p = await voicePref(env, uid); return json({ ok: true, voice: p.voice || VOICE, style: p.style, name: p.name || '', voices: VOICES }); }
+  if (op === 'name_set') return nameSave(env, uid, b);   /* v685 소리 이름 고르기 (무료) */
   if (op === 'voice_set') return voiceSave(env, uid, b);
 
   if (op === 'tick') {

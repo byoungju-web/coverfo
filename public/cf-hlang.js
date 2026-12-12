@@ -10,6 +10,8 @@
    ⑥ v681 🎙 자리에 🟣 소리 아이콘 (누르기 = 소리 대화 · 길게 = 빠른 받아쓰기) · 아래 4칸의 소리 칸은 위로 옮겨서 3칸
    ⑦ v684 소리 아이콘 옆에 ➤ 보내기 — 입력칸에 쓴 글을 소리에게 (말한 것처럼 · window.cfSoriAsk) 보내 소리 대화로 이어 감
       · 아래 칸은 말로열기 · 릴레이 · 마켓 · 📱 실용앱 4칸
+   ⑧ v685 ➤ 보내기는 소리 아이콘과 같은 크기(36px) · 소리 아이콘 오른쪽에 가는 🎙 마이크 표시(움직이지 않음)
+      — 마이크 표시는 소리 단추(#cf-live-btn) 안에 넣어서, 누르면 소리 아이콘과 똑같이 열림 (길게 누르기도 같음)
    헤더는 React 가 그리므로, 그려진 뒤에 찾아서 바꾸고 다시 그려지면 또 바꾼다. */
 (function () {
   if (window.__cfHlang) return; window.__cfHlang = 1;
@@ -88,15 +90,17 @@
     ".v4-inwrap.cf-in2 .cf-action-btn.ask .low-tag{display:none}" +
     /* ⑥ v681 🎙 대신 소리 아이콘 · 아래 4칸은 3칸으로 */
     ".v4-inwrap.cf-sori-in button[data-cf-mic],.v4-inwrap.cf-sori-in button[title='음성 입력']{display:none!important}" +
-    ".v4-inwrap #cf-live-btn{width:42px!important;height:42px!important;min-width:42px;padding:0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important;border-radius:12px!important;display:inline-flex!important;align-items:center;justify-content:center;cursor:pointer;position:relative;flex:none}" +
+    ".v4-inwrap #cf-live-btn{width:auto!important;height:42px!important;min-width:42px;gap:0;padding:0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important;border-radius:12px!important;display:inline-flex!important;align-items:center;justify-content:center;cursor:pointer;position:relative;flex:none}" +
     ".v4-inwrap #cf-live-btn>span{display:none!important}" +
     ".v4-inwrap #cf-live-btn>i{display:flex;width:40px;height:40px;align-items:center;justify-content:center;font-style:normal}" +
     ".v4-inwrap #cf-live-btn svg.tk-sori{width:36px!important;height:36px!important}" +
+    ".v4-inwrap #cf-live-btn>b.cf-mic-mark{display:inline-flex;align-items:center;justify-content:center;width:12px;height:40px;margin:0 2px 0 -2px;color:#7c5cff;animation:none!important;transform:none!important;pointer-events:none}" +
+    ".v4-inwrap #cf-live-btn>b.cf-mic-mark svg{width:11px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;animation:none!important}" +
     "body.cf-sori-up #cf-talk .tk-card .tk-head[data-cf-fn]{grid-template-columns:repeat(4,minmax(0,1fr))!important}" +
     /* ⑦ v684 소리 옆 ➤ 보내기 */
-    ".v4-inwrap .cf-sori-send{width:40px;height:40px;min-width:40px;margin:0 0 0 2px;padding:0;border:0;border-radius:50%;background:linear-gradient(135deg,#8b6bff,#5b3ce6);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none;box-shadow:0 4px 12px -4px rgba(91,60,230,.55);-webkit-tap-highlight-color:transparent;transition:opacity .15s,transform .15s}" +
+    ".v4-inwrap .cf-sori-send{width:36px;height:36px;min-width:36px;margin:0 0 0 2px;padding:0;border:0;border-radius:50%;background:linear-gradient(135deg,#8b6bff,#5b3ce6);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none;box-shadow:0 4px 12px -4px rgba(91,60,230,.55);-webkit-tap-highlight-color:transparent;transition:opacity .15s,transform .15s}" +
     ".v4-inwrap .cf-sori-send:active{transform:scale(.93)}.v4-inwrap .cf-sori-send.off{opacity:.38}" +
-    ".v4-inwrap .cf-sori-send svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;margin-left:-2px}" +
+    ".v4-inwrap .cf-sori-send svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;margin-left:-2px}" +
     ".cf-bub{display:inline-flex;margin-right:6px}.cf-bub svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}";
   (document.head || document.documentElement).appendChild(css);
 
@@ -119,6 +123,10 @@
     if (mic && live && mic.parentNode) {
       if (mic.nextSibling !== live) mic.parentNode.insertBefore(live, mic.nextSibling);
       w.classList.add("cf-sori-in"); document.body.classList.add("cf-sori-up");
+    }
+    /* ⑧ v685 소리 아이콘 오른쪽 가는 마이크 표시 (단추 안 · 누르면 소리와 같음) */
+    if (live && w.contains(live) && !live.querySelector("b.cf-mic-mark")) {
+      var mk = document.createElement("b"); mk.className = "cf-mic-mark"; mk.setAttribute("aria-hidden", "true"); mk.innerHTML = MIC; live.appendChild(mk);
     }
     /* ⑦ v684 ➤ 보내기 — 소리 아이콘 바로 옆 · 쓴 글을 소리에게 보내 소리 대화로 (글이 없으면 입력칸으로) */
     if (live && live.parentNode && w.contains(live)) {
@@ -143,6 +151,7 @@
       sendOn(snd, box);
     }
   }
+  var MIC = '<svg viewBox="0 0 11 20"><rect x="3" y="1" width="5" height="10" rx="2.5"/><path d="M1 9a4.5 4.5 0 0 0 9 0M5.5 13.5V19"/></svg>';
   var SEND = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12 5l7 7-7 7"/></svg>';
   function sendOn(b, bx) { try { b.classList.toggle("off", !String(bx.value || "").trim()); } catch (e) {} }
 
