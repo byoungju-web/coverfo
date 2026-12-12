@@ -8,6 +8,8 @@
    ⑤ v678 보내기(종이비행기) 단추는 지움 — 🎙 말하기는 바로 실행(비서·장소 목록·앱 열기), '무엇이든 물어보기'는 chat (2026-12-12 결정).
       키보드 Enter 는 지금처럼 🎙 와 같은 길
    ⑥ v681 🎙 자리에 🟣 소리 아이콘 (누르기 = 소리 대화 · 길게 = 빠른 받아쓰기) · 아래 4칸의 소리 칸은 위로 옮겨서 3칸
+   ⑦ v684 소리 아이콘 옆에 ➤ 보내기 — 입력칸에 쓴 글을 소리에게 (말한 것처럼 · window.cfSoriAsk) 보내 소리 대화로 이어 감
+      · 아래 칸은 말로열기 · 릴레이 · 마켓 · 📱 실용앱 4칸
    헤더는 React 가 그리므로, 그려진 뒤에 찾아서 바꾸고 다시 그려지면 또 바꾼다. */
 (function () {
   if (window.__cfHlang) return; window.__cfHlang = 1;
@@ -90,7 +92,11 @@
     ".v4-inwrap #cf-live-btn>span{display:none!important}" +
     ".v4-inwrap #cf-live-btn>i{display:flex;width:40px;height:40px;align-items:center;justify-content:center;font-style:normal}" +
     ".v4-inwrap #cf-live-btn svg.tk-sori{width:36px!important;height:36px!important}" +
-    "body.cf-sori-up #cf-talk .tk-card .tk-head[data-cf-fn]{grid-template-columns:repeat(3,minmax(0,1fr))!important}" +
+    "body.cf-sori-up #cf-talk .tk-card .tk-head[data-cf-fn]{grid-template-columns:repeat(4,minmax(0,1fr))!important}" +
+    /* ⑦ v684 소리 옆 ➤ 보내기 */
+    ".v4-inwrap .cf-sori-send{width:40px;height:40px;min-width:40px;margin:0 0 0 2px;padding:0;border:0;border-radius:50%;background:linear-gradient(135deg,#8b6bff,#5b3ce6);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none;box-shadow:0 4px 12px -4px rgba(91,60,230,.55);-webkit-tap-highlight-color:transparent;transition:opacity .15s,transform .15s}" +
+    ".v4-inwrap .cf-sori-send:active{transform:scale(.93)}.v4-inwrap .cf-sori-send.off{opacity:.38}" +
+    ".v4-inwrap .cf-sori-send svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;margin-left:-2px}" +
     ".cf-bub{display:inline-flex;margin-right:6px}.cf-bub svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}";
   (document.head || document.documentElement).appendChild(css);
 
@@ -114,7 +120,31 @@
       if (mic.nextSibling !== live) mic.parentNode.insertBefore(live, mic.nextSibling);
       w.classList.add("cf-sori-in"); document.body.classList.add("cf-sori-up");
     }
+    /* ⑦ v684 ➤ 보내기 — 소리 아이콘 바로 옆 · 쓴 글을 소리에게 보내 소리 대화로 (글이 없으면 입력칸으로) */
+    if (live && live.parentNode && w.contains(live)) {
+      var snd = w.querySelector(".cf-sori-send");
+      if (!snd) {
+        snd = document.createElement("button"); snd.type = "button"; snd.className = "cf-sori-send off";
+        snd.title = "소리에게 보내기"; snd.setAttribute("aria-label", "입력한 글을 소리에게 보내기");
+        snd.innerHTML = SEND;
+        snd.addEventListener("click", function (e) {
+          e.preventDefault(); e.stopPropagation();
+          var bx = w.querySelector('textarea[placeholder*="시켜만"]'); if (!bx) return;
+          var tx = String(bx.value || "").trim();
+          if (!tx) { try { bx.focus(); } catch (x) {} return; }
+          if (typeof window.cfSoriAsk !== "function") return;
+          try { var vs = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set; vs.call(bx, ""); bx.dispatchEvent(new Event("input", { bubbles: true })); bx.blur(); } catch (x) {}
+          sendOn(snd, bx);
+          window.cfSoriAsk(tx);
+        });
+      }
+      if (live.nextSibling !== snd) live.parentNode.insertBefore(snd, live.nextSibling);
+      if (!box.__cfSendOn) { box.__cfSendOn = 1; box.addEventListener("input", function () { sendOn(snd, box); }); }
+      sendOn(snd, box);
+    }
   }
+  var SEND = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12 5l7 7-7 7"/></svg>';
+  function sendOn(b, bx) { try { b.classList.toggle("off", !String(bx.value || "").trim()); } catch (e) {} }
 
   var t = 0;
   function apply() { try { hinput(); } catch (e) {} var h = document.querySelector("header"); if (!h) return; try { brand(h); } catch (e) {} try { langBox(h); var b = document.getElementById("cf-hlang"); if (b) place(h, b); } catch (e) {} try { hinput(); } catch (e) {} }
