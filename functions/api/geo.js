@@ -22,6 +22,12 @@ export async function onRequestGet({ request, env }) {
     if (!(oh === 'coverfo.com' || oh.endsWith('.coverfo.com') || oh.endsWith('.pages.dev'))) return json({ ok: false }, 403);
   }
 
+  /* v680 ?cfg=1 — 카카오 JavaScript 키만 (홈의 📍 가게 화면이 카카오 지도를 그리고 카카오내비를 바로 열 때 씀 · 장소 검색은 하지 않음) */
+  if (new URL(request.url).searchParams.get('cfg') === '1') {
+    const js0 = String(env.KAKAO_JS_KEY || '').trim();
+    return json({ ok: true, js: /^[A-Za-z0-9_-]{16,80}$/.test(js0) ? js0 : '' });
+  }
+
   const q = String(new URL(request.url).searchParams.get('q') || '').trim().slice(0, 100);
   if (!q) return json({ ok: false }, 400);
 
