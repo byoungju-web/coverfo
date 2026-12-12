@@ -7,6 +7,7 @@
       (색은 그대로 · 단추가 하는 일도 그대로 — 보내기는 입력칸 Enter 와 같은 길)
    ⑤ v678 보내기(종이비행기) 단추는 지움 — 🎙 말하기는 바로 실행(비서·장소 목록·앱 열기), '무엇이든 물어보기'는 chat (2026-12-12 결정).
       키보드 Enter 는 지금처럼 🎙 와 같은 길
+   ⑥ v681 🎙 자리에 🟣 소리 아이콘 (누르기 = 소리 대화 · 길게 = 빠른 받아쓰기) · 아래 4칸의 소리 칸은 위로 옮겨서 3칸
    헤더는 React 가 그리므로, 그려진 뒤에 찾아서 바꾸고 다시 그려지면 또 바꾼다. */
 (function () {
   if (window.__cfHlang) return; window.__cfHlang = 1;
@@ -83,6 +84,13 @@
     ".v4-inwrap.cf-in2 .cf-action-row>.cf-action-btn{width:100%!important;min-height:48px;margin:0!important;justify-content:center;text-align:center;flex-wrap:wrap}" +
     ".v4-inwrap.cf-in2 .cf-action-row>.cf-action-btn[style*='display: none']{display:none!important}" +
     ".v4-inwrap.cf-in2 .cf-action-btn.ask .low-tag{display:none}" +
+    /* ⑥ v681 🎙 대신 소리 아이콘 · 아래 4칸은 3칸으로 */
+    ".v4-inwrap.cf-sori-in button[data-cf-mic],.v4-inwrap.cf-sori-in button[title='음성 입력']{display:none!important}" +
+    ".v4-inwrap #cf-live-btn{width:42px!important;height:42px!important;min-width:42px;padding:0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important;border-radius:12px!important;display:inline-flex!important;align-items:center;justify-content:center;cursor:pointer;position:relative;flex:none}" +
+    ".v4-inwrap #cf-live-btn>span{display:none!important}" +
+    ".v4-inwrap #cf-live-btn>i{display:flex;width:40px;height:40px;align-items:center;justify-content:center;font-style:normal}" +
+    ".v4-inwrap #cf-live-btn svg.tk-sori{width:36px!important;height:36px!important}" +
+    "body.cf-sori-up #cf-talk .tk-card .tk-head[data-cf-fn]{grid-template-columns:repeat(3,minmax(0,1fr))!important}" +
     ".cf-bub{display:inline-flex;margin-right:6px}.cf-bub svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}";
   (document.head || document.documentElement).appendChild(css);
 
@@ -97,6 +105,15 @@
     if (!box.__cfFit) { box.__cfFit = 1; try { box.rows = 1; box.style.height = "auto"; box.style.height = Math.max(34, box.scrollHeight) + "px"; } catch (e) {} }   /* v654 입력칸 높이 다시 맞춤 (낮아진 최소 높이) */
     var ask = w.querySelector(".cf-action-btn.ask");
     if (ask && !ask.querySelector(".cf-bub")) { var i = document.createElement("span"); i.className = "cf-bub"; i.innerHTML = BUB; ask.insertBefore(i, ask.firstChild); }
+    /* ⑥ v681 입력칸 🎙 자리에 🟣 소리 아이콘 — 아래 칸(말로열기·릴레이·마켓·소리)의 소리 단추(#cf-live-btn)를 그대로 옮겨 옴
+       누르기 = 소리 대화(지금처럼) · 0.6초 길게 누르기 = 빠른 받아쓰기(숨긴 🎙) — 단추가 하는 일은 landing 의 #cf-live-btn 처리 그대로
+       소리 앱(안드로이드)도 같은 coverfo 화면을 쓰므로 똑같이 바뀐다 */
+    var mic = w.querySelector("button[data-cf-mic]") || w.querySelector('button[title="음성 입력"]');
+    var live = document.getElementById("cf-live-btn");
+    if (mic && live && mic.parentNode) {
+      if (mic.nextSibling !== live) mic.parentNode.insertBefore(live, mic.nextSibling);
+      w.classList.add("cf-sori-in"); document.body.classList.add("cf-sori-up");
+    }
   }
 
   var t = 0;
