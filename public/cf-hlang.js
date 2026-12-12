@@ -5,6 +5,8 @@
    ③ v652 헤더 줄: 포도 아이콘·podoya 를 메뉴 단추 바로 옆(왼쪽)으로 · 로그인 단추는 오른쪽 끝
    ④ v652 홈 입력칸 모양: 위 = 입력칸 + 보내기(종이비행기) · 점선 · [＋][사진][마이크] · 아래 = [무엇이든 물어보기][앱 생성하기 · 3D · 영상]
       (색은 그대로 · 단추가 하는 일도 그대로 — 보내기는 입력칸 Enter 와 같은 길)
+   ⑤ v678 보내기(종이비행기) 단추는 지움 — 🎙 말하기는 바로 실행(비서·장소 목록·앱 열기), '무엇이든 물어보기'는 chat (2026-12-12 결정).
+      키보드 Enter 는 지금처럼 🎙 와 같은 길
    헤더는 React 가 그리므로, 그려진 뒤에 찾아서 바꾸고 다시 그려지면 또 바꾼다. */
 (function () {
   if (window.__cfHlang) return; window.__cfHlang = 1;
@@ -67,7 +69,7 @@
     "header>div:first-child>#cf-menu-btn{order:0}header>div:first-child>div.flex.items-center.gap-3{order:1}" +
     "header>div:first-child>#cf-auth{order:3;margin-left:auto}header>div:first-child>div:not(.gap-3):not(#cf-auth){order:4}" +
     /* ④ 홈 입력칸 */
-    ".v4-inwrap.cf-in2 textarea{padding-right:54px!important}" +
+    ".v4-inwrap.cf-in2 textarea{padding-right:12px!important}" +   /* v678 보내기 단추 자리 비움 */
     ".v4-inwrap.cf-in2 .relative>.absolute.right-0.top-0{display:none!important}" +
     ".v4-inwrap .cf-send{position:absolute;top:-6px;right:-6px;z-index:2;width:44px;height:44px;border:0;border-radius:50%;background:#d9d2f1;color:#fff;display:grid;place-items:center;cursor:pointer;transition:background .15s}" +
     ".v4-inwrap .cf-send.on{background:#7c3aed}.v4-inwrap .cf-send svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}" +
@@ -85,22 +87,12 @@
   (document.head || document.documentElement).appendChild(css);
 
   /* ④ 홈 입력칸 */
-  var SEND = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4z"/></svg>';
   var BUB = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>';
   function hinput() {
     var w = document.querySelector(".v4-inwrap"); if (!w) return;
     var box = w.querySelector('textarea[placeholder*="시켜만"]'); if (!box || !box.parentNode) return;
     var rel = box.parentNode;
-    if (!rel.querySelector(".cf-send")) {
-      var b = document.createElement("button"); b.type = "button"; b.className = "cf-send"; b.setAttribute("aria-label", "보내기"); b.innerHTML = SEND;
-      b.addEventListener("click", function () {
-        if (!box.value.trim()) { try { box.focus(); } catch (e) {} return; }
-        try { box.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true, cancelable: true })); } catch (e) {}
-      });
-      rel.appendChild(b);
-      var on = function () { b.classList.toggle("on", !!box.value.trim()); };
-      box.addEventListener("input", on); setInterval(on, 800);
-    }
+    var oldSend = rel.querySelector(".cf-send"); if (oldSend) oldSend.parentNode.removeChild(oldSend);   /* v678 보내기 단추 지움 */
     w.classList.add("cf-in2");
     if (!box.__cfFit) { box.__cfFit = 1; try { box.rows = 1; box.style.height = "auto"; box.style.height = Math.max(34, box.scrollHeight) + "px"; } catch (e) {} }   /* v654 입력칸 높이 다시 맞춤 (낮아진 최소 높이) */
     var ask = w.querySelector(".cf-action-btn.ask");
