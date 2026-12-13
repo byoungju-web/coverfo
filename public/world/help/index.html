@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>🆘 World Help / SOS · 해외 긴급 도움 · coverfo</title>
+<!-- coverfo 🆘 World Help / SOS — public/world/help/index.html (v706 · 2026-12-13)
+     · 보내 주신 coverfo.com/world/help 시안 모양 (머리줄 · 경고 · 소개 · SOS 버튼 · 긴급 유형 · 문장 카드 · 내 안전 정보 · 가까운 안전 장소 · 이용 방법 · 안전 기준 · 요금)
+     · 실제로 동작하는 것 (로그인 없이 · 서버 없이 폰에서 바로 — 위급할 때 막히지 않게)
+       🆘 SOS 길게 누르기 → 지금 있는 나라의 진짜 긴급번호(경찰 · 구급 · 소방 · 관광경찰) 바로 걸기 + 외교부 영사콜센터 + 내 위치(지도 링크 · 복사 · 가족에게 문자)
+          · 나라는 Cloudflare /cdn-cgi/trace 의 loc 로 자동, 직접 바꿀 수 있음 · 번호는 각국 정부 · 외교부 · 각국 외교부 여행안내 기준(2026-12 확인)
+       🗣 긴급 문장 카드 6개 × 8개 언어 — 미리 넣은 번역(AI 아님 · 서버 안 거침) · 🔊 폰 목소리 · 크게 보여주기
+       📍 가까운 병원 · 약국 · 경찰서 · 한국 대사관 — 내 위치로 지도 앱 검색 열기 (가짜 장소 · 가짜 번호 없음)
+       👪 비상 연락처 — 이 폰에만 저장 · 위치 문자 보내기 · 🛂 AI Passport(알러지 카드) · 🩺 건강비서 연결
+       ✍️ 내 문장 번역 — /api/world op=say (로그인 · 0.1 크레딧) — 이것만 서버 사용
+     · 사실과 같게: 시안의 '현지 비서 매칭 · 나팟 비서 · ★4.9 · 도움 312회' · '구급 차량 10분 후 도착' 같은 가짜 대화 · 가짜 병원 목록과 가짜 전화번호
+       · '한 번 도움받으면 평생 안 떠남' · '검증된 현지 비서' · 안심 플랜 월 4,900원 · 보험 연동 · 혈액형 공유 · 배포 구조 칸은 넣지 않음
+       · coverfo 가 구조대를 보내거나 대신 신고하지 않는다고 맨 위에 밝힘 · 결제 · 충전 코드는 건드리지 않는다 -->
+<meta name="theme-color" content="#FFFFFF">
+<style>
+:root{--sos:#E11D2E;--sosD:#B81220;--sosS:#FFF1F2;--safe:#1D5FD1;--safeS:#EEF4FF;--ink:#172033;--muted:#5F6B7D;--line:#DFE6EF;--paper:#F6F8FB;--mint:#E8F8EF;--amber:#FFF7E8}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;padding:0;background:#172033}
+body{font-family:"Noto Sans KR",system-ui,-apple-system,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit}button{cursor:pointer}
+a{color:inherit}
+.app{margin:0 auto;min-height:100dvh;width:100%;max-width:430px;background:var(--paper)}
+header{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.96);border-bottom:1px solid var(--line);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.top{display:flex;align-items:center;gap:8px;padding:10px 12px}
+.lg{width:38px;height:38px;border-radius:12px;background:var(--sos);color:#fff;display:grid;place-items:center;font-weight:900;font-size:12px;flex:none}
+.tt{flex:1;min-width:0}.tt b{display:block;font-size:14px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tt small{font-size:11px;color:var(--muted)}
+.xb{width:36px;height:36px;border:0;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.1);display:grid;place-items:center;flex:none}
+main{padding:12px 12px 40px}
+.warn{display:flex;gap:8px;border-radius:16px;border:1px solid #FDE68A;background:var(--amber);padding:11px 12px;font-size:13px;line-height:1.6;color:#6C4A08}.warn b{color:#7C2D12}
+h1{margin:16px 0 0;font-size:29px;line-height:1.15;font-weight:900;letter-spacing:-.03em;word-break:keep-all}h1 span{color:var(--sos)}
+.lead{margin:10px 0 0;font-size:15px;line-height:1.7;color:var(--muted)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.tags span{border-radius:999px;background:#fff;padding:6px 10px;font-size:11.5px;font-weight:800;color:var(--muted)}
+.card{margin-top:14px;border-radius:26px;background:#fff;border:1px solid var(--line);overflow:hidden;box-shadow:0 10px 28px rgba(23,32,51,.06)}
+.ch{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--sosS);padding:13px 16px}.ch small{display:block;font-size:11px;font-weight:800;color:var(--sos)}.ch b{font-size:17px;font-weight:900}
+.co{border:1px solid #FECACA;border-radius:999px;background:#fff;padding:7px 10px;font-size:12.5px;font-weight:800;max-width:150px}
+.sosw{padding:18px 16px 20px;text-align:center}
+.sosb{position:relative;margin:6px auto 0;width:180px;height:180px;border:0;border-radius:50%;background:var(--sos);color:#fff;display:grid;place-items:center;animation:pulse 1.8s ease-in-out infinite;touch-action:none;-webkit-user-select:none;user-select:none}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(225,29,46,.3)}50%{box-shadow:0 0 0 16px rgba(225,29,46,0)}}
+.sosb .ring{position:absolute;inset:0;border-radius:50%}
+.sosb .lbl{position:relative}.sosb .lbl b{display:block;font-size:38px;letter-spacing:.12em;font-weight:900}.sosb .lbl small{display:block;margin-top:2px;font-size:12px;font-weight:800}
+.bar{margin:14px auto 0;max-width:300px;height:8px;border-radius:999px;background:#EEF1F5;overflow:hidden}.bar i{display:block;height:100%;background:var(--sos);width:0}
+.hint{margin:10px 0 0;font-size:13.5px;font-weight:800}
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 16px 16px}
+.call{display:flex;align-items:center;gap:8px;border-radius:16px;padding:12px;text-decoration:none;font-weight:900;font-size:14px}
+.call span{font-size:22px}.call small{display:block;font-size:11.5px;font-weight:700;opacity:.8}.call b{display:block;font-size:19px;letter-spacing:.02em}
+.c1{background:var(--sos);color:#fff}.c2{background:var(--safeS);color:var(--safe)}.c3{background:#FFF7ED;color:#C2410C}.c4{background:var(--mint);color:#047857}
+.src{padding:0 16px 14px;font-size:11.5px;color:var(--muted);line-height:1.5}
+h2{margin:26px 0 0;font-size:23px;font-weight:900;letter-spacing:-.02em}
+.sub{margin:5px 0 0;font-size:13px;color:var(--muted);line-height:1.6}
+.box{margin-top:12px;border-radius:24px;background:#fff;border:1px solid var(--line);padding:14px}
+.types{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.types button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 13px;font-size:13.5px;font-weight:800;color:var(--ink)}.types button.on{background:var(--sos);border-color:var(--sos);color:#fff}
+.steps{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:9px}.steps li{display:flex;gap:10px;font-size:14px;line-height:1.6}.steps i{flex:none;width:24px;height:24px;border-radius:50%;background:var(--safe);color:#fff;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:12px;margin-top:1px}
+.say{margin-top:12px;border-radius:18px;background:var(--safeS);padding:13px}
+.say small{font-size:12px;font-weight:800;color:var(--safe)}.say .ko{margin:6px 0 0;font-size:17px;font-weight:900;line-height:1.5}.say .lo{margin:6px 0 0;font-size:19px;font-weight:900;color:var(--safe);line-height:1.5;word-break:break-word}.say .pr{margin:3px 0 0;font-size:13px;color:var(--muted)}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.btns button,.btns a{border:0;border-radius:999px;background:#fff;padding:8px 12px;font-size:13px;font-weight:800;color:var(--ink);text-decoration:none;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.lsel{display:flex;gap:5px;overflow-x:auto;margin-top:10px;scrollbar-width:none}.lsel::-webkit-scrollbar{display:none}.lsel button{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 10px;font-size:12.5px;font-weight:800;color:var(--ink)}.lsel button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.phr{margin-top:12px;border-radius:24px;background:var(--sos);padding:14px;color:#fff}.phr h3{margin:0;font-size:19px}.phr .sub{color:rgba(255,255,255,.85)}
+.pc{margin-top:8px;border-radius:16px;background:#fff;color:var(--ink);padding:12px;display:flex;gap:10px;align-items:flex-start}
+.pc div{flex:1;min-width:0}.pc b{display:block;font-size:14.5px}.pc p{margin:3px 0 0;font-size:16px;font-weight:900;color:var(--safe);word-break:break-word}.pc small{display:block;margin-top:2px;font-size:12px;color:var(--muted)}
+.pc .ib{flex:none;display:grid;gap:5px}.pc .ib button{width:38px;height:38px;border:0;border-radius:50%;background:#F1F5F9;font-size:15px}
+.mine{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.mine a{display:block;border-radius:16px;background:var(--paper);padding:12px;text-decoration:none}.mine a b{display:block;font-size:14px}.mine a small{font-size:12px;color:var(--muted)}
+.lab{display:block;margin-top:10px;font-size:12.5px;font-weight:800}
+.fd{width:100%;margin-top:5px;border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-size:14px;outline:none;background:#fff;color:var(--ink)}.fd:focus{border-color:var(--safe)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bk{border:0;border-radius:999px;background:var(--ink);color:#fff;padding:11px 15px;font-weight:800;font-size:13.5px}.bs{border:0;border-radius:999px;background:var(--safe);color:#fff;padding:11px 15px;font-weight:800;font-size:13.5px}
+.bk:disabled,.bs:disabled{opacity:.5}
+.msg{margin:8px 0 0;font-size:12.5px;font-weight:700;border-radius:10px;padding:8px 10px}.msg.ok{color:#047857;background:var(--mint)}.msg.no{color:#B42318;background:#FEF3F2}
+.near{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.near a{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:16px;background:#fff;padding:12px;text-decoration:none}.near span{font-size:22px}.near b{display:block;font-size:14px}.near small{font-size:11.5px;color:var(--muted)}
+.loc{margin-top:10px;border-radius:14px;background:var(--paper);padding:10px 12px;font-size:12.5px;line-height:1.6;word-break:break-all}
+.how{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}.how li{display:flex;gap:10px}.how i{flex:none;width:30px;height:30px;border-radius:50%;background:var(--sosS);color:var(--sos);font-style:normal;font-weight:900;display:grid;place-items:center}.how b{display:block;font-size:14px}.how small{font-size:12.5px;color:var(--muted)}
+.chk{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}.chk li{display:flex;gap:8px;font-size:13.5px;line-height:1.55}.chk li:before{content:"✓";color:#10B981;font-weight:900}
+.soon{display:inline-block;border-radius:999px;background:#EEF1F7;color:#6B7590;padding:3px 8px;font-size:11px;font-weight:800}
+.price{display:grid;gap:8px;margin-top:12px}.price div{display:flex;justify-content:space-between;gap:8px;border-radius:14px;border:1px solid var(--line);background:#fff;padding:11px 12px;font-size:13.5px}.price b{white-space:nowrap}
+.ov{position:fixed;inset:0;z-index:70;max-width:430px;margin:0 auto;background:#fff;overflow-y:auto;padding:14px 14px 30px}
+.ov .oh{display:flex;align-items:center;justify-content:space-between;gap:8px}.ov .oh b{font-size:20px;font-weight:900;color:var(--sos)}
+.big{position:fixed;inset:0;z-index:80;max-width:430px;margin:0 auto;background:#fff;display:flex;flex-direction:column;justify-content:center;padding:24px;text-align:center}
+.big p{margin:0;font-size:34px;line-height:1.35;font-weight:900;word-break:break-word}.big small{display:block;margin-top:14px;font-size:16px;color:var(--muted)}.big button{margin-top:26px}
+footer{border-top:1px solid var(--line);background:#fff;padding:16px 12px 26px;text-align:center;font-size:11.5px;color:var(--muted);line-height:1.6}
+:focus-visible{outline:3px solid var(--safe);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header><div class="top"><span class="lg" aria-hidden="true">SOS</span><div class="tt"><b>coverfo.com/world/help</b><small>World Help / SOS · 해외 긴급 도움</small></div><button type="button" class="xb" id="x" aria-label="닫기"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div></header>
+  <main>
+    <div class="warn" role="note"><span aria-hidden="true">⚠️</span><span><b>coverfo 는 구조대를 보내거나 대신 신고하지 않아요.</b> 생명이 위급하면 지금 바로 아래 긴급번호에 전화하세요. 이 화면은 번호 · 위치 · 현지어 문장을 빨리 찾게 도와줘요.</span></div>
+
+    <section>
+      <h1>해외에서<br>도움이 필요할 때,<br><span>SOS 하나로 시작해요.</span></h1>
+      <p class="lead">여권을 잃어버렸을 때, 병원에 가야 할 때, 택시 기사와 다툼이 생겼을 때 — 그 나라 긴급번호, 한국 영사콜센터, 내 위치, 현지어 문장을 한 화면에서 바로 써요.</p>
+      <div class="tags"><span>✓ 로그인 없이</span><span>✓ 위치는 내 폰에서만</span><span>✓ 녹음하지 않음</span><span>✓ 무료</span></div>
+    </section>
+
+    <section class="card" id="sos" aria-label="SOS">
+      <div class="ch"><div><small>EMERGENCY</small><b>지금 도움이 필요해요</b></div><select class="co" id="co" aria-label="지금 있는 나라"></select></div>
+      <div class="sosw">
+        <button type="button" class="sosb" id="sosB" aria-label="SOS — 길게 누르면 긴급 화면이 열려요 (짧게 두 번 눌러도 열려요)"><span class="ring" id="ring"></span><span class="lbl"><b>SOS</b><small id="sosL">길게 누르기</small></span></button>
+        <div class="bar"><i id="bar"></i></div>
+        <p class="hint" id="hint">버튼을 1.5초 누르면 긴급번호 화면이 열려요</p>
+      </div>
+      <div class="quick" id="quick"></div>
+      <p class="src" id="src"></p>
+    </section>
+
+    <section id="types">
+      <h2>무슨 일이 생겼나요?</h2>
+      <p class="sub">고르면 먼저 할 일과 현지어로 말할 문장을 보여 줘요.</p>
+      <div class="types" id="tps"></div>
+      <div class="box"><b id="tT"></b><ol class="steps" id="tS"></ol>
+        <div class="say"><small>🗣 이렇게 말해 보세요 · <span id="tLn"></span></small><p class="ko" id="tKo"></p><p class="lo" id="tLo"></p><p class="pr" id="tPr"></p><div class="btns"><button type="button" id="tSay">🔊 들려주기</button><button type="button" id="tBig">🔎 크게 보여주기</button><span id="tCall"></span></div></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="phr">
+        <h3>긴급 문장 카드</h3><p class="sub">미리 넣어 둔 번역이라 인터넷이 느려도 바로 보여요. 화면을 보여 주거나 🔊 로 들려주세요.</p>
+        <div class="lsel" id="lsel"></div>
+        <div id="cards"></div>
+      </div>
+      <div class="box">
+        <b>✍️ 내 문장을 현지어로</b><p class="sub">목록에 없는 말은 AI 가 바꿔 줘요 (로그인 · 0.1 크레딧). 병 · 약 · 알러지 같은 건강 정보는 적지 마세요 — 알러지는 🛂 AI Passport 카드(무료)를 써 주세요.</p>
+        <input class="fd" id="myIn" maxlength="200" placeholder="예) 지갑을 택시에 두고 내렸어요">
+        <button type="button" class="bs" id="myGo" style="width:100%;margin-top:8px">🗣 바꾸기 · 0.1 크레딧</button>
+        <p class="msg no" id="myMsg" hidden></p>
+        <div class="say" id="myOut" hidden><small>현지어</small><p class="lo" id="myT"></p><p class="pr" id="myP"></p><div class="btns"><button type="button" id="mySay">🔊 들려주기</button><button type="button" id="myBig">🔎 크게 보여주기</button></div></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>가까운 안전 장소</h2>
+      <p class="sub">내 위치로 지도 앱에서 바로 찾아요. 진료 시간 · 전화번호는 지도에서 꼭 확인하세요.</p>
+      <div class="near" id="near"></div>
+      <button type="button" class="bk" id="locB" style="width:100%;margin-top:10px">📍 내 위치 확인하기</button>
+      <div class="loc" id="loc" hidden></div>
+    </section>
+
+    <section>
+      <h2>내 안전 정보</h2>
+      <p class="sub">이 폰에만 저장돼요. coverfo 서버로 보내지 않아요.</p>
+      <div class="box">
+        <b>👪 비상 연락처</b>
+        <div class="g2"><label class="lab">이름<input class="fd" id="eN" maxlength="20" placeholder="예) 엄마"></label><label class="lab">전화번호 (국가번호 포함)<input class="fd" id="eP" maxlength="20" inputmode="tel" placeholder="+82 10-0000-0000"></label></div>
+        <div class="btns"><button type="button" class="bs" id="eSave" style="background:var(--safe);color:#fff">💾 저장</button><button type="button" id="eDel">🗑 지우기</button></div>
+        <p class="msg ok" id="eMsg" hidden></p>
+        <div class="mine">
+          <a href="/world/passport/"><b>🛂 알러지 · 식사 카드</b><small>AI Passport — 현지어로 미리 번역</small></a>
+          <a href="/health/"><b>🩺 건강카드 · 응급 SOS</b><small>AI 건강비서 — 이 폰에만 저장</small></a>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="box" style="background:var(--safe);color:#fff;border-color:var(--safe)">
+        <b style="font-size:19px">🤝 현지 도우미 연결 <span class="soon">준비 중</span></b>
+        <p style="margin:8px 0 0;font-size:13.5px;line-height:1.65;opacity:.92">그 나라에 사는 사람이 전화 통역이나 동행을 해 주는 서비스를 준비하고 있어요. 사람의 신분 확인과 책임 문제가 있어 아직 열지 않았어요. 지금은 한국어 통역이 되는 <b>외교부 영사콜센터</b>를 이용하세요.</p>
+      </div>
+      <h2>이용 방법</h2>
+      <div class="box"><ol class="how"><li><i>1</i><div><b>SOS 길게 누르기</b><small>지금 있는 나라의 긴급번호와 내 위치가 한 화면에 떠요.</small></div></li><li><i>2</i><div><b>전화 걸기</b><small>위급하면 현지 긴급번호, 말이 안 통하면 영사콜센터(한국어 · 통역 지원).</small></div></li><li><i>3</i><div><b>현지어 문장 보여주기</b><small>🔊 로 들려주거나 크게 띄워서 보여 줘요.</small></div></li><li><i>4</i><div><b>가족에게 위치 알리기</b><small>저장한 비상 연락처로 지도 링크가 든 문자를 보내요.</small></div></li></ol></div>
+      <h2>안전 기준</h2>
+      <div class="box"><ul class="chk"><li>녹음하지 않아요.</li><li>위치는 SOS · 지도 찾기 때만 이 폰에서 쓰고, coverfo 서버로 보내지 않아요.</li><li>비상 연락처는 이 폰에만 저장해요.</li><li>긴급번호는 각국 정부 · 외교부 여행 안내를 기준으로 넣었어요. 현지에서 바뀔 수 있으니 숙소 · 공항 안내도 함께 확인하세요.</li></ul></div>
+      <h2>요금</h2>
+      <div class="price"><div><span>🆘 SOS · 긴급번호 · 위치 · 문장 카드 · 지도 찾기</span><b>무료</b></div><div><span>✍️ 내 문장 AI 번역 한 번</span><b>0.1 크레딧</b></div><div><span>🤝 현지 도우미 연결</span><b>준비 중</b></div></div>
+    </section>
+  </main>
+  <footer><b>coverfo.com/world/help</b> · World Help / SOS<br>🚑 생명이 위급하면 현지 긴급번호로 바로 전화하세요.</footer>
+</div>
+
+<div class="ov" id="ov" hidden role="dialog" aria-label="긴급 화면">
+  <div class="oh"><b>🆘 긴급</b><button type="button" class="xb" id="ovX" aria-label="닫기">✕</button></div>
+  <p class="sub" id="ovCo"></p>
+  <div class="quick" id="ovQ" style="padding:10px 0 0"></div>
+  <div class="box" style="margin-top:10px"><b>📍 내 위치</b><div class="loc" id="ovLoc">위치를 확인하는 중…</div><div class="btns" id="ovLB"></div></div>
+  <div class="say"><small>🗣 현지어로 · <span id="ovLn"></span></small><p class="lo" id="ovHelp"></p><div class="btns"><button type="button" id="ovSay">🔊 “도와주세요” 들려주기</button><button type="button" id="ovBig">🔎 크게 보여주기</button></div></div>
+  <p class="src" id="ovSrc" style="padding:10px 0 0"></p>
+</div>
+<div class="big" id="big" hidden role="dialog" aria-label="크게 보여주기"><p id="bigT"></p><small id="bigK"></small><button type="button" class="bk" id="bigX">닫기</button></div>
+
+<script>
+(function(){
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(m){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]; }); }
+  /* ── 나라별 긴급번호 (각국 정부 · 외교부 여행 안내 기준, 2026-12 확인) ── [이름, 말(문장 카드 언어), [[번호, 이름, 종류]...], 메모] */
+  var CO={
+    KR:["🇰🇷 한국","EN",[["112","경찰","p"],["119","구급 · 소방","a"],["1330","관광 통역 안내","t"]],"1330 은 외국인용 관광 안내 · 통역이에요"],
+    JP:["🇯🇵 일본","JA",[["110","경찰","p"],["119","구급 · 소방","a"]],""],
+    CN:["🇨🇳 중국","ZH",[["110","경찰","p"],["120","구급","a"],["119","소방","f"]],""],
+    TW:["🇹🇼 대만","ZH",[["110","경찰","p"],["119","구급 · 소방","a"]],""],
+    HK:["🇭🇰 홍콩","EN",[["999","경찰 · 구급 · 소방","p"]],""],
+    TH:["🇹🇭 태국","TH",[["191","경찰","p"],["1669","구급","a"],["199","소방","f"],["1155","관광경찰 (영어)","t"]],"말이 안 통하면 1155 관광경찰(영어 가능 · 24시간)"],
+    VN:["🇻🇳 베트남","VI",[["113","경찰","p"],["115","구급","a"],["114","소방","f"]],"긴급번호는 베트남어로만 받는 경우가 많아요 — 영사콜센터 통역을 같이 쓰세요"],
+    PH:["🇵🇭 필리핀","EN",[["911","경찰 · 구급 · 소방","p"]],""],
+    SG:["🇸🇬 싱가포르","EN",[["999","경찰","p"],["995","구급 · 소방","a"]],""],
+    MY:["🇲🇾 말레이시아","EN",[["999","경찰 · 구급","p"],["994","소방","f"]],""],
+    ID:["🇮🇩 인도네시아","ID",[["112","통합 긴급","p"],["110","경찰","p"],["118","구급","a"]],"지역에 따라 112 가 안 될 수 있어요 — 110 · 118 도 함께"],
+    US:["🇺🇸 미국","EN",[["911","경찰 · 구급 · 소방","p"]],""],
+    CA:["🇨🇦 캐나다","EN",[["911","경찰 · 구급 · 소방","p"]],""],
+    GB:["🇬🇧 영국","EN",[["999","경찰 · 구급 · 소방","p"],["112","통합 긴급","a"]],""],
+    FR:["🇫🇷 프랑스","FR",[["112","통합 긴급","p"],["15","구급 (SAMU)","a"],["17","경찰","p"],["18","소방","f"]],""],
+    DE:["🇩🇪 독일","EN",[["112","구급 · 소방","a"],["110","경찰","p"]],""],
+    ES:["🇪🇸 스페인","ES",[["112","통합 긴급","p"]],""],
+    IT:["🇮🇹 이탈리아","EN",[["112","통합 긴급","p"]],""],
+    AU:["🇦🇺 호주","EN",[["000","경찰 · 구급 · 소방","p"],["112","휴대폰 긴급","a"]],""],
+    NZ:["🇳🇿 뉴질랜드","EN",[["111","경찰 · 구급 · 소방","p"]],""],
+    XX:["🌍 기타 나라","EN",[["112","휴대폰 긴급 (많은 나라)","p"]],"이 목록에 없는 나라예요 — 112 가 안 되면 숙소 · 공항 안내로 현지 번호를 확인하세요"]
+  };
+  var MOFA=["+82232100404","외교부 영사콜센터","24시간 · 한국어 · 통역 지원"];
+  var LN={EN:["English","en-US"],JA:["日本語","ja-JP"],ZH:["中文","zh-CN"],TH:["ไทย","th-TH"],VI:["Tiếng Việt","vi-VN"],FR:["Français","fr-FR"],ES:["Español","es-ES"],ID:["Indonesia","id-ID"]};
+  /* ── 긴급 문장 (미리 넣은 번역 · 한글은 읽는 법) ── */
+  var PH=[
+    {k:"help",ko:"도와주세요!",use:"위험하거나 바로 도움이 필요할 때",t:{EN:["Help me, please!","헬프 미, 플리즈"],JA:["助けてください！","타스케테 쿠다사이"],ZH:["请帮帮我！","칭 빵빵 워"],TH:["ช่วยด้วย!","추어이 두어이"],VI:["Cứu tôi với!","끄우 또이 버이"],FR:["Aidez-moi, s'il vous plaît !","에데 무아, 실 부 플레"],ES:["¡Ayúdeme, por favor!","아유데메, 포르 파보르"],ID:["Tolong saya!","똘롱 사야"]}},
+    {k:"amb",ko:"구급차를 불러 주세요.",use:"다쳤거나 몹시 아플 때",t:{EN:["Please call an ambulance.","플리즈 콜 언 앰뷸런스"],JA:["救急車を呼んでください。","큐-큐-샤오 욘데 쿠다사이"],ZH:["请叫救护车。","칭 쟈오 지우후처"],TH:["ช่วยเรียกรถพยาบาลให้หน่อย","추어이 리약 롯 파야반 하이 너이"],VI:["Làm ơn gọi xe cứu thương.","람 언 고이 쌔 끄우 트엉"],FR:["Appelez une ambulance, s'il vous plaît.","아플레 윈 앙뷜랑스, 실 부 플레"],ES:["Llame a una ambulancia, por favor.","야메 아 우나 암불란시아, 포르 파보르"],ID:["Tolong panggil ambulans.","똘롱 빵길 암불란스"]}},
+    {k:"police",ko:"경찰을 불러 주세요.",use:"도난 · 폭행 · 다툼이 생겼을 때",t:{EN:["Please call the police.","플리즈 콜 더 폴리스"],JA:["警察を呼んでください。","케-사츠오 욘데 쿠다사이"],ZH:["请报警。","칭 빠오징"],TH:["ช่วยเรียกตำรวจให้หน่อย","추어이 리약 땀루엇 하이 너이"],VI:["Làm ơn gọi công an.","람 언 고이 꽁 안"],FR:["Appelez la police, s'il vous plaît.","아플레 라 폴리스, 실 부 플레"],ES:["Llame a la policía, por favor.","야메 아 라 폴리시아, 포르 파보르"],ID:["Tolong panggil polisi.","똘롱 빵길 뽈리시"]}},
+    {k:"hosp",ko:"병원에 가야 해요.",use:"진료가 필요할 때",t:{EN:["I need to go to a hospital.","아이 니드 투 고 투 어 하스피털"],JA:["病院に行きたいです。","뵤-인니 이키타이데스"],ZH:["我需要去医院。","워 쉬야오 취 이위엔"],TH:["ต้องไปโรงพยาบาล","똥 빠이 롱 파야반"],VI:["Tôi cần đi bệnh viện.","또이 껀 디 베잉 비엔"],FR:["Je dois aller à l'hôpital.","즈 두아 알레 아 로피탈"],ES:["Necesito ir al hospital.","네세시토 이르 알 오스피탈"],ID:["Saya perlu ke rumah sakit.","사야 쁘를루 끄 루마 사낏"]}},
+    {k:"pass",ko:"여권을 잃어버렸어요.",use:"여권 분실 · 도난",t:{EN:["I lost my passport.","아이 로스트 마이 패스포트"],JA:["パスポートをなくしました。","파스포-토오 나쿠시마시타"],ZH:["我的护照丢了。","워더 후자오 띠우러"],TH:["หนังสือเดินทางหาย","낭쓰 던탕 하이"],VI:["Tôi bị mất hộ chiếu.","또이 비 멋 호 찌에우"],FR:["J'ai perdu mon passeport.","제 뻬르뒤 몽 빠스뽀르"],ES:["He perdido mi pasaporte.","에 페르디도 미 파사포르테"],ID:["Paspor saya hilang.","빠스뽀르 사야 힐랑"]}},
+    {k:"emb",ko:"한국 대사관에 연락하고 싶어요.",use:"여권 재발급 · 영사 도움이 필요할 때",t:{EN:["I want to contact the Korean embassy.","아이 원트 투 컨택트 더 코리안 엠버시"],JA:["韓国大使館に連絡したいです。","캉코쿠 타이시칸니 렌라쿠 시타이데스"],ZH:["我想联系韩国大使馆。","워 샹 롄시 한궈 따스관"],TH:["อยากติดต่อสถานทูตเกาหลี","약 띳떠 싸탄툿 까올리"],VI:["Tôi muốn liên lạc với Đại sứ quán Hàn Quốc.","또이 무온 리엔 락 버이 다이 쓰 꽌 한 꾸옥"],FR:["Je voudrais contacter l'ambassade de Corée.","즈 부드레 꽁딱떼 랑바싸드 드 꼬레"],ES:["Quiero contactar con la embajada de Corea.","끼에로 꼰딱따르 꼰 라 엠바하다 데 꼬레아"],ID:["Saya ingin menghubungi Kedutaan Besar Korea.","사야 잉인 믕후붕이 끄두따안 브사르 꼬레아"]}}
+  ];
+  var PK={}; PH.forEach(function(p){ PK[p.k]=p; });
+  /* ── 긴급 유형 (먼저 할 일 · 의료 판단은 하지 않음) ── */
+  var TY=[
+    {k:"pass",l:"여권 분실",s:["가방 · 숙소 · 최근에 간 곳을 먼저 확인하세요.","가까운 경찰서에서 분실(도난) 신고서를 받으세요.","한국 대사관 · 영사관에 여권 재발급(긴급여권)을 문의하세요. 신분증 사본 · 사진이 있으면 함께 준비하세요."],p:"pass",c:"mofa"},
+    {k:"hosp",l:"병원 / 아픔",s:["숨쉬기 어렵거나 의식이 흐리면 바로 구급 번호에 전화하세요.","아픈 곳 · 시작된 시간 · 먹는 약 · 알러지를 정리하세요 (🛂 AI Passport 알러지 카드).","가까운 병원을 지도에서 찾고, 여행자 보험이 있으면 보험사 긴급센터에도 알리세요."],p:"hosp",c:"a"},
+    {k:"taxi",l:"택시 / 사기",s:["요금 · 차량 번호 · 영수증을 사진으로 남기고 안전한 곳에서 내리세요.","위협을 느끼면 다투지 말고 경찰 번호에 전화하세요.","관광경찰이 있는 나라(태국 1155 등)는 관광경찰에 알리세요."],p:"police",c:"p"},
+    {k:"police",l:"경찰 / 도난",s:["먼저 안전한 곳으로 옮기세요.","잃어버린 물건 목록을 적고, 경찰에 신고해 신고서(사건 번호)를 받으세요.","카드는 카드사에 바로 정지 요청하고, 보험 청구에 신고서를 쓰세요."],p:"police",c:"p"},
+    {k:"pharm",l:"약국 / 약",s:["먹고 있는 약 이름과 알러지를 정리하세요.","약사에게 증상을 보여 주고 일반약을 물어보세요.","증상이 심하거나 오래가면 병원에 가세요. 약은 약사 · 의사 안내대로만 드세요."],p:"hosp",c:""},
+    {k:"emb",l:"대사관 연결",s:["외교부 영사콜센터(24시간)에 전화하면 가까운 한국 대사관 · 영사관과 연결을 도와줘요.","여권 정보 · 지금 위치 · 연락 가능한 번호를 정리하세요.","해외안전여행(0404.go.kr)에서 나라별 공관 연락처를 확인할 수 있어요."],p:"emb",c:"mofa"}
+  ];
+  var S={co:"XX",ty:"hosp",ln:"EN",loc:null};
+  try{ var sv=JSON.parse(localStorage.getItem("cf_help_v1")||"null")||{}; if(CO[sv.co]) S.co=sv.co; if(LN[sv.ln]) S.ln=sv.ln; }catch(e){}
+  function saveS(){ try{ var o=JSON.parse(localStorage.getItem("cf_help_v1")||"null")||{}; o.co=S.co; o.ln=S.ln; localStorage.setItem("cf_help_v1",JSON.stringify(o)); }catch(e){} }
+  function telBtn(n,cls){ return '<a class="call '+cls+'" href="tel:'+esc(n[0])+'"><span>'+(n[2]==="a"?"🚑":n[2]==="f"?"🚒":n[2]==="t"?"🗣":"🚓")+'</span><span><small>'+esc(n[1])+'</small><b>'+esc(n[0])+'</b></span></a>'; }
+  function mofaBtn(){ return '<a class="call c4" href="tel:'+MOFA[0]+'" style="grid-column:1/-1"><span>🇰🇷</span><span><small>'+MOFA[1]+' · '+MOFA[2]+'</small><b>+82-2-3210-0404</b></span></a>'; }
+  function quickHtml(){ var c=CO[S.co], cls=["c1","c2","c3","c2"]; return c[2].map(function(n,i){ return telBtn(n,n[2]==="a"?"c2":n[2]==="t"?"c3":i===0?"c1":"c1"); }).join("")+mofaBtn(); }
+  function drawCo(){ var c=CO[S.co];
+    $("co").innerHTML=Object.keys(CO).map(function(k){ return '<option value="'+k+'"'+(k===S.co?" selected":"")+'>'+CO[k][0]+'</option>'; }).join("");
+    $("quick").innerHTML=quickHtml();
+    $("src").textContent=(c[3]?"ℹ️ "+c[3]+" · ":"")+"번호는 각국 정부 · 외교부 여행 안내 기준(2026-12 확인)이에요. 현지에서 바뀔 수 있어요.";
+    drawType(); }
+  function ph(k,ln){ var p=PK[k]; return {ko:p.ko,lo:p.t[ln][0],pr:p.t[ln][1]}; }
+  function drawType(){ var t=TY.filter(function(x){ return x.k===S.ty; })[0], p=ph(t.p,S.ln);
+    $("tps").innerHTML=TY.map(function(x){ return '<button type="button" data-ty="'+x.k+'"'+(x.k===S.ty?' class="on" aria-pressed="true"':' aria-pressed="false"')+'>'+x.l+'</button>'; }).join("");
+    $("tT").textContent=t.l+" · 먼저 이렇게 하세요";
+    $("tS").innerHTML=t.s.map(function(s,i){ return '<li><i>'+(i+1)+'</i><span>'+esc(s)+'</span></li>'; }).join("");
+    $("tLn").textContent=LN[S.ln][0]; $("tKo").textContent=p.ko; $("tLo").textContent=p.lo; $("tPr").textContent="읽는 법 · "+p.pr;
+    var cn=t.c==="mofa"?["+82232100404","영사콜센터"]:t.c?(CO[S.co][2].filter(function(n){ return n[2]===t.c; })[0]||CO[S.co][2][0]):null;
+    $("tCall").innerHTML=cn?'<a href="tel:'+esc(cn[0])+'" style="background:var(--sos);color:#fff">📞 '+esc(cn[1])+' '+esc(cn[0]==="+82232100404"?"":cn[0])+'</a>':'';
+  }
+  function drawCards(){ $("lsel").innerHTML=Object.keys(LN).map(function(k){ return '<button type="button" data-ln="'+k+'"'+(k===S.ln?' class="on"':'')+'>'+LN[k][0]+'</button>'; }).join("");
+    $("cards").innerHTML=PH.map(function(p){ var x=p.t[S.ln]; return '<div class="pc"><div><b>'+esc(p.ko)+'</b><p>'+esc(x[0])+'</p><small>읽는 법 · '+esc(x[1])+' · '+esc(p.use)+'</small></div><div class="ib"><button type="button" data-say="'+p.k+'" aria-label="'+esc(p.ko)+' 들려주기">🔊</button><button type="button" data-big="'+p.k+'" aria-label="'+esc(p.ko)+' 크게 보여주기">🔎</button></div></div>'; }).join(""); drawType(); }
+
+  /* 🔊 · 🔎 */
+  function speak(t,ln){ try{ if(!window.speechSynthesis||!t) return; speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(t); u.lang=LN[ln][1]; u.rate=.9; speechSynthesis.speak(u); }catch(e){} }
+  function big(t,k){ $("bigT").textContent=t; $("bigK").textContent=k||""; $("big").hidden=false; }
+
+  /* 📍 위치 (폰 안에서만) */
+  function getLoc(cb){ if(!navigator.geolocation){ cb(null,"이 브라우저는 위치를 쓸 수 없어요"); return; }
+    navigator.geolocation.getCurrentPosition(function(p){ S.loc={lat:+p.coords.latitude.toFixed(5),lng:+p.coords.longitude.toFixed(5),acc:Math.round(p.coords.accuracy)}; cb(S.loc); },
+      function(e){ cb(null,e&&e.code===1?"위치 권한을 허용해 주세요 (브라우저 설정)":"위치를 찾지 못했어요 — 밖이나 창가에서 다시 해 보세요"); },{enableHighAccuracy:true,timeout:15000,maximumAge:60000}); }
+  function mapUrl(l){ return "https://maps.google.com/?q="+l.lat+","+l.lng; }
+  function locText(l){ return "위도 "+l.lat+", 경도 "+l.lng+" (오차 약 "+l.acc+"m)"; }
+  function contact(){ try{ return (JSON.parse(localStorage.getItem("cf_help_v1")||"null")||{}).ec||null; }catch(e){ return null; } }
+  function smsHref(l){ var ec=contact(); if(!ec||!ec.p) return ""; var body="[coverfo SOS] 도움이 필요해요. 내 위치: "+mapUrl(l); var sep=/iPhone|iPad|iPod/.test(navigator.userAgent)?"&":"?"; return "sms:"+encodeURIComponent(ec.p.replace(/[^\d+]/g,""))+sep+"body="+encodeURIComponent(body); }
+  function locBtns(l){ var h='<a href="'+mapUrl(l)+'" target="_blank" rel="noopener">🗺 지도에서 보기</a><button type="button" data-copy="1">📋 위치 복사</button>';
+    var s=smsHref(l), ec=contact(); h+=s?'<a href="'+s+'" style="background:var(--sos);color:#fff">💬 '+esc(ec.n||"비상 연락처")+'에게 위치 문자</a>':'<button type="button" data-goec="1">👪 비상 연락처 저장하기</button>'; return h; }
+  var NEAR=[["🏥","병원","hospital","응급실 · 진료"],["💊","약국","pharmacy","일반약"],["🚓","경찰서","police station","신고 · 분실"],["🇰🇷","한국 대사관","Korean embassy","여권 · 영사 도움"]];
+  function drawNear(){ $("near").innerHTML=NEAR.map(function(n){ var q=encodeURIComponent(n[2]); var u=S.loc?"https://www.google.com/maps/search/"+q+"/@"+S.loc.lat+","+S.loc.lng+",15z":"https://www.google.com/maps/search/"+encodeURIComponent(n[2]+" near me"); return '<a href="'+u+'" target="_blank" rel="noopener"><span>'+n[0]+'</span><span><b>'+n[1]+'</b><small>'+n[3]+(S.loc?" · 내 위치 근처":"")+'</small></span></a>'; }).join(""); }
+
+  /* 🆘 SOS (1.5초 누르기 또는 두 번 탭) */
+  var hold=0, ht=0, lastTap=0;
+  function holdStart(e){ e.preventDefault(); if(ht) return; var t0=Date.now(); $("hint").textContent="계속 누르고 계세요…";
+    ht=setInterval(function(){ hold=Math.min(100,(Date.now()-t0)/15); $("bar").style.width=hold+"%"; $("ring").style.background="conic-gradient(rgba(255,255,255,.3) "+(hold*3.6)+"deg, transparent 0deg)"; if(hold>=100){ holdEnd(); openSos(); } },40); }
+  function holdEnd(){ clearInterval(ht); ht=0; hold=0; $("bar").style.width="0"; $("ring").style.background=""; $("hint").textContent="버튼을 1.5초 누르면 긴급번호 화면이 열려요"; }
+  $("sosB").addEventListener("pointerdown",holdStart); ["pointerup","pointerleave","pointercancel"].forEach(function(ev){ $("sosB").addEventListener(ev,function(){ if(ht) holdEnd(); }); });
+  $("sosB").addEventListener("contextmenu",function(e){ e.preventDefault(); });
+  $("sosB").addEventListener("click",function(){ var n=Date.now(); if(n-lastTap<450) openSos(); lastTap=n; });
+  $("sosB").addEventListener("keydown",function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); openSos(); } });
+  function openSos(){ var c=CO[S.co], p=ph("help",CO[S.co][1]);
+    $("ov").hidden=false; document.body.style.overflow="hidden";
+    $("ovCo").textContent=c[0]+" · 생명이 위급하면 맨 위 번호부터 바로 누르세요"; $("ovQ").innerHTML=quickHtml(); $("ovSrc").textContent=c[3]||"";
+    $("ovLn").textContent=LN[c[1]][0]; $("ovHelp").textContent=p.lo+" ("+p.pr+")"; $("ovSay").setAttribute("data-ln",c[1]);
+    $("ovLoc").textContent="위치를 확인하는 중…"; $("ovLB").innerHTML="";
+    getLoc(function(l,err){ if(!l){ $("ovLoc").textContent=err; return; } $("ovLoc").textContent=locText(l); $("ovLB").innerHTML=locBtns(l); drawNear(); }); }
+
+  /* ✍️ 내 문장 (로그인 · 0.1) */
+  function token(){
+    try{ var P=window.parent, c=P&&P!==window&&P.__cfSbClient; if(c&&c.auth&&c.auth.getSession) return c.auth.getSession().then(function(r){ var s=r&&r.data&&r.data.session; return s?s.access_token:null; }); }catch(e){}
+    try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var t=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)); if(t) return Promise.resolve(t); } } }catch(e){}
+    return Promise.resolve(null); }
+  var HEALTH=/알러지|알레르기|allerg|당뇨|혈압|천식|임신|복용|지병|질환|투석|처방|수술|장애/i, myLast=null;
+  $("myGo").addEventListener("click",function(){ var t=$("myIn").value.trim(), m=$("myMsg"); m.hidden=true;
+    if(!t){ m.hidden=false; m.textContent="한국어 문장을 적어 주세요"; return; }
+    if(HEALTH.test(t)){ m.hidden=false; m.textContent="건강 정보는 AI 로 보내지 않아요 — 알러지는 🛂 AI Passport 카드(무료)를 써 주세요."; return; }
+    $("myGo").disabled=true;
+    token().then(function(tk){ if(!tk) throw {msg:"로그인이 필요해요 — 위 문장 카드는 로그인 없이 쓸 수 있어요"};
+      return fetch("/api/world",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tk},body:JSON.stringify({op:"say",from:"KO",to:S.ln,text:t,polite:true})}).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok||j.error) throw {msg:j.error||("오류 "+r.status)}; return j; }); }); })
+    .then(function(j){ $("myGo").disabled=false; myLast={t:j.t,ln:S.ln,ko:t}; $("myOut").hidden=false; $("myT").textContent=j.t; $("myP").textContent=j.pron?"읽는 법 · "+j.pron:""; },
+      function(er){ $("myGo").disabled=false; m.hidden=false; m.textContent=er.msg||"바꾸지 못했어요"; }); });
+
+  /* 👪 비상 연락처 (이 폰에만) */
+  function drawEc(){ var ec=contact()||{}; $("eN").value=ec.n||""; $("eP").value=ec.p||""; }
+  function eMsg(t){ $("eMsg").hidden=!t; $("eMsg").textContent=t||""; }
+
+  document.addEventListener("click",function(e){ var b=e.target.closest&&e.target.closest("button"); if(!b) return; var id=b.id;
+    if(b.hasAttribute("data-ty")){ S.ty=b.getAttribute("data-ty"); drawType(); return; }
+    if(b.hasAttribute("data-ln")&&b.closest("#lsel")){ S.ln=b.getAttribute("data-ln"); saveS(); drawCards(); return; }
+    if(b.hasAttribute("data-say")){ var p=ph(b.getAttribute("data-say"),S.ln); speak(p.lo,S.ln); return; }
+    if(b.hasAttribute("data-big")){ var q=ph(b.getAttribute("data-big"),S.ln); big(q.lo,q.ko); return; }
+    if(id==="tSay"){ var t=TY.filter(function(x){ return x.k===S.ty; })[0], pp=ph(t.p,S.ln); speak(pp.lo,S.ln); return; }
+    if(id==="tBig"){ var t2=TY.filter(function(x){ return x.k===S.ty; })[0], p2=ph(t2.p,S.ln); big(p2.lo,p2.ko); return; }
+    if(id==="mySay"&&myLast){ speak(myLast.t,myLast.ln); return; }
+    if(id==="myBig"&&myLast){ big(myLast.t,myLast.ko); return; }
+    if(id==="ovSay"){ var ln=b.getAttribute("data-ln")||"EN"; speak(ph("help",ln).lo,ln); return; }
+    if(id==="ovBig"){ var ln2=CO[S.co][1], p3=ph("help",ln2); big(p3.lo,p3.ko); return; }
+    if(id==="ovX"){ $("ov").hidden=true; document.body.style.overflow=""; return; }
+    if(id==="bigX"){ $("big").hidden=true; return; }
+    if(id==="locB"){ $("loc").hidden=false; $("loc").textContent="위치를 확인하는 중…"; getLoc(function(l,err){ if(!l){ $("loc").textContent=err; return; } $("loc").innerHTML=esc(locText(l))+'<div class="btns">'+locBtns(l)+'</div>'; drawNear(); }); return; }
+    if(b.hasAttribute("data-copy")&&S.loc){ var tx="[coverfo SOS] 내 위치: "+mapUrl(S.loc); (navigator.clipboard?navigator.clipboard.writeText(tx):Promise.reject()).then(function(){ b.textContent="✓ 복사됨"; },function(){ b.textContent="복사 안 됨"; }); return; }
+    if(b.hasAttribute("data-goec")){ $("ov").hidden=true; document.body.style.overflow=""; try{ $("eN").scrollIntoView({block:"center"}); $("eN").focus(); }catch(x){} return; }
+    if(id==="eSave"){ var n=$("eN").value.trim(), ph2=$("eP").value.trim(); if(!/[\d]{6,}/.test(ph2.replace(/\D/g,""))){ eMsg("전화번호를 확인해 주세요"); return; }
+      try{ var o=JSON.parse(localStorage.getItem("cf_help_v1")||"null")||{}; o.ec={n:n,p:ph2}; localStorage.setItem("cf_help_v1",JSON.stringify(o)); eMsg("이 폰에 저장했어요 · SOS 화면에서 위치 문자를 보낼 수 있어요"); }catch(x){ eMsg("저장하지 못했어요"); } return; }
+    if(id==="eDel"){ try{ var o2=JSON.parse(localStorage.getItem("cf_help_v1")||"null")||{}; delete o2.ec; localStorage.setItem("cf_help_v1",JSON.stringify(o2)); }catch(x){} drawEc(); eMsg("지웠어요"); return; }
+    if(id==="x"){ try{ if(window.parent!==window&&window.parent.cfPageClose&&history.length<=1){ window.parent.cfPageClose(); return; } }catch(x){} if(history.length>1) history.back(); else location.href="/world/"; return; }
+  });
+  $("co").addEventListener("change",function(){ S.co=this.value; S.ln=CO[S.co][1]; saveS(); drawCo(); drawCards(); });
+
+  /* 나라 자동 찾기 — Cloudflare /cdn-cgi/trace (loc=XX) · 저장한 나라가 있으면 그대로 */
+  var saved=false; try{ saved=!!(JSON.parse(localStorage.getItem("cf_help_v1")||"null")||{}).co; }catch(e){}
+  drawCo(); drawCards(); drawNear(); drawEc();
+  if(!saved){ fetch("/cdn-cgi/trace",{cache:"no-store"}).then(function(r){ return r.text(); }).then(function(t){ var m=/(?:^|\n)loc=([A-Z]{2})/.exec(t||""); if(m){ S.co=CO[m[1]]?m[1]:"XX"; S.ln=CO[S.co][1]; drawCo(); drawCards(); } }).catch(function(){}); }
+})();
+</script>
+</body>
+</html>
