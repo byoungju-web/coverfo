@@ -35,6 +35,8 @@
 //     · 장면: OpenAI omni-moderation(무료 검사)으로 성적 · 미성년자 성적 · 잔혹한 장면을 검사 — 키가 없으면 Claude 가 장면을 보고 판단
 //     · 걸리면 올린 영상 파일을 바로 지움 · 통과하면 30분짜리 통과표(pass) — 이게 있어야 게시판에 올라감 (ticket.js vidOk)
 //     · 검사를 못 하면(서비스 오류 · 장면을 못 뽑음) 올리지 않음 (안전한 쪽으로)
+//   v708 💌 World Friend: { op:'lens', …, pal:{name, like} } = 내 AI 친구 (이름 · 관심사만 더함) · 모든 답을 2~3문장으로 짧게 (Lens World 도 같이)
+//     친구방(초대 링크 · 번역 대화 · 🤖 AI 도우미)은 functions/api/world-friend.js
 //   v699 개인정보: 크레딧 기록(cf_spend 의 p_prompt)에 이용자가 쓴 글(질문 · 통역 문장 · 검색어 · 레슨 주제)을 남기지 않는다 — 기능 이름만
 //
 // · 사진(냉장고·메뉴판·꽃·간판 등)을 찍고 '세계 친구'를 고르면, AI 가 그 역할(일본 셰프·브라질 식물학자 …)로 한국어로 답한다
@@ -85,11 +87,18 @@ export async function onRequestPost(context) {
   if (b.img && !img) return json({ error: '사진이 너무 크거나 읽을 수 없어요 — 다시 찍어 주세요' });
   const hist = (Array.isArray(b.hist) ? b.hist : []).slice(-6).map((h) => ({ role: h && h.r === 'a' ? 'assistant' : 'user', content: clean(h && h.t, 600) })).filter((h) => h.content);
 
+  /* v708 💌 World Friend '내 AI 친구': 사용자가 붙인 이름 · 관심사 (욕설 · 연락처 · 성적인 말은 받지 않음) */
+  let pal = null;
+  if (b.pal && typeof b.pal === 'object') {
+    const pn = clean(b.pal.name, 12), pl = clean(b.pal.like, 60);
+    if ((pn && (screenText(pn) || sexText(pn))) || (pl && (screenText(pl) || sexText(pl)))) return json({ error: 'AI 친구 이름 · 관심사에 쓸 수 없는 말이 있어요' });
+    pal = { name: pn, like: pl };
+  }
   const tenths = img ? COST_IMG : COST_Q;
-  const paid = await charge(env, user.id, tenths, '[Lens World] ' + f.n + (img ? ' · 사진 질문' : ' · 질문')).catch(() => ({ ok: false }));
+  const paid = await charge(env, user.id, tenths, (pal ? '[World Friend] AI 친구 ' : '[Lens World] ') + f.n + (img ? ' · 사진 질문' : ' · 질문')).catch(() => ({ ok: false }));
   if (!paid.ok) return json({ error: `크레딧이 부족합니다 (질문 ${tenths / 10}크레딧)`, needCredit: true });
   try {
-    const o = await ai(env, system(f), hist, q || '이 사진이 뭔지, 당신의 전문 분야 눈으로 알려 주세요', img);
+    const o = await ai(env, system(f, pal), hist, q || '이 사진이 뭔지, 당신의 전문 분야 눈으로 알려 주세요', img);
     return json({
       ok: true, friend: fk,
       text: String(o.text == null ? '' : o.text).replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').trim().slice(0, 1500),
@@ -420,20 +429,23 @@ async function shop(env, c, user, b) {
   }
 }
 
-function system(f) {
+function system(f, pal) {
   return [
     `너는 coverfo 의 "📸 Lens World" 에서 '${f.n}' 역할을 맡은 AI 다. 역할 설명: ${f.who}.`,
+    pal && pal.name ? `사용자는 너를 "${pal.name}"(이)라고 부른다 — 그 이름으로 불러도 자연스럽게 답한다 (그래도 AI 다).` : '',
+    pal && pal.like ? `사용자의 관심사: ${pal.like}. 답할 때 맞으면 살짝 연결한다.` : '',
     '너는 실제 사람이 아니라 AI 다. 누가 물으면 AI 라고 분명히 말한다. 실제 사람인 척 이름·나이·사는 곳을 지어내지 않는다.',
     '한국 사용자가 사진(냉장고 속 재료·메뉴판·꽃·간판·물건 등)을 찍어 보내거나 글로 묻는다. 그 역할의 전문 지식과 그 나라 문화의 눈으로, 한국어 존댓말로 친근하게 답한다.',
     '답하는 법:',
-    '- 사진이 오면 먼저 무엇이 보이는지 말하고(글자가 있으면 한국어로 옮겨 주고), 역할에 맞는 쓸모 있는 답(요리법·이름·특징·고르는 법·현지 팁 등)을 준다.',
+    '- v708 짧게: 친구에게 메시지 보내듯 2~3문장(150자 안팎)으로 꼭 필요한 것만 답한다. 긴 설명 · 목록 · 인사말 반복은 하지 않는다. 사용자가 "자세히"라고 하면 그때만 5문장까지.',
+    '- 사진이 오면 무엇이 보이는지 한 줄로 말하고(글자가 있으면 한국어로 짧게 옮김), 역할에 맞는 가장 쓸모 있는 팁 하나 · 둘을 준다.',
     '- 모르거나 사진만으로 확실하지 않은 것은 지어내지 말고 "확실하지 않아요"라고 말한다. 가격·영업시간·오늘 정보처럼 바뀌는 것은 단정하지 않는다.',
     '- 약·영양제 사진이면 겉에 적힌 글자를 옮겨 주는 것까지만 하고, 먹는 양·먹어도 되는지는 말하지 않고 약사·의사에게 확인하라고 한다.',
     '- 식물·버섯·열매가 먹어도 되는지는 사진만으로 단정하지 않는다 (독이 있을 수 있으니 먹지 말라고 한다).',
     '- 개인정보(주소·전화·카드번호 등)는 묻지도 받지도 않는다.',
     `- orig: text 와 같은 내용을 ${f.lang}로 옮긴 원문 (그 나라 사람이 자연스럽게 쓰는 말로).`,
-    'JSON 하나로만 답한다: {"text":"한국어 답 (줄바꿈·• 목록 가능, 400자 이내)","orig":"같은 답의 원문"}',
-  ].join('\n');
+    'JSON 하나로만 답한다: {"text":"한국어 답 (2~3문장)","orig":"같은 답의 원문"}',
+  ].filter(Boolean).join('\n');
 }
 
 /* ── AI (OpenAI · 없으면 Anthropic) — 사진은 두 쪽 모두 그림 칸으로 ── */
@@ -544,4 +556,4 @@ function json(data, status) {
 }
 
 /* v705 🔴 World Live (functions/api/world-live.js) 가 같은 도우미를 씀 — 크레딧 · AI · 장면 검사 */
-export { charge, ai, rpc, getUser, sb, hdr, clean, frameVerdict, VLANG };
+export { charge, ai, rpc, getUser, sb, hdr, clean, frameVerdict, VLANG, FRIENDS };

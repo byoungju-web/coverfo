@@ -3,16 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>💌 Lens World · World Friend · coverfo</title>
-<!-- coverfo 💌 World Friend — public/world/friend/index.html (v707 · 2026-12-13)
-     · 보내 주신 Lens World · World Friend 시안 모양 (머리줄 · 화면 언어 한/영/일 · 홈 · 렌즈 1→5단계 · 세계친구 · 내 정보 · 아래 탭)
-     · 실제로 동작하는 것
-       📸 렌즈 — 사진 찍기 · 앨범(폰에서 1024px 로 줄여 보냄) 또는 주제 고르기 → 세계 친구(AI 비서 6명) 고르기 → /api/world op=lens
-          (사진 1크레딧 · 글 질문 0.5크레딧 — 📸 Lens World 와 같은 값 · 같은 AI) → 한국어 답 + 그 나라 말 원문 → 이어서 묻기(앞 대화 6개까지 기억)
-       💾 연결 저장 — '세계 친구 목록'은 이 폰에만 저장(localStorage cf_wfriend_v1) · 사진은 저장 안 함 · 이어서 얘기하기 · 지우기
-       💬 한마디 — /api/ticket board=wfriend '[친구 키] 글' · 게시판 닉네임 · 만 14세 · 욕설 · 연락처 · 링크 막기 · 신고 3번이면 숨김 · 내 글 지우기
-     · 사실과 같게: 세계 친구는 실제 사람이 아니라 AI 라고 곳곳에 밝힘 · 시안의 미리 짜 둔 분석(계란 볶음밥 등) · 미리 짜 둔 답장 · '채팅 시연'은 넣지 않음
-       · 시안의 '선택한 친구의 언어로만 댓글' 규칙은 coverfo 게시판 규칙(접속한 나라 말로 쓰기)과 달라서 게시판 규칙을 따름
+<title>💌 World Friend · coverfo</title>
+<!-- coverfo 💌 World Friend — public/world/friend/index.html (v708 · 2026-12-13)
+     ① 친구 데려오기: 초대 링크(/world/friend/?j=코드)를 카톡 등으로 보내면 친구가 들어와 같은 방에서 대화 — 각자 자기 말로 쓰면 상대 말로 번역돼 보임
+        (/api/world-friend · 번역이 필요할 때만 한 마디 0.1크레딧 · 사진은 자동 검사 뒤 올라감 · 초대받은 사람만 · 한 방 최대 6명)
+     ② 내 AI 친구: 나라 · 이름 · 관심사를 골라 만든 AI 친구와 1:1 대화 (/api/world op=lens · 글 0.5 · 사진 1크레딧 · 짧게 답함)
+        AI 친구와 나눈 대화는 이 폰에만 저장 (localStorage cf_wf_pals · 사진은 저장 안 함)
+     ③ 🤖 AI 도우미: 친구방에서 필요할 때만 불러 최근 사진 · 대화를 보고 방 사람 모두의 언어로 짧게 답함 (0.5 · 사진을 보면 1크레딧 · 부른 사람이 냄)
+     · 사실과 같게: 친구방의 사람은 실제 친구, 🤖 표시가 붙은 것만 AI 라고 화면에 밝힘 · 미리 짜 둔 대화 · 가짜 친구 없음
      · 결제 · 충전 코드는 건드리지 않는다 -->
 <meta name="theme-color" content="#FFF6EC">
 <style>
@@ -24,87 +22,80 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}
 .app{position:relative;margin:0 auto;min-height:100dvh;width:100%;max-width:430px;background:var(--bg);display:flex;flex-direction:column}
 header{position:sticky;top:0;z-index:30;background:rgba(255,246,236,.95);border-bottom:1px solid var(--line);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .top{display:flex;align-items:center;gap:8px;padding:10px 12px 8px}
-.lg{width:36px;height:36px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:900;flex:none}
+.lg{width:36px;height:36px;border:0;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:900;flex:none}
 .tt{flex:1;min-width:0}.tt b{display:block;font-size:18px;font-weight:900;letter-spacing:-.02em}.tt small{font-size:11px;color:var(--muted)}
 .lb{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 11px;font-size:12.5px;font-weight:800}
 .xb{width:34px;height:34px;border:0;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.1);display:grid;place-items:center;flex:none}
-.strip{background:var(--ink);color:#fff;font-size:12px;line-height:1.55;padding:7px 12px}
 main{flex:1;padding:14px 12px 110px}
-h1{margin:0;font-size:34px;line-height:1;font-weight:900;letter-spacing:-.03em}h1 span{color:var(--accent)}
+h1{margin:0;font-size:32px;line-height:1.05;font-weight:900;letter-spacing:-.03em}h1 span{color:var(--accent)}
 .lead{margin:10px 0 0;font-size:14.5px;line-height:1.65;color:var(--muted);font-weight:500}
-.dk{margin-top:14px;border-radius:26px;background:var(--ink);color:#fff;padding:18px;position:relative;overflow:hidden}
+h2{margin:22px 0 0;font-size:18px;font-weight:900}
+.sub{margin:4px 0 0;font-size:13px;color:var(--muted);line-height:1.55}
+.box{margin-top:10px;border-radius:22px;background:#fff;border:1px solid var(--line);padding:14px}
+.dk{margin-top:14px;border-radius:26px;background:var(--ink);color:#fff;padding:18px}
+.dk p.big{margin:10px 0 0;font-size:23px;font-weight:900;line-height:1.3}.dk p.s{margin:6px 0 0;font-size:13px;opacity:.72;line-height:1.6}
 .pill{display:inline-block;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:900}
-.dk p.big{margin:30px 0 0;font-size:24px;font-weight:900;line-height:1.25}.dk p.s{margin:6px 0 0;font-size:13px;opacity:.7;line-height:1.55}
-.ba{margin-top:14px;border:0;border-radius:999px;background:var(--accent);color:#fff;padding:13px 18px;font-weight:900;font-size:14.5px;box-shadow:0 8px 20px rgba(255,62,31,.3)}
+.ba{border:0;border-radius:999px;background:var(--accent);color:#fff;padding:13px 18px;font-weight:900;font-size:14.5px;box-shadow:0 8px 20px rgba(255,62,31,.28)}
 .bk{border:0;border-radius:999px;background:var(--ink);color:#fff;padding:13px 16px;font-weight:900;font-size:14px}
 .bw{border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);padding:12px 16px;font-weight:900;font-size:14px}
 .by{border:0;border-radius:999px;background:var(--yellow);color:#000;padding:13px 16px;font-weight:900;font-size:14px}
 .full{width:100%;display:flex;align-items:center;justify-content:center;gap:6px}
 button:disabled{opacity:.45}
-h2{margin:22px 0 0;font-size:18px;font-weight:900}
-.sub{margin:4px 0 0;font-size:13px;color:var(--muted);line-height:1.55}
-.box{margin-top:10px;border-radius:22px;background:#fff;border:1px solid var(--line);padding:14px}
-.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
-.g3 button{border:2px solid var(--line);border-radius:18px;background:#fff;padding:10px;text-align:left;min-height:104px;display:flex;flex-direction:column;justify-content:space-between;color:var(--ink)}
-.g3 button.on{border-color:var(--accent);box-shadow:0 4px 12px rgba(0,0,0,.08)}
-.g3 span{font-size:32px;line-height:1}.g3 b{font-size:13px;line-height:1.25}.g3 small{font-size:11px;color:var(--muted)}
-.fr{width:100%;display:flex;align-items:center;gap:10px;border:0;background:none;padding:8px 4px;border-radius:12px;text-align:left;color:var(--ink)}
-.fr .f{font-size:28px;flex:none}.fr b{display:block;font-size:14px}.fr small{display:block;font-size:12px;color:var(--muted)}.fr i{margin-left:auto;font-style:normal;color:var(--muted)}
-.grn{margin-top:14px;border-radius:22px;background:var(--green);padding:14px;display:flex;gap:10px}
-.note{margin:12px 0 0;text-align:center;font-size:11.5px;color:var(--muted)}
-.sh{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
-.sh small{display:block;font-size:11.5px;font-weight:900;letter-spacing:.14em;color:var(--accent)}.sh b{display:block;font-size:26px;font-weight:900;line-height:1.1;margin-top:3px}
-.dots{display:flex;gap:4px;flex:none}.dots i{height:8px;width:12px;border-radius:999px;background:#EAD9C8}.dots i.on{width:26px;background:var(--accent)}
-.cam{position:relative;margin-top:14px;border-radius:28px;background:var(--ink);aspect-ratio:4/3;display:grid;place-items:center;color:#fff;overflow:hidden}
-.cam:before{content:"";position:absolute;inset:14px;border:2px dashed rgba(255,255,255,.4);border-radius:20px}
-.cam img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.cam .in{position:relative;text-align:center;padding:0 20px}.cam .in span{font-size:60px}.cam .in b{display:block;margin-top:6px;font-size:16px}.cam .in small{font-size:12px;opacity:.65}
-.cam .tag{position:absolute;top:14px;right:14px;border-radius:999px;background:rgba(255,255,255,.2);padding:3px 8px;font-size:11px}
-.cam .scan{position:absolute;left:16px;right:16px;height:3px;border-radius:99px;background:var(--yellow);box-shadow:0 0 20px #FFC53D;animation:scan 2s ease-in-out infinite}
-@keyframes scan{0%{top:8%}50%{top:82%}100%{top:8%}}
-.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
-.pk{display:flex;align-items:center;justify-content:center;gap:6px;border-radius:18px;padding:15px 8px;font-weight:900;font-size:14px}
-.pk input{display:none}
-.pk.a{background:var(--accent);color:#fff}.pk.w{background:#fff;border:1px solid var(--line);color:var(--ink)}
-.ex{width:100%;border:2px solid var(--line);background:#fff;border-radius:22px;padding:13px;display:flex;gap:10px;text-align:left;margin-top:8px;color:var(--ink)}
-.ex.on{border-color:var(--accent);box-shadow:0 4px 14px rgba(0,0,0,.08)}
-.ex .av{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;font-size:26px;flex:none}
-.ex b{font-size:15px}.ex small{display:block;font-size:12px;color:var(--muted);margin-top:2px}.ex p{margin:5px 0 0;font-size:13px;line-height:1.55}
-.ex .ck{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;color:#fff;font-size:13px;margin-top:4px}.ex.on .ck{background:var(--accent);border-color:var(--accent)}
-.rec{display:inline-block;margin-left:4px;border-radius:999px;background:var(--yellow);padding:1px 7px;font-size:10px;font-weight:900}
-.ai{display:inline-block;margin-left:4px;border-radius:999px;background:#EEF1F7;color:#475467;padding:1px 7px;font-size:10px;font-weight:900}
-.mini{display:flex;gap:10px;align-items:center;border:1px solid var(--line);background:#fff;border-radius:18px;padding:10px;margin-top:12px}
-.mini img{width:46px;height:46px;border-radius:12px;object-fit:cover;flex:none}.mini span.e{font-size:28px}
-.mini b{display:block;font-size:14px}.mini small{font-size:12px;color:var(--muted)}
-.hd{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:#fff;border-radius:22px;padding:12px;margin-top:12px}
-.hd .f{font-size:32px;flex:none}.hd b{display:block;font-size:15px}.hd small{font-size:12px;color:var(--muted)}
-.hd button{margin-left:auto;flex:none;border:0;border-radius:999px;background:var(--ink);color:#fff;padding:9px 12px;font-size:12px;font-weight:900}
-.chat{margin-top:10px;border-radius:22px;background:#EAF2FF;padding:12px;min-height:240px;display:flex;flex-direction:column;gap:10px}
-.chat .c{text-align:center;font-size:11px;color:var(--muted);font-weight:800}
-.bu{max-width:88%;border-radius:18px;padding:10px 13px;font-size:14px;line-height:1.6;word-break:break-word;white-space:pre-wrap}
-.bu.me{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:6px}.bu.me small{display:block;font-size:11px;opacity:.8;margin-top:3px}
-.bu.ai{align-self:flex-start;background:#fff;border-bottom-left-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
-.bu.ai .nm{display:block;font-size:12px;font-weight:900;margin-bottom:3px}.bu.ai .tr{display:block;margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
-.bu.ai .tr b{color:var(--ink)}
-.bu.wait{color:var(--muted)}
-.bu.ai .sp{margin-top:6px;border:0;border-radius:999px;background:var(--bg);padding:4px 10px;font-size:11.5px;font-weight:800}
-.inp{display:flex;gap:6px;margin-top:10px}.inp input{flex:1;min-width:0;border:1px solid var(--line);border-radius:999px;background:#fff;padding:13px 15px;font-size:14px;outline:none}.inp input:focus{border-color:var(--accent)}
-.inp button{flex:none;width:48px;height:48px;border:0;border-radius:50%;background:var(--ink);color:#fff;font-size:17px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.two button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;border:0;border-radius:22px;padding:14px;text-align:left;min-height:116px}
+.two button span{font-size:30px}.two button b{font-size:15px}.two button small{font-size:12px;line-height:1.45;opacity:.8}
+.c1{background:var(--accent);color:#fff}.c2{background:#fff;border:1px solid var(--line)!important;color:var(--ink)}
+.row{width:100%;display:flex;align-items:center;gap:10px;border:0;background:none;padding:10px 4px;border-radius:12px;text-align:left;color:var(--ink);border-top:1px solid #F3E7DA}
+.row:first-of-type{border-top:0}
+.row .f{font-size:26px;flex:none;width:34px;text-align:center}.row b{display:block;font-size:14.5px}.row small{display:block;font-size:12px;color:var(--muted)}.row i{margin-left:auto;font-style:normal;color:var(--muted)}
+.ai{display:inline-block;margin-left:4px;border-radius:999px;background:#EEF1F7;color:#475467;padding:1px 7px;font-size:10px;font-weight:900;vertical-align:2px}
+.ppl{display:inline-block;margin-left:4px;border-radius:999px;background:var(--green);color:#14532D;padding:1px 7px;font-size:10px;font-weight:900;vertical-align:2px}
+.empty{border:1px dashed var(--line);background:#fff;border-radius:18px;padding:16px;font-size:13.5px;line-height:1.6;color:var(--muted);margin-top:10px}
+label.fl{display:block;margin-top:10px;font-size:12.5px;font-weight:800;color:var(--muted)}
+.in{width:100%;margin-top:5px;border:1px solid var(--line);border-radius:14px;background:#fff;padding:12px 13px;font-size:14px;outline:none}.in:focus{border-color:var(--accent)}
+select.in{appearance:auto}
 .msg{margin:8px 0 0;font-size:12.5px;font-weight:800;text-align:center}.msg.ok{color:var(--teal)}.msg.no{color:#B42318}
-.done{border:1px solid var(--line);background:#fff;border-radius:26px;padding:22px;text-align:center;margin-top:12px}.done .em{width:64px;height:64px;margin:0 auto;border-radius:50%;background:var(--green);display:grid;place-items:center;font-size:32px}
-.done b{display:block;margin-top:12px;font-size:21px}.done p{margin:6px 0 0;font-size:14px;color:var(--muted);line-height:1.55}
-.stk{display:grid;gap:8px;margin-top:10px}
-.sv{display:flex;gap:10px;border:1px solid var(--line);background:#fff;border-radius:20px;padding:12px}
-.sv .f{font-size:32px;flex:none}.sv div{flex:1;min-width:0}.sv b{display:block;font-size:14.5px}.sv small{display:block;font-size:12px;color:var(--muted)}.sv p{margin:6px 0 0;border-radius:10px;background:var(--bg);padding:6px 9px;font-size:12.5px;word-break:break-word}
-.sv .bt{display:flex;flex-direction:column;gap:6px;flex:none}.sv .bt button{border:0;border-radius:999px;background:var(--ink);color:#fff;padding:8px 11px;font-size:12px;font-weight:900}.sv .bt button.d{background:#F1E6DA;color:var(--ink)}
-.empty{border:1px solid var(--line);background:#fff;border-radius:18px;padding:16px;font-size:14px;line-height:1.6;color:var(--muted)}
-.cm{display:flex;gap:6px;margin-top:10px}.cm select{flex:none;max-width:42%;border:1px solid var(--line);border-radius:999px;background:var(--bg);padding:0 10px;font-size:12.5px;font-weight:800}.cm input{flex:1;min-width:0;border:1px solid var(--line);border-radius:999px;padding:12px 14px;font-size:14px;outline:none}
-.cl{display:grid;gap:8px;margin-top:12px}.cl div{display:flex;gap:8px;border-radius:16px;background:var(--bg);padding:10px}.cl div>span{font-size:18px}.cl p{margin:0;flex:1;min-width:0}.cl p small{display:block;font-size:11px;font-weight:800;color:var(--muted)}.cl p em{display:block;font-style:normal;font-size:14px;line-height:1.5;word-break:break-word}
-.cl button{flex:none;align-self:flex-start;border:0;background:none;font-size:11.5px;font-weight:800;color:var(--muted)}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.g3 button{border:2px solid var(--line);border-radius:18px;background:#fff;padding:9px 6px;text-align:center;color:var(--ink)}
+.g3 button.on{border-color:var(--accent);box-shadow:0 4px 12px rgba(0,0,0,.08)}
+.g3 span{display:block;font-size:26px}.g3 b{display:block;font-size:11.5px;line-height:1.3;margin-top:3px}
+/* 대화 화면 */
+.rh{display:flex;align-items:center;gap:8px}
+.rh .bkb{flex:none;width:36px;height:36px;border:0;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.1);font-size:18px}
+.rh div{flex:1;min-width:0}.rh b{display:block;font-size:17px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rh small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rh .mn{flex:none;border:0;border-radius:999px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.1);padding:8px 11px;font-size:12.5px;font-weight:900}
+.inv{margin-top:10px;display:flex;gap:6px}.inv button{flex:1}
+.chat{margin-top:10px;border-radius:22px;background:#EAF2FF;padding:12px;min-height:300px;display:flex;flex-direction:column;gap:9px}
+.chat .c{text-align:center;font-size:11.5px;color:var(--muted);font-weight:800;line-height:1.5}
+.bu{max-width:86%;border-radius:18px;padding:9px 12px;font-size:14px;line-height:1.55;word-break:break-word;white-space:pre-wrap}
+.bu .nm{display:block;font-size:11.5px;font-weight:900;margin-bottom:2px;color:var(--muted)}
+.bu.me{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:6px}.bu.me .nm{color:rgba(255,255,255,.8)}
+.bu.you{align-self:flex-start;background:#fff;border-bottom-left-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.bu.bot{align-self:flex-start;background:#FFFBEA;border:1px solid #F5E3A3;border-bottom-left-radius:6px}
+.bu.wait{align-self:flex-start;background:#fff;color:var(--muted)}
+.bu img.ph{display:block;max-width:100%;width:220px;border-radius:12px;margin:2px 0 4px;background:#ddd;min-height:80px}
+.bu .og{display:block;margin-top:6px;padding-top:6px;border-top:1px solid rgba(0,0,0,.08);font-size:12px;opacity:.8}
+.bu.me .og{border-top-color:rgba(255,255,255,.3)}
+.bu .tg{margin-top:5px;border:0;border-radius:999px;background:rgba(0,0,0,.06);padding:3px 9px;font-size:11px;font-weight:800;color:inherit}
+.sy{align-self:center;font-size:11.5px;color:var(--muted);background:rgba(255,255,255,.7);border-radius:999px;padding:3px 10px}
+.helper{margin-top:10px;border-radius:18px;background:#fff;border:1px solid var(--line);padding:10px}
+.helper b{font-size:13px}.helper small{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
+.hs{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:2px}
+.hs button{flex:none;border:1px solid var(--line);border-radius:999px;background:var(--bg);padding:7px 11px;font-size:12.5px;font-weight:800}
+.bar{position:sticky;bottom:72px;display:flex;gap:6px;margin-top:10px;background:var(--bg);padding:6px 0}
+.bar label,.bar>button{flex:none;width:46px;height:46px;border:0;border-radius:50%;display:grid;place-items:center;font-size:19px}
+.bar label{background:#fff;border:1px solid var(--line)}.bar label input{display:none}
+.bar>button{background:var(--ink);color:#fff}
+.bar input.t{flex:1;min-width:0;border:1px solid var(--line);border-radius:999px;background:#fff;padding:12px 15px;font-size:14px;outline:none}.bar input.t:focus{border-color:var(--accent)}
+.pv{display:flex;align-items:center;gap:8px;margin-top:8px;border-radius:14px;background:#fff;border:1px solid var(--line);padding:8px}.pv img{width:48px;height:48px;object-fit:cover;border-radius:10px}.pv span{flex:1;font-size:12.5px;color:var(--muted)}.pv button{border:0;background:none;font-size:16px}
+.sheet{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+.sheet>div{width:100%;max-width:430px;background:#fff;border-radius:24px 24px 0 0;padding:18px 16px max(18px,env(safe-area-inset-bottom))}
+.sheet h3{margin:0 0 6px;font-size:17px}
+.sheet .opt{width:100%;text-align:left;border:0;border-top:1px solid #F1E6DA;background:none;padding:13px 4px;font-size:14.5px;font-weight:700}
 .prof{display:grid;gap:8px}.prof label{font-size:13px;font-weight:700}
-.pc{border-radius:24px;background:var(--ink);color:#fff;padding:18px;display:flex;align-items:center;gap:12px}.pc .av{width:54px;height:54px;border-radius:50%;background:var(--yellow);color:#000;display:grid;place-items:center;font-size:26px;flex:none}.pc b{display:block;font-size:17px}.pc small{font-size:12.5px;opacity:.65}
 .l3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.l3 button{border:2px solid var(--line);background:#fff;border-radius:999px;padding:11px 6px;font-weight:900;font-size:13px}.l3 button.on{background:var(--ink);border-color:var(--ink);color:#fff}
 ol.rl{margin:10px 0 0;padding-left:18px;font-size:13px;line-height:1.7;color:var(--muted)}
+.grn{margin-top:12px;border-radius:20px;background:var(--green);padding:12px 14px;font-size:13px;line-height:1.6}
 nav.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;z-index:30;background:rgba(255,255,255,.96);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:7px 6px max(10px,env(safe-area-inset-bottom))}
 nav.tabs button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;color:var(--muted);font-weight:900;font-size:11px}
 nav.tabs button span{font-size:20px;line-height:1}nav.tabs button.on{color:var(--accent)}nav.tabs button.on:after{content:"";width:18px;height:3px;border-radius:99px;background:var(--accent)}
@@ -115,164 +106,242 @@ footer{padding:0 12px 96px;text-align:center;font-size:11px;color:var(--muted)}
 <body>
 <div class="app">
   <header>
-    <div class="top"><button type="button" class="lg" data-tab="home" aria-label="홈">C</button><div class="tt"><b>coverfo</b><small>Lens World · World Friend</small></div><button type="button" class="lb" id="lb">🌐 한국어</button><button type="button" class="xb" id="x" aria-label="닫기"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
-    <div class="strip" id="strip"></div>
+    <div class="top"><button type="button" class="lg" data-tab="home" aria-label="home">C</button><div class="tt"><b>coverfo</b><small>💌 World Friend</small></div><button type="button" class="lb" id="lb">🌐</button><button type="button" class="xb" id="x" aria-label="close"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
   </header>
   <main>
     <section id="pHome"></section>
-    <section id="pLens" hidden></section>
-    <section id="pFriends" hidden></section>
-    <section id="pProfile" hidden></section>
+    <section id="pRooms" hidden></section>
+    <section id="pPals" hidden></section>
+    <section id="pMe" hidden></section>
   </main>
   <footer>© 2026 coverfo All Rights Reserved.</footer>
   <nav class="tabs" id="tabs"></nav>
 </div>
-<input type="file" id="fCam" accept="image/*" capture="environment" hidden>
-<input type="file" id="fAlb" accept="image/*" hidden>
-<script src="/cf-board.js?v=1"></script>
+<div class="sheet" id="sheet" hidden><div id="sheetB"></div></div>
+<input type="file" id="fImg" accept="image/*" hidden>
 <script>
 (function(){
   function $(id){ return document.getElementById(id); }
   function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(m){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]; }); }
-  function ago(s){ var t=Date.parse(s); if(!t) return ""; var m=Math.floor((Date.now()-t)/6e4); if(m<1) return "·"; if(m<60) return m+"m"; var h=Math.floor(m/60); if(h<24) return h+"h"; return Math.floor(h/24)+"d"; }
-  /* ── 화면 말 (한 · 영 · 일) ── */
+  /* ── 화면 말 (한 · 영 · 일) — 초대받은 외국 친구도 볼 수 있게 ── */
   var T={
-    ko:{how:"사진 찍으면, 전세계 친구(AI)가 답해줘요",strip:"🇯🇵 일본 셰프 · 🇧🇷 브라질 식물 전문가 · 🇫🇷 프랑스 스타일리스트 · 🇺🇸 미국 여행 친구 — 모두 AI 비서예요",home:"홈",lens:"렌즈",friends:"세계친구",profile:"내 정보",sub:"사진 한 장으로 시작하는 세계 친구",start:"렌즈로 사진 물어보기",big:"사진 한 장,<br>세계가 답해요.",bigs:"요리 · 식물 · 옷 · 여행, 무엇이든 물어보세요.",topic:"주제로 바로 시작하기",all:"모든 세계 친구",saved:"저장된 세계 친구",none:"아직 저장된 친구가 없어요. 렌즈에서 대화를 저장해 보세요.",aiNote:"세계 친구는 실제 사람이 아니라 각 나라 전문가 역할을 맡은 AI 비서예요.",s1:"사진 찍기",s2:"주제 · 질문",s3:"누구에게 물어볼까?",s4:"대화",s5:"저장 완료",take:"사진 찍기",album:"앨범에서 고르기",noPhoto:"사진 없이 글로 묻기",orTopic:"또는 주제 고르기",q:"궁금한 것 (안 적으면 사진을 보고 알려 줘요)",next:"다음",back:"뒤로",rec:"추천",ask:"물어보기",cost1:"사진 질문 1크레딧 · 글 질문 0.5크레딧",tr:"한국어",orig:"원문",keep:"이어서 묻기 (0.5크레딧)",save:"이 대화 저장하기",savedOk:"세계 친구 목록에 저장했어요 (이 폰에만)",done:"연결 저장 완료",keepTalk:"이 친구와 계속 얘기하기",other:"다른 친구에게도 물어보기",again:"새 사진으로 다시 묻기",goList:"세계 친구 목록",chat:"얘기하기",del:"지우기",cm:"한마디",cmHint:"세계 친구와 나눈 이야기 · 팁을 남겨요. 게시판 규칙(접속한 나라 말로 쓰기 · 욕설 · 연락처 · 링크 금지)을 따라요.",post:"남기기",rep:"신고",lang:"화면 언어",rules:"규칙",r1:"세계 친구는 AI 예요. 사진만으로 확실하지 않은 건 '확실하지 않아요'라고 말해요.",r2:"약 · 먹어도 되는지(버섯 · 열매) · 건강은 단정하지 않아요 — 약사 · 의사에게 확인하세요.",r3:"한마디 게시판: 욕설 · 연락처 · 링크는 올라가지 않고, 신고 3번이면 숨겨져요.",r4:"저장한 대화는 이 폰에만 있어요 (사진은 저장하지 않음).",login:"로그인이 필요해요 — coverfo 홈에서 로그인한 뒤 다시 열어 주세요",me:"나",myInfo:"내 정보",savedN:"저장된 대화",thinking:"생각하는 중…",pick:"친구를 골라 주세요",need:"사진을 고르거나 궁금한 것을 적어 주세요",listen:"🔊 원문 듣기"},
-    en:{how:"Take a photo, and a friend (AI) abroad answers",strip:"🇯🇵 Japanese chef · 🇧🇷 Brazilian plant expert · 🇫🇷 French stylist · 🇺🇸 American travel friend — all AI assistants",home:"Home",lens:"Lens",friends:"World Friends",profile:"My Info",sub:"One photo, friends around the world",start:"Ask about a photo",big:"One photo,<br>the world answers.",bigs:"Ask about food, plants, clothes or travel.",topic:"Start with a topic",all:"All World Friends",saved:"Saved World Friends",none:"No saved friends yet. Save a conversation in Lens.",aiNote:"World Friends are AI assistants playing local experts, not real people.",s1:"Photo",s2:"Topic · question",s3:"Who should we ask?",s4:"Chat",s5:"Saved",take:"Take a photo",album:"Choose from album",noPhoto:"Ask in text only",orTopic:"Or pick a topic",q:"Your question (leave empty to describe the photo)",next:"Next",back:"Back",rec:"Pick",ask:"Ask",cost1:"Photo 1 credit · text 0.5 credit",tr:"Korean",orig:"Original",keep:"Ask more (0.5 credit)",save:"Save this conversation",savedOk:"Saved to your list (this phone only)",done:"Connection saved",keepTalk:"Keep talking",other:"Ask another friend",again:"Ask with a new photo",goList:"World Friend list",chat:"Chat",del:"Delete",cm:"Notes",cmHint:"Share tips from your chats. Board rules apply (write in your access country's language · no abuse, contacts or links).",post:"Post",rep:"Report",lang:"Language",rules:"Rules",r1:"World Friends are AI. When unsure from a photo, they say so.",r2:"Medicine, edibility (mushrooms, berries) and health are never confirmed — ask a pharmacist or doctor.",r3:"Notes board: abuse, contacts and links are blocked; 3 reports hide a post.",r4:"Saved chats stay on this phone only (photos are not saved).",login:"Please log in on the coverfo home first",me:"Me",myInfo:"My Info",savedN:"Saved chats",thinking:"Thinking…",pick:"Choose a friend",need:"Choose a photo or type a question",listen:"🔊 Listen"},
-    ja:{how:"写真を撮ると、世界の友だち(AI)が答えます",strip:"🇯🇵 日本のシェフ · 🇧🇷 ブラジルの植物専門家 · 🇫🇷 フランスのスタイリスト · 🇺🇸 アメリカの旅友だち — すべてAIアシスタントです",home:"ホーム",lens:"レンズ",friends:"世界の友だち",profile:"マイページ",sub:"写真1枚から始まる世界の友だち",start:"写真について聞く",big:"写真1枚で、<br>世界が答える。",bigs:"料理・植物・服・旅、何でも聞いてみてください。",topic:"テーマから始める",all:"すべての世界の友だち",saved:"保存した世界の友だち",none:"保存した友だちはまだありません。レンズで会話を保存してみてください。",aiNote:"世界の友だちは実在の人ではなく、各国の専門家役のAIアシスタントです。",s1:"写真",s2:"テーマ・質問",s3:"誰に聞いてみる？",s4:"チャット",s5:"保存完了",take:"写真を撮る",album:"アルバムから選ぶ",noPhoto:"写真なしで質問",orTopic:"またはテーマを選ぶ",q:"質問（空欄なら写真を説明します）",next:"次へ",back:"戻る",rec:"おすすめ",ask:"聞く",cost1:"写真 1クレジット · 文字 0.5クレジット",tr:"韓国語",orig:"原文",keep:"続けて聞く (0.5クレジット)",save:"この会話を保存",savedOk:"リストに保存しました（この端末のみ）",done:"保存しました",keepTalk:"この友だちと続けて話す",other:"他の友だちにも聞く",again:"新しい写真でもう一度",goList:"世界の友だちリスト",chat:"話す",del:"削除",cm:"ひとこと",cmHint:"会話のヒントを共有しましょう。掲示板のルール（接続国の言語・暴言・連絡先・リンク禁止）に従います。",post:"投稿",rep:"通報",lang:"表示言語",rules:"ルール",r1:"世界の友だちはAIです。写真だけで確実でないことは、そう伝えます。",r2:"薬・食べられるか（きのこ・木の実）・健康は断定しません — 薬剤師・医師に確認してください。",r3:"ひとこと掲示板：暴言・連絡先・リンクはブロック、通報3件で非表示。",r4:"保存した会話はこの端末だけに残ります（写真は保存しません）。",login:"coverfo ホームでログインしてください",me:"わたし",myInfo:"マイページ",savedN:"保存した会話",thinking:"考え中…",pick:"友だちを選んでください",need:"写真を選ぶか、質問を書いてください",listen:"🔊 原文を聞く"}
+    ko:{home:"홈",rooms:"친구방",pals:"AI 친구",me:"내 정보",h1a:"친구를",h1b:"데려와요",lead:"초대 링크를 보내면 친구가 들어와요. 각자 자기 말로 써도 서로의 말로 번역돼 보여요. 필요할 때 🤖 AI 도우미를 불러요.",invite:"친구 초대하기",inviteS:"방을 만들고 링크를 카톡 등으로 보내요",mkPal:"AI 친구 만들기",mkPalS:"나라 · 이름 · 관심사를 골라 나만의 AI 친구",myRooms:"내 친구방",noRooms:"아직 친구방이 없어요. '친구 초대하기'로 방을 만들고 링크를 보내 보세요.",myPals:"내 AI 친구",noPals:"아직 AI 친구가 없어요.",how:"이렇게 써요",how1:"친구방을 만들고 초대 링크를 보내요",how2:"친구가 링크를 눌러 자기 언어를 고르고 들어와요",how3:"서로 자기 말로 쓰면 상대 말로 번역돼 보여요",how4:"사진을 보내고, 궁금하면 🤖 AI 도우미(셰프 · 식물 · 스타일 · 여행)를 불러요",real:"친구방의 사람은 링크로 들어온 실제 친구예요. 🤖 표시가 붙은 것만 AI 예요.",newRoom:"새 친구방",title:"방 이름",titlePh:"예: 파리 여행 친구들",myLang:"내가 쓰는 언어",create:"방 만들고 초대 링크 받기",joinCode:"초대 코드로 들어가기",codePh:"8자리 코드",join:"들어가기",invited:"친구방에 초대받았어요",invitedS:"내가 쓰는 언어를 고르고 들어가요. 상대가 쓴 글은 이 언어로 번역돼 보여요.",share:"초대 링크 보내기",copy:"코드 복사",copied:"복사했어요",members:"명",say:"메시지",helper:"🤖 AI 도우미 부르기",helperS:"최근 사진 · 대화를 보고 방 사람 모두의 언어로 짧게 답해요 · 0.5크레딧 (사진을 보면 1) · 부른 사람이 내요",helperQ:"입력칸에 질문을 적고 누르면 그 질문에 답해요",orig:"원문",showOrig:"원문 보기",joined:"님이 들어왔어요",left:"님이 나갔어요",asked:"님이 물어봄",menu:"⋯",chLang:"내 언어 바꾸기",leave:"방 나가기",report:"신고하고 나가기",leaveQ:"이 방에서 나갈까요? 마지막 사람이 나가면 대화와 사진이 모두 지워져요.",repQ:"신고 이유를 골라 주세요",rep1:"불법 · 성적인 내용",rep2:"괴롭힘 · 욕설",rep3:"광고 · 사기",rep4:"기타",cancel:"닫기",cost:"번역이 필요할 때만 한 마디 0.1크레딧 · 같은 언어끼리는 무료",photoSend:"사진 보내기",photoCap:"사진 설명 (안 적어도 돼요)",checking:"사진 자동 검사 중…",thinking:"생각하는 중…",login:"coverfo 로그인이 필요해요",loginGo:"로그인하러 가기",loginS:"로그인한 뒤 이 화면으로 다시 오면 초대가 이어져요.",nick:"게시판 닉네임 (2~12글자)",age:"만 14세 이상이에요",nickGo:"닉네임 정하기",kid:"만 14세 미만은 친구방을 쓸 수 없어요.",palPick:"어느 나라 친구?",palName:"이름 (안 적으면 기본 이름)",palLike:"내 관심사 (예: 빈티지 옷, 캠핑)",palMake:"AI 친구 만들기",palNote:"AI 친구는 실제 사람이 아니에요. 2~3문장으로 짧게 답해요 · 글 0.5 · 사진 1크레딧 · 대화는 이 폰에만 저장",palAsk:"메시지 (0.5크레딧)",palDel:"이 AI 친구 지우기",palDelQ:"이 AI 친구와 대화를 지울까요?",listen:"🔊",uiLang:"화면 언어",chatLang:"새 방에서 쓸 언어",rules:"규칙",r1:"친구방은 초대 링크로만 들어와요 (방 목록 공개 안 함 · 최대 6명).",r2:"욕설 · 연락처 · 링크 · 성적인 말은 보내지지 않아요. 사진은 자동 검사를 통과해야 보내져요.",r3:"신고하면 그 방에서 나가요. '불법 · 성적' 신고 1번이나 신고 2번이면 방이 멈춰요.",r4:"모두 나간 방 · 90일 동안 안 쓴 방은 대화 · 사진이 자동으로 지워져요. 탈퇴하면 함께 지워져요.",r5:"AI 도우미 · AI 친구는 약 · 먹어도 되는지 · 건강을 단정하지 않아요 — 약사 · 의사에게 확인하세요.",costT:"요금",costB:"친구방 번역 한 마디 0.1 · 같은 언어끼리 무료 · 사진 보내기 무료(설명 번역만 0.1) · 🤖 AI 도우미 0.5 (사진을 보면 1) · AI 친구 글 0.5 · 사진 1",full:"방이 꽉 찼어요",back:"‹",photoQ:"이 사진은?"},
+    en:{home:"Home",rooms:"Rooms",pals:"AI Pals",me:"Me",h1a:"Bring your",h1b:"friends",lead:"Send an invite link and your friend joins. Everyone writes in their own language and sees others translated. Call the 🤖 AI helper when you need it.",invite:"Invite a friend",inviteS:"Make a room and send the link",mkPal:"Make an AI pal",mkPalS:"Pick a country, name and interests",myRooms:"My rooms",noRooms:"No rooms yet. Tap 'Invite a friend' to make one.",myPals:"My AI pals",noPals:"No AI pals yet.",how:"How it works",how1:"Make a room and send the invite link",how2:"Your friend opens it, picks a language and joins",how3:"Write in your own language — it shows translated",how4:"Share photos and call the 🤖 AI helper (chef · plants · style · travel)",real:"People in rooms are real friends who joined by link. Only 🤖 messages are AI.",newRoom:"New room",title:"Room name",titlePh:"e.g. Paris trip",myLang:"My language",create:"Create room & get link",joinCode:"Join with a code",codePh:"8-letter code",join:"Join",invited:"You're invited to a room",invitedS:"Pick your language. Others' messages will be translated into it.",share:"Send invite link",copy:"Copy code",copied:"Copied",members:" people",say:"Message",helper:"🤖 Call AI helper",helperS:"Looks at the latest photo · chat and answers briefly in everyone's language · 0.5 credit (1 with photo) · paid by the caller",helperQ:"Type a question first to ask it",orig:"Original",showOrig:"Show original",joined:" joined",left:" left",asked:" asked",menu:"⋯",chLang:"Change my language",leave:"Leave room",report:"Report & leave",leaveQ:"Leave this room? When the last person leaves, all messages and photos are deleted.",repQ:"Choose a reason",rep1:"Illegal · sexual content",rep2:"Harassment · abuse",rep3:"Spam · scam",rep4:"Other",cancel:"Close",cost:"0.1 credit per message only when translation is needed · same language is free",photoSend:"Send photo",photoCap:"Caption (optional)",checking:"Checking photo…",thinking:"Thinking…",login:"Please log in to coverfo",loginGo:"Log in",loginS:"After logging in, come back here and the invite continues.",nick:"Nickname (2–12 letters)",age:"I am 14 or older",nickGo:"Save nickname",kid:"Under 14 cannot use rooms.",palPick:"Which country?",palName:"Name (optional)",palLike:"My interests (e.g. vintage, camping)",palMake:"Make AI pal",palNote:"AI pals are not real people. Short 2–3 sentence replies · text 0.5 · photo 1 credit · chats stay on this phone",palAsk:"Message (0.5 credit)",palDel:"Delete this AI pal",palDelQ:"Delete this AI pal and chat?",listen:"🔊",uiLang:"Screen language",chatLang:"Language for new rooms",rules:"Rules",r1:"Rooms are invite-only (not listed · max 6).",r2:"Abuse, contacts, links and sexual words are blocked. Photos must pass an automatic check.",r3:"Reporting makes you leave. 1 'illegal · sexual' report or 2 reports stop the room.",r4:"Rooms everyone left or unused for 90 days are deleted with photos. Deleting your account removes them too.",r5:"AI never confirms medicine, edibility or health — ask a pharmacist or doctor.",costT:"Prices",costB:"Room translation 0.1 per message · same language free · photos free (caption translation 0.1) · 🤖 helper 0.5 (1 with photo) · AI pal text 0.5 · photo 1",full:"Room is full",back:"‹",photoQ:"What's this photo?"},
+    ja:{home:"ホーム",rooms:"友だち部屋",pals:"AI友だち",me:"マイ",h1a:"友だちを",h1b:"連れてこよう",lead:"招待リンクを送ると友だちが入れます。それぞれ自分の言葉で書いても、相手の言葉に翻訳されて見えます。必要なときは🤖AIヘルパーを呼べます。",invite:"友だちを招待",inviteS:"部屋を作ってリンクを送る",mkPal:"AI友だちを作る",mkPalS:"国・名前・趣味を選ぶ",myRooms:"わたしの部屋",noRooms:"まだ部屋がありません。「友だちを招待」で作ってみましょう。",myPals:"わたしのAI友だち",noPals:"AI友だちはまだいません。",how:"使い方",how1:"部屋を作って招待リンクを送る",how2:"友だちがリンクを開き、言語を選んで入る",how3:"自分の言葉で書けば、相手の言葉で表示",how4:"写真を送って🤖AIヘルパー（シェフ・植物・スタイル・旅）を呼ぶ",real:"部屋の人はリンクで入った実在の友だちです。🤖の表示だけがAIです。",newRoom:"新しい部屋",title:"部屋の名前",titlePh:"例：パリ旅行",myLang:"わたしの言語",create:"部屋を作ってリンクをもらう",joinCode:"コードで入る",codePh:"8文字のコード",join:"入る",invited:"部屋に招待されました",invitedS:"自分の言語を選んで入りましょう。相手のメッセージはこの言語に翻訳されます。",share:"招待リンクを送る",copy:"コードをコピー",copied:"コピーしました",members:"人",say:"メッセージ",helper:"🤖 AIヘルパーを呼ぶ",helperS:"最新の写真・会話を見て、全員の言語で短く答えます · 0.5クレジット（写真を見ると1）· 呼んだ人が支払い",helperQ:"入力欄に質問を書いてから押すと、その質問に答えます",orig:"原文",showOrig:"原文を見る",joined:"さんが入りました",left:"さんが退出しました",asked:"さんの質問",menu:"⋯",chLang:"言語を変える",leave:"部屋を出る",report:"通報して出る",leaveQ:"この部屋を出ますか？最後の人が出ると、会話と写真はすべて削除されます。",repQ:"理由を選んでください",rep1:"違法・性的な内容",rep2:"嫌がらせ・暴言",rep3:"広告・詐欺",rep4:"その他",cancel:"閉じる",cost:"翻訳が必要なときだけ1件0.1クレジット · 同じ言語は無料",photoSend:"写真を送る",photoCap:"写真の説明（任意）",checking:"写真を自動チェック中…",thinking:"考え中…",login:"coverfo にログインしてください",loginGo:"ログインへ",loginS:"ログイン後この画面に戻ると、招待が続きます。",nick:"ニックネーム（2〜12文字）",age:"14歳以上です",nickGo:"ニックネームを決める",kid:"14歳未満は部屋を使えません。",palPick:"どの国の友だち？",palName:"名前（任意）",palLike:"わたしの趣味（例：古着、キャンプ）",palMake:"AI友だちを作る",palNote:"AI友だちは実在の人ではありません。2〜3文で短く答えます · 文字0.5 · 写真1クレジット · 会話はこの端末だけに保存",palAsk:"メッセージ（0.5クレジット）",palDel:"このAI友だちを削除",palDelQ:"このAI友だちと会話を削除しますか？",listen:"🔊",uiLang:"表示言語",chatLang:"新しい部屋の言語",rules:"ルール",r1:"部屋は招待リンクだけで入れます（公開なし · 最大6人）。",r2:"暴言・連絡先・リンク・性的な言葉は送れません。写真は自動チェックを通過したものだけ送れます。",r3:"通報すると部屋から出ます。「違法・性的」1件または通報2件で部屋が停止します。",r4:"全員が出た部屋・90日使われない部屋は写真ごと自動削除。退会すると一緒に削除されます。",r5:"AIは薬・食べられるか・健康を断定しません — 薬剤師・医師に確認してください。",costT:"料金",costB:"部屋の翻訳1件0.1 · 同じ言語は無料 · 写真送信は無料（説明の翻訳だけ0.1）· 🤖ヘルパー0.5（写真を見ると1）· AI友だち 文字0.5 · 写真1",full:"部屋がいっぱいです",back:"‹",photoQ:"この写真は？"}
   };
-  /* ── 세계 친구 (AI 비서 · /api/world op=lens 의 FRIENDS 와 같은 키) ── */
+  /* ── 언어 (서버 VLANG 과 같은 코드) ── */
+  var LG=[["KO","🇰🇷","한국어","ko-KR"],["EN","🇺🇸","English","en-US"],["JA","🇯🇵","日本語","ja-JP"],["ZH","🇨🇳","中文","zh-CN"],["VI","🇻🇳","Tiếng Việt","vi-VN"],["TH","🇹🇭","ไทย","th-TH"],["FR","🇫🇷","Français","fr-FR"],["ES","🇪🇸","Español","es-ES"],["ID","🇮🇩","Indonesia","id-ID"]];
+  var LM={}; LG.forEach(function(x){ LM[x[0]]=x; });
+  /* ── AI 친구 · AI 도우미 (서버 FRIENDS 와 같은 키) ── */
   var F=[
-    {k:"jp_chef",f:"🇯🇵",c:"#FFE1D6",n:{ko:"일본 셰프 비서",en:"Japanese Chef (AI)",ja:"日本のシェフ (AI)"},d:{ko:"가정식 · 이자카야 · 재료 손질",en:"Home cooking · izakaya · ingredients",ja:"家庭料理・居酒屋・下ごしらえ"},l:"日本語",tts:"ja-JP",t:"food"},
-    {k:"br_botanist",f:"🇧🇷",c:"#D7F0C8",n:{ko:"브라질 식물 전문가 비서",en:"Brazilian Plant Expert (AI)",ja:"ブラジルの植物専門家 (AI)"},d:{ko:"실내 식물 · 꽃 · 기르는 법",en:"Indoor plants · flowers · care",ja:"観葉植物・花・育て方"},l:"Português",tts:"pt-BR",t:"plant"},
-    {k:"fr_stylist",f:"🇫🇷",c:"#E8D9FF",n:{ko:"프랑스 스타일리스트 비서",en:"French Stylist (AI)",ja:"フランスのスタイリスト (AI)"},d:{ko:"데일리 코디 · 색 조합",en:"Daily outfits · colors",ja:"デイリーコーデ・配色"},l:"Français",tts:"fr-FR",t:"clothes"},
-    {k:"us_friend",f:"🇺🇸",c:"#D6E6FF",n:{ko:"미국 여행 친구 비서",en:"American Travel Friend (AI)",ja:"アメリカの旅友だち (AI)"},d:{ko:"여행 · 현지 맛집 · 영어 표현",en:"Travel · local food · English",ja:"旅行・現地グルメ・英語表現"},l:"English",tts:"en-US",t:"travel"},
-    {k:"vn_local",f:"🇻🇳",c:"#FFF0C2",n:{ko:"베트남 현지인 비서",en:"Vietnamese Local (AI)",ja:"ベトナムの地元の人 (AI)"},d:{ko:"메뉴 · 시장 · 교통",en:"Menus · markets · transport",ja:"メニュー・市場・交通"},l:"Tiếng Việt",tts:"vi-VN",t:"travel"},
-    {k:"fr_patissier",f:"🇫🇷",c:"#FFD7E8",n:{ko:"프랑스 파티시에 비서",en:"French Pâtissier (AI)",ja:"フランスのパティシエ (AI)"},d:{ko:"빵 · 디저트 · 카페",en:"Bread · desserts · cafés",ja:"パン・デザート・カフェ"},l:"Français",tts:"fr-FR",t:"food"}
+    {k:"jp_chef",f:"🇯🇵",e:"🍳",n:{ko:"일본 셰프",en:"Japanese chef",ja:"日本のシェフ"},d:{ko:"요리 · 재료",en:"Cooking",ja:"料理"},l:"日本語",tts:"ja-JP"},
+    {k:"br_botanist",f:"🇧🇷",e:"🪴",n:{ko:"브라질 식물 전문가",en:"Brazilian botanist",ja:"ブラジルの植物専門家"},d:{ko:"식물 · 꽃",en:"Plants",ja:"植物"},l:"Português",tts:"pt-BR"},
+    {k:"fr_stylist",f:"🇫🇷",e:"👕",n:{ko:"프랑스 스타일리스트",en:"French stylist",ja:"フランスのスタイリスト"},d:{ko:"옷 · 색 조합",en:"Style",ja:"コーデ"},l:"Français",tts:"fr-FR"},
+    {k:"us_friend",f:"🇺🇸",e:"✈️",n:{ko:"미국 여행 친구",en:"US travel friend",ja:"アメリカの旅友だち"},d:{ko:"여행 · 영어",en:"Travel",ja:"旅行"},l:"English",tts:"en-US"},
+    {k:"vn_local",f:"🇻🇳",e:"🛵",n:{ko:"베트남 현지인",en:"Vietnamese local",ja:"ベトナムの地元の人"},d:{ko:"메뉴 · 시장",en:"Local tips",ja:"現地情報"},l:"Tiếng Việt",tts:"vi-VN"},
+    {k:"fr_patissier",f:"🇫🇷",e:"🥐",n:{ko:"프랑스 파티시에",en:"French pâtissier",ja:"フランスのパティシエ"},d:{ko:"빵 · 디저트",en:"Desserts",ja:"スイーツ"},l:"Français",tts:"fr-FR"}
   ];
   var FK={}; F.forEach(function(x){ FK[x.k]=x; });
-  var TOP=[{k:"food",e:"🍳",n:{ko:"오늘 저녁 요리",en:"Tonight's dish",ja:"今夜の料理"},q:{ko:"이 요리, 더 맛있게 만들려면 어떻게 해요?",en:"How can I make this dish tastier?",ja:"この料理、もっとおいしくするには？"}},
-    {k:"plant",e:"🪴",n:{ko:"창가의 식물",en:"Plant by the window",ja:"窓辺の植物"},q:{ko:"이 식물, 물은 얼마나 자주 줘야 해요?",en:"How often should I water this plant?",ja:"この植物、水はどのくらい？"}},
-    {k:"clothes",e:"👕",n:{ko:"오늘의 옷",en:"Today's outfit",ja:"今日のコーデ"},q:{ko:"이 옷, 어떤 코디가 잘 어울릴까요?",en:"What goes well with this outfit?",ja:"この服、どんなコーデが合う？"}},
-    {k:"travel",e:"✈️",n:{ko:"여행 계획",en:"Trip plan",ja:"旅の計画"},q:{ko:"현지인처럼 여행하려면 어디가 좋을까요?",en:"Where should I go to travel like a local?",ja:"地元の人のように旅するならどこがいい？"}}];
-  var L="ko"; try{ var sl=localStorage.getItem("cf_wfriend_lang"); if(T[sl]) L=sl; }catch(e){}
-  function t(k){ return T[L][k]||T.ko[k]||k; }
-  var S={tab:"home",step:1,img:"",topic:"",q:"",fk:"",hist:[],busy:false,msg:"",savedId:""};
-  var SV=[]; try{ SV=JSON.parse(localStorage.getItem("cf_wfriend_v1")||"[]")||[]; if(!Array.isArray(SV)) SV=[]; }catch(e){ SV=[]; }
-  function saveSV(){ try{ localStorage.setItem("cf_wfriend_v1",JSON.stringify(SV.slice(0,50))); return true; }catch(e){ return false; } }
 
+  function ls(k,d){ try{ var v=localStorage.getItem(k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }
+  function lsSet(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); return true; }catch(e){ return false; } }
+  var nl=String(navigator.language||"ko").slice(0,2).toLowerCase();
+  var U=ls("cf_wf_ui",null); if(!T[U]) U=nl==="ko"?"ko":nl==="ja"?"ja":"en";
+  var CL=ls("cf_wf_lang",null); if(!LM[CL]){ CL=nl.toUpperCase(); if(!LM[CL]) CL="EN"; }
+  function t(k){ return T[U][k]!=null?T[U][k]:(T.ko[k]||k); }
+  function fn(x){ return x.n[U]||x.n.en; }
+
+  var S={tab:"home",me:null,rooms:null,room:null,rmsg:"",pals:ls("cf_wf_pals",[]),pal:null,palMk:false,palPick:"jp_chef",pmsg:"",joinCode:"",ok:""};
+  if(!Array.isArray(S.pals)) S.pals=[];
+  var R={code:"",data:null,msgs:[],last:0,timer:0,busy:false,img:"",showO:{},imgs:{},pending:""};
+
+  /* ── 로그인 키 · 요청 ── */
   function token(){
     try{ var P=window.parent, c=P&&P!==window&&P.__cfSbClient; if(c&&c.auth&&c.auth.getSession) return c.auth.getSession().then(function(r){ var s=r&&r.data&&r.data.session; return s?s.access_token:null; }); }catch(e){}
     try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var tk=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)); if(tk) return Promise.resolve(tk); } } }catch(e){}
     return Promise.resolve(null); }
-  function rq(method,path,body){ return token().then(function(tk){ if(!tk&&method!=="GET") throw {login:1}; var h={}; if(tk) h.Authorization="Bearer "+tk; if(body!=null) h["Content-Type"]="application/json";
-    return fetch(path,{method:method,headers:h,body:body==null?undefined:JSON.stringify(body)}).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(r.status===401) throw {login:1,msg:j.error}; if(!r.ok||j.error) throw {msg:j.error||("오류 "+r.status),j:j}; return j; }); }); }); }
+  function rq(method,path,body,blob){ return token().then(function(tk){ if(!tk&&method!=="GET") throw {login:1}; var h={}; if(tk) h.Authorization="Bearer "+tk; if(body!=null) h["Content-Type"]="application/json";
+    return fetch(path,{method:method,headers:h,body:body==null?undefined:JSON.stringify(body)}).then(function(r){ if(blob&&r.ok) return r.blob(); return r.json().catch(function(){ return {}; }).then(function(j){ if(r.status===401) throw {login:1,msg:j.error}; if(!r.ok||j.error) throw {msg:j.error||("오류 "+r.status),j:j,status:r.status}; return j; }); }); }); }
+  function wf(b){ return rq("POST","/api/world-friend",b); }
 
-  /* ── 그리기 ── */
-  function drawChrome(){ $("lb").textContent="🌐 "+(L==="ko"?"한국어":L==="en"?"English":"日本語"); $("strip").textContent="📸 "+t("how")+" · "+t("strip"); document.documentElement.lang=L;
-    $("tabs").innerHTML=[["home","🏠"],["lens","🔍"],["friends","👥"],["profile","👤"]].map(function(x){ return '<button type="button" data-tab="'+x[0]+'"'+(S.tab===x[0]?' class="on" aria-current="page"':'')+'><span>'+x[1]+'</span>'+esc(t(x[0]))+'</button>'; }).join("");
-    ["Home","Lens","Friends","Profile"].forEach(function(n){ $("p"+n).hidden=S.tab!==n.toLowerCase(); }); }
-  function frRow(x,act){ return '<button type="button" class="fr" data-'+act+'="'+x.k+'"><span class="f">'+x.f+'</span><span style="min-width:0"><b>'+esc(x.n[L])+'<span class="ai">AI</span></b><small>'+esc(x.d[L])+' · '+esc(x.l)+'</small></span><i>›</i></button>'; }
-  function drawHome(){ $("pHome").innerHTML='<h1>Lens World<br><span>World Friend</span></h1><p class="lead">'+esc(t("sub"))+' — '+esc(t("how"))+'</p>'
-    +'<div class="dk"><span class="pill" style="background:var(--yellow);color:#000">LENS · STEP 1 → 5</span> <span class="pill" style="background:rgba(255,255,255,.2)">AI</span><p class="big">'+t("big")+'</p><p class="s">'+esc(t("bigs"))+'</p><button type="button" class="ba" data-go="lens">'+esc(t("start"))+' →</button><div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px"><span style="font-size:22px">🇯🇵🇧🇷🇫🇷🇺🇸</span><span style="font-size:42px">📸</span></div></div>'
-    +'<h2>'+esc(t("topic"))+'</h2><div class="g3">'+TOP.slice(0,3).map(function(x){ return '<button type="button" data-topic="'+x.k+'"><span>'+x.e+'</span><b>'+esc(x.n[L])+'</b></button>'; }).join("")+'</div>'
-    +'<div class="box"><b style="font-size:16px">'+esc(t("all"))+'</b>'+F.map(function(x){ return frRow(x,"pickf"); }).join("")+'</div>'
-    +'<div class="grn"><span style="font-size:22px">👥</span><div><b>'+esc(t("saved"))+': '+SV.length+'</b><p class="sub" style="margin-top:4px">'+(SV.length?SV.slice(0,2).map(function(s){ return esc((FK[s.fk]||{n:{}}).n[L]||""); }).join(" · "):esc(t("none")))+'</p><button type="button" data-tab="friends" style="margin-top:6px;border:0;background:none;padding:0;font-weight:900;text-decoration:underline">'+esc(t("friends"))+' →</button></div></div>'
-    +'<p class="note">ⓘ '+esc(t("aiNote"))+'</p>'; }
-  function dots(){ return '<div class="dots">'+[1,2,3,4,5].map(function(n){ return '<i'+(n<=S.step?' class="on"':'')+'></i>'; }).join("")+'</div>'; }
-  function camBox(){ return '<div class="cam">'+(S.img?'<img src="'+S.img+'" alt="고른 사진">':'')+(S.busy&&S.img?'<span class="scan"></span>':'')+'<span class="tag">LENS · AI</span>'+(S.img?'':'<div class="in"><span>'+(S.topic?TOP.filter(function(x){ return x.k===S.topic; })[0].e:"📷")+'</span><b>'+esc(S.topic?TOP.filter(function(x){ return x.k===S.topic; })[0].n[L]:t("take"))+'</b><small>'+esc(t("cost1"))+'</small></div>')+'</div>'; }
-  function recFor(){ if(!S.topic) return ""; var r=F.filter(function(x){ return x.t===S.topic; })[0]; return r?r.k:""; }
-  function drawLens(){ var h='<div class="sh"><div><small>COVERFO LENS</small><b>'+esc([t("s1"),t("s2"),t("s3"),t("s4"),t("s5")][S.step-1])+'</b></div>'+dots()+'</div>';
-    if(S.step===1){ h+=camBox()+'<div class="g2"><label class="pk a" for="fCam">📷 '+esc(t("take"))+'</label><label class="pk w" for="fAlb">🖼 '+esc(t("album"))+'</label></div>'
-      +(S.img?'<button type="button" class="bk full" data-step="2" style="margin-top:10px">'+esc(t("next"))+' →</button><button type="button" class="bw full" id="clrImg" style="margin-top:8px">↺</button>':'<button type="button" class="bw full" data-step="2" style="margin-top:10px">✍️ '+esc(t("noPhoto"))+'</button>')
-      +'<h2>'+esc(t("orTopic"))+'</h2><div class="g3">'+TOP.slice(0,3).map(function(x){ return '<button type="button" data-topic="'+x.k+'"'+(S.topic===x.k?' class="on"':'')+'><span>'+x.e+'</span><b>'+esc(x.n[L])+'</b><small>#'+esc(x.k)+'</small></button>'; }).join("")+'</div><p class="note">ⓘ '+esc(t("aiNote"))+'</p>'; }
-    else if(S.step===2){ h+=camBox()+'<div class="box"><b>'+esc(t("s2"))+'</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">'+TOP.map(function(x){ return '<button type="button" class="bw" style="padding:7px 11px;font-size:12.5px'+(S.topic===x.k?';background:var(--ink);color:#fff':'')+'" data-topic2="'+x.k+'">'+x.e+' '+esc(x.n[L])+'</button>'; }).join("")+'</div>'
-      +'<input id="qIn" maxlength="300" value="'+esc(S.q)+'" placeholder="'+esc(t("q"))+'" style="width:100%;margin-top:10px;border:1px solid var(--line);border-radius:14px;padding:12px 13px;font-size:14px;outline:none"></div>'
-      +'<button type="button" class="bk full" data-step="3" style="margin-top:10px">'+esc(t("s3"))+' →</button><button type="button" class="bw full" data-step="1" style="margin-top:8px">'+esc(t("back"))+'</button>'+(S.msg?'<p class="msg no">'+esc(S.msg)+'</p>':''); }
-    else if(S.step===3){ var rk=recFor();
-      h+='<div class="mini">'+(S.img?'<img src="'+S.img+'" alt="">':'<span class="e">💬</span>')+'<div style="min-width:0"><b>'+esc(S.q||(S.img?"📸":""))+'</b><small>'+esc(t("s3"))+'</small></div></div>'
-        +F.map(function(x){ return '<button type="button" class="ex'+(S.fk===x.k?' on':'')+'" data-fk="'+x.k+'"><span class="av" style="background:'+x.c+'">'+x.f+'</span><span style="flex:1;min-width:0"><b>'+esc(x.n[L])+'</b><span class="ai">AI</span>'+(x.k===rk?'<span class="rec">★ '+esc(t("rec"))+'</span>':'')+'<small>'+esc(x.d[L])+' · '+esc(x.l)+'</small></span><span class="ck">'+(S.fk===x.k?"✓":"")+'</span></button>'; }).join("")
-        +'<button type="button" class="ba full" id="askGo"'+(S.fk?'':' disabled')+'>'+esc(t("ask"))+' · '+(S.img?"1":"0.5")+' →</button><button type="button" class="bw full" data-step="2" style="margin-top:8px">'+esc(t("back"))+'</button>'+(S.msg?'<p class="msg no">'+esc(S.msg)+'</p>':''); }
-    else if(S.step===4){ var x=FK[S.fk];
-      h+='<div class="hd"><span class="f">'+x.f+'</span><div style="min-width:0"><b>'+esc(x.n[L])+'<span class="ai">AI</span></b><small>'+esc(x.d[L])+' · '+esc(x.l)+'</small></div></div>'
-        +'<div class="chat" id="chat"><p class="c">● '+esc(x.l)+' + 한국어 · '+esc(t("aiNote"))+'</p>'+(S.img?'<img src="'+S.img+'" alt="" style="align-self:flex-end;width:120px;border-radius:14px">':'')
-        +S.hist.map(function(m,i){ return m.r==="u"?'<div class="bu me">'+esc(m.t)+'<small>'+esc(t("me"))+'</small></div>':'<div class="bu ai"><span class="nm">'+x.f+' '+esc(x.n[L])+'</span>'+esc(m.t)+(m.o?'<span class="tr"><b>'+esc(x.l)+' · '+esc(t("orig"))+':</b> '+esc(m.o)+'</span><button type="button" class="sp" data-tts="'+i+'">'+esc(t("listen"))+'</button>':'')+'</div>'; }).join("")
-        +(S.busy?'<div class="bu ai wait">'+esc(t("thinking"))+'</div>':'')+'</div>'
-        +'<form class="inp" id="moreF"><input id="moreIn" maxlength="300" placeholder="'+esc(t("keep"))+'" autocomplete="off"><button type="submit" aria-label="'+esc(t("ask"))+'"'+(S.busy?' disabled':'')+'>➤</button></form>'
-        +'<button type="button" class="ba full" id="saveC"'+(S.hist.length<2||S.busy?' disabled':'')+'>💾 '+esc(t("save"))+'</button>'+(S.msg?'<p class="msg '+(/저장|Saved|保存/.test(S.msg)?"ok":"no")+'">'+esc(S.msg)+'</p>':''); }
-    else { var y=FK[S.fk]; h+='<div class="done"><div class="em">🎉</div><b>'+esc(t("done"))+'</b><p>'+y.f+' '+esc(y.n[L])+'<br>'+esc(t("savedOk"))+'</p></div>'
-        +'<div class="stk"><button type="button" class="bk full" data-step="4">'+esc(t("keepTalk"))+'</button><button type="button" class="bw full" id="other">'+esc(t("other"))+'</button><button type="button" class="by full" data-tab="friends">📌 '+esc(t("goList"))+' · '+SV.length+'</button><button type="button" class="bw full" id="again" style="border:0;background:none;color:var(--muted)">↺ '+esc(t("again"))+'</button></div>'; }
-    $("pLens").innerHTML=h;
+  /* ── 초대 링크로 열렸을 때 (로그인하고 돌아와도 이어지게 저장) ── */
+  try{ var jq=new URLSearchParams(location.search).get("j"); if(jq&&/^[A-Za-z0-9]{8}$/.test(jq)){ lsSet("cf_wf_join",jq.toUpperCase()); history.replaceState(null,"",location.pathname); } }catch(e){}
+  S.joinCode=ls("cf_wf_join","")||"";
+  if(S.joinCode) S.tab="rooms";
+
+  /* ── 공통 그리기 ── */
+  function drawChrome(){ document.documentElement.lang=U; $("lb").textContent="🌐 "+(U==="ko"?"한국어":U==="en"?"English":"日本語");
+    $("tabs").innerHTML=[["home","🏠"],["rooms","👫"],["pals","🤖"],["me","👤"]].map(function(x){ return '<button type="button" data-tab="'+x[0]+'"'+(S.tab===x[0]?' class="on" aria-current="page"':'')+'><span>'+x[1]+'</span>'+esc(t(x[0]))+'</button>'; }).join("");
+    ["Home","Rooms","Pals","Me"].forEach(function(n){ $("p"+n).hidden=S.tab!==n.toLowerCase(); }); }
+  function langOpts(sel){ return LG.map(function(l){ return '<option value="'+l[0]+'"'+(l[0]===sel?" selected":"")+'>'+l[1]+' '+l[2]+'</option>'; }).join(""); }
+  function memLine(ms){ return (ms||[]).map(function(m){ return (LM[m.lang]?LM[m.lang][1]:"")+" "+m.nick; }).join(" · "); }
+  function roomRow(r){ return '<button type="button" class="row" data-open="'+r.code+'"><span class="f">👫</span><span style="min-width:0;flex:1"><b>'+esc(r.title)+'<span class="ppl">'+r.members.length+esc(t("members"))+'</span>'+(r.blocked?' ⛔':'')+'</b><small>'+esc(memLine(r.members))+'</small></span><i>›</i></button>'; }
+  function palRow(p){ var x=FK[p.fk]||F[0]; return '<button type="button" class="row" data-pal="'+p.id+'"><span class="f">'+x.f+'</span><span style="min-width:0;flex:1"><b>'+esc(p.name||fn(x))+'<span class="ai">AI</span></b><small>'+x.e+' '+esc(fn(x))+(p.like?' · '+esc(p.like):'')+'</small></span><i>›</i></button>'; }
+
+  function drawHome(){ var rs=S.rooms||[];
+    $("pHome").innerHTML='<h1>'+esc(t("h1a"))+'<br><span>'+esc(t("h1b"))+'</span></h1><p class="lead">'+esc(t("lead"))+'</p>'
+      +'<div class="two"><button type="button" class="c1" data-go="newroom"><span>💌</span><b>'+esc(t("invite"))+'</b><small>'+esc(t("inviteS"))+'</small></button><button type="button" class="c2" data-go="newpal"><span>🤖</span><b>'+esc(t("mkPal"))+'</b><small>'+esc(t("mkPalS"))+'</small></button></div>'
+      +'<h2>👫 '+esc(t("myRooms"))+'</h2>'+(S.rooms===null?'<p class="sub">…</p>':rs.length?'<div class="box">'+rs.slice(0,4).map(roomRow).join("")+'</div>':'<div class="empty">'+esc(t("noRooms"))+'</div>')
+      +'<h2>🤖 '+esc(t("myPals"))+'</h2>'+(S.pals.length?'<div class="box">'+S.pals.slice(0,4).map(palRow).join("")+'</div>':'<div class="empty">'+esc(t("noPals"))+'</div>')
+      +'<div class="dk"><span class="pill" style="background:var(--yellow);color:#000">'+esc(t("how"))+'</span><p class="s" style="opacity:.9">① '+esc(t("how1"))+'<br>② '+esc(t("how2"))+'<br>③ '+esc(t("how3"))+'<br>④ '+esc(t("how4"))+'</p></div>'
+      +'<p class="sub" style="text-align:center;margin-top:12px">ⓘ '+esc(t("real"))+'</p>'; }
+
+  /* ── 로그인 · 닉네임 ── */
+  function gate(){ var m=S.me;
+    if(!m) return '<p class="sub">…</p>';
+    if(!m.login) return '<div class="box"><b>🔐 '+esc(t("login"))+'</b><p class="sub">'+esc(t("loginS"))+'</p><button type="button" class="bk full" id="goLogin" style="margin-top:10px">'+esc(t("loginGo"))+'</button></div>';
+    if(!m.has_profile||m.age_ok===null) return '<div class="box prof"><b>'+esc(t("nick"))+'</b><input class="in" id="nick" maxlength="12" autocomplete="nickname"><label><input type="checkbox" id="age"> '+esc(t("age"))+'</label><button type="button" class="bk" id="prof">'+esc(t("nickGo"))+'</button>'+(S.rmsg?'<p class="msg no">'+esc(S.rmsg)+'</p>':'')+'</div>';
+    if(m.age_ok===false) return '<div class="empty">'+esc(t("kid"))+'</div>';
+    return ""; }
+
+  /* ── 친구방 ── */
+  function drawRooms(){ var g=gate();
+    if(R.code){ drawRoom(); return; }
+    var h='<h1 style="font-size:28px">👫 '+esc(t("rooms"))+'</h1><p class="sub">ⓘ '+esc(t("real"))+'</p>';
+    if(g){ $("pRooms").innerHTML=h+(S.joinCode?'<div class="grn">💌 '+esc(t("invited"))+' · '+esc(S.joinCode)+'</div>':'')+g; return; }
+    if(S.joinCode) h+='<div class="box" style="border:2px solid var(--accent)"><b style="font-size:16px">💌 '+esc(t("invited"))+'</b><p class="sub">'+esc(t("invitedS"))+'</p><label class="fl">'+esc(t("myLang"))+'</label><select class="in" id="jLang">'+langOpts(CL)+'</select><button type="button" class="ba full" id="jGo" style="margin-top:10px">'+esc(t("join"))+' →</button><button type="button" class="bw full" id="jNo" style="margin-top:6px;border:0;background:none;color:var(--muted)">'+esc(t("cancel"))+'</button></div>';
+    h+='<div class="box"><b style="font-size:16px">💌 '+esc(t("newRoom"))+'</b><label class="fl">'+esc(t("title"))+'</label><input class="in" id="rTitle" maxlength="30" placeholder="'+esc(t("titlePh"))+'"><label class="fl">'+esc(t("myLang"))+'</label><select class="in" id="rLang">'+langOpts(CL)+'</select><button type="button" class="ba full" id="rMake" style="margin-top:12px">'+esc(t("create"))+'</button><p class="sub" style="text-align:center">'+esc(t("cost"))+'</p></div>';
+    h+='<h2>'+esc(t("myRooms"))+'</h2>'+(S.rooms===null?'<p class="sub">…</p>':S.rooms.length?'<div class="box">'+S.rooms.map(roomRow).join("")+'</div>':'<div class="empty">'+esc(t("noRooms"))+'</div>');
+    h+='<div class="box"><b>🔑 '+esc(t("joinCode"))+'</b><div style="display:flex;gap:6px;margin-top:8px"><input class="in" id="cIn" maxlength="8" placeholder="'+esc(t("codePh"))+'" style="margin:0;text-transform:uppercase"><button type="button" class="bk" id="cGo" style="flex:none">'+esc(t("join"))+'</button></div></div>';
+    if(S.rmsg) h+='<p class="msg '+(S.ok?"ok":"no")+'">'+esc(S.rmsg)+'</p>';
+    $("pRooms").innerHTML=h; }
+  function bubble(m){ var d=R.data||{}, me=(d.me||{}).lang||CL;
+    if(m.kind==="sys"){ var p=String(m.body).split(":"), nk=p.slice(1).join(":"); return '<div class="sy">'+esc(nk)+esc(p[0]==="join"?t("joined"):t("left"))+'</div>'; }
+    if(m.kind==="ai"){ var x=FK[m.ai]||F[3], tx=(m.tr&&(m.tr[me]||m.tr.EN||m.tr.KO))||"";
+      return '<div class="bu bot"><span class="nm">🤖 '+x.f+' '+esc(fn(x))+' <span class="ai">AI</span>'+(m.body?' · '+esc(m.nick)+esc(t("asked"))+': '+esc(m.body):'')+'</span>'+esc(tx)+'</div>'; }
+    var mine=m.mine, shown=mine?m.body:((m.tr&&m.tr[me])||m.body), trd=!mine&&m.lang!==me&&m.tr&&m.tr[me];
+    var h='<div class="bu '+(mine?"me":"you")+'"><span class="nm">'+(LM[m.lang]?LM[m.lang][1]+" ":"")+esc(m.nick)+'</span>';
+    if(m.photo) h+='<img class="ph" data-ph="'+m.id+'" alt="photo"'+(R.imgs[m.id]?' src="'+R.imgs[m.id]+'"':'')+'>';
+    if(shown) h+=esc(shown);
+    if(trd) h+=R.showO[m.id]?'<span class="og">'+esc(t("orig"))+' ('+esc(LM[m.lang]?LM[m.lang][2]:m.lang)+'): '+esc(m.body)+'</span>':'<br><button type="button" class="tg" data-og="'+m.id+'">'+esc(t("showOrig"))+'</button>';
+    return h+'</div>'; }
+  function drawRoom(){ var d=R.data;
+    if(!d){ $("pRooms").innerHTML='<div class="rh"><button type="button" class="bkb" id="rBack">‹</button><div><b>…</b></div></div>'+(S.rmsg?'<p class="msg no">'+esc(S.rmsg)+'</p>':'<p class="sub">…</p>'); return; }
+    var h='<div class="rh"><button type="button" class="bkb" id="rBack" aria-label="back">‹</button><div><b>'+esc(d.room.title)+'</b><small>'+d.members.length+'/6 · '+esc(memLine(d.members))+'</small></div><button type="button" class="mn" id="rMenu">'+esc(t("menu"))+'</button></div>'
+      +'<div class="inv"><button type="button" class="by" id="rShare">💌 '+esc(t("share"))+'</button><button type="button" class="bw" id="rCopy">'+esc(d.room.code)+' · '+esc(t("copy"))+'</button></div>'
+      +'<div class="chat" id="chat"><p class="c">ⓘ '+esc(t("real"))+'<br>'+esc(t("cost"))+'</p>'+R.msgs.map(bubble).join("")+(R.pending?'<div class="bu wait">'+esc(R.pending)+'</div>':'')+'</div>'
+      +'<div class="helper"><b>'+esc(t("helper"))+'</b><small>'+esc(t("helperS"))+'</small><small>✍️ '+esc(t("helperQ"))+'</small><div class="hs">'+F.map(function(x){ return '<button type="button" data-help="'+x.k+'"'+(R.busy?" disabled":"")+'>'+x.e+' '+x.f+' '+esc(fn(x))+'</button>'; }).join("")+'</div></div>'
+      +(R.img?'<div class="pv"><img src="'+R.img+'" alt=""><span>'+esc(t("photoCap"))+'</span><button type="button" id="pvX" aria-label="x">✕</button></div>':'')
+      +'<form class="bar" id="rForm"><label for="fImg" aria-label="'+esc(t("photoSend"))+'">📷</label><input class="t" id="rIn" maxlength="300" placeholder="'+esc(R.img?t("photoCap"):t("say"))+'" autocomplete="off"><button type="submit" aria-label="send"'+(R.busy?" disabled":"")+'>➤</button></form>'
+      +(S.rmsg?'<p class="msg no">'+esc(S.rmsg)+'</p>':'');
+    var keep=$("rIn")?$("rIn").value:"";
+    $("pRooms").innerHTML=h; if(keep) $("rIn").value=keep;
     var ch=$("chat"); if(ch) ch.scrollTop=ch.scrollHeight;
-    var qi=$("qIn"); if(qi) qi.addEventListener("input",function(){ S.q=qi.value; });
-    var mf=$("moreF"); if(mf) mf.addEventListener("submit",function(e){ e.preventDefault(); var v=$("moreIn").value.trim(); if(v) ask(v); }); }
-  function drawFriends(){ var h='<h1 style="font-size:28px">'+esc(t("friends"))+'</h1><p class="sub">'+esc(t("saved"))+' · '+SV.length+' · '+esc(t("r4"))+'</p>';
-    h+=SV.length?'<div class="stk">'+SV.map(function(s){ var x=FK[s.fk]||F[0]; return '<div class="sv"><span class="f">'+x.f+'</span><div><b>'+esc(x.n[L])+'<span class="ai">AI</span></b><small>'+esc(x.l)+' · '+esc(s.d)+'</small><p>'+esc(s.title)+'</p></div><span class="bt"><button type="button" data-resume="'+s.id+'">'+esc(t("chat"))+'</button><button type="button" class="d" data-sdel="'+s.id+'">'+esc(t("del"))+'</button></span></div>'; }).join("")+'</div>':'<div class="empty">'+esc(t("none"))+'</div>';
-    h+='<div class="box"><b style="font-size:16px">'+esc(t("all"))+'</b>'+F.map(function(x){ return frRow(x,"pickf"); }).join("")+'</div>';
-    h+='<div class="box"><b style="font-size:16px">💬 '+esc(t("cm"))+'</b><p class="sub">'+esc(t("cmHint"))+'</p><div class="cm"><select id="cmF">'+F.map(function(x){ return '<option value="'+x.k+'"'+(x.k===(S.fk||"jp_chef")?" selected":"")+'>'+x.f+' '+esc(x.n[L])+'</option>'; }).join("")+'</select><input id="cmIn" maxlength="100" placeholder="'+esc(t("cm"))+'"></div><div id="cmComp" style="margin-top:8px"></div><div class="cl" id="cmList"></div></div>';
-    $("pFriends").innerHTML=h; drawCm(); }
-  function drawProfile(){ $("pProfile").innerHTML='<h1 style="font-size:28px">'+esc(t("myInfo"))+'</h1><div class="pc" style="margin-top:12px"><span class="av">👤</span><div><b>'+esc((B.me&&B.me.nick)||"coverfo Friend")+'</b><small>'+esc(t("savedN"))+': '+SV.length+'</small></div><span style="margin-left:auto;font-size:26px">🌍</span></div>'
-    +'<div class="box"><b>🌐 '+esc(t("lang"))+'</b><div class="l3">'+[["ko","한국어"],["en","English"],["ja","日本語"]].map(function(x){ return '<button type="button" data-lang="'+x[0]+'"'+(L===x[0]?' class="on"':'')+'>'+x[1]+'</button>'; }).join("")+'</div></div>'
-    +'<div class="box"><b>🛡 '+esc(t("rules"))+'</b><ol class="rl"><li>'+esc(t("r1"))+'</li><li>'+esc(t("r2"))+'</li><li>'+esc(t("r3"))+'</li><li>'+esc(t("r4"))+'</li></ol></div>'
-    +'<div class="grn"><span style="font-size:20px">💳</span><p class="sub" style="margin:0;color:var(--ink)">'+esc(t("cost1"))+' · 💬 '+esc(t("cm"))+' 0 · 💾 0</p></div>'; }
-  function draw(){ drawChrome(); if(S.tab==="home") drawHome(); if(S.tab==="lens") drawLens(); if(S.tab==="friends") drawFriends(); if(S.tab==="profile") drawProfile(); }
+    loadImgs(); }
+  function loadImgs(){ [].forEach.call(document.querySelectorAll("img[data-ph]"),function(el){ var id=+el.getAttribute("data-ph"); if(R.imgs[id]) return; R.imgs[id]="about:blank";
+      token().then(function(tk){ return fetch("/api/world-friend",{method:"POST",headers:{Authorization:"Bearer "+tk,"Content-Type":"application/json"},body:JSON.stringify({op:"img",code:R.code,id:id})}); }).then(function(r){ return r.ok?r.blob():null; }).then(function(b){ if(!b) return; R.imgs[id]=URL.createObjectURL(b); var e=document.querySelector('img[data-ph="'+id+'"]'); if(e) e.src=R.imgs[id]; },function(){}); }); }
+  function openRoom(code){ stopPoll(); R={code:code,data:null,msgs:[],last:0,timer:0,busy:false,img:"",showO:{},imgs:{},pending:""}; S.rmsg=""; S.tab="rooms"; draw(); poll(); }
+  function poll(){ if(!R.code) return; var code=R.code;
+    wf({op:"msgs",code:code,after:R.last}).then(function(j){ if(R.code!==code) return; var fresh=!R.data; R.data=j; var add=(j.msgs||[]).filter(function(m){ return m.id>R.last; });
+        if(add.length){ R.msgs=R.msgs.concat(add); R.last=add[add.length-1].id; } if(R.msgs.length>200) R.msgs=R.msgs.slice(-200);
+        if(fresh||add.length) drawRoom(); schedule(); },
+      function(er){ if(R.code!==code) return; if(er.j&&(er.j.gone||er.j.blocked)){ S.rmsg=er.msg; R.code=""; loadRooms(); draw(); return; } S.rmsg=er.login?t("login"):(er.msg||"!"); drawRoom(); schedule(); }); }
+  function schedule(){ stopPoll(); if(R.code) R.timer=setTimeout(function(){ if(document.hidden){ schedule(); return; } poll(); },3000); }
+  function stopPoll(){ if(R.timer){ clearTimeout(R.timer); R.timer=0; } }
+  function pushMsg(m){ if(m&&m.id>R.last){ R.msgs.push(m); R.last=m.id; } }
+  function send(){ if(R.busy) return; var v=($("rIn").value||"").trim(), img=R.img;
+    if(!img&&!v) return; R.busy=true; S.rmsg=""; R.pending=img?t("checking"):""; drawRoom();
+    wf(img?{op:"photo",code:R.code,img:img,text:v}:{op:"say",code:R.code,text:v}).then(function(j){ R.busy=false; R.pending=""; if(img) R.img=""; $("rIn").value=""; pushMsg(j.msg); drawRoom(); },
+      function(er){ R.busy=false; R.pending=""; S.rmsg=er.login?t("login"):(er.msg||"!"); drawRoom(); }); }
+  function callHelper(fk){ if(R.busy) return; var q=($("rIn").value||"").trim(); R.busy=true; S.rmsg=""; R.pending="🤖 "+FK[fk].f+" "+fn(FK[fk])+" · "+t("thinking"); drawRoom();
+    wf({op:"ai",code:R.code,friend:fk,q:q}).then(function(j){ R.busy=false; R.pending=""; $("rIn").value=""; pushMsg(j.msg); drawRoom(); },
+      function(er){ R.busy=false; R.pending=""; S.rmsg=er.login?t("login"):(er.msg||"!"); drawRoom(); }); }
+  function shareLink(){ var d=R.data; if(!d) return; var url=location.origin+"/world/friend/?j="+d.room.code, txt="💌 "+d.room.title+" — coverfo World Friend";
+    if(navigator.share){ navigator.share({title:"coverfo World Friend",text:txt,url:url}).catch(function(){}); return; }
+    copyText(url); }
+  function copyText(s){ try{ navigator.clipboard.writeText(s).then(function(){ toastOk(); },function(){ prompt("",s); }); }catch(e){ prompt("",s); } }
+  function toastOk(){ S.rmsg=""; var b=$("rCopy"); if(b){ var o=b.textContent; b.textContent="✓ "+t("copied"); setTimeout(function(){ if($("rCopy")) $("rCopy").textContent=o; },1500); } }
+  function sheet(h){ $("sheetB").innerHTML=h; $("sheet").hidden=false; }
+  function shClose(){ $("sheet").hidden=true; }
 
-  /* ── 사진 줄이기 (폰에서 1024px jpeg) ── */
-  function loadImg(file){ if(!file) return; var u=URL.createObjectURL(file), im=new Image(); im.onload=function(){ var w=im.naturalWidth,h=im.naturalHeight,k=Math.min(1,1024/Math.max(w,h)),c=document.createElement("canvas"); c.width=Math.round(w*k); c.height=Math.round(h*k); c.getContext("2d").drawImage(im,0,0,c.width,c.height); var d=""; try{ d=c.toDataURL("image/jpeg",.8); if(d.length>700000) d=c.toDataURL("image/jpeg",.6); }catch(e){} URL.revokeObjectURL(u); if(d&&d.length<=700000){ S.img=d; S.step=1; S.msg=""; drawLens(); } }; im.src=u; }
-  $("fCam").addEventListener("change",function(){ loadImg(this.files&&this.files[0]); this.value=""; });
-  $("fAlb").addEventListener("change",function(){ loadImg(this.files&&this.files[0]); this.value=""; });
+  /* ── AI 친구 ── */
+  function savePals(){ lsSet("cf_wf_pals",S.pals.slice(0,6)); }
+  function drawPals(){ var h;
+    if(S.pal){ var p=S.pals.filter(function(z){ return z.id===S.pal; })[0]; if(!p){ S.pal=null; drawPals(); return; } var x=FK[p.fk]||F[0];
+      h='<div class="rh"><button type="button" class="bkb" id="pBack" aria-label="back">‹</button><div><b>'+x.f+' '+esc(p.name||fn(x))+' <span class="ai">AI</span></b><small>'+x.e+' '+esc(fn(x))+(p.like?' · '+esc(p.like):'')+'</small></div><button type="button" class="mn" id="pDel">🗑</button></div>'
+        +'<div class="chat" id="chat"><p class="c">ⓘ '+esc(t("palNote"))+'</p>'+(p.hist||[]).map(function(m,i){ return m.r==="u"?'<div class="bu me">'+(m.ph?'📷 ':'')+esc(m.t)+'</div>':'<div class="bu you"><span class="nm">'+x.f+' '+esc(p.name||fn(x))+'</span>'+esc(m.t)+(m.o?(R.showO["p"+i]?'<span class="og">'+esc(x.l)+': '+esc(m.o)+'</span>':'<br><button type="button" class="tg" data-pog="'+i+'">'+esc(t("showOrig"))+'</button>')+' <button type="button" class="tg" data-tts="'+i+'">🔊</button>':'')+'</div>'; }).join("")
+        +(S.palBusy?'<div class="bu wait">'+esc(t("thinking"))+'</div>':'')+'</div>'
+        +(S.palImg?'<div class="pv"><img src="'+S.palImg+'" alt=""><span>📷 1</span><button type="button" id="ppX">✕</button></div>':'')
+        +'<form class="bar" id="pForm"><label for="fImg" aria-label="photo">📷</label><input class="t" id="pIn" maxlength="300" placeholder="'+esc(t("palAsk"))+'" autocomplete="off"><button type="submit"'+(S.palBusy?" disabled":"")+'>➤</button></form>'+(S.pmsg?'<p class="msg no">'+esc(S.pmsg)+'</p>':'');
+      $("pPals").innerHTML=h; var ch=$("chat"); if(ch) ch.scrollTop=ch.scrollHeight; return; }
+    h='<h1 style="font-size:28px">🤖 '+esc(t("pals"))+'</h1><p class="sub">ⓘ '+esc(t("palNote"))+'</p>';
+    h+=S.pals.length?'<div class="box">'+S.pals.map(palRow).join("")+'</div>':'<div class="empty">'+esc(t("noPals"))+'</div>';
+    h+='<div class="box" id="palMk"><b style="font-size:16px">🤖 '+esc(t("mkPal"))+'</b><label class="fl">'+esc(t("palPick"))+'</label><div class="g3">'+F.map(function(x){ return '<button type="button" data-pp="'+x.k+'"'+(S.palPick===x.k?' class="on"':'')+'><span>'+x.f+'</span><b>'+x.e+' '+esc(fn(x))+'</b></button>'; }).join("")+'</div>'
+      +'<label class="fl">'+esc(t("palName"))+'</label><input class="in" id="ppName" maxlength="12" placeholder="'+esc(fn(FK[S.palPick]))+'"><label class="fl">'+esc(t("palLike"))+'</label><input class="in" id="ppLike" maxlength="60"><button type="button" class="ba full" id="ppMake" style="margin-top:12px"'+(S.pals.length>=6?" disabled":"")+'>'+esc(t("palMake"))+' ('+S.pals.length+'/6)</button></div>';
+    $("pPals").innerHTML=h; }
+  function palSend(){ var p=S.pals.filter(function(z){ return z.id===S.pal; })[0]; if(!p||S.palBusy) return; var v=($("pIn").value||"").trim(), img=S.palImg;
+    if(!v&&!img) return; var hist=(p.hist||[]).slice(-6).map(function(m){ return {r:m.r,t:m.t}; });
+    S.palBusy=true; S.pmsg=""; p.hist=(p.hist||[]).concat([{r:"u",t:v||t("photoQ"),ph:!!img}]); drawPals();
+    rq("POST","/api/world",{op:"lens",friend:p.fk,q:v,img:img||undefined,hist:hist,pal:{name:p.name||"",like:p.like||""}}).then(function(j){ S.palBusy=false; S.palImg=""; p.hist.push({r:"a",t:j.text,o:j.orig}); p.hist=p.hist.slice(-30); savePals(); if($("pIn")) $("pIn").value=""; drawPals(); },
+      function(er){ S.palBusy=false; p.hist.pop(); S.pmsg=er.login?t("login"):(er.msg||"!"); drawPals(); }); }
 
-  /* ── 묻기 (/api/world op=lens) ── */
-  function ask(q){ if(S.busy) return; var first=!S.hist.length, body={op:"lens",friend:S.fk,q:q||"",hist:S.hist.slice(-6).map(function(m){ return {r:m.r==="u"?"u":"a",t:m.t}; })};
-    if(first&&S.img) body.img=S.img;
-    if(!body.q&&!body.img){ S.msg=t("need"); drawLens(); return; }
-    S.busy=true; S.msg=""; S.hist.push({r:"u",t:q||"📸"}); if(S.step!==4) S.step=4; drawLens();
-    rq("POST","/api/world",body).then(function(j){ S.busy=false; S.hist.push({r:"a",t:j.text,o:j.orig}); drawLens(); },
-      function(er){ S.busy=false; S.hist.pop(); if(!S.hist.length) S.step=3; S.msg=er.login?t("login"):(er.msg||"!"); drawLens(); }); }
+  /* ── 내 정보 ── */
+  function drawMe(){ $("pMe").innerHTML='<h1 style="font-size:28px">👤 '+esc(t("me"))+'</h1>'
+    +(S.me&&S.me.login&&S.me.nick?'<div class="dk" style="display:flex;align-items:center;gap:12px"><span style="font-size:30px">🌍</span><div><b style="font-size:17px">'+esc(S.me.nick)+'</b><p class="s" style="margin:2px 0 0">👫 '+((S.rooms||[]).length)+' · 🤖 '+S.pals.length+'</p></div></div>':'')
+    +'<div class="box"><b>🌐 '+esc(t("uiLang"))+'</b><div class="l3">'+[["ko","한국어"],["en","English"],["ja","日本語"]].map(function(x){ return '<button type="button" data-ui="'+x[0]+'"'+(U===x[0]?' class="on"':'')+'>'+x[1]+'</button>'; }).join("")+'</div><label class="fl">💬 '+esc(t("chatLang"))+'</label><select class="in" id="clSel">'+langOpts(CL)+'</select></div>'
+    +'<div class="box"><b>💳 '+esc(t("costT"))+'</b><p class="sub">'+esc(t("costB"))+'</p></div>'
+    +'<div class="box"><b>🛡 '+esc(t("rules"))+'</b><ol class="rl"><li>'+esc(t("r1"))+'</li><li>'+esc(t("r2"))+'</li><li>'+esc(t("r3"))+'</li><li>'+esc(t("r4"))+'</li><li>'+esc(t("r5"))+'</li></ol></div>'; }
 
-  /* ── 한마디 게시판 (board=wfriend) ── */
-  var B={items:[],me:null,loaded:false,busy:false,msg:null};
-  function loadCm(){ rq("GET","/api/ticket?board=wfriend&view=all&sort=new").then(function(j){ B.items=j.items||[]; B.me=j.me; B.loaded=true; if(S.tab==="friends") drawCm(); if(S.tab==="profile") drawProfile(); },function(){ B.loaded=true; if(S.tab==="friends") drawCm(); }); }
-  function drawCm(){ var me=B.me||{}, c="", sel=$("cmF"); if(!sel) return; var fk=sel.value;
-    if(!B.loaded) c='<p class="sub">…</p>';
-    else if(!me.login) c='<p class="sub">'+esc(t("login"))+'</p>';
-    else if(!me.has_profile||me.age_ok===null) c='<div class="prof"><input id="nick" maxlength="12" placeholder="닉네임 2~12글자" style="border:1px solid var(--line);border-radius:12px;padding:10px"><label><input type="checkbox" id="age"> 만 14세 이상이에요</label><button type="button" class="bk" id="prof">닉네임 정하기</button></div>';
-    else if(me.age_ok===false) c='<p class="sub">만 14세 미만은 글을 남길 수 없어요.</p>';
-    else c='<button type="button" class="bk full" id="cmGo"'+(B.busy?" disabled":"")+'>'+esc(t("post"))+'</button>';
-    if(B.msg) c+='<p class="msg '+(B.msg.ok?"ok":"no")+'">'+esc(B.msg.t)+'</p>';
-    $("cmComp").innerHTML=c;
-    var its=B.items.filter(function(x){ return String(x.body||"").indexOf("["+fk+"] ")===0; });
-    $("cmList").innerHTML=!its.length?'<p class="sub">—</p>':its.map(function(x){ return '<div><span>💬</span><p><small>'+esc(x.nick)+' · '+esc(ago(x.at))+'</small><em>'+esc(String(x.body).slice(fk.length+3))+'</em></p><button type="button" data-'+(x.mine?"cdel":"crep")+'="'+x.id+'">'+(x.mine?"🗑":"⚑ "+esc(t("rep")))+'</button></div>'; }).join(""); }
+  function draw(){ drawChrome(); if(S.tab==="home") drawHome(); if(S.tab==="rooms") drawRooms(); if(S.tab==="pals") drawPals(); if(S.tab==="me") drawMe(); }
+  function loadMe(){ return rq("GET","/api/trip?op=me").then(function(j){ S.me=j; },function(){ S.me={login:false}; }); }
+  function loadRooms(){ if(!(S.me&&S.me.login&&S.me.has_profile&&S.me.age_ok)){ S.rooms=[]; return Promise.resolve(); }
+    return wf({op:"list"}).then(function(j){ S.rooms=j.rooms||[]; if(!R.code) draw(); },function(){ S.rooms=[]; if(!R.code) draw(); }); }
+
+  /* ── 사진 줄이기 (1024px jpeg · 700000 글자 이하) ── */
+  $("fImg").addEventListener("change",function(){ var f=this.files&&this.files[0]; this.value=""; if(!f) return; var u=URL.createObjectURL(f), im=new Image();
+    im.onload=function(){ var w=im.naturalWidth,h=im.naturalHeight,k=Math.min(1,1024/Math.max(w,h)),c=document.createElement("canvas"); c.width=Math.round(w*k); c.height=Math.round(h*k); c.getContext("2d").drawImage(im,0,0,c.width,c.height); var d=""; try{ d=c.toDataURL("image/jpeg",.8); if(d.length>700000) d=c.toDataURL("image/jpeg",.6); }catch(e){} URL.revokeObjectURL(u); if(!d||d.length>700000) return;
+      if(S.tab==="pals"&&S.pal){ S.palImg=d; drawPals(); } else if(R.code){ R.img=d; drawRoom(); } };
+    im.src=u; });
 
   /* ── 누르기 ── */
-  document.addEventListener("change",function(e){ if(e.target&&e.target.id==="cmF") drawCm(); });
+  document.addEventListener("submit",function(e){ if(e.target.id==="rForm"){ e.preventDefault(); send(); } if(e.target.id==="pForm"){ e.preventDefault(); palSend(); } });
+  document.addEventListener("change",function(e){ var el=e.target; if(el.id==="clSel"){ CL=el.value; lsSet("cf_wf_lang",CL); } });
   document.addEventListener("click",function(e){ var b=e.target.closest&&e.target.closest("button"); if(!b) return; var id=b.id;
-    if(b.hasAttribute("data-tab")){ S.tab=b.getAttribute("data-tab"); S.msg=""; draw(); window.scrollTo(0,0); if(S.tab==="friends"&&!B.loaded) loadCm(); return; }
-    if(b.hasAttribute("data-go")){ S.tab="lens"; S.step=1; draw(); window.scrollTo(0,0); return; }
-    if(b.hasAttribute("data-topic")){ var tp=b.getAttribute("data-topic"); S.topic=tp; S.q=TOP.filter(function(x){ return x.k===tp; })[0].q[L]; S.fk=recFor(); S.tab="lens"; S.step=S.img?2:1; draw(); return; }
-    if(b.hasAttribute("data-topic2")){ var tp2=b.getAttribute("data-topic2"); S.topic=tp2; S.q=TOP.filter(function(x){ return x.k===tp2; })[0].q[L]; S.fk=recFor()||S.fk; drawLens(); return; }
-    if(b.hasAttribute("data-pickf")){ S.fk=b.getAttribute("data-pickf"); S.tab="lens"; S.hist=[]; S.step=S.img||S.q?3:1; draw(); return; }
-    if(b.hasAttribute("data-step")){ var st=+b.getAttribute("data-step"); if(st===3&&!S.img&&!String(S.q||"").trim()){ S.msg=t("need"); drawLens(); return; } S.msg=""; S.step=st; drawLens(); window.scrollTo(0,0); return; }
-    if(b.hasAttribute("data-fk")){ S.fk=b.getAttribute("data-fk"); S.msg=""; drawLens(); return; }
-    if(id==="clrImg"){ S.img=""; drawLens(); return; }
-    if(id==="askGo"){ if(!S.fk){ S.msg=t("pick"); drawLens(); return; } S.hist=[]; ask(String(S.q||"").trim()); return; }
-    if(b.hasAttribute("data-tts")){ var m=S.hist[+b.getAttribute("data-tts")], x=FK[S.fk]; try{ speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(m.o); u.lang=x.tts; u.rate=.95; speechSynthesis.speak(u); }catch(er){} return; }
-    if(id==="saveC"){ var title=(S.hist[0]&&S.hist[0].t!=="📸"?S.hist[0].t:"📸 "+(S.hist[1]?String(S.hist[1].t).slice(0,40):"")).slice(0,60), item={id:S.savedId||("s"+Date.now().toString(36)),fk:S.fk,title:title,d:new Date().toISOString().slice(0,10),hist:S.hist.slice(-12)};
-      SV=SV.filter(function(s){ return s.id!==item.id; }); SV.unshift(item); S.savedId=item.id; S.msg=saveSV()?t("savedOk"):"!"; S.step=5; drawLens(); return; }
-    if(id==="other"){ S.step=3; S.hist=[]; S.savedId=""; S.msg=""; drawLens(); return; }
-    if(id==="again"){ S.step=1; S.img=""; S.topic=""; S.q=""; S.hist=[]; S.fk=""; S.savedId=""; S.msg=""; drawLens(); return; }
-    if(b.hasAttribute("data-resume")){ var sv=SV.filter(function(s){ return s.id===b.getAttribute("data-resume"); })[0]; if(!sv) return; S.fk=sv.fk; S.hist=(sv.hist||[]).slice(); S.img=""; S.savedId=sv.id; S.tab="lens"; S.step=4; S.msg=""; draw(); return; }
-    if(b.hasAttribute("data-sdel")){ var did=b.getAttribute("data-sdel"); if(!confirm(t("del")+"?")) return; SV=SV.filter(function(s){ return s.id!==did; }); saveSV(); drawFriends(); return; }
-    if(b.hasAttribute("data-lang")){ L=b.getAttribute("data-lang"); try{ localStorage.setItem("cf_wfriend_lang",L); }catch(er){} draw(); return; }
-    if(id==="lb"){ L=L==="ko"?"en":L==="en"?"ja":"ko"; try{ localStorage.setItem("cf_wfriend_lang",L); }catch(er){} draw(); return; }
-    if(id==="prof"){ rq("POST","/api/trip",{op:"profile",nick:($("nick").value||"").trim(),age14:!!$("age").checked}).then(function(j){ B.me.has_profile=true; B.me.nick=j.nick; B.me.age_ok=!!j.age_ok; B.msg=null; drawCm(); },function(er){ B.msg={ok:false,t:er.msg||"!"}; drawCm(); }); return; }
-    if(id==="cmGo"){ var tx=($("cmIn").value||"").replace(/\s+/g," ").trim(), fk=$("cmF").value; if(!tx) return; B.busy=true; B.msg=null; drawCm();
-      rq("POST","/api/ticket",{op:"add",board:"wfriend",body:("["+fk+"] "+tx).slice(0,120)}).then(function(j){ B.busy=false; B.items.unshift(j.item); $("cmIn").value=""; B.msg={ok:true,t:"✓"}; drawCm(); },function(er){ B.busy=false; B.msg={ok:false,t:er.login?t("login"):(er.msg||"!")}; if(er.j&&er.j.profile&&B.me) B.me.has_profile=false; drawCm(); }); return; }
-    if(b.hasAttribute("data-cdel")){ var cid=+b.getAttribute("data-cdel"); if(!confirm(t("del")+"?")) return; rq("POST","/api/ticket",{op:"del",id:cid}).then(function(){ B.items=B.items.filter(function(x){ return x.id!==cid; }); drawCm(); }); return; }
-    if(b.hasAttribute("data-crep")){ var rid=+b.getAttribute("data-crep"); rq("POST","/api/ticket",{op:"report",id:rid,reason:"기타"}).then(function(j){ if(j.hidden) B.items=B.items.filter(function(x){ return x.id!==rid; }); b.textContent="✓"; setTimeout(drawCm,800); },function(er){ alert(er.msg||"!"); }); return; }
-    if(id==="x"){ try{ if(window.parent!==window&&window.parent.cfPageClose&&history.length<=1){ window.parent.cfPageClose(); return; } }catch(er){} if(history.length>1) history.back(); else location.href="/world/"; return; }
+    if(b.hasAttribute("data-tab")){ var tb=b.getAttribute("data-tab"); if(tb!=="rooms"){ stopPoll(); } else if(R.code) schedule(); S.tab=tb; S.rmsg=""; draw(); window.scrollTo(0,0); return; }
+    if(b.hasAttribute("data-go")){ var g=b.getAttribute("data-go"); stopPoll(); R.code=""; S.pal=null; S.tab=g==="newroom"?"rooms":"pals"; draw(); setTimeout(function(){ var el=$(g==="newroom"?"rTitle":"palMk"); if(el){ el.scrollIntoView({block:"center",behavior:"smooth"}); if(el.focus&&g==="newroom") el.focus(); } },60); return; }
+    if(b.hasAttribute("data-open")){ openRoom(b.getAttribute("data-open")); return; }
+    if(b.hasAttribute("data-pal")){ S.pal=b.getAttribute("data-pal"); S.palImg=""; S.pmsg=""; R.showO={}; S.tab="pals"; draw(); return; }
+    if(id==="goLogin"){ location.href="/"; return; }
+    if(id==="prof"){ rq("POST","/api/trip",{op:"profile",nick:($("nick").value||"").trim(),age14:!!$("age").checked}).then(function(j){ S.me.has_profile=true; S.me.nick=j.nick; S.me.age_ok=!!j.age_ok; S.rmsg=""; loadRooms().then(draw); },function(er){ S.rmsg=er.msg||"!"; draw(); }); return; }
+    if(id==="jGo"){ var jl=$("jLang").value; CL=jl; lsSet("cf_wf_lang",CL); b.disabled=true;
+      wf({op:"join",code:S.joinCode,lang:jl}).then(function(j){ lsSet("cf_wf_join",""); S.joinCode=""; loadRooms(); openRoom(j.code); },function(er){ lsSet("cf_wf_join",""); S.joinCode=""; S.ok=""; S.rmsg=er.login?t("login"):(er.msg||"!"); draw(); }); return; }
+    if(id==="jNo"){ lsSet("cf_wf_join",""); S.joinCode=""; draw(); return; }
+    if(id==="rMake"){ var rl=$("rLang").value; CL=rl; lsSet("cf_wf_lang",CL); b.disabled=true;
+      wf({op:"create",title:($("rTitle").value||"").trim(),lang:rl}).then(function(j){ loadRooms(); openRoom(j.code); },function(er){ S.ok=""; S.rmsg=er.login?t("login"):(er.msg||"!"); draw(); }); return; }
+    if(id==="cGo"){ var cv=($("cIn").value||"").trim().toUpperCase(); if(!/^[A-Z0-9]{8}$/.test(cv)) return; S.joinCode=cv; draw(); return; }
+    if(id==="rBack"){ stopPoll(); R.code=""; S.rmsg=""; loadRooms(); draw(); return; }
+    if(id==="rShare"){ shareLink(); return; }
+    if(id==="rCopy"){ if(R.data) copyText(R.data.room.code); return; }
+    if(id==="pvX"){ R.img=""; drawRoom(); return; }
+    if(b.hasAttribute("data-og")){ R.showO[b.getAttribute("data-og")]=1; drawRoom(); return; }
+    if(b.hasAttribute("data-help")){ callHelper(b.getAttribute("data-help")); return; }
+    if(id==="rMenu"){ sheet('<h3>'+esc(R.data?R.data.room.title:"")+'</h3><button type="button" class="opt" data-sh="lang">🌐 '+esc(t("chLang"))+'</button><button type="button" class="opt" data-sh="leave">🚪 '+esc(t("leave"))+'</button><button type="button" class="opt" data-sh="rep">🚨 '+esc(t("report"))+'</button><button type="button" class="opt" data-sh="x" style="color:var(--muted)">'+esc(t("cancel"))+'</button>'); return; }
+    if(b.hasAttribute("data-sh")){ var a=b.getAttribute("data-sh");
+      if(a==="x"){ shClose(); return; }
+      if(a==="lang"){ sheet('<h3>🌐 '+esc(t("chLang"))+'</h3>'+LG.map(function(l){ return '<button type="button" class="opt" data-setl="'+l[0]+'">'+l[1]+' '+l[2]+'</button>'; }).join("")+'<button type="button" class="opt" data-sh="x" style="color:var(--muted)">'+esc(t("cancel"))+'</button>'); return; }
+      if(a==="leave"){ shClose(); if(!confirm(t("leaveQ"))) return; wf({op:"leave",code:R.code}).then(function(){ stopPoll(); R.code=""; loadRooms(); draw(); },function(er){ S.rmsg=er.msg||"!"; drawRoom(); }); return; }
+      if(a==="rep"){ sheet('<h3>🚨 '+esc(t("repQ"))+'</h3>'+["rep1","rep2","rep3","rep4"].map(function(k){ return '<button type="button" class="opt" data-rep="'+k+'">'+esc(t(k))+'</button>'; }).join("")+'<button type="button" class="opt" data-sh="x" style="color:var(--muted)">'+esc(t("cancel"))+'</button>'); return; } }
+    if(b.hasAttribute("data-setl")){ var nlg=b.getAttribute("data-setl"); shClose(); wf({op:"lang",code:R.code,lang:nlg}).then(function(){ if(R.data) R.data.me.lang=nlg; CL=nlg; lsSet("cf_wf_lang",CL); poll(); drawRoom(); },function(er){ S.rmsg=er.msg||"!"; drawRoom(); }); return; }
+    if(b.hasAttribute("data-rep")){ var rk=b.getAttribute("data-rep"), reason={rep1:"불법·성적",rep2:"괴롭힘·욕설",rep3:"광고·사기",rep4:"기타"}[rk]; shClose();
+      wf({op:"report",code:R.code,reason:reason}).then(function(){ stopPoll(); R.code=""; S.ok="1"; S.rmsg="✓ "+t(rk); loadRooms(); draw(); },function(er){ S.rmsg=er.msg||"!"; drawRoom(); }); return; }
+    /* AI 친구 */
+    if(b.hasAttribute("data-pp")){ S.palPick=b.getAttribute("data-pp"); var nv=$("ppName")?$("ppName").value:"", lv=$("ppLike")?$("ppLike").value:""; drawPals(); $("ppName").value=nv; $("ppLike").value=lv; return; }
+    if(id==="ppMake"){ if(S.pals.length>=6) return; var p={id:"p"+Date.now().toString(36),fk:S.palPick,name:($("ppName").value||"").trim().slice(0,12),like:($("ppLike").value||"").trim().slice(0,60),hist:[]}; S.pals.unshift(p); savePals(); S.pal=p.id; S.pmsg=""; R.showO={}; drawPals(); return; }
+    if(id==="pBack"){ S.pal=null; S.pmsg=""; drawPals(); return; }
+    if(id==="pDel"){ if(!confirm(t("palDelQ"))) return; S.pals=S.pals.filter(function(z){ return z.id!==S.pal; }); savePals(); S.pal=null; drawPals(); return; }
+    if(id==="ppX"){ S.palImg=""; drawPals(); return; }
+    if(b.hasAttribute("data-pog")){ R.showO["p"+b.getAttribute("data-pog")]=1; drawPals(); return; }
+    if(b.hasAttribute("data-tts")){ var pp=S.pals.filter(function(z){ return z.id===S.pal; })[0], mm=pp&&pp.hist[+b.getAttribute("data-tts")], fx=pp&&FK[pp.fk]; if(!mm||!fx) return; try{ speechSynthesis.cancel(); var ut=new SpeechSynthesisUtterance(mm.o); ut.lang=fx.tts; ut.rate=.95; speechSynthesis.speak(ut); }catch(er){} return; }
+    /* 내 정보 */
+    if(b.hasAttribute("data-ui")){ U=b.getAttribute("data-ui"); lsSet("cf_wf_ui",U); draw(); return; }
+    if(id==="lb"){ U=U==="ko"?"en":U==="en"?"ja":"ko"; lsSet("cf_wf_ui",U); draw(); return; }
+    if(id==="x"){ stopPoll(); try{ if(window.parent!==window&&window.parent.cfPageClose&&history.length<=1){ window.parent.cfPageClose(); return; } }catch(er){} if(history.length>1) history.back(); else location.href="/world/"; return; }
   });
-  draw(); loadCm();
+  $("sheet").addEventListener("click",function(e){ if(e.target.id==="sheet") shClose(); });
+  document.addEventListener("visibilitychange",function(){ if(!document.hidden&&R.code) poll(); });
+
+  draw();
+  loadMe().then(function(){ draw(); return loadRooms(); }).then(function(){ draw(); });
 })();
 </script>
 </body>
