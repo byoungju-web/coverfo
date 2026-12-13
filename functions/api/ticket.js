@@ -394,3 +394,6 @@ async function userId(request, c) {
     return u && u.id && /^[0-9a-f-]{36}$/i.test(u.id) ? u.id : '';
   } catch { return ''; }
 }
+
+/* v692 🏆 World Battle 2.0(functions/api/world-battle.js)이 배틀 제목을 같은 기준(욕설·비하 / 부정적인 말 / 판매·연락처·링크)으로 거르도록 내보냄 */
+export { screen as screenText, WHY as SCREEN_WHY };
