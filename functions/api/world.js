@@ -7,6 +7,10 @@
 //   v690 🛍 World Shop '사주는 비서': { op:'shop', q:'무엇을 어디서 사고 싶은지', country? }
 //   → { ok, text, where:[{name,type,why}], how:[], kw, kwKo, cost }   — 살 곳의 종류·사는 법(직구·배송대행·현지에서)·관세 확인만 알려 줌
 //     · coverfo 는 대신 사거나 결제·배송하지 않는다 · 가격은 지어내지 않고 쇼핑몰에서 확인하라고 함 · 질문 1번 0.5 크레딧
+//   v693 🗣 World Voice (coverfo.com/world/voice) 마주보고 통역:
+//     { op:'say', text, from, to, polite } → { ok, t, pron, cost }   한 마디 0.1 크레딧 · pron = 번역문을 한글로 읽는 법(상대 언어일 때)
+//     { op:'sum', lines:[{w:'me'|'you', ko, tr}] } → { ok, decide:[], todo:[], points:[], cost }   요약 0.5 크레딧
+//     · 말소리는 폰(브라우저)이 글자로 바꾸고 읽어 줌 — 서버로 음성이 오지 않음 · 대화는 저장하지 않음
 //
 // · 사진(냉장고·메뉴판·꽃·간판 등)을 찍고 '세계 친구'를 고르면, AI 가 그 역할(일본 셰프·브라질 식물학자 …)로 한국어로 답한다
 // · 세계 친구는 AI 가 맡은 역할이다 — 실제 사람과 연결하지 않는다 (화면·답 모두 그렇게 밝힌다)
@@ -32,11 +36,13 @@ export async function onRequestPost(context) {
   let b = {};
   try { b = await context.request.json(); } catch { return json({ error: '잘못된 요청입니다' }, 400); }
   const op = b.op || 'lens';
-  if (op !== 'lens' && op !== 'shop') return json({ error: '모르는 요청입니다' }, 400);
+  if (!['lens', 'shop', 'say', 'sum'].includes(op)) return json({ error: '모르는 요청입니다' }, 400);
   const user = await getUser(c, context.request);
   if (!user) return json({ error: '로그인이 필요합니다', login: true }, 401);
 
   if (op === 'shop') return shop(env, c, user, b);
+  if (op === 'say') return say(env, c, user, b);   /* v693 🗣 World Voice 한 마디 통역 */
+  if (op === 'sum') return summary(env, c, user, b);   /* v693 🗣 World Voice 대화 요약 */
   const fk = FRIENDS[b.friend] ? b.friend : 'jp_chef';
   const f = FRIENDS[fk];
   const q = clean(b.q, 300);
@@ -59,6 +65,53 @@ export async function onRequestPost(context) {
   } catch (e) {
     await rpc(c, 'cf_tr_add', { p_user: user.id, p_add: tenths }).catch(() => {});
     return json({ error: '답을 만들지 못했어요 · 크레딧은 돌려드렸어요' }, 500);
+  }
+}
+
+/* ── v693 🗣 World Voice ── */
+const VLANG = { KO: '한국어', EN: 'English', VI: 'Vietnamese (Tiếng Việt)', JA: 'Japanese', ES: 'Spanish', ZH: 'Chinese (Simplified)', TH: 'Thai', FR: 'French', ID: 'Indonesian' };
+async function say(env, c, user, b) {
+  const from = VLANG[b.from] ? b.from : 'KO', to = VLANG[b.to] ? b.to : 'EN';
+  const text = clean(b.text, 300);
+  if (!text) return json({ error: '통역할 말이 없어요' });
+  if (from === to) return json({ ok: true, t: text, pron: '', cost: 0 });
+  const tenths = 1;
+  const paid = await charge(env, user.id, tenths, '[World Voice] ' + text.slice(0, 40)).catch(() => ({ ok: false }));
+  if (!paid.ok) return json({ error: '크레딧이 부족합니다 (한 마디 0.1크레딧)', needCredit: true });
+  try {
+    const sys = [
+      `You are a live interpreter. Translate the user's words from ${VLANG[from]} into ${VLANG[to]}. Keep meaning, names, numbers, prices and times exactly. Do not add anything.`,
+      b.polite === false ? 'Use a casual, friendly register.' : 'Use a polite register.',
+      to === 'KO' ? 'Set "pron" to an empty string.' : 'Also give "pron": how to read the translation aloud, written in Korean Hangul letters (e.g. "Xin chào" → "신 짜오"). Keep it short.',
+      'Answer with one JSON object only: {"t":"translation","pron":""}',
+    ].join('\n');
+    const o = await ai(env, sys, [], text, '');
+    return json({ ok: true, t: clean(o.t, 600), pron: to === 'KO' ? '' : clean(o.pron, 400), cost: tenths / 10 });
+  } catch (e) {
+    await rpc(c, 'cf_tr_add', { p_user: user.id, p_add: tenths }).catch(() => {});
+    return json({ error: '통역하지 못했어요 · 크레딧은 돌려드렸어요' }, 500);
+  }
+}
+async function summary(env, c, user, b) {
+  const lines = (Array.isArray(b.lines) ? b.lines : []).slice(-40).map((x) => (x && x.w === 'you' ? '상대: ' : '나: ') + clean(x && x.ko, 300)).filter((x) => x.length > 4);
+  if (lines.length < 2) return json({ error: '요약할 대화가 아직 적어요 (2마디 이상)' });
+  const tenths = COST_Q;
+  const paid = await charge(env, user.id, tenths, '[World Voice 요약]').catch(() => ({ ok: false }));
+  if (!paid.ok) return json({ error: `크레딧이 부족합니다 (요약 ${tenths / 10}크레딧)`, needCredit: true });
+  try {
+    const sys = [
+      '너는 통역 대화 요약 비서다. 아래 대화(한국어로 옮긴 것)에서 실제로 나온 내용만 한국어로 짧게 정리한다. 대화에 없는 내용은 절대 지어내지 않는다.',
+      '- decide: 두 사람이 정한 것 (없으면 빈 배열)',
+      '- todo: 누가 무엇을 하기로 했는지 (없으면 빈 배열)',
+      '- points: 가격·날짜·시간·숫자 같은 꼭 기억할 것 (없으면 빈 배열)',
+      'JSON 하나로만 답한다: {"decide":[""],"todo":[""],"points":[""]}',
+    ].join('\n');
+    const o = await ai(env, sys, [], lines.join('\n'), '');
+    const arr = (v) => (Array.isArray(v) ? v : []).map((x) => clean(typeof x === 'string' ? x : '', 160)).filter(Boolean).slice(0, 6);
+    return json({ ok: true, decide: arr(o.decide), todo: arr(o.todo), points: arr(o.points), cost: tenths / 10 });
+  } catch (e) {
+    await rpc(c, 'cf_tr_add', { p_user: user.id, p_add: tenths }).catch(() => {});
+    return json({ error: '요약하지 못했어요 · 크레딧은 돌려드렸어요' }, 500);
   }
 }
 

@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>🗣 World Voice · 말하면 상대 언어로 · coverfo</title>
+<!-- coverfo 🗣 World Voice — public/world/voice/index.html (v693 · 2026-12-13)
+     · 보내 주신 coverfo.com/world/voice 시안 모양 (머리줄 · 소개 · Voice Room · 통역 과정 · 쓰는 곳 · 개인정보 · 요금)
+     · Voice Room = 실제로 동작하는 마주보기 통역: 🇰🇷 나 / 상대 언어 마이크(폰·브라우저 음성 인식) 또는 글 → /api/world op=say(한 마디 0.1 크레딧 · 번역 + 한글 발음)
+       → 폰이 상대 언어로 읽어 줌(speechSynthesis · 속도 · 켜고 끄기) · 말투(정중하게/편하게) · 🧾 대화 요약 op=sum(0.5 크레딧) · 대화 복사
+     · 기존 것 포함: 📞 포도랑 통역 창(cf-podolang.js — 음성통화 · 영상통화 · 라이브 청취 · 오디오 스트림 · 말한 시간 1분 0.5 크레딧)
+     · 사실과 같게: 시안의 'LIVE · 500M' · 'Zoom·Meet 연결' · '지연 0.8초' · '인식 98.2%' · '상대 목소리로' · 가짜 상대 답장 · '오늘 10분 무료' · '월 2,900원' · '계약서 자동 작성' · 배포 안내는 넣지 않음
+       녹음하지 않고 대화를 서버에 저장하지 않음 (번역할 글만 보냄) · 결제 · 충전 코드는 건드리지 않는다 -->
+<meta name="theme-color" content="#fffaf4">
+<style>
+:root{--surface:#fffaf4;--ink:#172033;--muted:#687184;--line:#eee5dc;--coral:#ff5a6b;--orange:#ff8a3d;--violet:#6c5ce7;--blue:#2f7bff;--teal:#00b8a3;--mint:#e7fbf3;--lav:#f1efff;--peach:#fff0e6}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;padding:0;background:#172033}
+body{font-family:"Noto Sans KR",system-ui,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit}button{cursor:pointer}
+.app{margin:0 auto;min-height:100dvh;width:100%;max-width:430px;background:var(--surface)}
+header{position:sticky;top:0;z-index:30;background:rgba(255,250,244,.94);border-bottom:1px solid var(--line);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.top{display:flex;align-items:center;gap:8px;padding:10px 12px}
+.lg{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:var(--violet);color:#fff;font-size:17px;flex:none}
+.br{flex:1;min-width:0;font-size:14.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.br i{font-style:normal;color:var(--coral)}
+.tg{flex:none;border:1px solid #ffd6dc;border-radius:999px;background:#fff0f2;color:#c92844;padding:3px 8px;font-size:11px;font-weight:800}
+.xb{width:34px;height:34px;border:0;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.1);display:grid;place-items:center;flex:none}
+main{padding:12px 12px 40px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips span{border-radius:999px;padding:5px 10px;font-size:11.5px;font-weight:800}
+h1{margin:12px 0 0;font-size:30px;line-height:1.12;font-weight:900;letter-spacing:-.04em}h1 span{color:var(--coral)}
+.lead{margin:10px 0 0;font-size:14px;line-height:1.7;color:var(--muted)}
+.hb{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.hb a{border-radius:999px;padding:11px 16px;font-size:13.5px;font-weight:800;text-decoration:none}
+.hb .p{background:var(--coral);color:#fff;box-shadow:0 10px 24px rgba(255,90,107,.28)}.hb .g{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.card{border-radius:24px;background:#fff;border:1px solid var(--line);padding:14px}
+h2{margin:26px 0 0;font-size:23px;font-weight:900;letter-spacing:-.03em}
+.sub{margin:4px 0 0;font-size:13px;color:var(--muted);line-height:1.55}
+.k{font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--violet)}
+.ps{margin-top:10px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.ps button{border:1.5px solid transparent;border-radius:14px;background:#f8f5f0;padding:8px 4px;text-align:center;color:var(--ink)}
+.ps button.on{border-color:var(--violet);background:var(--lav)}
+.ps .f{font-size:22px;line-height:1}.ps b{display:block;margin-top:3px;font-size:11.5px;font-weight:800}.ps small{display:block;font-size:10px;color:var(--muted)}
+.bar{margin-top:12px;border-radius:18px;background:var(--ink);color:#fff;padding:10px 12px}
+.bar .r{display:flex;align-items:center;gap:8px}
+.bar .st{flex:1;min-width:0}.bar .st b{display:block;font-size:13.5px}.bar .st small{display:block;font-size:11px;opacity:.7;margin-top:2px}
+.bar .set{flex:none;border:0;border-radius:999px;background:rgba(255,255,255,.15);color:#fff;padding:7px 11px;font-size:12px;font-weight:800}
+.mics{margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mic{position:relative;border:0;border-radius:16px;padding:11px 8px;font-size:13.5px;font-weight:900;display:flex;align-items:center;justify-content:center;gap:6px}
+.mic.me{background:#fff;color:var(--ink)}.mic.you{background:var(--violet);color:#fff}
+.mic.on{background:var(--coral)!important;color:#fff!important}
+.mic.on:after{content:"";position:absolute;inset:-3px;border-radius:18px;border:2px solid var(--coral);animation:ring 1.2s ease-out infinite}
+@keyframes ring{0%{opacity:.7;transform:scale(1)}100%{opacity:0;transform:scale(1.08)}}
+.mic:disabled{opacity:.5}
+.setp{margin-top:10px;display:grid;gap:12px;border-radius:16px;border:1px solid var(--line);background:#fffaf4;padding:12px}
+.setp b{font-size:13px}.setp small{font-size:11.5px;color:var(--muted)}
+.seg{display:flex;margin-top:6px;overflow:hidden;border:1px solid var(--line);border-radius:999px}.seg button{flex:1;border:0;background:#fff;padding:7px;font-size:12px;font-weight:800}.seg button.on{background:var(--ink);color:#fff}
+.wave{margin-top:10px;display:flex;align-items:flex-end;justify-content:space-between;gap:3px;height:46px;border-radius:16px;background:#fff0f2;padding:8px 10px;overflow:hidden}
+.wave i{flex:1;height:8px;border-radius:99px;background:var(--coral);transform-origin:bottom}
+.wave.on i{animation:wv 1s ease-in-out infinite}
+@keyframes wv{0%,100%{transform:scaleY(.6)}50%{transform:scaleY(3.6)}}
+.tabs{display:flex;gap:6px;margin-top:12px}
+.tabs button{border:0;border-radius:999px;background:#f3efe9;padding:8px 13px;font-size:12.5px;font-weight:800;color:var(--ink)}
+.tabs button.on{background:var(--ink);color:#fff}.tabs button.sm.on{background:var(--violet)}
+.conv{margin-top:10px;display:flex;flex-direction:column;gap:8px;max-height:420px;overflow-y:auto;padding:2px}
+.m{border-radius:16px;padding:10px 12px;max-width:92%;animation:rise .25s ease-out}
+@keyframes rise{from{transform:translateY(6px);opacity:0}to{transform:none;opacity:1}}
+.m.me{align-self:flex-end;background:#fff;border:1px solid var(--line)}.m.you{align-self:flex-start;background:var(--lav)}
+.m .src{font-size:12px;color:var(--muted);font-weight:700}
+.m .tr{margin-top:3px;font-size:15.5px;font-weight:800;line-height:1.45;word-break:break-word}
+.m .pr{margin-top:3px;font-size:12px;color:#d9480f;font-weight:700}
+.m .ft{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:11px;color:var(--muted)}
+.m .ft button{border:0;border-radius:999px;background:#f3efe9;padding:3px 9px;font-size:11.5px;font-weight:800}
+.m.wait .tr{color:var(--muted);font-weight:700}
+.empty{padding:16px;text-align:center;font-size:13px;color:var(--muted);border:1px dashed var(--line);border-radius:16px}
+.ex{margin-top:12px}.ex p{margin:0 0 6px;font-size:12px;font-weight:800;color:var(--muted)}
+.ex div{display:flex;flex-wrap:wrap;gap:6px}.ex button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 11px;font-size:12.5px;font-weight:800;color:var(--ink)}
+.inp{margin-top:12px;display:flex;gap:6px}
+.inp select{flex:none;border:1px solid var(--line);border-radius:999px;background:#fff;padding:0 8px;font-size:12.5px;font-weight:800}
+.inp input{flex:1;min-width:0;border:1px solid var(--line);border-radius:999px;background:#fff;padding:12px 14px;font-size:14px;outline:none}
+.inp input:focus{border-color:var(--violet)}
+.inp .go{flex:none;border:0;border-radius:999px;background:var(--violet);color:#fff;padding:0 15px;font-size:13px;font-weight:900}
+.inp .go:disabled{opacity:.45}
+.tools{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tools button{border:0;border-radius:999px;background:#f3efe9;padding:7px 11px;font-size:12px;font-weight:800;color:var(--ink)}
+.tools span{font-size:11.5px;color:var(--muted)}
+.msg{margin:8px 0 0;font-size:12.5px;font-weight:700}.msg.no{color:#c92844}.msg.ok{color:#087a68}
+.sum{margin-top:10px;border-radius:18px;border:1px solid #c8c2ff;background:var(--lav);padding:12px}
+.sum h3{margin:0;font-size:15px;font-weight:900}.sum .g{margin-top:8px;display:grid;gap:8px}
+.sum .g div{border-radius:12px;background:#fff;padding:10px}.sum .g b{font-size:12px;font-weight:900}.sum ul{margin:4px 0 0;padding-left:18px;font-size:13px;line-height:1.6}
+.sum small{display:block;margin-top:8px;font-size:11px;color:var(--muted)}
+.pl{margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pl button{border:1px solid var(--line);border-radius:16px;background:#fff;padding:12px;text-align:left;color:var(--ink)}
+.pl b{display:block;font-size:13.5px}.pl small{display:block;margin-top:2px;font-size:11.5px;color:var(--muted)}
+ol.how{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:12px}
+ol.how li{display:flex;gap:12px}ol.how .n{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--ink);color:#fff;font-weight:900}
+ol.how b{display:block;font-size:14px}ol.how small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.5}
+.uses{margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.uses div{border-radius:18px;border:1px solid var(--line);background:#fff;padding:12px}.uses .e{font-size:22px}.uses b{display:block;margin-top:6px;font-size:13.5px}.uses small{display:block;margin-top:2px;font-size:12px;color:var(--muted);line-height:1.45}
+.priv{margin-top:10px;border-radius:22px;background:#eef6ff;padding:14px}.priv p{margin:4px 0;font-size:13px;font-weight:700;line-height:1.55;color:#3d4f67}
+.price{margin-top:10px;display:grid;gap:8px}.price div{display:flex;justify-content:space-between;gap:8px;border-radius:14px;border:1px solid var(--line);background:#fff;padding:11px 12px;font-size:13.5px}.price b{white-space:nowrap}
+footer{border-top:1px solid var(--line);background:#fff;padding:14px 12px 26px;font-size:11.5px;color:var(--muted)}
+:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header><div class="top"><span class="lg" aria-hidden="true">◉</span><span class="br">coverfo.com<i>/world/voice</i></span><span class="tg">World Voice · 통역</span><button type="button" class="xb" id="x" aria-label="닫기"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div></header>
+  <main>
+    <section>
+      <div class="chips" style="margin-top:6px"><span style="background:var(--lav);color:var(--violet)">● 마주보고 통역</span><span style="background:var(--peach);color:#b95013">📞 통화 · 영상 통역</span><span style="background:var(--mint);color:#087a68">한 마디 0.1 크레딧</span></div>
+      <h1>내가 한국말로 말하면<br><span>상대 언어로</span> 바꿔서<br>읽어 줘요.</h1>
+      <p class="lead">마주 앉은 상대와 번갈아 말하면, 포도야가 서로의 언어로 바꿔 글로 보여 주고 소리로 읽어 줘요. 통화·영상 통역은 아래 포도랑 통역으로 열 수 있어요.</p>
+      <div class="hb"><a href="#room" class="p">지금 말해 보기 →</a><a href="#how" class="g">어떻게 통역되나요?</a></div>
+    </section>
+
+    <h2 id="room">Voice Room</h2>
+    <p class="sub">상대 언어를 고르고, 🎙 를 눌러 말하거나 글로 적어 보세요.</p>
+    <div class="card" style="margin-top:10px">
+      <div style="font-size:12px;font-weight:800;color:var(--muted)">상대 언어 — 눌러서 바꾸기</div>
+      <div class="ps" id="ps"></div>
+      <div class="bar">
+        <div class="r"><div class="st"><b id="stT">🎙 를 누르고 말해 보세요</b><small id="stS"></small></div><button type="button" class="set" id="setB">설정 ▾</button></div>
+        <div class="mics"><button type="button" class="mic me" id="micMe">🎙 🇰🇷 내가 말하기</button><button type="button" class="mic you" id="micYou"></button></div>
+      </div>
+      <div class="setp" id="setP" hidden>
+        <label><b>읽어 주는 속도 <span id="spdV" style="color:var(--violet)">1×</span></b><input type="range" id="spd" min="0.75" max="1.5" step="0.25" value="1" style="width:100%;accent-color:#6c5ce7"><small>0.75× · 1× · 1.25× · 1.5×</small></label>
+        <div><b>말투</b><div class="seg" id="pol"><button type="button" data-pol="1" class="on">정중하게</button><button type="button" data-pol="0">편하게</button></div><small id="polS">"~해 주세요" 형태로 옮겨요</small></div>
+        <div><b>소리로 읽어 주기</b><div class="seg" id="voi"><button type="button" data-voi="1" class="on">켜기</button><button type="button" data-voi="0">끄기 · 글만</button></div><small>폰에 깔린 목소리로 읽어요 (상대의 실제 목소리가 아니에요)</small></div>
+      </div>
+      <div class="wave" id="wave" aria-hidden="true"></div>
+      <div class="tabs"><button type="button" data-tab="live" class="on">실시간 대화</button><button type="button" data-tab="sum" class="sm">🧾 대화 요약</button></div>
+      <div id="sumBox" hidden></div>
+      <div class="conv" id="conv" aria-live="polite"></div>
+      <div class="ex"><p>예시 문장으로 바로 해 보기</p><div id="ex"></div></div>
+      <div class="inp"><select id="who" aria-label="누가 말하나요"><option value="me">🇰🇷 나</option><option value="you" id="whoYou"></option></select><input id="q" maxlength="300" placeholder="한국어로 적어 보세요" enterkeyhint="send" autocomplete="off"><button type="button" class="go" id="go">통역</button></div>
+      <p class="msg" id="msg" hidden></p>
+      <div class="tools"><button type="button" id="copy">📋 대화 복사</button><button type="button" id="reset">↺ 다시 시작</button><span>한 마디 0.1 · 요약 0.5 크레딧 · 저장하지 않아요</span></div>
+    </div>
+
+    <h2>📞 통화 · 영상 통역</h2>
+    <p class="sub">포도랑 통역 창이 열려요. 말한 시간 1분에 0.5 크레딧 (텍스트 번역 한 번 0.1).</p>
+    <div class="pl" id="pl">
+      <button type="button" data-pl="voice"><b>🎙️ 음성통화 번역</b><small>전화하듯 말하면 통역</small></button>
+      <button type="button" data-pl="video"><b>🎥 영상통화 번역</b><small>얼굴 보며 통역</small></button>
+      <button type="button" data-pl="live"><b>👂 라이브 청취</b><small>주변 말을 듣고 번역</small></button>
+      <button type="button" data-pl="audio"><b>🎧 오디오 스트림</b><small>방송·영상 소리 번역</small></button>
+    </div>
+
+    <h2 id="how">이렇게 통역돼요</h2>
+    <div class="card" style="margin-top:10px"><ol class="how">
+      <li><span class="n">1</span><span><b>말하기</b><small>🎙 를 누르고 말하면 폰(브라우저)의 음성 인식이 글자로 바꿔요. 글로 적어도 돼요.</small></span></li>
+      <li><span class="n">2</span><span><b>AI 번역</b><small>바꾼 글을 상대 언어로 옮기고, 읽는 법을 한글로 같이 보여 줘요.</small></span></li>
+      <li><span class="n">3</span><span><b>소리로 읽어 주기</b><small>폰에 깔린 목소리로 상대 언어를 읽어 줘요. 상대가 말하면 한국어로 읽어 줘요.</small></span></li>
+      <li><span class="n">4</span><span><b>대화 요약</b><small>원하면 정한 것 · 할 일 · 꼭 기억할 숫자를 정리해 줘요. 대화에 없는 내용은 넣지 않아요.</small></span></li>
+    </ol></div>
+
+    <h2>어디에서 쓸 수 있나요?</h2>
+    <div class="uses">
+      <div><span class="e">💼</span><b>비즈니스 대화</b><small>가격·일정을 마주 보고 조율</small></div>
+      <div><span class="e">🎓</span><b>유학 · 수업</b><small>질문과 대답을 바로바로</small></div>
+      <div><span class="e">✈️</span><b>여행</b><small>호텔·식당·병원에서</small></div>
+      <div><span class="e">💬</span><b>친구 · 가족</b><small>안부를 편하게</small></div>
+    </div>
+
+    <h2>녹음하지 않아요</h2>
+    <div class="priv">
+      <p>✓ 소리는 녹음하지 않아요 — 폰의 음성 인식이 글자로 바꾼 것만 써요</p>
+      <p>✓ 번역할 글만 서버로 보내고, 대화는 저장하지 않아요 (이 화면을 닫으면 사라져요)</p>
+      <p>✓ 상대의 말을 받아 적기 전에 상대에게 통역 중이라고 알려 주세요</p>
+      <p style="font-weight:600;color:#5b6b82;font-size:12px">음성 인식은 폰·브라우저(예: 크롬)의 기능이라, 그 회사의 방식에 따라 처리돼요.</p>
+    </div>
+
+    <h2>요금</h2>
+    <div class="price">
+      <div><span>마주보기 통역 한 마디</span><b>0.1 크레딧</b></div>
+      <div><span>대화 요약 한 번</span><b>0.5 크레딧</b></div>
+      <div><span>포도랑 통화·영상·청취 통역</span><b>1분 0.5 크레딧</b></div>
+    </div>
+    <p class="sub">통역이 안 되면 크레딧은 돌려드려요. 구독이 아니라 쓴 만큼만 빠져요.</p>
+  </main>
+  <footer><b style="color:var(--ink)">coverfo.com/world/voice</b> · World Voice — 말하면 상대 언어로 · 녹음·저장하지 않아요</footer>
+</div>
+<script src="/cf-podolang.js?v=2"></script>
+<script>
+(function(){
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(m){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]; }); }
+  var L={VI:["🇻🇳","베트남","베트남어","vi-VN"],EN:["🇺🇸","미국","영어","en-US"],JA:["🇯🇵","일본","일본어","ja-JP"],ES:["🇪🇸","스페인","스페인어","es-ES"],ZH:["🇨🇳","중국","중국어","zh-CN"],TH:["🇹🇭","태국","태국어","th-TH"],FR:["🇫🇷","프랑스","프랑스어","fr-FR"],ID:["🇮🇩","인도네시아","인도네시아어","id-ID"]};
+  var EX=["안녕하세요","계약서 보내주세요","땅콩 알러지 있어요","내일 오후 3시에 만나요","이 가격으로 해주세요"];
+  var S={to:"VI",polite:true,voice:true,rate:1,msgs:[],busy:false,rec:null,recWho:""};
+  function token(){
+    try{ var P=window.parent, c=P&&P!==window&&P.__cfSbClient; if(c&&c.auth&&c.auth.getSession) return c.auth.getSession().then(function(r){ var s=r&&r.data&&r.data.session; return s?s.access_token:null; }); }catch(e){}
+    try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var t=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)); if(t) return Promise.resolve(t); } } }catch(e){}
+    return Promise.resolve(null);
+  }
+  function api(body){ return token().then(function(t){ if(!t) throw {login:1}; return fetch("/api/world",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify(body)}); })
+    .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok||!j.ok) throw {msg:j.error||("오류 "+r.status)}; return j; }); }); }
+  function msg(ok,t){ var m=$("msg"); if(!t){ m.hidden=true; return; } m.hidden=false; m.className="msg "+(ok?"ok":"no"); m.textContent=t; }
+  function now(){ return new Date().toLocaleTimeString("ko-KR",{hour12:false,hour:"2-digit",minute:"2-digit"}); }
+  $("wave").innerHTML=new Array(18).join(",").split(",").map(function(_,i){ return '<i style="animation-delay:'+(i*70)+'ms"></i>'; }).join("");
+
+  function drawTop(){
+    var l=L[S.to];
+    $("ps").innerHTML=Object.keys(L).map(function(k){ return '<button type="button" data-to="'+k+'"'+(k===S.to?' class="on" aria-pressed="true"':' aria-pressed="false"')+'><span class="f">'+L[k][0]+'</span><b>'+L[k][1]+'</b><small>'+L[k][2]+'</small></button>'; }).join("");
+    $("micYou").textContent="🎙 "+l[0]+" 상대가 말하기"; $("whoYou").textContent=l[0]+" 상대";
+    $("stS").textContent="한국어 ⇄ "+l[2]+" · "+(S.polite?"정중한 말투":"편한 말투")+" · "+S.rate+"× · "+(S.voice?"소리 켜짐":"글만");
+    $("q").placeholder=$("who").value==="you"?l[2]+"로 적어 보세요":"한국어로 적어 보세요";
+  }
+  function draw(){
+    $("conv").innerHTML=S.msgs.length?S.msgs.map(function(m,i){ var me=m.w==="me";
+      return '<div class="m '+(me?"me":"you")+(m.wait?" wait":"")+'"><div class="src">'+(me?"🇰🇷 나":esc(L[m.to2]?L[m.to2][0]:"")+" 상대")+' · '+esc(m.src)+'</div><div class="tr">'+(m.wait?"통역 중…":m.err?"😥 "+esc(m.err):esc(m.tr))+'</div>'+(m.pr?'<div class="pr">읽는 법: '+esc(m.pr)+'</div>':'')
+        +'<div class="ft"><span>'+esc(m.time)+'</span>'+(!m.wait&&!m.err?'<button type="button" data-play="'+i+'">🔊 다시 듣기</button>':'')+'</div></div>'; }).join(""):'<div class="empty">아직 대화가 없어요. 🎙 를 누르거나 예시 문장을 눌러 보세요.</div>';
+    var c=$("conv"); c.scrollTop=c.scrollHeight;
+  }
+  /* 한 마디 통역 */
+  function speak(text,lang){ if(!S.voice||!text||!window.speechSynthesis) return; try{ speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(text); u.lang=lang; u.rate=S.rate; speechSynthesis.speak(u); }catch(e){} }
+  function send(text,who){
+    text=String(text||"").trim(); if(!text||S.busy) return;
+    var me=who!=="you", from=me?"KO":S.to, to=me?S.to:"KO";
+    var m={w:me?"me":"you",src:text,to2:S.to,tr:"",pr:"",time:now(),wait:true}; S.msgs.push(m); draw();
+    S.busy=true; $("go").disabled=true; msg(true,"");
+    api({op:"say",text:text,from:from,to:to,polite:S.polite}).then(function(j){ m.wait=false; m.tr=j.t||""; m.pr=j.pron||""; m.lang=to==="KO"?"ko-KR":L[S.to][3]; S.busy=false; $("go").disabled=false; draw(); speak(m.tr,m.lang); },
+      function(er){ m.wait=false; m.err=er.login?"로그인이 필요해요 — coverfo 홈에서 로그인한 뒤 다시 열어 주세요":(er.msg||"통역하지 못했어요"); S.busy=false; $("go").disabled=false; draw(); });
+  }
+  /* 🎙 음성 인식 (폰·브라우저) */
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  function stopRec(){ try{ if(S.rec) S.rec.stop(); }catch(e){} }
+  function listen(who){
+    if(!SR){ msg(false,"이 브라우저는 음성 인식을 못 해요 — 아래 칸에 글로 적어 주세요 (크롬에서 잘 돼요)"); return; }
+    if(S.rec){ var was=S.recWho; stopRec(); if(was===who) return; }
+    var r=new SR(); S.rec=r; S.recWho=who; r.lang=who==="me"?"ko-KR":L[S.to][3]; r.interimResults=true; r.maxAlternatives=1; r.continuous=false;
+    var fin="";
+    r.onresult=function(e){ var t=""; for(var i=e.resultIndex;i<e.results.length;i++){ t+=e.results[i][0].transcript; if(e.results[i].isFinal) fin+=e.results[i][0].transcript; } $("stT").textContent="“"+(fin||t)+"”"; };
+    r.onerror=function(e){ if(e.error==="not-allowed") msg(false,"마이크를 쓸 수 있게 허용해 주세요"); else if(e.error!=="no-speech"&&e.error!=="aborted") msg(false,"음성 인식이 멈췄어요 ("+e.error+")"); };
+    r.onend=function(){ S.rec=null; S.recWho=""; recUi(); var t=fin.trim(); $("stT").textContent="🎙 를 누르고 말해 보세요"; if(t) send(t,who); };
+    try{ try{ speechSynthesis.cancel(); }catch(x){} r.start(); recUi(); $("stT").textContent=who==="me"?"듣고 있어요 — 한국어로 말해 보세요":"듣고 있어요 — "+L[S.to][2]+"로 말해 주세요"; }catch(e){ S.rec=null; msg(false,"음성 인식을 시작하지 못했어요"); }
+  }
+  function recUi(){ $("micMe").classList.toggle("on",S.recWho==="me"); $("micYou").classList.toggle("on",S.recWho==="you"); $("wave").classList.toggle("on",!!S.recWho); }
+  $("micMe").addEventListener("click",function(){ listen("me"); });
+  $("micYou").addEventListener("click",function(){ listen("you"); });
+  $("ex").innerHTML=EX.map(function(t){ return '<button type="button" data-ex="'+esc(t)+'">'+esc(t)+'</button>'; }).join("");
+  $("go").addEventListener("click",function(){ var t=$("q").value; $("q").value=""; send(t,$("who").value); });
+  $("q").addEventListener("keydown",function(e){ if(e.key==="Enter"&&!e.isComposing){ e.preventDefault(); $("go").click(); } });
+  $("who").addEventListener("change",drawTop);
+  $("spd").addEventListener("input",function(){ S.rate=+this.value; $("spdV").textContent=S.rate+"×"; drawTop(); });
+  document.addEventListener("click",function(e){
+    var b=e.target.closest&&e.target.closest("button"); if(!b) return; var id=b.id;
+    if(b.hasAttribute("data-to")){ if(S.rec) stopRec(); S.to=b.getAttribute("data-to"); drawTop(); return; }
+    if(b.hasAttribute("data-ex")){ send(b.getAttribute("data-ex"),"me"); return; }
+    if(b.hasAttribute("data-play")){ var m=S.msgs[+b.getAttribute("data-play")]; if(m){ var v=S.voice; S.voice=true; speak(m.tr,m.lang); S.voice=v; } return; }
+    if(b.hasAttribute("data-pol")){ S.polite=b.getAttribute("data-pol")==="1"; [].forEach.call($("pol").children,function(x){ x.classList.toggle("on",x===b); }); $("polS").textContent=S.polite?"\"~해 주세요\" 형태로 옮겨요":"\"~해 줘\" 형태로 옮겨요"; drawTop(); return; }
+    if(b.hasAttribute("data-voi")){ S.voice=b.getAttribute("data-voi")==="1"; [].forEach.call($("voi").children,function(x){ x.classList.toggle("on",x===b); }); if(!S.voice) try{ speechSynthesis.cancel(); }catch(x){} drawTop(); return; }
+    if(b.hasAttribute("data-tab")){ var tb=b.getAttribute("data-tab"); [].forEach.call(document.querySelectorAll("[data-tab]"),function(x){ x.classList.toggle("on",x===b); }); if(tb==="sum") doSum(); else $("sumBox").hidden=true; return; }
+    if(b.hasAttribute("data-pl")){ if(window.cfPodolangOpen) window.cfPodolangOpen(b.getAttribute("data-pl")); return; }
+    if(id==="setB"){ $("setP").hidden=!$("setP").hidden; b.textContent=$("setP").hidden?"설정 ▾":"설정 ▴"; return; }
+    if(id==="copy"){ var txt=S.msgs.filter(function(m){ return !m.wait&&!m.err; }).map(function(m){ return m.time+" "+(m.w==="me"?"나":"상대")+": "+m.src+" / "+m.tr; }).join("\n"); if(!txt){ msg(false,"복사할 대화가 없어요"); return; }
+      (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(function(){ msg(true,"대화를 복사했어요"); },function(){ msg(false,"복사하지 못했어요"); }); return; }
+    if(id==="reset"){ if(S.rec) stopRec(); try{ speechSynthesis.cancel(); }catch(x){} S.msgs=[]; $("sumBox").hidden=true; [].forEach.call(document.querySelectorAll("[data-tab]"),function(x){ x.classList.toggle("on",x.getAttribute("data-tab")==="live"); }); msg(true,""); draw(); return; }
+    if(id==="x"){ try{ if(window.parent!==window&&window.parent.cfPageClose&&history.length<=1){ window.parent.cfPageClose(); return; } }catch(x){} if(history.length>1) history.back(); else location.href="/world/"; return; }
+  });
+  /* 🧾 대화 요약 */
+  function doSum(){
+    var lines=S.msgs.filter(function(m){ return !m.wait&&!m.err; }).map(function(m){ return {w:m.w,ko:m.w==="me"?m.src:m.tr}; });
+    var box=$("sumBox"); box.hidden=false;
+    if(lines.length<2){ box.innerHTML='<div class="sum"><h3>🧾 대화 요약</h3><small>두 마디 이상 대화한 뒤에 요약할 수 있어요.</small></div>'; return; }
+    box.innerHTML='<div class="sum"><h3>🧾 대화 요약</h3><small>요약하는 중… (0.5 크레딧)</small></div>';
+    api({op:"sum",lines:lines}).then(function(j){ function li(a,empty){ return a&&a.length?'<ul>'+a.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join("")+'</ul>':'<small style="margin-top:4px">'+empty+'</small>'; }
+      box.innerHTML='<div class="sum"><h3>🧾 대화 요약</h3><div class="g"><div><b style="color:var(--violet)">정한 것</b>'+li(j.decide,"대화에서 정한 것이 없어요")+'</div><div><b style="color:var(--coral)">할 일</b>'+li(j.todo,"할 일이 없어요")+'</div><div><b style="color:#087a68">꼭 기억할 것</b>'+li(j.points,"숫자·날짜가 없어요")+'</div></div><small>AI 가 '+lines.length+'마디로 만든 요약이에요 · 중요한 약속은 원문으로 꼭 다시 확인하세요</small></div>'; },
+      function(er){ box.innerHTML='<div class="sum"><h3>🧾 대화 요약</h3><small>😥 '+esc(er.login?"로그인이 필요해요":(er.msg||"요약하지 못했어요"))+'</small></div>'; });
+  }
+  /* 포도랑 창에서 '로그인하기'를 누르면 홈으로 */
+  document.addEventListener("click",function(e){ var t=e.target; if(t&&t.getAttribute&&t.getAttribute("data-a")==="login"){ e.stopPropagation(); location.href="/"; } },true);
+  drawTop(); draw();
+})();
+</script>
+</body>
+</html>

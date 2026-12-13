@@ -9,6 +9,7 @@
      · 지금 쓸 수 있는 것만 '바로 쓰기'로 연다: 🏆 World Battle 2.0 → /world-battle/ (예전 🌍 세계 배틀 · /world/ 에서 옮김)
        · 🗣 World Voice → 포도랑 통역 창(cf-podolang.js · 음성통화 · 영상통화 · 라이브 청취 · 오디오 스트림 — 요금은 지금처럼 coverfo 크레딧)
      · 나머지 12개는 아직 기능이 없어서 '준비 중'으로만 보여 준다 (누르면 "아직 준비 중" 안내 · 없는 기능을 있는 것처럼 보이지 않게)
+     · v693 🗣 World Voice → /world/voice/ (마주보기 통역 · /api/world op=say·sum · 포도랑 통역 창 포함)
      · v692 🏆 World Battle 2.0 → /world/battle/ (나라 대 나라 투표 배틀 · /api/world-battle · 사진 자랑 배틀 /world-battle/ 포함)
      · v691 🤝 World Task 는 새 화면 /world/task/ (보내 주신 시안 · 부탁 게시판 포함) — 이 화면의 게시판 창은 옮김 · /world/?tab=task 는 그리로
      · v690 🤝 World Task 부탁 게시판(/api/ticket board=wtask · 부탁만 · 돈·대행 없음 · 판매·연락처·계좌·링크 막기 그대로) → 글마다 '🛍 사주는 비서로'
@@ -242,7 +243,6 @@ main{flex:1;padding:4px 16px 48px}
     <p class="note">🤖 AI 가 알려 주는 정보예요 · coverfo 는 대신 사 주거나 결제·배송하지 않아요 · 가격·배송비·관세는 쇼핑몰과 관세청(customs.go.kr)에서 꼭 확인하세요 · 👥 같이 사기(공동구매)는 아직 준비 중이에요</p>
   </div>
 </div></div>
-<script src="/cf-podolang.js?v=2"></script>
 <script>
 (function(){
   function $(id){ return document.getElementById(id); }
@@ -256,7 +256,7 @@ main{flex:1;padding:4px 16px 48px}
     {k:"battle",n:"World Battle 2.0",d:"나라 대 나라 자랑 배틀",t:"#FFF1DC",o:"#E07A00",a:"battle",i:'<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"/>'},
     {k:"passport",n:"AI Passport",d:"전세계에서 통하는 AI 여권",t:"#EAE8FF",o:"#5B4BDB",i:'<rect x="4" y="2" width="16" height="20" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M8 17h8"/>'},
     {k:"memory",n:"World Memory",d:"전세계가 같이 만드는 AI 기억 · 위키피디아 + AI",t:"#E9F8EE",o:"#16A34A",i:'<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M12 6v6M9 9h6"/>'},
-    {k:"voice",n:"World Voice",d:"말하면 전세계 언어로 · 실시간 통역 비서",t:"#FFE9F2",o:"#FF4D8D",a:"voice",i:'<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/>'},
+    {k:"voice",n:"World Voice",d:"말하면 상대 언어로 · 마주보기·통화 통역",t:"#FFE9F2",o:"#FF4D8D",a:"voice",i:'<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/>'},
     {k:"learn",n:"World Learn",d:"전세계 언어공부 + 공부",t:"#FFF6D6",o:"#C68A00",i:'<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>'},
     {k:"shop",n:"World Shop",d:"사주는 비서 · 살 곳·사는 법 (같이 사기는 준비 중)",t:"#FFEDE3",o:"#F26522",a:"shop",i:'<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>'},
     {k:"live",n:"World Live / Shorts",d:"라이브 + 숏츠",t:"#FDE8E8",o:"#E11D48",i:'<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m22 8-6 4 6 4V8z"/>'},
@@ -276,7 +276,6 @@ main{flex:1;padding:4px 16px 48px}
   function shClose(){ $("sh").classList.remove("on"); }
   $("sh").addEventListener("click",function(e){
     if(e.target.id==="sh"||(e.target.closest&&e.target.closest("[data-ok]"))){ shClose(); return; }
-    var m=e.target.closest&&e.target.closest("[data-pl]"); if(m){ shClose(); if(window.cfPodolangOpen) window.cfPodolangOpen(m.getAttribute("data-pl")); }
   });
   $("grid").addEventListener("click",function(e){
     var b=e.target.closest&&e.target.closest("[data-i]"); if(!b) return;
@@ -286,13 +285,7 @@ main{flex:1;padding:4px 16px 48px}
     if(w.a==="lens"){ lensOpen(); return; }
     if(w.a==="task"){ nav("/world/task/"); return; }   /* v691 🤝 World Task 는 /world/task/ 화면으로 (부탁 게시판 포함) */
     if(w.a==="shop"){ spOpen(""); return; }   /* v690 🛍 */
-    if(w.a==="voice"){
-      shOpen(hd+'<p>포도랑 통역 창이 열려요. 고르세요.</p><div class="md">'
-        +'<button type="button" data-pl="voice">🎙️ 음성통화 번역</button><button type="button" data-pl="video">🎥 영상통화 번역</button>'
-        +'<button type="button" data-pl="live">👂 라이브 청취</button><button type="button" data-pl="audio">🎧 오디오 스트림</button></div>'
-        +'<button type="button" class="ok" data-ok="1">닫기</button>');
-      return;
-    }
+    if(w.a==="voice"){ nav("/world/voice/"); return; }   /* v693 🗣 World Voice 새 화면 (포도랑 통역 창은 그 안에서 열림) */
     shOpen(hd+'<p>'+esc(w.d)+'</p><p><b>아직 준비 중이에요.</b> 지금은 쓸 수 없어요.</p><button type="button" class="ok" data-ok="1">확인</button>');
   });
   /* ── v689 📸 Lens World (시안 기준) ── 세계 비서 5명(AI 역할) · 질문에 맞는 비서에 '추천' 표시(낱말로 · 무료) · 답은 한국어 + 그 나라 말 원문 */
