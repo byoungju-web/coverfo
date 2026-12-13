@@ -11,6 +11,7 @@
    · 결제·충전 코드는 건드리지 않음.
    v667 🪜 단계 비서: 비서·빠른 실행 어디에도 안 맞아 채팅으로 가던 부탁 중 "해 줘·준비·챙겨·정리·계획" 같은 일 시키는 말은 /step/ (단계 비서)로.
      뜻·의미·왜·설명(EXPLAIN), 인사·잡담, 글쓰기·번역·요약·코드처럼 채팅이 더 잘 맞는 말은 지금처럼 채팅으로 (2026-12-11 결정). 판단은 낱말 규칙(무료).
+   v710 🌍 포도야 world 비서 12개 아이콘: 이름을 말하거나 쓰면("월드 프렌드" · "렌즈 월드" · "월드 헬프" · "World Voice 열어줘") 그 화면을 바로 연다 (낱말 규칙 · 무료)
    v672: 알아봐·찾아봐·조사·검색·비교·확인·추천·정보 알려(RESEARCH)도 단계 비서로 (2026-12-11 결정). 비서 36개를 고를 때(pick)는 전처럼 ASK 면 고르지 않음. */
 (function(){
   if(window.cfPaHome) return;
@@ -88,7 +89,29 @@
   var ITIN_T=/(가는데|갈\s*건데|놀러|여행|관광|투어|나들이|데이트|출장|휴가|소풍|드라이브|당일\s*치기|\d+\s*박)/;
   var ITIN_D=/(코스|일정|동선|루트|스케줄|여정|일정표)\s*(을|를|좀|도|로)?\s*(짜|만들|세워|잡아|추천|구성|정리|계획|부탁|알아|찾아|조사|검색|비교|해\s*줘|줘)/;
   window.cfItinWant=function(text){ var t=String(text||""); return ITIN_T.test(t)&&ITIN_D.test(t)&&!EXPLAIN.test(t); };   /* v672: 코스 알아봐줘도 단계 비서 */
+  /* v710 🌍 포도야 world 비서 12개 아이콘 — 아이콘 이름(한글로 읽은 말 · 영어)이 들어 있으면 그 화면을 바로 연다 (말로하기 · 글 모두)
+     · 🎙 말소리가 글자로 바뀔 때 띄어쓰기가 달라도 되게 \s* · 영어는 대소문자 무관 · 맨 아래는 world 비서 전체 화면 */
+  var WD="(월드|월드에|world)\\s*";
+  var WORLD=[
+    ["World Friend","/world/friend/",new RegExp(WD+"(프렌드|프랜드|프렌즈|friend)|세계\\s*친구|친구\\s*방\\s*(열|만들|들어|가)","i")],
+    ["World Live / Shorts","/world/live/",new RegExp(WD+"(라이브|live|쇼츠|숏츠|shorts)|라이브\\s*방송\\s*(열|켜|시작|하)","i")],
+    ["World Task","/world/task/",new RegExp(WD+"(태스크|테스크|task)","i")],
+    ["World Battle 2.0","/world/battle/",new RegExp(WD+"(배틀|battle)","i")],
+    ["AI Passport","/world/passport/",new RegExp("(ai|에이아이|월드|world)\\s*(패스포트|passport)","i")],
+    ["World Memory","/world/memory/",new RegExp(WD+"(메모리|memory)","i")],
+    ["World Voice","/world/voice/",new RegExp(WD+"(보이스|voice)","i")],
+    ["World Learn","/world/learn/",new RegExp(WD+"(런|러닝|learn)","i")],
+    ["World Shop","/world/shop/",new RegExp(WD+"(샵|숍|shop)","i")],
+    ["World Job","/world/job/",new RegExp(WD+"(잡|job)","i")],
+    ["World Help / SOS","/world/help/",new RegExp(WD+"(헬프|help|sos|에스오에스)|^\\s*(sos|에스오에스)\\s*(열어\\s*줘|열어|켜\\s*줘)?\\s*$","i")],
+    ["Lens World","/world/?tab=lens",new RegExp("(렌즈|lens)\\s*(월드|world)","i")],
+    ["포도야 world 비서","/world/",new RegExp("포도야\\s*(월드|world)|(월드|world)\\s*비서","i")]
+  ];
+  function worldPick(text){ var t=String(text||""); if(t.length>60) return null; for(var i=0;i<WORLD.length;i++) if(WORLD[i][2].test(t)) return WORLD[i]; return null; }
+  window.cfWorldPick=worldPick;
   window.cfPaHome=function(text){
+    var wr=worldPick(text);
+    if(wr){ toast("🌍 "+wr[0]+" 열어요"); setTimeout(function(){ open(wr[1]); },250); return true; }
     if(window.cfItinWant(text)) return window.cfStepOpen(text);
     var r=pick(text); if(!r) return false;
     if(!PAGE_ONLY[r.p]) return window.cfStepOpen(text);   /* v674 비서 일 18개 + 웨이팅·티켓팅·반려동물 → chat 단계 모드 (실행은 카드의 단추로 비서 화면) */
