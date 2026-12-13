@@ -15,6 +15,10 @@
 //     { op:'cover', job, me, lang } → { ok, doc, ko, cost }       의뢰인 언어로 지원서(제안서) · 한국어 뜻 · 0.5 크레딧
 //     { op:'contract', job, scope, due, pay, rev, lang } → { ok, doc, ko, cost }   양쪽 언어 작업 약속서 초안 · 0.5 크레딧
 //     · 지어내지 않음(경력·수상·숫자는 사용자가 쓴 것만) · 계약서는 참고용 초안(법률 자문 아님) · 저장하지 않음
+//   v697 📚 World Learn (coverfo.com/world/learn) — AI 가 맡는 연습 상대 · 레슨 (실제 사람이 아님을 화면에 밝힘)
+//     { op:'tutor', lang, level, hist:[{w:'me'|'ai',t}], text } → { ok, reply, ko, pron, fix, tip, cost }   한 마디 0.1 크레딧
+//     { op:'lesson', lang, level, topic } → { ok, words[5], grammar, talk[], quiz[3], cost }   레슨 한 번 0.5 크레딧
+//     · 발음 점수를 매기지 않음(소리를 듣지 않음 — 폰이 글자로 바꾼 것만 고쳐 줌) · 저장하지 않음
 //
 // · 사진(냉장고·메뉴판·꽃·간판 등)을 찍고 '세계 친구'를 고르면, AI 가 그 역할(일본 셰프·브라질 식물학자 …)로 한국어로 답한다
 // · 세계 친구는 AI 가 맡은 역할이다 — 실제 사람과 연결하지 않는다 (화면·답 모두 그렇게 밝힌다)
@@ -40,7 +44,7 @@ export async function onRequestPost(context) {
   let b = {};
   try { b = await context.request.json(); } catch { return json({ error: '잘못된 요청입니다' }, 400); }
   const op = b.op || 'lens';
-  if (!['lens', 'shop', 'say', 'sum', 'cover', 'contract'].includes(op)) return json({ error: '모르는 요청입니다' }, 400);
+  if (!['lens', 'shop', 'say', 'sum', 'cover', 'contract', 'tutor', 'lesson'].includes(op)) return json({ error: '모르는 요청입니다' }, 400);
   const user = await getUser(c, context.request);
   if (!user) return json({ error: '로그인이 필요합니다', login: true }, 401);
 
@@ -48,6 +52,8 @@ export async function onRequestPost(context) {
   if (op === 'say') return say(env, c, user, b);   /* v693 🗣 World Voice 한 마디 통역 */
   if (op === 'sum') return summary(env, c, user, b);   /* v693 🗣 World Voice 대화 요약 */
   if (op === 'cover' || op === 'contract') return jobDoc(env, c, user, b, op);   /* v696 💼 World Job AI 지원서 · 계약서 초안 */
+  if (op === 'tutor') return tutor(env, c, user, b);   /* v697 📚 World Learn AI 연습 상대 */
+  if (op === 'lesson') return lesson(env, c, user, b);   /* v697 📚 World Learn AI 레슨 */
   const fk = FRIENDS[b.friend] ? b.friend : 'jp_chef';
   const f = FRIENDS[fk];
   const q = clean(b.q, 300);
@@ -117,6 +123,61 @@ async function summary(env, c, user, b) {
   } catch (e) {
     await rpc(c, 'cf_tr_add', { p_user: user.id, p_add: tenths }).catch(() => {});
     return json({ error: '요약하지 못했어요 · 크레딧은 돌려드렸어요' }, 500);
+  }
+}
+
+/* ── v697 📚 World Learn ── */
+const LLANG = { EN: 'English', JA: 'Japanese', ZH: 'Chinese (Simplified)', VI: 'Vietnamese', TH: 'Thai', ES: 'Spanish', FR: 'French', DE: 'German', ID: 'Indonesian' };
+const LLEVEL = { 1: 'complete beginner (very short, very easy sentences)', 2: 'beginner-intermediate', 3: 'intermediate' };
+function lp(b) { return { lang: LLANG[b.lang] ? b.lang : 'EN', level: LLEVEL[b.level] ? +b.level : 1 }; }
+async function tutor(env, c, user, b) {
+  const { lang, level } = lp(b);
+  const text = clean(b.text, 300);
+  if (!text) return json({ error: '할 말을 적거나 말해 주세요' });
+  const hist = (Array.isArray(b.hist) ? b.hist : []).slice(-10).map((x) => ({ role: x && x.w === 'ai' ? 'assistant' : 'user', content: clean(x && x.t, 400) })).filter((x) => x.content);
+  const tenths = 1;
+  const paid = await charge(env, user.id, tenths, '[World Learn] 연습 대화').catch(() => ({ ok: false }));
+  if (!paid.ok) return json({ error: '크레딧이 부족합니다 (한 마디 0.1크레딧)', needCredit: true });
+  try {
+    const sys = [
+      `You are an AI language-practice partner (not a real person) helping a Korean speaker practise ${LLANG[lang]}. Learner level: ${LLEVEL[level]}.`,
+      `Reply naturally in ${LLANG[lang]} with 1-2 short sentences that fit the level, and end with one easy question to keep the talk going. Stay friendly and on everyday topics. Never ask for personal contact details, addresses or meeting up.`,
+      `The learner may write in ${LLANG[lang]} or in Korean. If they wrote in ${LLANG[lang]} and there is a mistake or a more natural way, put the corrected sentence in "fix" and a one-sentence Korean explanation in "tip"; if it is already fine, "fix" is "" and "tip" is a short Korean praise. If they wrote in Korean, put in "fix" how to say it in ${LLANG[lang]} and in "tip" a short Korean note.`,
+      '"ko": Korean meaning of your reply. "pron": how to read your reply aloud in Korean Hangul letters.',
+      'You did not hear their voice, so never judge pronunciation.',
+      'Answer with one JSON object only: {"reply":"","ko":"","pron":"","fix":"","tip":""}',
+    ].join('\n');
+    const o = await ai(env, sys, hist, text, '');
+    return json({ ok: true, reply: clean(o.reply, 500), ko: clean(o.ko, 500), pron: clean(o.pron, 500), fix: clean(o.fix, 400), tip: clean(o.tip, 300), cost: tenths / 10 });
+  } catch (e) {
+    await rpc(c, 'cf_tr_add', { p_user: user.id, p_add: tenths }).catch(() => {});
+    return json({ error: '답을 만들지 못했어요 · 크레딧은 돌려드렸어요' }, 500);
+  }
+}
+async function lesson(env, c, user, b) {
+  const { lang, level } = lp(b);
+  const topic = clean(b.topic, 60) || '인사와 자기소개';
+  const tenths = COST_Q;
+  const paid = await charge(env, user.id, tenths, '[World Learn] 레슨 · ' + topic.slice(0, 30)).catch(() => ({ ok: false }));
+  if (!paid.ok) return json({ error: `크레딧이 부족합니다 (레슨 ${tenths / 10}크레딧)`, needCredit: true });
+  try {
+    const sys = [
+      `You make a short ${LLANG[lang]} lesson for a Korean speaker. Level: ${LLEVEL[level]}. Topic: the user's topic. All explanations in Korean.`,
+      'Make: 5 useful words/phrases ("w" in the target language, "ko" Korean meaning, "pron" reading in Hangul letters); 1 grammar point ("t" title in Korean, "ko" one or two sentence Korean explanation, "ex" one example sentence in the target language, "exko" its Korean meaning); a short dialogue of 4 lines ("who" A or B, "a" target language, "ko" Korean meaning); 3 multiple-choice quiz questions in Korean about this lesson ("q", "options" exactly 3 strings, "answer" index 0-2 of the only correct option, "explain" short Korean). Everything must be correct and natural.',
+      'Answer with one JSON object only: {"words":[{"w":"","ko":"","pron":""}],"grammar":{"t":"","ko":"","ex":"","exko":""},"talk":[{"who":"A","a":"","ko":""}],"quiz":[{"q":"","options":["","",""],"answer":0,"explain":""}]}',
+    ].join('\n');
+    const o = await ai(env, sys, [], '주제: ' + topic, '');
+    const s = (v, n) => clean(v, n);
+    const words = (Array.isArray(o.words) ? o.words : []).slice(0, 8).map((x) => ({ w: s(x && x.w, 80), ko: s(x && x.ko, 80), pron: s(x && x.pron, 80) })).filter((x) => x.w);
+    const g = o.grammar || {};
+    const talk = (Array.isArray(o.talk) ? o.talk : []).slice(0, 8).map((x) => ({ who: (x && x.who) === 'B' ? 'B' : 'A', a: s(x && x.a, 200), ko: s(x && x.ko, 200) })).filter((x) => x.a);
+    const quiz = (Array.isArray(o.quiz) ? o.quiz : []).slice(0, 5).map((x) => ({ q: s(x && x.q, 160), options: (Array.isArray(x && x.options) ? x.options : []).slice(0, 3).map((y) => s(y, 80)), answer: Number(x && x.answer), explain: s(x && x.explain, 200) }))
+      .filter((x) => x.q && x.options.length === 3 && x.options.every(Boolean) && Number.isInteger(x.answer) && x.answer >= 0 && x.answer <= 2);
+    if (words.length < 3 || !quiz.length) throw new Error('lesson parse');
+    return json({ ok: true, topic, words, grammar: { t: s(g.t, 80), ko: s(g.ko, 300), ex: s(g.ex, 200), exko: s(g.exko, 200) }, talk, quiz, cost: tenths / 10 });
+  } catch (e) {
+    await rpc(c, 'cf_tr_add', { p_user: user.id, p_add: tenths }).catch(() => {});
+    return json({ error: '레슨을 만들지 못했어요 · 크레딧은 돌려드렸어요' }, 500);
   }
 }
 

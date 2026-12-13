@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>📚 World Learn · 언어 교환 + 공부 · coverfo</title>
+<!-- coverfo 📚 World Learn — public/world/learn/index.html (v697 · 2026-12-13)
+     · 보내 주신 coverfo.com/world/learn 시안 모양 (머리줄 · 탭 · 소개 · 오늘의 10분 · 친구 찾기 · 대화 · AI 레슨 · 숙제 · 랭킹 · 왜/어떻게 · 언어 · 안전 · 이용 안내)
+     · 실제로 동작하는 것
+       🤝 언어 교환 친구 찾기 — /api/ticket board=wlearn ('가르칠 말 · 배울 말 · 한 줄 소개') · ♥ · 💬 댓글로 이야기 · 신고 · 지우기 · 연락처·링크·돈 거래는 서버가 막음 · 만 14세 이상만 글쓰기
+       💬 AI 연습 상대 — /api/world op=tutor (한 마디 0.1 크레딧) · 실제 사람이 아니라고 밝힘 · 고친 문장 + 한국어 설명 · 🔊 폰이 읽어 줌 · 🎤 폰이 말을 글자로 바꿈(발음 점수는 매기지 않음)
+       📚 기본 퀴즈(무료 · 미리 넣은 3문제) + AI 레슨 /api/world op=lesson (0.5 크레딧 · 5단어 + 문법 1 + 회화 + 퀴즈 3)
+       🔥 오늘의 10분 · 스트릭 · 숙제 · 내 점수 — 이 폰에만 저장(localStorage cf_wlearn_v1) · 실제로 한 날만 표시
+     · 사실과 같게: 시안의 가짜 친구(Emma·Kenji…) · '지금 접속 중' · '2,418명 접속' · 언어별 교환 인원 · 가짜 랭킹 · '500M 학습자' · '상위 18%' · 정해진 '6일 스트릭'
+       · 미리 짜 둔 가짜 답장 · '발음 교정' · 프리미엄 월 2,900원 · 과외 매칭 수수료 15% 는 넣지 않음 (랭킹 · 사람끼리 실시간 대화 · 1:1 과외는 준비 중)
+     · 결제 · 충전 코드는 건드리지 않는다 -->
+<meta name="theme-color" content="#FFF8F0">
+<style>
+:root{--bg:#FFF8F0;--s2:#FFF1E8;--s3:#EAFBF7;--ink:#24222B;--muted:#6B6675;--line:#F0DECF;--pri:#FF5A5E;--vio:#7C5CFF;--mint:#12B5A5;--amber:#FFB020;--blue:#3D8BFF}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;padding:0;background:#24222B}
+body{font-family:"Noto Sans KR",system-ui,-apple-system,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit}button{cursor:pointer}
+.app{margin:0 auto;min-height:100dvh;width:100%;max-width:430px;background:var(--bg)}
+header{position:sticky;top:0;z-index:30;background:rgba(255,248,240,.95);border-bottom:1px solid var(--line);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.top{display:flex;align-items:center;gap:8px;padding:10px 12px 6px}
+.lg{width:36px;height:36px;border-radius:12px;background:var(--pri);color:#fff;display:grid;place-items:center;font-weight:900;font-size:17px;flex:none}
+.tt{flex:1;min-width:0}.tt b{display:block;font-size:14.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tt small{font-size:11px;color:var(--muted)}
+.fire{flex:none;border-radius:999px;background:#FFF0CE;color:#8A5600;padding:5px 10px;font-size:12px;font-weight:800}
+.xb{width:36px;height:36px;border:0;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.1);display:grid;place-items:center;flex:none}
+nav{display:flex;gap:4px;overflow-x:auto;padding:0 12px 8px;scrollbar-width:none}nav::-webkit-scrollbar{display:none}
+nav button{flex:none;border:0;border-radius:999px;background:none;padding:6px 12px;font-size:13px;font-weight:800;color:var(--muted)}
+nav button.on{background:var(--pri);color:#fff}
+main{padding:12px 12px 40px}
+.pill{display:inline-block;border-radius:999px;padding:5px 10px;font-size:11.5px;font-weight:800}
+.card{border-radius:24px;background:#fff;border:1px solid var(--line);box-shadow:0 10px 28px rgba(36,34,43,.07);padding:14px}
+h1{margin:12px 0 0;font-size:28px;line-height:1.12;font-weight:900;letter-spacing:-.03em}h1 span{color:var(--pri)}
+.lead{margin:10px 0 0;font-size:14px;line-height:1.65;color:#4B4755}
+.hb{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.bp{border:0;border-radius:999px;background:var(--pri);color:#fff;padding:11px 16px;font-weight:800;font-size:13.5px}
+.bw{border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);padding:11px 16px;font-weight:800;font-size:13.5px}
+.bk{border:0;border-radius:999px;background:var(--ink);color:#fff;padding:11px 16px;font-weight:800;font-size:13.5px}
+.bp:disabled,.bk:disabled,.bw:disabled{opacity:.5}
+.st3{margin-top:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+.st3 div{border-radius:16px;background:#fff;border:1px solid var(--line);padding:10px 4px}.st3 b{display:block;font-size:17px;font-weight:900}.st3 small{display:block;margin-top:2px;font-size:11px;color:var(--muted)}
+h2{margin:26px 0 0;font-size:22px;font-weight:900;letter-spacing:-.03em}
+.sub{margin:4px 0 0;font-size:13px;color:var(--muted);line-height:1.55}
+.week{margin-top:12px;display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}
+.week div{border-radius:12px;padding:7px 0;border:1px solid var(--line);background:var(--bg)}.week div.td{background:var(--pri);color:#fff;border-color:transparent}
+.week small{display:block;font-size:10.5px;font-weight:700;opacity:.8}.week b{display:block;font-size:15px;line-height:1;margin-top:4px}
+.bar{height:12px;border-radius:999px;background:#F7E8DB;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#FF5A5E,#FFB020);transition:width .3s}
+.row{display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:800;margin-top:12px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.g2 button{border:0;border-radius:14px;padding:12px 6px;font-size:13px;font-weight:800}
+.msg{margin:8px 0 0;font-size:12.5px;font-weight:700;border-radius:10px;padding:8px 10px}.msg.ok{color:#0A7568;background:var(--s3)}.msg.no{color:#B42318;background:#FFECEC}
+.lang{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.lang button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 11px;font-size:13px;font-weight:800;color:var(--ink)}
+.lang button.on{background:var(--pri);border-color:var(--pri);color:#fff}.lang.lv button.on{background:var(--ink);border-color:var(--ink)}
+.lab{display:block;margin-top:12px;font-size:12px;font-weight:800;color:var(--muted)}
+.fd{width:100%;margin-top:5px;border:1px solid #E9CDBB;border-radius:12px;padding:11px 12px;font-size:14px;outline:none;background:#fff;color:var(--ink)}
+.fd:focus{border-color:var(--pri)}
+.pv{margin-top:10px;border-radius:14px;background:var(--s2);padding:10px 12px;font-size:13px;line-height:1.55}.pv small{display:block;text-align:right;color:var(--muted);font-size:11px}
+.prof{display:grid;gap:8px}.prof label{font-size:13px;font-weight:700}
+.sorts{display:flex;gap:6px;align-items:center;margin-top:12px}.sorts button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 11px;font-size:12.5px;font-weight:800;color:var(--ink)}.sorts button.on{background:var(--ink);color:#fff;border-color:var(--ink)}.sorts span{margin-left:auto;font-size:12px;color:var(--muted);font-weight:700}
+ul.feed{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
+ul.feed li{border-radius:20px;background:#fff;border:1px solid var(--line);padding:12px;box-shadow:0 6px 18px rgba(36,34,43,.05)}
+ul.feed .h{display:flex;align-items:center;gap:8px}.av{width:36px;height:36px;border-radius:12px;background:#FFE7E7;display:grid;place-items:center;font-weight:900;flex:none}
+ul.feed .n b{display:block;font-size:13.5px}.n small{font-size:11px;color:var(--muted)}
+ul.feed p{margin:8px 0 0;font-size:14px;line-height:1.55;word-break:break-word}
+ul.feed .ft{display:flex;gap:6px;margin-top:10px}.ft button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 10px;font-size:12px;font-weight:800;color:var(--ink)}.ft button.on{background:#FFE7E7;color:var(--pri);border-color:#FFC9CA}.ft .mn{margin-left:auto}
+ul.feed li.empty{text-align:center;font-size:13px;color:var(--muted)}
+.live{padding:0;overflow:hidden}
+.lh{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 14px 8px}.lh b{font-size:18px;font-weight:900;display:flex;align-items:center;gap:6px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--mint);animation:pd 1.4s ease infinite}@keyframes pd{50%{opacity:.35}}
+.aiw{margin:0 14px;border-radius:12px;background:#F3F0FF;color:#4A34B8;font-size:12px;font-weight:700;padding:8px 10px;line-height:1.5}
+.chat{height:330px;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:9px}
+.bub{max-width:86%;border-radius:18px;padding:9px 12px;font-size:14px;line-height:1.5;word-break:break-word}
+.bub.me{align-self:flex-end;background:var(--pri);color:#fff;border-bottom-right-radius:6px}
+.bub.ai{align-self:flex-start;background:var(--s2);border-bottom-left-radius:6px}
+.bub small{display:block;margin-top:3px;font-size:12px;opacity:.85}.bub .pr{color:#8A5600}
+.bub .sp{margin-top:6px;border:0;border-radius:999px;background:#fff;padding:4px 9px;font-size:11.5px;font-weight:800}
+.fix{align-self:flex-start;max-width:90%;border-radius:16px;background:#F3F0FF;border:1px solid #DAD5FF;padding:9px 12px;font-size:13px;line-height:1.55}.fix b{color:#5B3DF0}
+.empty2{margin:auto;text-align:center;font-size:13px;color:var(--muted);line-height:1.6;padding:20px}
+.cf{display:flex;gap:6px;padding:10px 12px;border-top:1px solid var(--line)}
+.cf input{flex:1;min-width:0;border:1px solid #E9CDBB;border-radius:999px;padding:11px 14px;font-size:14px;outline:none}
+.cf .mic{width:44px;height:44px;flex:none;border:0;border-radius:50%;background:var(--s2);font-size:18px}.cf .mic.on{background:var(--pri);color:#fff}
+.cf .sd{flex:none;border:0;border-radius:999px;background:var(--pri);color:#fff;padding:0 14px;font-weight:800;font-size:13.5px}
+.voc{padding:0 14px 14px}.voc .k{font-size:12px;font-weight:800;color:var(--muted);margin:4px 0 6px}
+.voc .w{display:flex;flex-wrap:wrap;gap:6px}.voc button{border:0;border-radius:999px;background:var(--s3);padding:6px 10px;font-size:12.5px;font-weight:800;color:var(--ink)}
+.lesson{margin-top:12px;border-radius:24px;padding:16px;color:#fff;background:linear-gradient(180deg,#7C5CFF,#5B3DF0)}
+.lesson h3{margin:10px 0 0;font-size:23px;line-height:1.2;font-weight:900}
+.lesson .p3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px;text-align:center}.lesson .p3 div{border-radius:14px;background:rgba(255,255,255,.15);padding:8px}.lesson .p3 b{display:block;font-size:18px}.lesson .p3 small{font-size:11.5px;opacity:.85}
+.tops{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.tops button{border:0;border-radius:999px;background:rgba(255,255,255,.18);color:#fff;padding:7px 11px;font-size:12.5px;font-weight:800}.tops button.on{background:#fff;color:#4A34B8}
+.lesson .fd{border-color:transparent}
+.wb{width:100%;margin-top:10px;border:0;border-radius:999px;background:#fff;color:#4A34B8;padding:13px;font-weight:900;font-size:14.5px}
+.wb2{width:100%;margin-top:8px;border:1px solid rgba(255,255,255,.5);border-radius:999px;background:none;color:#fff;padding:11px;font-weight:800;font-size:13.5px}
+.wb:disabled,.wb2:disabled{opacity:.6}
+.lbox{margin-top:12px;border-radius:18px;background:#fff;color:var(--ink);padding:13px}
+.lbox .t{display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:var(--muted)}
+.lbox h4{margin:8px 0 0;font-size:16.5px;line-height:1.4;font-weight:900}
+.opt{display:block;width:100%;text-align:left;margin-top:8px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:11px 12px;font-size:14px;font-weight:800;color:var(--ink)}
+.opt.ok{background:#ECFDF3;border-color:#6CE9A6;color:#05603A}.opt.no{background:#FEF3F2;border-color:#FDA29B;color:#B42318}
+.exp{margin-top:8px;border-radius:12px;background:var(--bg);padding:10px;font-size:13px;line-height:1.55}
+.wl{display:grid;gap:6px;margin-top:8px}.wl div{display:flex;align-items:center;gap:8px;border-radius:12px;background:var(--bg);padding:8px 10px;font-size:13.5px}.wl b{font-weight:900}.wl small{color:var(--muted)}.wl button{margin-left:auto;border:0;background:#fff;border-radius:999px;padding:4px 8px;font-size:12px}
+.sec{margin-top:12px;font-size:12px;font-weight:900;color:#5B3DF0}
+.tk{margin-top:6px;display:grid;gap:5px}.tk div{font-size:13.5px;line-height:1.5}.tk small{display:block;color:var(--muted);font-size:12px}
+.note{margin-top:10px;font-size:11.5px;opacity:.8;line-height:1.5}
+.hw{display:grid;gap:8px;margin-top:12px}
+.hw div{display:flex;gap:10px;align-items:flex-start;border-radius:16px;border:1px solid var(--line);background:var(--bg);padding:11px}
+.hw div.dn{background:#F4FFF9;border-color:#A6F4C5}.hw .ck{width:28px;height:28px;flex:none;border-radius:50%;border:2px solid #E9CDBB;background:#fff;color:#fff;font-weight:900}
+.hw div.dn .ck{background:#12B76A;border-color:#12B76A}.hw b{display:block;font-size:13.5px}.hw div.dn b{text-decoration:line-through;color:var(--muted)}.hw small{font-size:12px;color:var(--muted)}.hw em{margin-left:auto;flex:none;font-style:normal;font-size:12px;font-weight:900;color:#0A7568}
+.me{margin-top:10px;border-radius:16px;background:var(--pri);color:#fff;padding:12px;display:flex;justify-content:space-between;align-items:center;gap:8px}.me small{font-size:11.5px;opacity:.9}.me b{display:block;font-size:16px;font-weight:900}
+.soon{display:inline-block;border-radius:999px;background:#EEF1F7;color:#6B7590;padding:3px 8px;font-size:11px;font-weight:800}
+.why{display:grid;gap:12px;margin-top:10px}.why div{display:flex;gap:10px}.why span{font-size:22px}.why b{display:block;font-size:14px}.why p{margin:3px 0 0;font-size:13px;line-height:1.55;color:#5A5665}
+ol.how{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}ol.how li{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700}ol.how i{flex:none;width:28px;height:28px;border-radius:50%;background:var(--pri);color:#fff;font-style:normal;font-weight:900;font-size:13px;display:grid;place-items:center}
+.cats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.cats button{border:1px solid var(--line);border-radius:18px;background:#fff;padding:11px 8px;text-align:left;color:var(--ink)}.cats i{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;font-style:normal;font-size:20px}.cats b{display:block;margin-top:6px;font-size:13.5px}.cats small{font-size:11px;color:var(--muted)}
+.sf{display:grid;gap:8px;margin-top:10px}.sf div{border-radius:16px;background:var(--bg);padding:11px}.sf b{font-size:13.5px}.sf p{margin:3px 0 0;font-size:12.5px;color:var(--muted);line-height:1.5}
+.price{display:grid;gap:8px;margin-top:10px}.price div{display:flex;justify-content:space-between;gap:8px;border-radius:14px;border:1px solid var(--line);background:#fff;padding:11px 12px;font-size:13.5px}.price b{white-space:nowrap}
+footer{border-top:1px solid var(--line);padding:16px 12px 26px;text-align:center;font-size:11.5px;color:var(--muted);line-height:1.6}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="top"><span class="lg" aria-hidden="true">W</span><div class="tt"><b>coverfo.com/world/learn</b><small>전세계 언어 교환 + 공부</small></div><span class="fire" id="fire">🔥 0일</span><button type="button" class="xb" id="x" aria-label="닫기"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+    <nav id="nav"><button type="button" data-go="sMatch" class="on">친구 찾기</button><button type="button" data-go="sLive">AI 대화</button><button type="button" data-go="sLesson">AI 레슨</button><button type="button" data-go="sHw">숙제</button><button type="button" data-go="sRank">랭킹</button></nav>
+  </header>
+  <main>
+    <section>
+      <span class="pill" style="background:#fff;border:1px solid var(--line)">🌍 World Learn</span> <span class="pill" style="background:var(--pri);color:#fff">매일 10분</span> <span class="pill" style="background:#E8E6FF;color:#4A34B8">AI 비서와 함께</span>
+      <h1>내가 한국어 가르쳐주고,<br><span>상대가 영어 가르쳐줌</span></h1>
+      <p class="lead">언어 교환 친구는 게시판에서 직접 찾고, 혼자일 때는 <b>AI 연습 상대</b>와 대화해요. AI 비서가 레슨을 만들고, 내가 쓴 문장을 고쳐 주고, 숙제를 챙겨 줘요.</p>
+      <div class="hb"><button type="button" class="bp" data-go="sMatch">🤝 친구 찾기</button><button type="button" class="bw" data-go="sLesson">📚 오늘 레슨 보기</button></div>
+      <div class="st3"><div><b>10분</b><small>하루 목표</small></div><div><b id="stk">0일</b><small>연속 스트릭</small></div><div><b>5단어</b><small>레슨마다</small></div></div>
+    </section>
+
+    <section class="card" style="margin-top:14px" aria-label="오늘 목표와 스트릭">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b style="font-size:15px">📅 오늘의 10분 목표</b><p class="sub" style="font-size:12px">작게 시작하면 매일 계속돼요. 기록은 이 폰에만 저장돼요.</p></div><span class="pill" style="background:#FFF0CE;flex:none" id="stk2">🔥 0일 연속</span></div>
+      <div class="week" id="week"></div>
+      <div class="row"><span>오늘 진행도</span><span id="pg">0%</span></div>
+      <div class="bar"><i id="pgb" style="width:0"></i></div>
+      <div class="g2"><button type="button" id="min10" style="background:var(--ink);color:#fff">10분 학습 완료하기</button><button type="button" data-go="sLesson" style="background:var(--s3);color:#0A7568">레슨으로 채우기</button></div>
+      <p class="msg ok" id="gMsg" hidden></p>
+    </section>
+
+    <h2>배울 언어</h2>
+    <p class="sub">내가 가르칠 말은 🇰🇷 한국어예요. 배울 언어와 수준을 고르면 AI 대화·레슨이 맞춰져요.</p>
+    <div class="lang" id="langs"></div>
+    <div class="lang lv" id="levels"></div>
+
+    <section id="sMatch">
+      <h2>🤝 언어 교환 친구 찾기</h2>
+      <p class="sub">“한국어 가르쳐 줄게요, 영어 배우고 싶어요”처럼 한 줄을 올리고, 💬 댓글로 이야기해요. 진짜 사람끼리 만나는 게시판이에요.</p>
+      <div class="card" style="margin-top:12px">
+        <span class="lab" style="margin-top:0">한 줄 소개 (취미 · 왜 배우는지)</span><input class="fd" id="fIntro" maxlength="70" placeholder="예) 드라마 좋아하는 직장인이에요. 천천히 같이 연습해요">
+        <span class="lab">편한 시간</span><input class="fd" id="fTime" maxlength="20" placeholder="예) 저녁 9시쯤 · 주말 오후">
+        <div class="pv" id="pv"></div>
+        <div id="comp" style="margin-top:10px"></div>
+      </div>
+      <div class="sorts"><button type="button" data-sort="new" class="on">최신</button><button type="button" data-sort="hot">인기</button><span id="cnt"></span></div>
+      <ul class="feed" id="list"></ul>
+      <button type="button" class="bw" id="more" style="width:100%;margin-top:10px" hidden>더 보기</button>
+      <p class="sub" style="margin-top:8px">사람끼리 바로 대화하는 라이브 교환은 <span class="soon">준비 중</span> — 지금은 댓글로 이야기하고, 혼자일 땐 아래 AI 연습 상대와 해 보세요.</p>
+    </section>
+
+    <section id="sLive">
+      <h2>💬 AI 연습 상대</h2>
+      <div class="card live" style="margin-top:12px">
+        <div class="lh"><b><span class="dot"></span>AI 대화 연습</b><span class="pill" style="background:var(--s2)" id="liveLang"></span></div>
+        <div class="aiw">🤖 AI 가 맡은 연습 상대예요 — 실제 사람이 아니에요. 내가 쓴 문장을 고쳐 주고, 🔊 로 읽어 줘요. 한 마디 0.1 크레딧.</div>
+        <div class="chat" id="chat"></div>
+        <form class="cf" id="cf"><input id="cIn" maxlength="300" placeholder="배울 말이나 한국어로 써 보세요" autocomplete="off"><button type="button" class="mic" id="mic" aria-label="말로 입력">🎤</button><button type="submit" class="sd" id="cSend">보내기</button></form>
+        <p class="msg no" id="cMsg" hidden style="margin:0 12px 10px"></p>
+        <div class="voc"><div class="k" id="vocK">기본 단어 · 5개 (누르면 🔊)</div><div class="w" id="voc"></div></div>
+      </div>
+      <p class="sub">🎤 는 폰이 말을 글자로 바꿔 주는 기능이에요. 소리 자체를 평가하지 않아서 발음 점수는 매기지 않아요.</p>
+    </section>
+
+    <section id="sLesson">
+      <h2>📚 AI 레슨</h2>
+      <div class="lesson">
+        <span class="pill" style="background:rgba(255,255,255,.2)">AI 레슨 · 오늘의 수업</span>
+        <h3>5단어 + 문법 1개<br>+ 회화 1개</h3>
+        <div class="p3"><div><b>5</b><small>단어</small></div><div><b>1</b><small>문법</small></div><div><b>1</b><small>회화</small></div></div>
+        <div class="tops" id="tops"></div>
+        <input class="fd" id="topic" maxlength="40" placeholder="직접 주제 쓰기 (예: 카페에서 주문)" style="margin-top:8px">
+        <button type="button" class="wb" id="lGo">📚 AI 레슨 만들기 · 0.5 크레딧</button>
+        <button type="button" class="wb2" id="qGo">✏️ 무료 기본 퀴즈 3문제</button>
+        <p class="msg no" id="lMsg" hidden></p>
+        <div id="lOut"></div>
+        <p class="note">🔊 단어를 누르면 폰이 읽어 줘요(폰에 그 언어 목소리가 있어야 해요). 레슨 퀴즈를 끝내면 오늘 레슨이 완료로 저장돼요.</p>
+      </div>
+    </section>
+
+    <section id="sHw">
+      <h2>📝 오늘 숙제</h2>
+      <p class="sub">끝낼 때마다 체크하면 점수가 쌓여요 (이 폰에만 저장 · 날마다 새로).</p>
+      <div class="card" style="margin-top:12px"><div style="display:flex;justify-content:space-between"><b>오늘 할 일</b><span class="pill" style="background:#FFF0CE" id="hwCnt">완료 0 / 4</span></div><div class="hw" id="hw"></div></div>
+    </section>
+
+    <section id="sRank">
+      <h2>🏆 랭킹</h2>
+      <div class="card" style="margin-top:12px">
+        <p class="sub" style="margin:0">다른 사람과 겨루는 랭킹은 <span class="soon">준비 중</span>이에요. 지금은 내 기록만 보여 줘요.</p>
+        <div class="me"><div><small>내 기록 (이 폰)</small><b id="myPts">0점</b></div><div style="text-align:right;font-size:12px;font-weight:800" id="myStk">스트릭 0일<br>공부한 날 0일</div></div>
+      </div>
+    </section>
+
+    <section class="card" style="margin-top:26px;background:var(--s2)">
+      <h2 style="margin:0">왜 매일 해야 할까요?</h2>
+      <div class="why">
+        <div><span>⏰</span><div><b>언어 공부는 매일 하는 습관이에요</b><p>몰아서 오래 하기보다, 매일 짧게 하는 쪽이 계속하기 쉬워요.</p></div></div>
+        <div><span>🤝</span><div><b>선생님이 친구가 돼요</b><p>교재 속 문장이 아니라, 서로의 일상에서 말을 배워요.</p></div></div>
+        <div><span>🌱</span><div><b>내일 다시 오게 도와줘요</b><p>스트릭과 숙제가 내일의 공부를 불러와요.</p></div></div>
+      </div>
+    </section>
+    <section class="card" style="margin-top:12px">
+      <h2 style="margin:0">어떻게 시작해요?</h2>
+      <ol class="how"><li><i>1</i>배울 언어 + 수준 고르기</li><li><i>2</i>친구 찾기 게시판에 한 줄 올리기</li><li><i>3</i>댓글로 교환 · 혼자일 땐 AI 대화</li><li><i>4</i>AI 레슨 + 숙제</li><li><i>5</i>스트릭 이어 가며 매일 반복</li></ol>
+      <div class="pv" style="background:var(--s3)"><b>오늘의 약속:</b> “10분만, 가볍게.” 부담이 없어야 매일 올 수 있어요.</div>
+    </section>
+
+    <h2>언어</h2>
+    <p class="sub">누르면 그 언어로 바꿔요.</p>
+    <div class="cats" id="cats"></div>
+
+    <section class="card" style="margin-top:26px">
+      <h2 style="margin:0">🛡 안전하게 공부해요</h2>
+      <div class="sf">
+        <div><b>연락처는 나누지 않아요</b><p>전화번호 · 메신저 아이디 · 링크 · 돈 이야기는 게시판이 막아요. 만나자는 말에 응하지 마세요.</p></div>
+        <div><b>신고하기</b><p>불편한 글은 ⋯ 로 바로 신고할 수 있어요. 신고가 쌓이면 글이 내려가요.</p></div>
+        <div><b>존중 규칙</b><p>비방 · 혐오 표현은 허용하지 않아요. 글쓰기는 만 14세 이상만 할 수 있어요.</p></div>
+      </div>
+    </section>
+    <section class="card" style="margin-top:12px">
+      <h2 style="margin:0">이용 안내</h2>
+      <div class="price">
+        <div><span>🤝 친구 찾기 게시판 · 댓글</span><b>무료</b></div>
+        <div><span>✏️ 기본 퀴즈 · 오늘의 10분 · 숙제</span><b>무료</b></div>
+        <div><span>🔊 읽어 주기 · 🎤 말로 입력 (폰 기능)</span><b>무료</b></div>
+        <div><span>💬 AI 연습 상대 한 마디</span><b>0.1 크레딧</b></div>
+        <div><span>📚 AI 레슨 한 번</span><b>0.5 크레딧</b></div>
+        <div><span>🎓 1:1 과외 · 라이브 교환</span><b>준비 중</b></div>
+      </div>
+      <p class="sub">AI 가 답을 만들지 못하면 크레딧은 돌려드려요. AI 대화·레슨은 저장하지 않아요.</p>
+    </section>
+  </main>
+  <footer>coverfo.com/world/learn · World Learn · 전세계 언어 교환 + 공부<br>❤️ 매일 10분, 선생님이 친구가 돼요</footer>
+</div>
+<script src="/cf-board.js?v=1"></script>
+<script>
+(function(){
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(m){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]; }); }
+  function ago(s){ var t=Date.parse(s); if(!t) return ""; var m=Math.floor((Date.now()-t)/6e4); if(m<1) return "방금"; if(m<60) return m+"분 전"; var h=Math.floor(m/60); if(h<24) return h+"시간 전"; return Math.floor(h/24)+"일 전"; }
+  function token(){
+    try{ var P=window.parent, c=P&&P!==window&&P.__cfSbClient; if(c&&c.auth&&c.auth.getSession) return c.auth.getSession().then(function(r){ var s=r&&r.data&&r.data.session; return s?s.access_token:null; }); }catch(e){}
+    try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var t=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)); if(t) return Promise.resolve(t); } } }catch(e){}
+    return Promise.resolve(null);
+  }
+  function rq(method,path,body){ return token().then(function(t){ if(!t&&method!=="GET") throw {login:1}; var h={}; if(t) h.Authorization="Bearer "+t; if(body!=null) h["Content-Type"]="application/json";
+    return fetch(path,{method:method,headers:h,body:body==null?undefined:JSON.stringify(body)}).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(r.status===401) throw {login:1,msg:j.error}; if(!r.ok||j.error) throw {msg:j.error||("오류 "+r.status),j:j}; return j; }); }); }); }
+
+  /* ── 언어 ── */
+  var L={EN:["🇺🇸","영어","en-US"],JA:["🇯🇵","일본어","ja-JP"],VI:["🇻🇳","베트남어","vi-VN"],ES:["🇪🇸","스페인어","es-ES"],FR:["🇫🇷","프랑스어","fr-FR"],TH:["🇹🇭","태국어","th-TH"],ZH:["🇨🇳","중국어","zh-CN"]};
+  var LC={EN:"#FFE7E7",JA:"#E8E6FF",VI:"#DFF8F1",ES:"#FFF0CE",FR:"#FFE9F0",TH:"#E4F3FF",ZH:"#FFEDE3"};
+  var LV=[[1,"처음"],[2,"초급"],[3,"중급"]];
+  var VOC={
+    EN:[["hello","안녕하세요","헬로"],["thank you","감사합니다","땡큐"],["please","부탁해요","플리즈"],["sorry","미안해요","쏘리"],["friend","친구","프렌드"]],
+    JA:[["こんにちは","안녕하세요","곤니치와"],["ありがとう","고마워요","아리가토"],["すみません","실례합니다 · 죄송해요","스미마셍"],["おねがいします","부탁합니다","오네가이시마스"],["ともだち","친구","도모다치"]],
+    VI:[["Xin chào","안녕하세요","신 짜오"],["Cảm ơn","감사합니다","깜 언"],["Xin lỗi","미안해요","신 로이"],["Làm ơn","부탁해요","람 언"],["Bạn","친구 · 당신","반"]],
+    ES:[["Hola","안녕하세요","올라"],["Gracias","감사합니다","그라시아스"],["Por favor","부탁해요","포르 파보르"],["Lo siento","미안해요","로 시엔토"],["Amigo","친구","아미고"]],
+    FR:[["Bonjour","안녕하세요","봉주르"],["Merci","감사합니다","메르시"],["S'il vous plaît","부탁해요","실 부 플레"],["Pardon","실례해요 · 미안해요","파르동"],["Ami","친구","아미"]],
+    TH:[["สวัสดี","안녕하세요","사왓디"],["ขอบคุณ","감사합니다","콥쿤"],["ขอโทษ","미안해요","코톳"],["กรุณา","부탁해요 (공손)","까루나"],["เพื่อน","친구","프언"]],
+    ZH:[["你好","안녕하세요","니하오"],["谢谢","감사합니다","셰셰"],["请","~해 주세요","칭"],["对不起","미안해요","뚜이부치"],["朋友","친구","펑유"]]
+  };
+  function bq(a,b,c){ return [{q:"“"+a[0]+"”의 뜻은?",o:[a[1],"잘 자요","축하해요"],e:a[0]+" = "+a[1]+"."},{q:"“"+b[0]+"”의 뜻은?",o:[b[1],"안녕히 계세요","배고파요"],e:b[0]+" = "+b[1]+"."},{q:"“"+c[0]+"”의 뜻은?",o:[c[1],"선생님","가족"],e:c[0]+" = "+c[1]+"."}]; }
+  function baseQuiz(k){ var v=VOC[k]; if(k==="EN") return [{q:"“감사합니다”는 영어로?",o:["Thank you","Good night","See you"],e:"Thank you = 감사합니다. 일상에서 가장 자주 쓰는 표현이에요."},{q:"“Please sit down.”의 뜻은?",o:["앉아 주세요","나가 주세요","일어나 주세요"],e:"sit down은 ‘앉다’라는 뜻이에요."},{q:"친구를 소개할 때 자연스러운 표현은?",o:["This is my friend.","This is my homework.","This is my chair."],e:"This is my friend. = 이분은 제 친구예요."}];
+    if(k==="JA") return [{q:"“ありがとう”의 뜻은?",o:["고마워요","안녕하세요","잘 가요"],e:"ありがとう(아리가토) = 고마워요."},{q:"“はじめまして”는 언제 써요?",o:["처음 만났을 때","잘 때","밥 먹을 때"],e:"はじめまして(하지메마시테)는 처음 만났을 때의 인사예요."},{q:"“ともだち”의 뜻은?",o:["친구","선생님","가족"],e:"ともだち(도모다치) = 친구예요."}];
+    return bq(v[1],v[0],v[4]); }
+  var S={lang:"EN",level:1};
+  try{ var sv=JSON.parse(localStorage.getItem("cf_wlearn_set")||"null"); if(sv&&L[sv.lang]) S.lang=sv.lang; if(sv&&sv.level>=1&&sv.level<=3) S.level=sv.level; }catch(e){}
+  function saveSet(){ try{ localStorage.setItem("cf_wlearn_set",JSON.stringify(S)); }catch(e){} }
+  function drawLang(){
+    $("langs").innerHTML=Object.keys(L).map(function(k){ return '<button type="button" data-lang="'+k+'"'+(k===S.lang?' class="on"':'')+'>'+L[k][0]+' '+L[k][1]+'</button>'; }).join("");
+    $("levels").innerHTML=LV.map(function(x){ return '<button type="button" data-lv="'+x[0]+'"'+(x[0]===S.level?' class="on"':'')+'>'+x[1]+'</button>'; }).join("");
+    $("cats").innerHTML=Object.keys(L).map(function(k){ return '<button type="button" data-lang="'+k+'"><i style="background:'+LC[k]+'">'+L[k][0]+'</i><b>'+L[k][1]+'</b><small>'+(k===S.lang?"지금 배우는 중":"이 언어로 바꾸기")+'</small></button>'; }).join("");
+    $("liveLang").textContent=L[S.lang][0]+" "+L[S.lang][1]+" 연습";
+    $("cIn").placeholder=L[S.lang][1]+"나 한국어로 써 보세요";
+    drawVoc(null); drawPv();
+  }
+
+  /* ── 읽어 주기 (폰 TTS) ── */
+  function speak(t,k){ try{ if(!window.speechSynthesis||!t) return; speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(t); u.lang=L[k||S.lang][2]; u.rate=.9; speechSynthesis.speak(u); }catch(e){} }
+  var VW=null;
+  function drawVoc(words){ if(words) VW=words; var w=VW&&VW.k===S.lang?VW.w:VOC[S.lang].map(function(x){ return {w:x[0],ko:x[1],pron:x[2]}; });
+    $("vocK").textContent=(VW&&VW.k===S.lang?"오늘 레슨 단어":"기본 단어")+" · "+w.length+"개 (누르면 🔊)";
+    $("voc").innerHTML=w.map(function(x){ return '<button type="button" data-say="'+esc(x.w)+'">'+esc(x.w)+' · '+esc(x.ko)+'</button>'; }).join(""); }
+
+  /* ── 이 폰에 저장되는 기록 ── */
+  var KEY="cf_wlearn_v1", D={days:{}};
+  try{ var dv=JSON.parse(localStorage.getItem(KEY)||"null"); if(dv&&dv.days) D=dv; }catch(e){}
+  function dk(d){ d=d||new Date(); return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2); }
+  function today(){ var k=dk(); if(!D.days[k]) D.days[k]={}; return D.days[k]; }
+  function saveD(){ try{ localStorage.setItem(KEY,JSON.stringify(D)); }catch(e){} }
+  function active(o){ return !!(o&&(o.min||o.lesson||o.chat||(o.hw&&Object.keys(o.hw).length))); }
+  function pts(o){ if(!o) return 0; return (o.min?30:0)+(o.lesson?50:0)+(o.hw?Object.keys(o.hw).length*20:0); }
+  function streak(){ var n=0, d=new Date(); if(!active(D.days[dk(d)])) d.setDate(d.getDate()-1); while(active(D.days[dk(d)])){ n++; d.setDate(d.getDate()-1); } return n; }
+  var HW=[["hw1","오늘 배운 단어 5개로 문장 만들기","레슨 단어나 기본 단어로 짧은 문장 쓰기"],["hw2","자기소개 30초 소리 내어 말해 보기","이름 + 좋아하는 것 + 오늘 기분"],["hw3","AI 연습 상대에게 질문 1개 보내기","오늘 궁금했던 표현"],["hw4","고친 문장 2번 다시 읽어 보기","🔊 로 듣고 따라 읽기"]];
+  function drawGoal(){
+    var t=D.days[dk()]||{}, s=streak(), names=["일","월","화","수","목","금","토"], h="";
+    for(var i=6;i>=0;i--){ var d=new Date(); d.setDate(d.getDate()-i); var o=D.days[dk(d)]; h+='<div'+(i===0?' class="td"':'')+'><small>'+names[d.getDay()]+'</small><b>'+(active(o)?"✓":"•")+'</b><small>'+(i===0?"오늘":(o&&o.min?"10분":active(o)?"공부":"-"))+'</small></div>'; }
+    $("week").innerHTML=h;
+    var hwN=t.hw?Object.keys(t.hw).length:0, pg=Math.min(100,(t.min?50:0)+(t.lesson?30:0)+hwN*5);
+    $("pg").textContent=pg+"% · "+(t.min?"10분 완료":"10분 전");
+    $("pgb").style.width=pg+"%";
+    $("min10").textContent=t.min?"오늘 10분 완료 ✓":"10분 학습 완료하기"; $("min10").disabled=!!t.min;
+    $("fire").textContent="🔥 "+s+"일"; $("stk").textContent=s+"일"; $("stk2").textContent="🔥 "+s+"일 연속";
+    $("hw").innerHTML=HW.map(function(x){ var dn=t.hw&&t.hw[x[0]]; return '<div'+(dn?' class="dn"':'')+'><button type="button" class="ck" data-hw="'+x[0]+'" aria-label="'+esc(x[1])+' '+(dn?"완료 취소":"완료하기")+'">'+(dn?"✓":"")+'</button><span style="min-width:0"><b>'+esc(x[1])+'</b><small>'+esc(x[2])+'</small></span><em>+20점</em></div>'; }).join("");
+    $("hwCnt").textContent="완료 "+hwN+" / "+HW.length;
+    var tot=0, days=0; Object.keys(D.days).forEach(function(k){ tot+=pts(D.days[k]); if(active(D.days[k])) days++; });
+    $("myPts").textContent=tot.toLocaleString("ko-KR")+"점"; $("myStk").innerHTML="스트릭 "+s+"일<br>공부한 날 "+days+"일";
+  }
+  function gMsg(t){ var m=$("gMsg"); m.hidden=!t; m.textContent=t||""; }
+
+  /* ── 🤝 친구 찾기 (board=wlearn) ── */
+  function body(){ var intro=$("fIntro").value.replace(/\s+/g," ").trim(), tm=$("fTime").value.replace(/\s+/g," ").trim();
+    if(!intro) return ""; return ("[가르침 한국어 · 배움 "+L[S.lang][1]+"] "+intro+(tm?" · "+tm:"")).slice(0,120); }
+  function drawPv(){ var b=body(); $("pv").innerHTML='<b>올라갈 한 줄</b><br>'+esc(b||"(한 줄 소개를 적어 주세요)")+'<small>'+b.length+'/120</small>'; }
+  var C={items:[],me:null,sort:"new",loaded:false,more:false,busy:false,msg:null,err:""};
+  function load(more){ var q="/api/ticket?board=wlearn&view=all&sort="+C.sort+(more&&C.items.length&&C.sort==="new"?"&before="+C.items[C.items.length-1].id:"");
+    return rq("GET",q).then(function(j){ C.me=j.me; C.items=more?C.items.concat(j.items||[]):(j.items||[]); C.more=!!j.more; C.loaded=true; C.err=""; draw(); },function(er){ C.loaded=true; C.err=er.msg||"글을 불러오지 못했어요"; draw(); }); }
+  function draw(){
+    var me=C.me||{}, comp="";
+    if(!C.loaded) comp='<p class="sub">불러오는 중…</p>';
+    else if(!me.login) comp='<p class="sub">로그인하면 한 줄을 올리고 ♥·댓글을 쓸 수 있어요. coverfo 홈에서 로그인한 뒤 다시 열어 주세요.</p>';
+    else if(!me.has_profile||me.age_ok===null) comp='<b style="font-size:14px">게시판에 보일 닉네임을 정해 주세요</b><p class="sub" style="margin:2px 0 8px">다른 포도야 게시판과 같은 닉네임을 써요</p><div class="prof"><input class="fd" id="nick" maxlength="12" placeholder="한글·영문·숫자 2~12글자"><label><input type="checkbox" id="age"> 만 14세 이상이에요</label><button type="button" class="bp" id="prof">닉네임 정하기</button></div>';
+    else if(me.age_ok===false) comp='<p class="sub">만 14세 미만은 글 올리기·♥를 할 수 없어요. 게시판은 볼 수 있어요.</p>';
+    else comp='<button type="button" class="bp" id="post" style="width:100%"'+(C.busy?" disabled":"")+'>➤ 친구 찾기에 올리기</button>'+(me.need&&me.need.code!=="ko"?'<p class="sub" style="margin-top:6px">'+esc(me.country_name||"이 나라")+'에서는 '+esc(me.need.label)+'로 써야 올라가요.</p>':'');
+    if(C.msg) comp+='<p class="msg '+(C.msg.ok?"ok":"no")+'" role="status">'+esc(C.msg.t)+'</p>';
+    $("comp").innerHTML=comp;
+    $("cnt").textContent="글 "+C.items.length+(C.more?"+":"")+"개";
+    [].forEach.call(document.querySelectorAll("[data-sort]"),function(b){ b.classList.toggle("on",b.getAttribute("data-sort")===C.sort); });
+    $("list").innerHTML=!C.loaded?'<li class="empty">불러오는 중…</li>':C.err&&!C.items.length?'<li class="empty">'+esc(C.err)+'</li>':!C.items.length?'<li class="empty">아직 글이 없어요. 첫 한 줄을 올려 주세요!</li>'
+      :C.items.map(function(x){ return '<li><div class="h"><span class="av">'+esc(String(x.nick||"?").slice(0,1))+'</span><div class="n"><b>'+esc(x.nick)+'</b><small>'+esc(ago(x.at))+'</small></div></div><p>'+esc(x.body)+'</p><div class="ft">'
+        +'<button type="button" data-like="'+x.id+'"'+(x.liked?' class="on"':'')+' aria-pressed="'+(x.liked?"true":"false")+'">♥ '+(x.likes||0)+'</button>'
+        +'<button type="button" data-cm="'+x.id+'">💬 댓글 '+(x.cmts||0)+'</button>'
+        +'<button type="button" class="mn" data-'+(x.mine?"del":"rep")+'="'+x.id+'" aria-label="'+(x.mine?"내 글 지우기":"신고하기")+'">'+(x.mine?"🗑":"⋯")+'</button></div></li>'; }).join("");
+    $("more").hidden=!C.more||C.sort!=="new";
+  }
+
+  /* ── 💬 AI 연습 상대 ── */
+  var M=[], cbusy=false;
+  function drawChat(){
+    var c=$("chat");
+    c.innerHTML=!M.length?'<div class="empty2">💬 '+esc(L[S.lang][1])+'나 한국어로 첫 마디를 보내 보세요.<br>예) “Hello! I like coffee.” · “안녕하세요”</div>'
+      :M.map(function(m){ if(m.w==="me") return '<div class="bub me">'+esc(m.t)+'</div>';
+        if(m.w==="fix") return '<div class="fix"><b>✏️ AI 교정</b>'+(m.fix?' · '+esc(m.fix):'')+(m.tip?'<br>'+esc(m.tip):'')+'</div>';
+        if(m.w==="wait") return '<div class="bub ai">…</div>';
+        return '<div class="bub ai"><b>'+esc(m.t)+'</b>'+(m.pron?'<small class="pr">'+esc(m.pron)+'</small>':'')+(m.ko?'<small>'+esc(m.ko)+'</small>':'')+'<button type="button" class="sp" data-say="'+esc(m.t)+'">🔊 듣기</button></div>'; }).join("");
+    c.scrollTop=c.scrollHeight;
+  }
+  function cMsg(t){ var m=$("cMsg"); m.hidden=!t; m.textContent=t||""; }
+  function send(){
+    var t=$("cIn").value.replace(/\s+/g," ").trim(); if(!t||cbusy) return;
+    var hist=M.filter(function(m){ return m.w==="me"||m.w==="ai"; }).slice(-10).map(function(m){ return {w:m.w,t:m.t}; });
+    M.push({w:"me",t:t}); M.push({w:"wait"}); $("cIn").value=""; cbusy=true; $("cSend").disabled=true; cMsg(""); drawChat();
+    rq("POST","/api/world",{op:"tutor",lang:S.lang,level:S.level,hist:hist,text:t}).then(function(j){
+      M=M.filter(function(m){ return m.w!=="wait"; });
+      if(j.fix||j.tip) M.push({w:"fix",fix:j.fix,tip:j.tip});
+      M.push({w:"ai",t:j.reply,ko:j.ko,pron:j.pron});
+      cbusy=false; $("cSend").disabled=false; today().chat=1; saveD(); drawGoal(); drawChat();
+    },function(er){ M=M.filter(function(m){ return m.w!=="wait"; }); cbusy=false; $("cSend").disabled=false; cMsg(er.login?"로그인이 필요해요 — coverfo 홈에서 로그인한 뒤 다시 열어 주세요":(er.msg||"답을 받지 못했어요")); drawChat(); });
+  }
+  $("cf").addEventListener("submit",function(e){ e.preventDefault(); send(); });
+  var REC=null;
+  $("mic").addEventListener("click",function(){
+    var SR=window.SpeechRecognition||window.webkitSpeechRecognition; if(!SR){ cMsg("이 브라우저는 말로 입력을 지원하지 않아요 — 글자로 써 주세요"); return; }
+    if(REC){ try{ REC.stop(); }catch(e){} return; }
+    var r=new SR(); r.lang=L[S.lang][2]; r.interimResults=false; r.maxAlternatives=1; REC=r; $("mic").classList.add("on"); cMsg("");
+    r.onresult=function(e){ var t=e.results&&e.results[0]&&e.results[0][0]?e.results[0][0].transcript:""; if(t) $("cIn").value=t; };
+    r.onerror=function(){ cMsg("말을 알아듣지 못했어요 — 다시 해 보거나 글자로 써 주세요"); };
+    r.onend=function(){ REC=null; $("mic").classList.remove("on"); };
+    try{ r.start(); }catch(e){ REC=null; $("mic").classList.remove("on"); }
+  });
+
+  /* ── 📚 레슨 ── */
+  var TOPS=["인사와 자기소개","카페 · 식당 주문","여행 · 길 묻기","쇼핑","취미 이야기"], T={top:TOPS[0]}, Q=null, lbusy=false;
+  function drawTops(){ $("tops").innerHTML=TOPS.map(function(t){ return '<button type="button" data-top="'+t+'"'+(t===T.top&&!$("topic").value.trim()?' class="on"':'')+'>'+t+'</button>'; }).join(""); }
+  function lMsg(t){ var m=$("lMsg"); m.hidden=!t; m.textContent=t||""; }
+  function rot(q,i){ var n=i%3, o=q.o.slice(n).concat(q.o.slice(0,n)); return {q:q.q,options:o,answer:(3-n)%3,explain:q.e}; }
+  function startQuiz(list,ai,lesson){ Q={list:list,i:0,pick:null,done:false,ai:ai,lesson:lesson}; drawLesson(); }
+  function drawLesson(){
+    var h="";
+    if(Q&&Q.lesson){ var ls=Q.lesson;
+      h+='<div class="lbox"><div class="t"><span>'+esc(L[ls.k][1])+' 레슨 · '+esc(ls.topic)+'</span><span>AI 레슨</span></div><div class="sec">단어 5</div><div class="wl">'
+        +ls.words.map(function(x){ return '<div><b>'+esc(x.w)+'</b><small>'+esc(x.pron)+' · '+esc(x.ko)+'</small><button type="button" data-say="'+esc(x.w)+'" aria-label="듣기">🔊</button></div>'; }).join("")+'</div>';
+      if(ls.grammar&&ls.grammar.t) h+='<div class="sec">문법 1 · '+esc(ls.grammar.t)+'</div><div class="tk"><div>'+esc(ls.grammar.ko)+'</div><div><b>'+esc(ls.grammar.ex)+'</b> <button type="button" class="sp" data-say="'+esc(ls.grammar.ex)+'" style="border:0;background:var(--bg);border-radius:999px;font-size:11px">🔊</button><small>'+esc(ls.grammar.exko)+'</small></div></div>';
+      if(ls.talk&&ls.talk.length) h+='<div class="sec">회화 1</div><div class="tk">'+ls.talk.map(function(x){ return '<div><b>'+x.who+'</b> '+esc(x.a)+' <button type="button" data-say="'+esc(x.a)+'" style="border:0;background:var(--bg);border-radius:999px;font-size:11px">🔊</button><small>'+esc(x.ko)+'</small></div>'; }).join("")+'</div>';
+      h+='</div>'; }
+    if(Q){ if(Q.done) h+='<div class="lbox"><h4>🎉 '+(Q.ai?"레슨 완료!":"기본 퀴즈 완료!")+'</h4><p class="sub">'+Q.list.length+'문제 중 '+Q.right+'개를 맞혔어요. 오늘 레슨이 완료로 저장됐어요 (+50점 · 이 폰).</p><button type="button" class="bk" id="qAgain" style="margin-top:8px">↺ 다시 풀기</button></div>';
+      else { var q=Q.list[Q.i]; h+='<div class="lbox"><div class="t"><span>'+esc(L[S.lang][1])+' 퀴즈</span><span>'+(Q.i+1)+' / '+Q.list.length+'</span></div><h4>'+esc(q.q)+'</h4>'
+        +q.options.map(function(o,i){ var c=Q.pick===null?"":i===q.answer?" ok":Q.pick===i?" no":""; return '<button type="button" class="opt'+c+'" data-opt="'+i+'">'+esc(o)+(c===" ok"?" ✓":c===" no"?" ✕":"")+'</button>'; }).join("")
+        +(Q.pick!==null?'<div class="exp">'+esc(q.explain)+'</div><button type="button" class="bk" id="qNext" style="width:100%;margin-top:8px">'+(Q.i===Q.list.length-1?"완료하고 저장하기":"다음 문제")+'</button>':'')+'</div>'; } }
+    $("lOut").innerHTML=h;
+  }
+  $("lGo").addEventListener("click",function(){
+    if(lbusy) return; var tp=$("topic").value.trim()||T.top, k=S.lang; lbusy=true; $("lGo").disabled=true; $("lGo").textContent="레슨 만드는 중… (10~20초)"; lMsg("");
+    rq("POST","/api/world",{op:"lesson",lang:k,level:S.level,topic:tp}).then(function(j){
+      lbusy=false; $("lGo").disabled=false; $("lGo").textContent="📚 AI 레슨 만들기 · 0.5 크레딧";
+      var ls={k:k,topic:j.topic||tp,words:j.words||[],grammar:j.grammar||{},talk:j.talk||[]};
+      drawVoc({k:k,w:ls.words.slice(0,5)});
+      startQuiz(j.quiz||[],true,ls);
+    },function(er){ lbusy=false; $("lGo").disabled=false; $("lGo").textContent="📚 AI 레슨 만들기 · 0.5 크레딧"; lMsg(er.login?"로그인이 필요해요 — coverfo 홈에서 로그인한 뒤 다시 열어 주세요":(er.msg||"레슨을 만들지 못했어요")); });
+  });
+  $("qGo").addEventListener("click",function(){ lMsg(""); startQuiz(baseQuiz(S.lang).map(rot),false,null); });
+  $("topic").addEventListener("input",drawTops);
+
+  /* ── 공통 클릭 ── */
+  function go(id){ var s=$(id); if(s) try{ s.scrollIntoView({block:"start",behavior:"smooth"}); }catch(e){}
+    [].forEach.call(document.querySelectorAll("#nav [data-go]"),function(b){ b.classList.toggle("on",b.getAttribute("data-go")===id); }); }
+  document.addEventListener("click",function(e){
+    var b=e.target.closest&&e.target.closest("button"); if(!b) return; var id=b.id;
+    if(b.hasAttribute("data-go")){ go(b.getAttribute("data-go")); return; }
+    if(b.hasAttribute("data-say")){ speak(b.getAttribute("data-say")); return; }
+    if(b.hasAttribute("data-lang")){ var nk=b.getAttribute("data-lang"); if(nk!==S.lang){ S.lang=nk; saveSet(); M=[]; Q=null; drawLang(); drawChat(); drawLesson(); } if(b.closest("#cats")) go("sLive"); return; }
+    if(b.hasAttribute("data-lv")){ S.level=+b.getAttribute("data-lv"); saveSet(); drawLang(); return; }
+    if(b.hasAttribute("data-top")){ T.top=b.getAttribute("data-top"); $("topic").value=""; drawTops(); return; }
+    if(b.hasAttribute("data-opt")){ if(Q&&Q.pick===null){ Q.pick=+b.getAttribute("data-opt"); if(Q.pick===Q.list[Q.i].answer) Q.right=(Q.right||0)+1; drawLesson(); } return; }
+    if(id==="qNext"){ if(Q.i<Q.list.length-1){ Q.i++; Q.pick=null; } else { Q.done=true; Q.right=Q.right||0; today().lesson=1; saveD(); drawGoal(); } drawLesson(); return; }
+    if(id==="qAgain"){ Q.i=0; Q.pick=null; Q.done=false; Q.right=0; drawLesson(); return; }
+    if(id==="min10"){ today().min=1; saveD(); drawGoal(); gMsg("오늘 10분 학습이 저장됐어요 · +30점 (이 폰)"); return; }
+    if(b.hasAttribute("data-hw")){ var hk=b.getAttribute("data-hw"), t=today(); t.hw=t.hw||{}; if(t.hw[hk]) delete t.hw[hk]; else t.hw[hk]=1; saveD(); drawGoal(); return; }
+    if(b.hasAttribute("data-sort")){ C.sort=b.getAttribute("data-sort"); C.loaded=false; draw(); load(); return; }
+    if(id==="more"){ load(true); return; }
+    if(id==="prof"){ var nk2=($("nick").value||"").trim(), ag=!!$("age").checked;
+      rq("POST","/api/trip",{op:"profile",nick:nk2,age14:ag}).then(function(j){ C.me.has_profile=true; C.me.nick=j.nick; C.me.age_ok=!!j.age_ok; C.msg=null; draw(); },function(er){ C.msg={ok:false,t:er.msg||"닉네임을 정하지 못했어요"}; draw(); }); return; }
+    if(id==="post"){ var bt=body(); if(!bt){ C.msg={ok:false,t:"한 줄 소개를 적어 주세요"}; draw(); return; } C.busy=true; C.msg=null; draw();
+      rq("POST","/api/ticket",{op:"add",board:"wlearn",body:bt}).then(function(j){ C.busy=false; C.items.unshift(j.item); C.msg={ok:true,t:"올렸어요 · 댓글이 오면 알림으로 알려 드려요"}; $("fIntro").value=""; $("fTime").value=""; drawPv(); draw(); },
+        function(er){ C.busy=false; C.msg={ok:false,t:er.login?"로그인하면 올릴 수 있어요":(er.msg||"올리지 못했어요")}; if(er.j&&er.j.profile&&C.me) C.me.has_profile=false; draw(); }); return; }
+    if(b.hasAttribute("data-like")){ var lid=+b.getAttribute("data-like");
+      rq("POST","/api/ticket",{op:"like",id:lid}).then(function(j){ C.items.forEach(function(x){ if(x.id===lid){ x.liked=j.liked; x.likes=j.likes; } }); draw(); },function(er){ C.msg={ok:false,t:er.login?"로그인하면 ♥를 누를 수 있어요":(er.msg||"♥를 못 눌렀어요")}; draw(); }); return; }
+    if(b.hasAttribute("data-cm")){ var cid=+b.getAttribute("data-cm"); if(window.cfBoardComments) window.cfBoardComments(cid,{me:C.me,onCount:function(n){ C.items.forEach(function(x){ if(x.id===cid) x.cmts=n; }); draw(); }}); return; }
+    if(b.hasAttribute("data-del")){ var did=+b.getAttribute("data-del"); if(!confirm("내 글을 지울까요?")) return;
+      rq("POST","/api/ticket",{op:"del",id:did}).then(function(){ C.items=C.items.filter(function(x){ return x.id!==did; }); draw(); }); return; }
+    if(b.hasAttribute("data-rep")){ var rid=+b.getAttribute("data-rep");
+      var rr=prompt("신고 이유를 골라 번호를 적어 주세요\n1 욕설·비하\n2 부정적인 말·괴롭힘\n3 판매·광고·돈 거래\n4 개인정보 · 연락처 요구\n5 기타","4"); if(rr==null) return;
+      var RS={"1":"욕설·비하","2":"괴롭힘","3":"판매·광고·돈 거래","4":"개인정보","5":"기타"};
+      rq("POST","/api/ticket",{op:"report",id:rid,reason:RS[String(rr).trim()]||"기타"}).then(function(){ C.msg={ok:true,t:"신고했어요 · 신고가 쌓이면 글이 내려가요"}; draw(); },function(er){ C.msg={ok:false,t:er.msg||"신고하지 못했어요"}; draw(); }); return; }
+    if(id==="x"){ try{ if(window.parent!==window&&window.parent.cfPageClose&&history.length<=1){ window.parent.cfPageClose(); return; } }catch(x){} if(history.length>1) history.back(); else location.href="/world/"; return; }
+  });
+  $("fIntro").addEventListener("input",drawPv); $("fTime").addEventListener("input",drawPv);
+  drawLang(); drawGoal(); drawChat(); drawTops(); drawLesson(); draw(); load();
+})();
+</script>
+</body>
+</html>

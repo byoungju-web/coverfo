@@ -31,7 +31,8 @@
 //   · 결제·크레딧 코드는 건드리지 않음 (댓글은 무료)
 
 const PAGE = 30, HIDE_AT = 3, MAX_LEN = 120, GAP_SEC = 20, MAX_DAY = 30;
-const BOARDS = ['ticket', 'fan', 'home1', 'due', 'brag', 'short', 'ootd', 'meme', 'taste', 'roulette', 'duet', 'cheer', 'room', 'playlist', 'kortrip', 'world', 'wtask', 'wshop'];
+const BOARDS = ['ticket', 'fan', 'home1', 'due', 'brag', 'short', 'ootd', 'meme', 'taste', 'roulette', 'duet', 'cheer', 'room', 'playlist', 'kortrip', 'world', 'wtask', 'wshop', 'wlearn'];
+// v697 📚 board=wlearn World Learn 언어 교환 친구 찾기 (/world/learn/) — '가르칠 언어 · 배울 언어 · 한 줄 소개' · 연락처·링크·돈 막기 그대로 (댓글로만 이야기)
 // v695 🛍 board=wshop World Shop 같이 사기 제안 (/world/shop/) — 사고 싶은 물건을 올리고 ♥ = '나도 살래' 관심 표시 · 돈·주문·대행 없음 · 판매·연락처·링크·계좌 막기 그대로
 // v690 🤝 board=wtask World Task 부탁 게시판 (v691 화면 /world/task/) — 부탁만 올리고 댓글로 이야기 · 돈·대행·결제 없음 · 판매·연락처·링크·계좌 막기는 다른 게시판과 같음
 // v656 🌍 세계 배틀(board=world) — 자랑마다 '올린 나라'(접속 나라 · 화면 값은 믿지 않음)와 주제를 같이 저장해 나라끼리 겨룸
@@ -330,7 +331,7 @@ const BOARD_PAGE = {
   ticket: ['/ticket/', '🎟️ 티켓팅'], fan: ['/fan/', '💜 덕질'], home1: ['/home1/', '🏠 첫 자취'], due: ['/due/', '⏰ 마감'],
   brag: ['/brag/', '🏆 자랑 배틀'], short: ['/short/', '🎬 숏폼'], ootd: ['/ootd/', '👗 코디 배틀'], meme: ['/meme/', '😂 밈'],
   taste: ['/taste/', '🍇 취향 친구'], roulette: ['/roulette/', '🎡 챌린지 룰렛'], duet: ['/duet/', '🎤 듀엣'], cheer: ['/cheer/', '💌 익명 응원'],
-  room: ['/room/', '🛋️ 방 자랑'], playlist: ['/playlist/', '🎧 플레이리스트'], kortrip: ['/kortrip/', '🇰🇷 Korea trip'], world: ['/world-battle/', '🌍 세계 배틀'], wtask: ['/world/task/', '🤝 World Task'], wshop: ['/world/shop/', '🛍 World Shop'],
+  room: ['/room/', '🛋️ 방 자랑'], playlist: ['/playlist/', '🎧 플레이리스트'], kortrip: ['/kortrip/', '🇰🇷 Korea trip'], world: ['/world-battle/', '🌍 세계 배틀'], wtask: ['/world/task/', '🤝 World Task'], wshop: ['/world/shop/', '🛍 World Shop'], wlearn: ['/world/learn/', '📚 World Learn'],
 };
 async function notify(c, owner, me, board, what) {
   try {
