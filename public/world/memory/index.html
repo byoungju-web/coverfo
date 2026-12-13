@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>🧠 World Memory · 다녀온 사람들의 기억 · coverfo</title>
+<!-- coverfo 🧠 World Memory — public/world/memory/index.html (v702 · 2026-12-13)
+     · 보내 주신 coverfo.com/world/memory 시안 모양 (머리줄 · 소개 · 오늘의 세계 기억 · 검색 · AI 질문 · 기억 추가 · 피드 · 나라별 기여 · 작동 방식 · 신뢰 · 주제 · 요금)
+     · 실제로 동작하는 것
+       🧠 기억 남기기 — /api/ticket board=wmemory '[나라 · 주제 · ★별점] 장소 · 팁' 한 줄(120자) · 게시판 닉네임 · 만 14세 이상 · 연락처 · 링크 · 판매 막기 그대로
+       🔎 기억 검색 — /api/ticket?board=wmemory&q=낱말 (서버에서 전체 글을 찾음 · 낱말 3개까지 모두 들어간 글)
+       ✨ AI 에게 질문 — 질문 낱말로 기억을 찾아 최대 12개의 id 를 /api/world op=memory 로 → 서버가 그 글을 직접 다시 읽고, 글에 있는 내용만 [1] 출처 번호와 함께 요약 (0.5 크레딧)
+          찾은 기억이 없으면 AI 를 부르지 않고 크레딧도 안 씀
+       ♥ 도움 됐어요 · 💬 댓글 · 신고(3번이면 숨김) · 내 글 지우기
+     · 사실과 같게: 시안의 '1만명의 비서' · '500M' · '+10 포인트'(실제 보상 없음) · 'AI 검증 · 가짜 필터'(사실 확인을 할 수 없음) · 프리미엄 월 2,900원 · 관광청/브랜드 스폰서 · 배포 구조 칸은 넣지 않음
+       · 숫자(기억 수 · 참여 나라)는 실제로 불러온 글에서 셈 · 결제 · 충전 코드는 건드리지 않는다 -->
+<meta name="theme-color" content="#FFF8EC">
+<style>
+:root{--paper:#FFF8EC;--surface:#FFFDF7;--ink:#25211A;--muted:#756C5C;--line:#E7DCC8;--orange:#FF6B2C;--teal:#0E8A7A;--blue:#2F6FED;--yellow:#FFC53D;--pink:#FF6D9A;--purple:#7B61E8}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;padding:0;background:#25211A}
+body{font-family:"Noto Sans KR",system-ui,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit}button{cursor:pointer}
+.app{margin:0 auto;min-height:100dvh;width:100%;max-width:430px;background:var(--paper)}
+.serif{font-family:Georgia,"Noto Serif KR","Times New Roman",serif}
+header{position:sticky;top:0;z-index:30;background:rgba(255,248,236,.95);border-bottom:1px solid var(--line);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.top{display:flex;align-items:center;gap:8px;padding:10px 12px 6px}
+.lg{width:36px;height:36px;border-radius:12px;background:var(--orange);color:#fff;display:grid;place-items:center;font-weight:800;font-size:17px;flex:none}
+.tt{flex:1;min-width:0}.tt b{display:block;font-size:14.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tt small{font-size:11px;color:var(--muted)}
+.xb{width:36px;height:36px;border:0;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.1);display:grid;place-items:center;flex:none}
+nav{display:flex;gap:4px;overflow-x:auto;padding:0 12px 8px;scrollbar-width:none}nav::-webkit-scrollbar{display:none}
+nav button{flex:none;border:0;border-radius:999px;background:none;padding:6px 11px;font-size:13px;font-weight:700;color:var(--muted)}nav button.on{background:var(--ink);color:#fff}
+main{padding:14px 12px 40px}
+.kick{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font-size:11.5px;font-weight:800}
+h1{margin:12px 0 0;font-size:30px;line-height:1.12;font-weight:700;letter-spacing:-.02em;word-break:keep-all}
+.lead{margin:12px 0 0;font-size:17px;line-height:1.6;color:#4B4438}
+.sub{margin:6px 0 0;font-size:13px;color:var(--muted);line-height:1.6}
+.hb{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.bo{border:0;border-radius:999px;background:var(--orange);color:#fff;padding:12px 16px;font-weight:800;font-size:13.5px}
+.bw{border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);padding:12px 16px;font-weight:800;font-size:13.5px}
+.bk{border:0;border-radius:999px;background:var(--ink);color:#fff;padding:11px 16px;font-weight:800;font-size:13.5px}
+.bt{border:0;border-radius:999px;background:var(--teal);color:#fff;padding:0 14px;font-weight:800;font-size:13.5px;flex:none}
+.bo:disabled,.bk:disabled,.bt:disabled{opacity:.5}
+.pre{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.pre button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 11px;font-size:12px;font-weight:700;color:var(--ink)}
+.card{border-radius:24px;background:#fff;border:1px solid var(--line);padding:14px;box-shadow:0 10px 30px rgba(60,40,0,.07)}
+.today .mi{display:flex;gap:10px;border-radius:16px;background:var(--paper);padding:10px;margin-top:8px}.today .mi span{font-size:20px}.today .mi b{display:block;font-size:13.5px;word-break:break-word}.today .mi p{margin:2px 0 0;font-size:12.5px;color:var(--muted);line-height:1.5;word-break:break-word}.today .mi small{font-size:11px}
+.st3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px;text-align:center}.st3 div{border-radius:14px;padding:10px 4px}.st3 b{display:block;font-size:20px;font-family:Georgia,serif}.st3 small{font-size:11px}
+.dark{margin-top:22px;border-radius:26px;background:var(--ink);color:#FFF8EC;padding:14px}
+.dark h2{margin:0;font-size:24px;font-weight:700}.dark .sub{color:rgba(255,255,255,.7)}
+.pane{margin-top:12px;border-radius:22px;background:#fff;color:var(--ink);padding:14px}.pane.cr{background:var(--paper)}
+.pane label.h{display:flex;gap:6px;align-items:center;font-size:14px;font-weight:800}
+.row{display:flex;gap:6px;margin-top:10px}
+.in{flex:1;min-width:0;border:1px solid var(--line);border-radius:999px;padding:11px 14px;font-size:14px;outline:none;background:#fff;color:var(--ink)}
+.in:focus{border-color:var(--orange)}
+.row .bo{padding:0 15px}
+.res{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+.res>b{font-size:13.5px}
+.ans{margin-top:8px;font-size:14px;line-height:1.7;word-break:break-word}
+.srcs{display:grid;gap:6px;margin-top:10px}.srcs p{margin:0;border:1px solid var(--line);border-radius:12px;background:#fff;padding:8px 10px;font-size:12px;line-height:1.5;word-break:break-word}
+.note{margin-top:10px;border-radius:14px;background:#fff;border:1px solid var(--line);padding:10px;font-size:12px;line-height:1.55;color:var(--muted)}.note b{color:var(--ink)}
+.msg{margin:8px 0 0;font-size:12.5px;font-weight:700;border-radius:10px;padding:8px 10px}.msg.ok{color:var(--teal);background:#E8F6F2}.msg.no{color:#B42318;background:#FEF3F2}
+.lab{display:block;margin-top:10px;font-size:12.5px;font-weight:800}
+.fd{width:100%;margin-top:5px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;outline:none;background:#fff;color:var(--ink)}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.pv{margin-top:10px;border-radius:14px;background:var(--paper);padding:10px 12px;font-size:13px;line-height:1.55;word-break:break-word}.pv small{display:block;text-align:right;color:var(--muted);font-size:11px}
+.prof{display:grid;gap:8px}.prof label{font-size:13px;font-weight:700}
+h2.t{margin:28px 0 0;font-size:24px;font-weight:700}
+.cats{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.cats button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 13px;font-size:13px;font-weight:800;color:var(--ink)}.cats button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.sorts{display:flex;gap:6px;align-items:center;margin-top:10px}.sorts button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 11px;font-size:12.5px;font-weight:800;color:var(--ink)}.sorts button.on{background:var(--orange);color:#fff;border-color:var(--orange)}.sorts span{margin-left:auto;font-size:12px;color:var(--muted);font-weight:700}
+ul.feed{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
+ul.feed li{border-radius:22px;background:#fff;border:1px solid var(--line);padding:12px;display:flex;gap:10px}
+.ic{width:50px;height:50px;border-radius:16px;flex:none;display:grid;place-items:center;color:#fff;font-size:22px;font-weight:700;font-family:Georgia,serif}
+.bd{min-width:0;flex:1}.bd .h{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.bd .h b{font-size:14.5px;word-break:break-word}
+.tag{border-radius:999px;background:var(--paper);border:1px solid var(--line);padding:1px 8px;font-size:11.5px;font-weight:700}
+.bd p{margin:5px 0 0;font-size:13.5px;line-height:1.55;color:#4B4438;word-break:break-word}
+.bd small{display:block;margin-top:4px;font-size:11.5px;color:var(--muted)}
+.ft{display:flex;gap:6px;margin-top:8px}.ft button{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:5px 10px;font-size:12px;font-weight:800;color:var(--ink)}.ft button.on{background:#FFE9EF;color:#C2275A;border-color:#FFC2D2}.ft .mn{margin-left:auto}
+ul.feed li.empty{display:block;text-align:center;font-size:13px;color:var(--muted)}
+.lead2 .ld{display:flex;align-items:center;gap:8px;margin-top:10px}.lead2 .n{width:26px;height:26px;border-radius:50%;background:var(--paper);display:grid;place-items:center;font-size:12px;font-weight:900;flex:none}.lead2 .ld span{font-size:20px}.lead2 .ld div{flex:1;min-width:0}.lead2 .ld p{margin:0;font-size:13px;font-weight:800}.lead2 .bar{height:7px;border-radius:999px;background:var(--paper);overflow:hidden;margin-top:3px}.lead2 .bar i{display:block;height:100%;background:var(--orange);border-radius:999px}.lead2 .ld b{font-size:13px}
+.how{display:grid;gap:10px;margin-top:12px}.how li{display:flex;gap:10px;list-style:none}.how i{flex:none;width:36px;height:36px;border-radius:50%;background:#fff;display:grid;place-items:center;font-style:normal;font-weight:700;font-family:Georgia,serif}.how b{display:block;font-size:14px}.how small{font-size:12.5px;color:#3F5A54}
+.trust{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.trust div{border-radius:16px;background:var(--paper);padding:11px}.trust b{font-size:13.5px}.trust p{margin:3px 0 0;font-size:12px;color:var(--muted);line-height:1.5}
+.tg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.tg button{border:1px solid var(--line);border-radius:16px;background:#fff;padding:10px;text-align:left;color:var(--ink)}.tg i{display:inline-block;width:10px;height:10px;border-radius:50%}.tg b{display:block;margin-top:5px;font-size:13.5px}.tg small{font-size:11px;color:var(--muted)}
+.price{display:grid;gap:8px;margin-top:12px}.price div{display:flex;justify-content:space-between;gap:8px;border-radius:14px;border:1px solid var(--line);background:#fff;padding:11px 12px;font-size:13.5px}.price b{white-space:nowrap}
+footer{border-top:1px solid var(--line);padding:16px 12px 26px;text-align:center;font-size:11.5px;color:var(--muted)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="top"><span class="lg" aria-hidden="true">W</span><div class="tt"><b>coverfo.com/world/memory</b><small>World Memory · 다녀온 사람들의 기억</small></div><button type="button" class="xb" id="x" aria-label="닫기"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+    <nav id="nav"><button type="button" data-go="sDemo" class="on">검색 · 질문 · 기여</button><button type="button" data-go="sFeed">기억 피드</button><button type="button" data-go="sHow">작동 방식</button><button type="button" data-go="sTrust">신뢰</button><button type="button" data-go="sPrice">요금</button></nav>
+  </header>
+  <main>
+    <section>
+      <span class="kick">🌍 Wikipedia + AI · 세계의 기억을 한곳에</span>
+      <h1 class="serif">명동에서 제일 맛있는 떡볶이?</h1>
+      <p class="lead serif">다녀온 사람들이 남긴 기억을 모은 답 —<br>혼자서는 모르는 걸, 전세계가 같이 알려줌.</p>
+      <p class="sub">한 사람의 기억은 조각이지만, 같은 장소를 다녀온 사람들의 기억이 모이면 답이 돼요. 질문하고, 비교하고, 내 기억을 더하세요.</p>
+      <div class="hb"><button type="button" class="bo" data-go="sDemo">질문해 보기 →</button><button type="button" class="bw" id="goAdd">내 기억 추가하기</button></div>
+      <div class="pre" id="pre1"></div>
+    </section>
+
+    <section class="card today" style="margin-top:18px">
+      <div style="display:flex;justify-content:space-between;align-items:center"><b>오늘의 세계 기억</b><span style="font-size:11.5px;font-weight:800;background:#E8F6F2;color:var(--teal);border-radius:999px;padding:3px 8px">최신 글</span></div>
+      <div id="today"><p class="sub">기억을 불러오는 중…</p></div>
+      <div class="st3"><div style="background:#FFF3C9"><b id="sN">0</b><small>불러온 기억</small></div><div style="background:#E8F6F2"><b id="sC">0</b><small>참여 나라</small></div><div style="background:#FFE9EF"><b id="sL">0</b><small>받은 ♥</small></div></div>
+      <p class="sub" style="font-size:11.5px">숫자는 지금 화면에 불러온 기억에서 센 값이에요.</p>
+    </section>
+
+    <section class="dark" id="sDemo">
+      <h2 class="serif">직접 물어보세요</h2>
+      <p class="sub">검색 · 질문 · 기여가 한 화면에서 이어져요. 답은 사람들이 남긴 기억에서만 모아요.</p>
+
+      <div class="pane">
+        <label class="h" for="qIn">🔎 기억 검색</label>
+        <div class="row"><input class="in" id="qIn" maxlength="60" placeholder="예: 명동 떡볶이" value="명동 떡볶이"><button type="button" class="bo" id="qGo">검색</button></div>
+        <div class="pre" id="pre2"></div>
+        <div class="res" id="qRes" hidden></div>
+      </div>
+
+      <div class="pane cr">
+        <label class="h" for="aIn">✨ AI 에게 질문하기</label>
+        <div class="row"><input class="in" id="aIn" maxlength="200" placeholder="예: 파리에서 관광객용 아닌 마카롱은 어디?"><button type="button" class="bt" id="aGo">✨ 질문</button></div>
+        <p class="msg no" id="aMsg" hidden></p>
+        <div class="res" id="aRes" hidden></div>
+        <div class="note"><b>요약 방식</b> · 질문 낱말이 들어간 기억을 찾아 최대 12개만 AI 에 보여 주고, 그 안에 적힌 내용만 출처 번호와 함께 요약해요. 없는 정보는 만들지 않아요. 찾은 기억이 없으면 AI 를 부르지 않고 크레딧도 쓰지 않아요 (요약 한 번 0.5 크레딧).</div>
+      </div>
+
+      <div class="pane" id="sAdd">
+        <label class="h">➕ 내 기억 추가하기</label>
+        <p class="sub" style="color:var(--muted)">올리면 피드에 바로 보여요. 다른 사람의 이름 · 전화번호 · 링크는 적지 마세요. 사진 올리기는 아직 없어요.</p>
+        <label class="lab">장소<input class="fd" id="fPlace" maxlength="30" placeholder="예: 명동 떡볶이 골목"></label>
+        <label class="lab">팁<textarea class="fd" id="fTip" rows="2" maxlength="80" placeholder="예: 오후 4시 전에 가면 줄이 짧아요" style="resize:vertical"></textarea></label>
+        <div class="g3"><label class="lab">나라<select class="fd" id="fCo"></select></label><label class="lab">주제<select class="fd" id="fCat"></select></label><label class="lab">별점<select class="fd" id="fStar"><option value="5">★ 5</option><option value="4">★ 4</option><option value="3">★ 3</option><option value="2">★ 2</option><option value="1">★ 1</option></select></label></div>
+        <div class="pv" id="pv"></div>
+        <div id="comp" style="margin-top:10px"></div>
+      </div>
+    </section>
+
+    <section id="sFeed">
+      <h2 class="t serif">기억 피드 &amp; 주제</h2>
+      <p class="sub">주제를 누르면 피드와 나라별 기여가 함께 걸러져요.</p>
+      <div class="cats" id="cats"></div>
+      <div class="sorts"><button type="button" data-sort="new" class="on">최신</button><button type="button" data-sort="top">도움 많이 된</button><span id="cnt"></span></div>
+      <ul class="feed" id="list"></ul>
+      <button type="button" class="bw" id="more" style="width:100%;margin-top:10px" hidden>더 보기</button>
+
+      <div class="card lead2" style="margin-top:14px">
+        <b>🏆 나라별 기여</b><p class="sub" style="margin-top:2px">불러온 기억에서 나라별로 센 기억 수예요.</p>
+        <div id="lead"></div>
+      </div>
+    </section>
+
+    <section id="sHow">
+      <div class="card" style="margin-top:28px">
+        <span style="font-size:13px;font-weight:800;color:var(--teal)">📖 왜 세계를 연결하나요</span>
+        <h2 class="serif" style="margin:6px 0 0;font-size:22px">1개의 질문이 여러 사람의 기억을 이어요</h2>
+        <p class="sub" style="color:#4B4438">위키피디아처럼 지식이 모이고, AI 가 그 기억을 정리해요. 혼자 검색하면 놓치는 현지 팁, 시간대, 줄 서는 법 같은 디테일이 사람의 기억에서 나와요.</p>
+        <p class="sub" style="color:#4B4438">✓ 같은 장소, 다른 사람의 기억을 비교할 수 있어요<br>✓ 출처가 보이는 요약으로 다시 확인할 수 있어요<br>✓ 내 기억도 누군가의 다음 여행이 돼요</p>
+      </div>
+      <div class="card" style="margin-top:12px;background:#E8F6F2;border-color:#CDE9E2">
+        <span style="font-size:13px;font-weight:800;color:var(--teal)">어떻게 작동하나요</span>
+        <ol class="how" style="padding:0;margin:12px 0 0"><li><i>1</i><div><b>질문</b><small>궁금한 장소나 음식을 물어보세요.</small></div></li><li><i>2</i><div><b>기억 찾기</b><small>질문 낱말이 들어간 사람들의 기억을 찾아요.</small></div></li><li><i>3</i><div><b>AI 가 요약</b><small>찾은 기억에 있는 내용만, 출처 번호와 함께 정리해요.</small></div></li><li><i>4</i><div><b>내 기억도 추가</b><small>내 경험이 다음 사람의 답이 돼요.</small></div></li></ol>
+      </div>
+    </section>
+
+    <section id="sTrust">
+      <div class="card" style="margin-top:12px">
+        <h2 class="serif" style="margin:0;font-size:22px">🛡 신뢰</h2>
+        <div class="trust">
+          <div><b>출처 표시</b><p>요약 아래에 원문 기억과 쓴 사람 닉네임을 보여 줘요.</p></div>
+          <div><b>지어내지 않기</b><p>기억에 없는 가게 · 가격 · 순위는 AI 가 만들지 않아요.</p></div>
+          <div><b>다르면 다르다고</b><p>기억끼리 말이 다르면 요약에 그렇게 알려 줘요.</p></div>
+          <div><b>신고로 숨김</b><p>틀리거나 불쾌한 글은 ⋯ 로 신고 · 3번이면 숨겨져요.</p></div>
+        </div>
+        <p class="sub" style="font-size:12px">기억은 사람들이 직접 남긴 경험이에요. coverfo 가 사실인지 확인한 정보가 아니니, 중요한 건 직접 다시 확인하세요. 약 · 건강 이야기는 약사 · 의사에게 확인하세요.</p>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <h2 class="serif" style="margin:0;font-size:22px">주제</h2>
+        <div class="tg" id="tg"></div>
+        <p class="sub" style="font-size:12px">주제를 누르면 피드로 이동해요.</p>
+      </div>
+    </section>
+
+    <section id="sPrice">
+      <h2 class="t serif">요금</h2>
+      <div class="price">
+        <div><span>🔎 기억 검색 · 피드 보기</span><b>무료</b></div>
+        <div><span>➕ 기억 남기기 · ♥ · 💬 댓글</span><b>무료</b></div>
+        <div><span>✨ AI 요약 한 번 (찾은 기억이 있을 때만)</span><b>0.5 크레딧</b></div>
+      </div>
+      <p class="sub">AI 가 답을 만들지 못하면 크레딧은 돌려드려요.</p>
+    </section>
+  </main>
+  <footer>coverfo.com/world/memory · World Memory — 전세계가 같이 만드는 기억</footer>
+</div>
+<script src="/cf-board.js?v=1"></script>
+<script>
+(function(){
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(m){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]; }); }
+  function ago(s){ var t=Date.parse(s); if(!t) return ""; var m=Math.floor((Date.now()-t)/6e4); if(m<1) return "방금"; if(m<60) return m+"분 전"; var h=Math.floor(m/60); if(h<24) return h+"시간 전"; return Math.floor(h/24)+"일 전"; }
+  function token(){
+    try{ var P=window.parent, c=P&&P!==window&&P.__cfSbClient; if(c&&c.auth&&c.auth.getSession) return c.auth.getSession().then(function(r){ var s=r&&r.data&&r.data.session; return s?s.access_token:null; }); }catch(e){}
+    try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var t=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)); if(t) return Promise.resolve(t); } } }catch(e){}
+    return Promise.resolve(null);
+  }
+  function rq(method,path,body){ return token().then(function(t){ if(!t&&method!=="GET") throw {login:1}; var h={}; if(t) h.Authorization="Bearer "+t; if(body!=null) h["Content-Type"]="application/json";
+    return fetch(path,{method:method,headers:h,body:body==null?undefined:JSON.stringify(body)}).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(r.status===401) throw {login:1,msg:j.error}; if(!r.ok||j.error) throw {msg:j.error||("오류 "+r.status),j:j}; return j; }); }); }); }
+
+  var CO=[["KR","🇰🇷","한국"],["JP","🇯🇵","일본"],["CN","🇨🇳","중국"],["TW","🇹🇼","대만"],["TH","🇹🇭","태국"],["VN","🇻🇳","베트남"],["FR","🇫🇷","프랑스"],["US","🇺🇸","미국"],["GB","🇬🇧","영국"],["ES","🇪🇸","스페인"],["IT","🇮🇹","이탈리아"]];
+  var FL={}; CO.forEach(function(x){ FL[x[0]]=x; });
+  var CATS=[["맛집","#FF6B2C"],["여행","#0E8A7A"],["약국","#2F6FED"],["쇼핑","#FF6D9A"],["언어","#7B61E8"],["문화","#E3A008"]];
+  var CC={}; CATS.forEach(function(x){ CC[x[0]]=x[1]; });
+  var PRE=["명동 떡볶이","파리 마카롱","도쿄 라멘"];
+  var RX=/^\[([A-Z]{2}) · (\S+) · ★([1-5])\] (.+?) · ([\s\S]+)$/;
+  function parse(x){ var m=RX.exec(x.body||""); return m?{co:m[1],cat:m[2],star:+m[3],place:m[4],tip:m[5]}:{co:"",cat:"",star:0,place:"",tip:x.body||""}; }
+
+  /* ── 피드 (board=wmemory) ── */
+  var C={items:[],me:null,sort:"new",cat:"전체",loaded:false,more:false,busy:false,msg:null,err:""};
+  function load(more){ var q="/api/ticket?board=wmemory&view=all&sort="+C.sort+(more&&C.items.length&&C.sort==="new"?"&before="+C.items[C.items.length-1].id:"");
+    return rq("GET",q).then(function(j){ C.me=j.me; C.items=more?C.items.concat(j.items||[]):(j.items||[]); C.more=!!j.more; C.loaded=true; C.err=""; draw(); },function(er){ C.loaded=true; C.err=er.msg||"기억을 불러오지 못했어요"; draw(); }); }
+  function item(x,opt){ var p=parse(x), f=FL[p.co];
+    return '<li><div class="ic" style="background:'+(CC[p.cat]||"#333")+'" aria-hidden="true">'+esc((p.place||p.tip||"?").slice(0,1))+'</div><div class="bd"><div class="h"><b>'+esc(p.place||"기억")+'</b>'+(p.cat?'<span class="tag">'+esc(p.cat)+'</span>':'')+(p.star?'<span style="font-size:12px">★ '+p.star+'</span>':'')+'</div><p>'+esc(p.tip)+'</p><small>'+(f?f[1]+' '+f[2]+' · ':'')+esc(x.nick)+' · '+esc(ago(x.at))+'</small>'
+      +(opt&&opt.noft?'':'<div class="ft"><button type="button" data-like="'+x.id+'"'+(x.liked?' class="on"':'')+' aria-pressed="'+(x.liked?"true":"false")+'">♥ 도움 됐어요 '+(x.likes||0)+'</button><button type="button" data-cm="'+x.id+'">💬 '+(x.cmts||0)+'</button><button type="button" class="mn" data-'+(x.mine?"del":"rep")+'="'+x.id+'" aria-label="'+(x.mine?"내 기억 지우기":"신고하기")+'">'+(x.mine?"🗑":"⋯")+'</button></div>')+'</div></li>'; }
+  function vis(){ return C.items.filter(function(x){ return C.cat==="전체"||parse(x).cat===C.cat; }); }
+  function draw(){
+    var v=vis(), me=C.me||{}, comp="";
+    $("cats").innerHTML=["전체"].concat(CATS.map(function(x){ return x[0]; })).map(function(c){ return '<button type="button" data-cat="'+c+'"'+(c===C.cat?' class="on"':'')+'>'+c+'</button>'; }).join("");
+    [].forEach.call(document.querySelectorAll("[data-sort]"),function(b){ b.classList.toggle("on",b.getAttribute("data-sort")===C.sort); });
+    $("cnt").textContent=v.length+(C.more?"+":"")+"개의 기억";
+    $("list").innerHTML=!C.loaded?'<li class="empty">기억을 불러오는 중…</li>':C.err&&!C.items.length?'<li class="empty">'+esc(C.err)+'</li>':!v.length?'<li class="empty">아직 공유된 기억이 없어요. 위에서 첫 기억을 남겨 보세요.</li>':v.map(function(x){ return item(x); }).join("");
+    $("more").hidden=!C.more||C.sort!=="new";
+    /* 오늘의 세계 기억 · 숫자 */
+    $("today").innerHTML=!C.loaded?'<p class="sub">기억을 불러오는 중…</p>':!C.items.length?'<p class="sub">아직 공유된 기억이 없어요.</p>':C.items.slice(0,3).map(function(x){ var p=parse(x), f=FL[p.co]; return '<div class="mi"><span>'+(f?f[1]:"🌍")+'</span><div style="min-width:0"><b>'+esc(p.place||"기억")+'</b><p>'+esc(p.tip)+'</p><small>'+esc(x.nick)+(p.star?' · ★ '+p.star:'')+(p.cat?' · '+esc(p.cat):'')+'</small></div></div>'; }).join("");
+    var cs={}, likes=0; C.items.forEach(function(x){ var p=parse(x); if(p.co) cs[p.co]=(cs[p.co]||0)+1; likes+=x.likes||0; });
+    $("sN").textContent=C.items.length+(C.more?"+":""); $("sC").textContent=Object.keys(cs).length; $("sL").textContent=likes;
+    var lc={}; v.forEach(function(x){ var p=parse(x); if(p.co) lc[p.co]=(lc[p.co]||0)+1; });
+    var ls=Object.keys(lc).sort(function(a,b){ return lc[b]-lc[a]; }), mx=ls.length?lc[ls[0]]:1;
+    $("lead").innerHTML=!ls.length?'<p class="sub">아직 셀 기억이 없어요.</p>':ls.map(function(k,i){ var f=FL[k]; return '<div class="ld"><span class="n">'+(i+1)+'</span><span>'+(f?f[1]:"🌍")+'</span><div><p>'+esc(f?f[2]:k)+'</p><div class="bar"><i style="width:'+Math.round(lc[k]/mx*100)+'%"></i></div></div><b>'+lc[k]+'개</b></div>'; }).join("");
+    $("tg").innerHTML=CATS.map(function(c){ var n=C.items.filter(function(x){ return parse(x).cat===c[0]; }).length; return '<button type="button" data-cat="'+c[0]+'" data-jump="1"><i style="background:'+c[1]+'"></i><b>'+c[0]+'</b><small>'+n+'개의 기억</small></button>'; }).join("");
+    /* 기억 남기기 */
+    if(!C.loaded) comp='<p class="sub">불러오는 중…</p>';
+    else if(!me.login) comp='<p class="sub">로그인하면 기억을 남기고 ♥·댓글을 쓸 수 있어요. coverfo 홈에서 로그인한 뒤 다시 열어 주세요.</p>';
+    else if(!me.has_profile||me.age_ok===null) comp='<b style="font-size:14px">게시판에 보일 닉네임을 정해 주세요</b><p class="sub" style="margin:2px 0 8px">다른 포도야 게시판과 같은 닉네임을 써요</p><div class="prof"><input class="fd" id="nick" maxlength="12" placeholder="한글·영문·숫자 2~12글자"><label><input type="checkbox" id="age"> 만 14세 이상이에요</label><button type="button" class="bk" id="prof">닉네임 정하기</button></div>';
+    else if(me.age_ok===false) comp='<p class="sub">만 14세 미만은 기억 남기기·♥를 할 수 없어요. 기억은 볼 수 있어요.</p>';
+    else comp='<button type="button" class="bo" id="post" style="width:100%"'+(C.busy?" disabled":"")+'>➕ 기억 남기기</button>'+(me.need&&me.need.code!=="ko"?'<p class="sub">'+esc(me.country_name||"이 나라")+'에서는 '+esc(me.need.label)+'로 써야 올라가요.</p>':'');
+    if(C.msg) comp+='<p class="msg '+(C.msg.ok?"ok":"no")+'" role="status">'+esc(C.msg.t)+'</p>';
+    $("comp").innerHTML=comp;
+  }
+  function body(){ var pl=$("fPlace").value.replace(/\s+/g," ").trim().replace(/ · /g," "), tip=$("fTip").value.replace(/\s+/g," ").trim();
+    if(!pl||!tip) return ""; return ("["+$("fCo").value+" · "+$("fCat").value+" · ★"+$("fStar").value+"] "+pl+" · "+tip).slice(0,120); }
+  function drawPv(){ var b=body(); $("pv").innerHTML='<b>올라갈 한 줄</b><br>'+esc(b||"(장소와 팁을 적어 주세요)")+'<small>'+b.length+'/120</small>'; }
+
+  /* ── 🔎 검색 (서버에서 전체 글을 찾음) ── */
+  function search(q){ q=String(q||"").trim(); if(!q){ return; } $("qIn").value=q; var R=$("qRes"); R.hidden=false; R.innerHTML='<b>찾는 중…</b>';
+    rq("GET","/api/ticket?board=wmemory&view=all&sort=top&q="+encodeURIComponent(q)).then(function(j){ var it=j.items||[];
+      var st=it.map(function(x){ return parse(x).star; }).filter(Boolean), avg=st.length?(st.reduce(function(a,b){ return a+b; },0)/st.length).toFixed(1):"—";
+      R.innerHTML='<b>'+it.length+(j.more?"+":"")+'개의 기억을 찾음 · 평균 ★ '+avg+'</b>'+(it.length?'<ul class="feed">'+it.map(function(x){ return item(x,{noft:1}); }).join("")+'</ul>':'<p class="sub">이 낱말이 들어간 기억이 아직 없어요. 아래에서 첫 기억을 남겨 보세요.</p>'); },
+      function(er){ R.innerHTML='<p class="sub">'+esc(er.msg||"찾지 못했어요")+'</p>'; }); }
+
+  /* ── ✨ AI 질문 ── */
+  var STOP=/^(어디|어디야|어디예요|어디에요|뭐|뭐야|무엇|제일|가장|진짜|정말|좋은|맛있는|맛있|맛집은|추천|추천해|있나요|있어|있어요|아닌|알려줘|알려|주세요|좀|곳|데|것|and|the|where|what|best|good)$/i;
+  function words(s){ return String(s||"").replace(/[?!.,~"'()]/g," ").split(/\s+/).filter(function(w){ return !STOP.test(w); }).map(function(w){ return w.length>2?w.replace(/(에서는|에서|에게|으로|이랑|하고|은|는|가|을|를|의|도|로|와|과|랑|요)$/,""):w; }).filter(function(w){ return w.length>=2&&!STOP.test(w); }).slice(0,4); }
+  var abusy=false;
+  function ask(){ var q=$("aIn").value.trim(), m=$("aMsg"), R=$("aRes"); if(abusy) return; m.hidden=true;
+    if(q.length<2){ m.hidden=false; m.textContent="궁금한 것을 적어 주세요"; return; }
+    var ws=words(q); if(!ws.length){ m.hidden=false; m.textContent="장소나 음식 이름을 넣어 물어봐 주세요 (예: 파리 마카롱)"; return; }
+    abusy=true; $("aGo").disabled=true; R.hidden=false; R.innerHTML='<b>기억을 찾는 중…</b>';
+    Promise.all(ws.map(function(w){ return rq("GET","/api/ticket?board=wmemory&view=all&sort=top&q="+encodeURIComponent(w)).then(function(j){ return j.items||[]; },function(){ return []; }); })).then(function(lists){
+      var sc={}, by={}; lists.forEach(function(l){ l.forEach(function(x){ sc[x.id]=(sc[x.id]||0)+1; by[x.id]=x; }); });
+      var ids=Object.keys(sc).sort(function(a,b){ return sc[b]-sc[a]||(by[b].likes||0)-(by[a].likes||0)||b-a; }).slice(0,12).map(Number);
+      if(!ids.length){ abusy=false; $("aGo").disabled=false; R.innerHTML='<b>세계 기억 요약</b><p class="sub">“'+esc(ws.join(" · "))+'”이(가) 들어간 기억이 아직 없어요. AI 를 부르지 않았고 크레딧도 쓰지 않았어요. 아는 곳이 있으면 첫 기억을 남겨 주세요!</p>'; return; }
+      R.innerHTML='<b>기억 '+ids.length+'개를 찾았어요 · AI 가 요약하는 중…</b>';
+      return rq("POST","/api/world",{op:"memory",q:q,ids:ids}).then(function(j){ abusy=false; $("aGo").disabled=false;
+        var src=(j.ids||ids).map(function(id){ return by[id]; }).filter(Boolean);
+        R.innerHTML='<b>세계 기억 요약</b>'+(j.conflict?' <span class="tag" style="background:#FFF3C9">기억끼리 말이 달라요</span>':'')+'<p class="ans">'+esc(j.answer)+'</p><div class="srcs">'+src.map(function(x,i){ var p=parse(x), f=FL[p.co]; return '<p'+((j.used||[]).indexOf(i+1)>=0?' style="border-color:var(--teal)"':'')+'><b>출처 '+(i+1)+'</b> · '+(f?f[1]+' ':'')+esc(x.nick)+' — '+esc(p.place?p.place+": "+p.tip:p.tip)+(p.star?' (★'+p.star+')':'')+'</p>'; }).join("")+'</div>';
+      },function(er){ abusy=false; $("aGo").disabled=false; R.innerHTML='<p class="sub">'+esc(er.login?"로그인이 필요해요 — coverfo 홈에서 로그인한 뒤 다시 열어 주세요":(er.msg||"답을 만들지 못했어요"))+'</p>'; });
+    });
+  }
+
+  function go(id){ var s=$(id); if(s) try{ s.scrollIntoView({block:"start",behavior:"smooth"}); }catch(e){}
+    [].forEach.call(document.querySelectorAll("#nav [data-go]"),function(b){ b.classList.toggle("on",b.getAttribute("data-go")===id); }); }
+  $("pre1").innerHTML=$("pre2").innerHTML=PRE.map(function(p){ return '<button type="button" data-pre="'+p+'">🔍 '+p+'</button>'; }).join("");
+  $("fCo").innerHTML=CO.map(function(x){ return '<option value="'+x[0]+'">'+x[1]+' '+x[2]+'</option>'; }).join("");
+  $("fCat").innerHTML=CATS.map(function(x){ return '<option>'+x[0]+'</option>'; }).join("");
+  ["fPlace","fTip","fCo","fCat","fStar"].forEach(function(id){ $(id).addEventListener("input",drawPv); $(id).addEventListener("change",drawPv); });
+  $("qIn").addEventListener("keydown",function(e){ if(e.key==="Enter") search($("qIn").value); });
+  $("aIn").addEventListener("keydown",function(e){ if(e.key==="Enter") ask(); });
+  document.addEventListener("click",function(e){
+    var b=e.target.closest&&e.target.closest("button"); if(!b) return; var id=b.id;
+    if(b.hasAttribute("data-go")){ go(b.getAttribute("data-go")); return; }
+    if(id==="goAdd"){ go("sAdd"); setTimeout(function(){ try{ $("fPlace").focus(); }catch(x){} },300); return; }
+    if(b.hasAttribute("data-pre")){ go("sDemo"); search(b.getAttribute("data-pre")); return; }
+    if(id==="qGo"){ search($("qIn").value); return; }
+    if(id==="aGo"){ ask(); return; }
+    if(b.hasAttribute("data-cat")){ C.cat=b.getAttribute("data-cat"); draw(); if(b.hasAttribute("data-jump")) go("sFeed"); return; }
+    if(b.hasAttribute("data-sort")){ C.sort=b.getAttribute("data-sort"); C.loaded=false; draw(); load(); return; }
+    if(id==="more"){ load(true); return; }
+    if(id==="prof"){ var nk=($("nick").value||"").trim(), ag=!!$("age").checked;
+      rq("POST","/api/trip",{op:"profile",nick:nk,age14:ag}).then(function(j){ C.me.has_profile=true; C.me.nick=j.nick; C.me.age_ok=!!j.age_ok; C.msg=null; draw(); },function(er){ C.msg={ok:false,t:er.msg||"닉네임을 정하지 못했어요"}; draw(); }); return; }
+    if(id==="post"){ var bt=body(); if(!bt){ C.msg={ok:false,t:"장소와 팁을 적어 주세요"}; draw(); return; } C.busy=true; C.msg=null; draw();
+      rq("POST","/api/ticket",{op:"add",board:"wmemory",body:bt}).then(function(j){ C.busy=false; C.items.unshift(j.item); C.msg={ok:true,t:"기억이 올라갔어요 · 아래 피드에서 볼 수 있어요"}; $("fPlace").value=""; $("fTip").value=""; drawPv(); draw(); },
+        function(er){ C.busy=false; C.msg={ok:false,t:er.login?"로그인하면 올릴 수 있어요":(er.msg||"올리지 못했어요")}; if(er.j&&er.j.profile&&C.me) C.me.has_profile=false; draw(); }); return; }
+    if(b.hasAttribute("data-like")){ var lid=+b.getAttribute("data-like");
+      rq("POST","/api/ticket",{op:"like",id:lid}).then(function(j){ C.items.forEach(function(x){ if(x.id===lid){ x.liked=j.liked; x.likes=j.likes; } }); draw(); },function(er){ C.msg={ok:false,t:er.login?"로그인하면 ♥를 누를 수 있어요":(er.msg||"♥를 못 눌렀어요")}; draw(); }); return; }
+    if(b.hasAttribute("data-cm")){ var cid=+b.getAttribute("data-cm"); if(window.cfBoardComments) window.cfBoardComments(cid,{me:C.me,onCount:function(n){ C.items.forEach(function(x){ if(x.id===cid) x.cmts=n; }); draw(); }}); return; }
+    if(b.hasAttribute("data-del")){ var did=+b.getAttribute("data-del"); if(!confirm("내 기억을 지울까요?")) return;
+      rq("POST","/api/ticket",{op:"del",id:did}).then(function(){ C.items=C.items.filter(function(x){ return x.id!==did; }); draw(); }); return; }
+    if(b.hasAttribute("data-rep")){ var rid=+b.getAttribute("data-rep");
+      var rr=prompt("신고 이유를 골라 번호를 적어 주세요\n1 욕설·비하\n2 틀린 정보·거짓\n3 판매·광고·돈 거래\n4 개인정보 노출\n5 기타","2"); if(rr==null) return;
+      var RS={"1":"욕설·비하","2":"틀린 정보","3":"판매·광고·돈 거래","4":"개인정보","5":"기타"};
+      rq("POST","/api/ticket",{op:"report",id:rid,reason:RS[String(rr).trim()]||"기타"}).then(function(){ C.msg={ok:true,t:"신고했어요 · 신고가 쌓이면 글이 내려가요"}; draw(); },function(er){ C.msg={ok:false,t:er.msg||"신고하지 못했어요"}; draw(); }); return; }
+    if(id==="x"){ try{ if(window.parent!==window&&window.parent.cfPageClose&&history.length<=1){ window.parent.cfPageClose(); return; } }catch(x){} if(history.length>1) history.back(); else location.href="/world/"; return; }
+  });
+  drawPv(); draw(); load();
+})();
+</script>
+</body>
+</html>

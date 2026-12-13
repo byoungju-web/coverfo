@@ -238,7 +238,7 @@ main{flex:1;padding:4px 16px 48px}
     {k:"lens",n:"Lens World",d:"사진 찍으면 세계 비서(AI)가 답해줌",t:"#E6F7FF",o:"#0891B2",a:"lens",i:'<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/>'},
     {k:"battle",n:"World Battle 2.0",d:"나라 대 나라 자랑 배틀",t:"#FFF1DC",o:"#E07A00",a:"battle",i:'<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"/>'},
     {k:"passport",n:"AI Passport",d:"내 취향 · 알러지 현지어 카드",a:"passport",t:"#EAE8FF",o:"#5B4BDB",i:'<rect x="4" y="2" width="16" height="20" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M8 17h8"/>'},
-    {k:"memory",n:"World Memory",d:"전세계가 같이 만드는 AI 기억 · 위키피디아 + AI",t:"#E9F8EE",o:"#16A34A",i:'<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M12 6v6M9 9h6"/>'},
+    {k:"memory",n:"World Memory",d:"다녀온 사람들의 기억 · AI 가 출처와 함께 요약",a:"memory",t:"#E9F8EE",o:"#16A34A",i:'<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M12 6v6M9 9h6"/>'},
     {k:"voice",n:"World Voice",d:"말하면 상대 언어로 · 마주보기·통화 통역",t:"#FFE9F2",o:"#FF4D8D",a:"voice",i:'<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/>'},
     {k:"learn",n:"World Learn",d:"언어 교환 친구 · AI 대화 · 레슨",t:"#FFF6D6",o:"#C68A00",a:"learn",i:'<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>'},
     {k:"shop",n:"World Shop",d:"같이 살 사람 모으기 · 사주는 비서",t:"#FFEDE3",o:"#F26522",a:"shop",i:'<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>'},
@@ -270,7 +270,8 @@ main{flex:1;padding:4px 16px 48px}
     if(w.a==="shop"){ nav("/world/shop/"); return; }
     if(w.a==="job"){ nav("/world/job/"); return; }   /* v696 💼 World Job (AI 지원서 · 계약서 초안) */
     if(w.a==="passport"){ nav("/world/passport/"); return; }   /* v698 🛂 AI Passport (취향 현지어 카드 · 한 문장 통역 · 스탬프) */
-    if(w.a==="learn"){ nav("/world/learn/"); return; }   /* v697 📚 World Learn (언어 교환 친구 찾기 · AI 연습 상대 · AI 레슨) */   /* v695 🛍 World Shop 새 화면 (같이 사기 · 사주는 비서) */
+    if(w.a==="learn"){ nav("/world/learn/"); return; }
+    if(w.a==="memory"){ nav("/world/memory/"); return; }   /* v702 🧠 World Memory (기억 게시판 · 검색 · AI 요약) */   /* v697 📚 World Learn (언어 교환 친구 찾기 · AI 연습 상대 · AI 레슨) */   /* v695 🛍 World Shop 새 화면 (같이 사기 · 사주는 비서) */
     if(w.a==="voice"){ nav("/world/voice/"); return; }   /* v693 🗣 World Voice 새 화면 (포도랑 통역 창은 그 안에서 열림) */
     shOpen(hd+'<p>'+esc(w.d)+'</p><p><b>아직 준비 중이에요.</b> 지금은 쓸 수 없어요.</p><button type="button" class="ok" data-ok="1">확인</button>');
   });

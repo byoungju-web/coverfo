@@ -31,7 +31,8 @@
 //   · 결제·크레딧 코드는 건드리지 않음 (댓글은 무료)
 
 const PAGE = 30, HIDE_AT = 3, MAX_LEN = 120, GAP_SEC = 20, MAX_DAY = 30;
-const BOARDS = ['ticket', 'fan', 'home1', 'due', 'brag', 'short', 'ootd', 'meme', 'taste', 'roulette', 'duet', 'cheer', 'room', 'playlist', 'kortrip', 'world', 'wtask', 'wshop', 'wlearn'];
+const BOARDS = ['ticket', 'fan', 'home1', 'due', 'brag', 'short', 'ootd', 'meme', 'taste', 'roulette', 'duet', 'cheer', 'room', 'playlist', 'kortrip', 'world', 'wtask', 'wshop', 'wlearn', 'wmemory'];
+// v702 🧠 board=wmemory World Memory (/world/memory/) — '[나라 · 주제 · ★별점] 장소 · 팁' 한 줄 · 다녀온 사람의 기억 · 연락처·링크·판매 막기 그대로
 // v697 📚 board=wlearn World Learn 언어 교환 친구 찾기 (/world/learn/) — '가르칠 언어 · 배울 언어 · 한 줄 소개' · 연락처·링크·돈 막기 그대로 (댓글로만 이야기)
 // v695 🛍 board=wshop World Shop 같이 사기 제안 (/world/shop/) — 사고 싶은 물건을 올리고 ♥ = '나도 살래' 관심 표시 · 돈·주문·대행 없음 · 판매·연락처·링크·계좌 막기 그대로
 // v690 🤝 board=wtask World Task 부탁 게시판 (v691 화면 /world/task/) — 부탁만 올리고 댓글로 이야기 · 돈·대행·결제 없음 · 판매·연락처·링크·계좌 막기는 다른 게시판과 같음
@@ -153,6 +154,9 @@ export async function onRequestGet(context) {
   if (view === 'me') q += need === 'vi' || need === 'latin' ? '&lang=in.(vi,latin)' : `&lang=eq.${need}`;
   if (url.searchParams.get('span') === 'day') q += `&created_at=gte.${new Date(Date.now() - 864e5).toISOString()}`;   // v635 최근 24시간
   if (before && sort === 'new') q += `&id=lt.${before}`;
+  /* v702 🔎 낱말 검색 (World Memory 등) — ?q=명동 떡볶이 → 낱말 3개까지 모두 들어간 글 · 특수문자는 빼고 찾음 */
+  const qw = String(url.searchParams.get('q') || '').replace(/[*(),.:"'\\%_]/g, ' ').split(/\s+/).filter((w) => w.length >= 1).slice(0, 3).map((w) => w.slice(0, 20));
+  if (qw.length) q += `&and=(${qw.map((w) => 'body.ilike.*' + encodeURIComponent(w) + '*').join(',')})`;
   q += sort === 'top' ? `&order=likes.desc,id.desc&limit=${PAGE}` : `&order=id.desc&limit=${PAGE}`;
   /* v657 사진 · 댓글 수 (sql/cf_ticket_v4_media.sql 을 안 돌렸으면 예전처럼) */
   let rows = await get(c, q.replace('&select=id,', '&parent_id=is.null&select=media,id,'));
@@ -333,7 +337,7 @@ const BOARD_PAGE = {
   ticket: ['/ticket/', '🎟️ 티켓팅'], fan: ['/fan/', '💜 덕질'], home1: ['/home1/', '🏠 첫 자취'], due: ['/due/', '⏰ 마감'],
   brag: ['/brag/', '🏆 자랑 배틀'], short: ['/short/', '🎬 숏폼'], ootd: ['/ootd/', '👗 코디 배틀'], meme: ['/meme/', '😂 밈'],
   taste: ['/taste/', '🍇 취향 친구'], roulette: ['/roulette/', '🎡 챌린지 룰렛'], duet: ['/duet/', '🎤 듀엣'], cheer: ['/cheer/', '💌 익명 응원'],
-  room: ['/room/', '🛋️ 방 자랑'], playlist: ['/playlist/', '🎧 플레이리스트'], kortrip: ['/kortrip/', '🇰🇷 Korea trip'], world: ['/world-battle/', '🌍 세계 배틀'], wtask: ['/world/task/', '🤝 World Task'], wshop: ['/world/shop/', '🛍 World Shop'], wlearn: ['/world/learn/', '📚 World Learn'],
+  room: ['/room/', '🛋️ 방 자랑'], playlist: ['/playlist/', '🎧 플레이리스트'], kortrip: ['/kortrip/', '🇰🇷 Korea trip'], world: ['/world-battle/', '🌍 세계 배틀'], wtask: ['/world/task/', '🤝 World Task'], wshop: ['/world/shop/', '🛍 World Shop'], wlearn: ['/world/learn/', '📚 World Learn'], wmemory: ['/world/memory/', '🧠 World Memory'],
 };
 async function notify(c, owner, me, board, what) {
   try {

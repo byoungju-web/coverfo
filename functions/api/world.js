@@ -23,6 +23,9 @@
 //     { op:'passport', lang, place, items:[한국어 항목], memo } → { ok, title, lines:[{t,ko}], ask, askko, cost }   0.5 크레딧
 //     · 받은 항목만 옮김(지어내지 않음) · 서버에 저장하지 않음 (취향은 사용자 폰에만 있음) · 어디에도 '전달'하지 않음
 //     · v699 건강 정보(알러지 · 병 · 약 낱말이 든 항목 · 메모)는 받지 않고 버림 — 알러지는 화면이 미리 넣은 번역으로 폰에서만
+//   v702 🧠 World Memory (coverfo.com/world/memory) — 게시판(board=wmemory)에 사람들이 남긴 기억만 모아 답하기
+//     { op:'memory', q, ids:[글 id 최대 12] } → { ok, answer, used:[번호], conflict, cost }   0.5 크레딧
+//     · 서버가 그 id 의 글을 직접 다시 읽음(화면이 보낸 글 내용은 쓰지 않음 · 숨김 · 지운 글 제외) · 글에 없는 내용은 지어내지 않고 [1] 처럼 출처 번호를 붙임
 //   v699 개인정보: 크레딧 기록(cf_spend 의 p_prompt)에 이용자가 쓴 글(질문 · 통역 문장 · 검색어 · 레슨 주제)을 남기지 않는다 — 기능 이름만
 //
 // · 사진(냉장고·메뉴판·꽃·간판 등)을 찍고 '세계 친구'를 고르면, AI 가 그 역할(일본 셰프·브라질 식물학자 …)로 한국어로 답한다
@@ -49,7 +52,7 @@ export async function onRequestPost(context) {
   let b = {};
   try { b = await context.request.json(); } catch { return json({ error: '잘못된 요청입니다' }, 400); }
   const op = b.op || 'lens';
-  if (!['lens', 'shop', 'say', 'sum', 'cover', 'contract', 'tutor', 'lesson', 'passport'].includes(op)) return json({ error: '모르는 요청입니다' }, 400);
+  if (!['lens', 'shop', 'say', 'sum', 'cover', 'contract', 'tutor', 'lesson', 'passport', 'memory'].includes(op)) return json({ error: '모르는 요청입니다' }, 400);
   const user = await getUser(c, context.request);
   if (!user) return json({ error: '로그인이 필요합니다', login: true }, 401);
 
@@ -60,6 +63,7 @@ export async function onRequestPost(context) {
   if (op === 'tutor') return tutor(env, c, user, b);   /* v697 📚 World Learn AI 연습 상대 */
   if (op === 'lesson') return lesson(env, c, user, b);   /* v697 📚 World Learn AI 레슨 */
   if (op === 'passport') return passportCard(env, c, user, b);   /* v698 🛂 AI Passport 현지어 카드 */
+  if (op === 'memory') return memoryAsk(env, c, user, b);   /* v702 🧠 World Memory 기억 모아 답하기 */
   const fk = FRIENDS[b.friend] ? b.friend : 'jp_chef';
   const f = FRIENDS[fk];
   const q = clean(b.q, 300);
@@ -129,6 +133,38 @@ async function summary(env, c, user, b) {
   } catch (e) {
     await rpc(c, 'cf_tr_add', { p_user: user.id, p_add: tenths }).catch(() => {});
     return json({ error: '요약하지 못했어요 · 크레딧은 돌려드렸어요' }, 500);
+  }
+}
+
+/* ── v702 🧠 World Memory ── */
+async function memoryAsk(env, c, user, b) {
+  const q = clean(b.q, 200);
+  if (q.length < 2) return json({ error: '궁금한 것을 적어 주세요' });
+  const ids = [...new Set((Array.isArray(b.ids) ? b.ids : []).map((x) => parseInt(x, 10)).filter((x) => x > 0))].slice(0, 12);
+  if (!ids.length) return json({ error: '모을 기억이 아직 없어요' });
+  const r = await fetch(`${c.url}/rest/v1/cf_ticket_comments?id=in.(${ids.join(',')})&board=eq.wmemory&status=eq.live&select=id,nick,body&limit=12`, { headers: hdr(c) });
+  const rows = r.ok ? await r.json().catch(() => []) : [];
+  if (!Array.isArray(rows) || !rows.length) return json({ error: '모을 기억이 아직 없어요' });
+  const src = ids.map((id) => rows.find((x) => x.id === id)).filter(Boolean);
+  const tenths = COST_Q;
+  const paid = await charge(env, user.id, tenths, '[World Memory] 기억 모아 답하기').catch(() => ({ ok: false }));
+  if (!paid.ok) return json({ error: `크레딧이 부족합니다 (한 번 ${tenths / 10}크레딧)`, needCredit: true });
+  try {
+    const sys = [
+      '너는 여행자들이 게시판에 남긴 "기억"만 모아 질문에 답하는 비서다. 한국어로 3~6문장으로 답한다.',
+      '아래 [번호] 기억에 실제로 적힌 내용만 쓴다. 기억에 없는 가게 이름 · 가격 · 시간 · 순위 · 사실은 절대 지어내지 않는다. 네가 원래 알던 지식도 보태지 않는다.',
+      '문장마다 근거가 된 기억 번호를 [1] [2] 처럼 붙인다. 별점(★)이 적혀 있으면 그대로 말할 수 있다.',
+      '기억끼리 서로 다르면 다르다고 말하고 "conflict"를 true 로. 기억이 질문과 관계없으면 "모인 기억으로는 답하기 어려워요"라고 솔직히 말한다.',
+      '건강 · 약 복용 · 법 · 돈에 관한 기억은 전하되 "전문가에게 확인하세요"를 붙인다.',
+      'JSON 하나로만 답한다: {"answer":"","used":[1],"conflict":false}',
+    ].join('\n');
+    const text = '질문: ' + q + '\n\n기억:\n' + src.map((x, i) => `[${i + 1}] ${clean(x.nick, 20)}: ${clean(x.body, 200)}`).join('\n');
+    const o = await ai(env, sys, [], text, '');
+    const used = (Array.isArray(o.used) ? o.used : []).map((x) => parseInt(x, 10)).filter((x) => x >= 1 && x <= src.length);
+    return json({ ok: true, answer: clean(o.answer, 1200), used: [...new Set(used)], conflict: !!o.conflict, ids: src.map((x) => x.id), cost: tenths / 10 });
+  } catch (e) {
+    await rpc(c, 'cf_tr_add', { p_user: user.id, p_add: tenths }).catch(() => {});
+    return json({ error: '답을 만들지 못했어요 · 크레딧은 돌려드렸어요' }, 500);
   }
 }
 
