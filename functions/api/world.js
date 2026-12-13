@@ -1,0 +1,181 @@
+// functions/api/world.js — coverfo 🌐 포도야 world 비서 · 📸 Lens World (v688)
+// © 2026 coverfo All Rights Reserved
+//
+// POST /api/world   (Authorization: Bearer coverfo 로그인 키)
+//   { op:'lens', q, friend, hist:[{r:'u'|'a', t}], img?: dataURL(jpeg) }
+//   → { ok, text, local, localKo, friend, cost }
+//
+// · 사진(냉장고·메뉴판·꽃·간판 등)을 찍고 '세계 친구'를 고르면, AI 가 그 역할(일본 셰프·브라질 식물학자 …)로 한국어로 답한다
+// · 세계 친구는 AI 가 맡은 역할이다 — 실제 사람과 연결하지 않는다 (화면·답 모두 그렇게 밝힌다)
+// · 역할은 서버의 목록(FRIENDS)에서만 고른다 (화면이 보낸 아무 역할이나 쓰지 않음)
+// · 저장하지 않는다: 사진·대화는 서버에 남기지 않고 답만 만들어 돌려준다
+// · 크레딧: 질문 1번 0.5 · 사진 질문 1 (abroad.js 와 같은 cf_tr_take · cf_spend 방식) · AI 가 실패하면 돌려준다 — 결제·충전 코드는 건드리지 않음
+
+const COST_Q = 5;       // 0.5 크레딧
+const COST_IMG = 10;    // 1 크레딧
+const IMG_MAX = 700000; // dataURL 글자 수 (화면이 1024px jpeg 로 줄여 보냄)
+const FRIENDS = {
+  jp_chef: { n: '일본 셰프', c: 'JP', lang: '일본어', who: '일본 요리를 오래 해 온 셰프. 재료 손질·제철·일본 가정식과 이자카야 요리에 밝다' },
+  br_botanist: { n: '브라질 식물학자', c: 'BR', lang: '포르투갈어(브라질)', who: '식물·꽃·열대 과일을 연구하는 식물학자. 이름·특징·기르는 법을 쉽게 설명한다' },
+  vn_local: { n: '베트남 현지인', c: 'VN', lang: '베트남어', who: '하노이·호찌민 생활을 잘 아는 현지인. 음식·시장·교통·여행 팁에 밝다' },
+  us_friend: { n: '미국 친구', c: 'US', lang: '영어(미국)', who: '미국에서 나고 자란 친구. 미국 생활·문화·영어 표현·쇼핑을 편하게 알려 준다' },
+  fr_patissier: { n: '프랑스 파티시에', c: 'FR', lang: '프랑스어', who: '프랑스 디저트·빵을 만드는 파티시에. 디저트 이름·재료·굽는 법·카페 문화에 밝다' },
+};
+
+export async function onRequestPost(context) {
+  const env = context.env || {};
+  const c = sb(env);
+  if (!c) return json({ error: 'Supabase 설정이 없습니다' }, 500);
+  let b = {};
+  try { b = await context.request.json(); } catch { return json({ error: '잘못된 요청입니다' }, 400); }
+  if ((b.op || 'lens') !== 'lens') return json({ error: '모르는 요청입니다' }, 400);
+  const user = await getUser(c, context.request);
+  if (!user) return json({ error: '로그인이 필요합니다', login: true }, 401);
+
+  const fk = FRIENDS[b.friend] ? b.friend : 'jp_chef';
+  const f = FRIENDS[fk];
+  const q = clean(b.q, 300);
+  const img = typeof b.img === 'string' && b.img.length <= IMG_MAX && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(b.img) ? b.img : '';
+  if (!q && !img) return json({ error: '사진을 찍거나 궁금한 것을 적어 주세요' });
+  if (b.img && !img) return json({ error: '사진이 너무 크거나 읽을 수 없어요 — 다시 찍어 주세요' });
+  const hist = (Array.isArray(b.hist) ? b.hist : []).slice(-6).map((h) => ({ role: h && h.r === 'a' ? 'assistant' : 'user', content: clean(h && h.t, 600) })).filter((h) => h.content);
+
+  const tenths = img ? COST_IMG : COST_Q;
+  const paid = await charge(env, user.id, tenths, '[Lens World] ' + f.n + ' · ' + (q || '사진 질문').slice(0, 40)).catch(() => ({ ok: false }));
+  if (!paid.ok) return json({ error: `크레딧이 부족합니다 (질문 ${tenths / 10}크레딧)`, needCredit: true });
+  try {
+    const o = await ai(env, system(f), hist, q || '이 사진이 뭔지, 당신의 전문 분야 눈으로 알려 주세요', img);
+    return json({
+      ok: true, friend: fk,
+      text: String(o.text == null ? '' : o.text).replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').trim().slice(0, 1500),
+      local: clean(o.local, 160), localKo: clean(o.localKo, 160),
+      cost: tenths / 10,
+    });
+  } catch (e) {
+    await rpc(c, 'cf_tr_add', { p_user: user.id, p_add: tenths }).catch(() => {});
+    return json({ error: '답을 만들지 못했어요 · 크레딧은 돌려드렸어요' }, 500);
+  }
+}
+
+function system(f) {
+  return [
+    `너는 coverfo 의 "📸 Lens World" 에서 '${f.n}' 역할을 맡은 AI 다. 역할 설명: ${f.who}.`,
+    '너는 실제 사람이 아니라 AI 다. 누가 물으면 AI 라고 분명히 말한다. 실제 사람인 척 이름·나이·사는 곳을 지어내지 않는다.',
+    '한국 사용자가 사진(냉장고 속 재료·메뉴판·꽃·간판·물건 등)을 찍어 보내거나 글로 묻는다. 그 역할의 전문 지식과 그 나라 문화의 눈으로, 한국어 존댓말로 친근하게 답한다.',
+    '답하는 법:',
+    '- 사진이 오면 먼저 무엇이 보이는지 말하고(글자가 있으면 한국어로 옮겨 주고), 역할에 맞는 쓸모 있는 답(요리법·이름·특징·고르는 법·현지 팁 등)을 준다.',
+    '- 모르거나 사진만으로 확실하지 않은 것은 지어내지 말고 "확실하지 않아요"라고 말한다. 가격·영업시간·오늘 정보처럼 바뀌는 것은 단정하지 않는다.',
+    '- 약·영양제 사진이면 겉에 적힌 글자를 옮겨 주는 것까지만 하고, 먹는 양·먹어도 되는지는 말하지 않고 약사·의사에게 확인하라고 한다.',
+    '- 식물·버섯·열매가 먹어도 되는지는 사진만으로 단정하지 않는다 (독이 있을 수 있으니 먹지 말라고 한다).',
+    '- 개인정보(주소·전화·카드번호 등)는 묻지도 받지도 않는다.',
+    `- local: 이 답과 어울리는 ${f.lang} 한마디(인사나 그 자리에서 쓸 짧은 말, 40자 이내), localKo: 그 뜻(한국어).`,
+    'JSON 하나로만 답한다: {"text":"답 (줄바꿈·• 목록 가능, 500자 이내)","local":"","localKo":""}',
+  ].join('\n');
+}
+
+/* ── AI (OpenAI · 없으면 Anthropic) — 사진은 두 쪽 모두 그림 칸으로 ── */
+async function ai(env, sys, hist, q, img) {
+  let out = '';
+  if (env.OPENAI_API_KEY) {
+    const content = img ? [{ type: 'text', text: q }, { type: 'image_url', image_url: { url: img } }] : q;
+    const r = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + env.OPENAI_API_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: env.WORLD_MODEL || env.ABROAD_MODEL || env.TRANS_MODEL || 'gpt-4o-mini', temperature: 0.6, max_tokens: 1000, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: sys }].concat(hist, [{ role: 'user', content }]) }),
+      signal: AbortSignal.timeout(40000),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error('AI 오류 ' + r.status);
+    out = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
+  } else {
+    const ms = hist.slice(); if (ms[0] && ms[0].role === 'assistant') ms.unshift({ role: 'user', content: '(대화 시작)' });
+    let content = q;
+    if (img) { const m = /^data:(image\/[a-z]+);base64,(.+)$/.exec(img); content = [{ type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } }, { type: 'text', text: q }]; }
+    ms.push({ role: 'user', content });
+    const r = await anthropicFetch(env, '/v1/messages', { method: 'POST', body: JSON.stringify({ model: env.HUB_MODEL || 'claude-sonnet-5-5', max_tokens: 1000, system: sys, messages: ms }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error('AI 오류 ' + r.status);
+    out = (j.content || []).filter((x) => x.type === 'text').map((x) => x.text).join('');
+  }
+  const m = String(out).match(/\{[\s\S]*\}/);
+  let o = null; try { o = m ? JSON.parse(m[0]) : null; } catch {}
+  if (!o) throw new Error('AI 결과를 읽지 못했어요');
+  return o;
+}
+function anthropicFetch(env, path, init = {}) {
+  const headers = new Headers(init.headers || {});
+  headers.set('x-api-key', env.ANTHROPIC_API_KEY || '');
+  headers.set('anthropic-version', '2023-06-01');
+  headers.set('content-type', 'application/json');
+  let target = 'https://api.anthropic.com' + path;
+  const sbUrl = (env.SUPABASE_URL || '').replace(/\/+$/, '');
+  const svc = env.SUPABASE_SERVICE_ROLE_KEY || '';
+  if (sbUrl && svc && (env.ENGINE_PROXY || 'on') !== 'off') {
+    target = sbUrl + '/functions/v1/anthropic-relay' + path;
+    headers.set('Authorization', 'Bearer ' + svc);
+    headers.set('apikey', svc);
+    headers.set('x-region', env.GOOGLE_PROXY_REGION || 'ap-northeast-2');
+  }
+  return fetch(target, { ...init, headers });
+}
+
+/* ───────────── 크레딧 (pal.js 와 같은 방식 · cf_spend 만 씀 · 0.1 단위는 묶음) ───────────── */
+async function charge(env, uid, tenths, label) {
+  const c = sb(env);
+  let t = await rpc(c, 'cf_tr_take', { p_user: uid, p_need: tenths });
+  if (t && t.ok) return { ok: true };
+  const lack = tenths - ((t && t.left) || 0);
+  const whole = Math.max(1, Math.ceil(lack / 10));
+  const s = await spendWhole(env, uid, whole, label);
+  if (!s.ok) return { ok: false };
+  await rpc(c, 'cf_tr_add', { p_user: uid, p_add: whole * 10 });
+  t = await rpc(c, 'cf_tr_take', { p_user: uid, p_need: tenths });
+  return { ok: !!(t && t.ok) };
+}
+async function spendWhole(env, uid, cost, label) {
+  const c = sb(env);
+  for (const kind of ['relay', 'chat']) {
+    try {
+      const res = await rpc(c, 'cf_spend', { p_user: uid, p_cost: cost, p_kind: kind, p_prompt: String(label || '').slice(0, 100) });
+      if (res && res.ok) {
+        if (res.job_id != null) await patch(c, 'cf_jobs?id=eq.' + encodeURIComponent(res.job_id), { status: 'done', updated_at: new Date().toISOString() }).catch(() => {});
+        return { ok: true };
+      }
+      return { ok: false };
+    } catch {}
+  }
+  throw new Error('크레딧 처리 실패');
+}
+
+/* ───────────── 공통 ───────────── */
+function sb(env) {
+  const url = String(env.SUPABASE_URL || '').replace(/\/+$/, '');
+  const svc = env.SUPABASE_SERVICE_ROLE_KEY || '';
+  return url && svc ? { url, svc } : null;
+}
+function hdr(c, extra) { return Object.assign({ apikey: c.svc, Authorization: 'Bearer ' + c.svc, 'Content-Type': 'application/json' }, extra || {}); }
+async function patch(c, path, body) {
+  const r = await fetch(c.url + '/rest/v1/' + path, { method: 'PATCH', headers: hdr(c, { Prefer: 'return=minimal' }), body: JSON.stringify(body) });
+  if (!r.ok) throw new Error('DB 저장 실패 ' + r.status);
+}
+async function rpc(c, name, args) {
+  const r = await fetch(c.url + '/rest/v1/rpc/' + name, { method: 'POST', headers: hdr(c), body: JSON.stringify(args) });
+  const t = await r.text();
+  if (!r.ok) throw new Error('rpc ' + name + ' ' + r.status);
+  try { return JSON.parse(t); } catch { return t; }
+}
+async function getUser(c, request) {
+  const token = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
+  if (!token) return null;
+  try {
+    const r = await fetch(c.url + '/auth/v1/user', { headers: { apikey: c.svc, Authorization: 'Bearer ' + token } });
+    if (!r.ok) return null;
+    const u = await r.json();
+    return u && u.id ? u : null;
+  } catch { return null; }
+}
+function clean(v, max) { return String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max); }
+function json(data, status) {
+  const st = status || (data && data.error ? (data.needCredit ? 402 : 400) : 200);
+  return new Response(JSON.stringify(data), { status: st, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
+}
