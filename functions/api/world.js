@@ -4,6 +4,9 @@
 // POST /api/world   (Authorization: Bearer coverfo 로그인 키)
 //   { op:'lens', q, friend, hist:[{r:'u'|'a', t}], img?: dataURL(jpeg) }
 //   → { ok, text, orig, friend, cost }   (v689 orig = 같은 답을 그 나라 말로 · 화면이 '○○어 원문'으로 보여 줌)
+//   v690 🛍 World Shop '사주는 비서': { op:'shop', q:'무엇을 어디서 사고 싶은지', country? }
+//   → { ok, text, where:[{name,type,why}], how:[], kw, kwKo, cost }   — 살 곳의 종류·사는 법(직구·배송대행·현지에서)·관세 확인만 알려 줌
+//     · coverfo 는 대신 사거나 결제·배송하지 않는다 · 가격은 지어내지 않고 쇼핑몰에서 확인하라고 함 · 질문 1번 0.5 크레딧
 //
 // · 사진(냉장고·메뉴판·꽃·간판 등)을 찍고 '세계 친구'를 고르면, AI 가 그 역할(일본 셰프·브라질 식물학자 …)로 한국어로 답한다
 // · 세계 친구는 AI 가 맡은 역할이다 — 실제 사람과 연결하지 않는다 (화면·답 모두 그렇게 밝힌다)
@@ -28,10 +31,12 @@ export async function onRequestPost(context) {
   if (!c) return json({ error: 'Supabase 설정이 없습니다' }, 500);
   let b = {};
   try { b = await context.request.json(); } catch { return json({ error: '잘못된 요청입니다' }, 400); }
-  if ((b.op || 'lens') !== 'lens') return json({ error: '모르는 요청입니다' }, 400);
+  const op = b.op || 'lens';
+  if (op !== 'lens' && op !== 'shop') return json({ error: '모르는 요청입니다' }, 400);
   const user = await getUser(c, context.request);
   if (!user) return json({ error: '로그인이 필요합니다', login: true }, 401);
 
+  if (op === 'shop') return shop(env, c, user, b);
   const fk = FRIENDS[b.friend] ? b.friend : 'jp_chef';
   const f = FRIENDS[fk];
   const q = clean(b.q, 300);
@@ -49,6 +54,43 @@ export async function onRequestPost(context) {
       ok: true, friend: fk,
       text: String(o.text == null ? '' : o.text).replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').trim().slice(0, 1500),
       orig: String(o.orig == null ? '' : o.orig).replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').trim().slice(0, 1200),
+      cost: tenths / 10,
+    });
+  } catch (e) {
+    await rpc(c, 'cf_tr_add', { p_user: user.id, p_add: tenths }).catch(() => {});
+    return json({ error: '답을 만들지 못했어요 · 크레딧은 돌려드렸어요' }, 500);
+  }
+}
+
+/* ── v690 🛍 사주는 비서 (World Shop) ── */
+async function shop(env, c, user, b) {
+  const q = clean(b.q, 200);
+  if (!q) return json({ error: '무엇을 어디서 사고 싶은지 적어 주세요' });
+  const tenths = COST_Q;
+  const paid = await charge(env, user.id, tenths, '[World Shop] ' + q.slice(0, 40)).catch(() => ({ ok: false }));
+  if (!paid.ok) return json({ error: `크레딧이 부족합니다 (질문 ${tenths / 10}크레딧)`, needCredit: true });
+  try {
+    const sys = [
+      '너는 coverfo 의 "🛍 World Shop · 사주는 비서" AI 다. 한국 사용자가 다른 나라 물건(예: 파리 마카롱, 일본 과자, 미국 영양제가 아닌 일반 물건)을 사고 싶다고 하면, 어디서·어떻게 살 수 있는지 한국어 존댓말로 알려 준다.',
+      'coverfo 는 대신 사 주거나 결제·배송을 하지 않는다. 사용자가 직접 사는 방법만 알려 준다. 대신 사 주겠다고 말하지 않는다.',
+      '답하는 법:',
+      '- text: 이 물건이 무엇인지와 사는 길을 2~4문장으로.',
+      '- where: 살 수 있는 곳 2~5개 — 실제로 있는 유명 브랜드 공식 매장·백화점·면세점·온라인 쇼핑몰 이름만. 확실하지 않으면 "현지 대형 마트"처럼 종류로 쓴다. 지어내지 않는다. type 은 "공식 매장|온라인|면세점|마트·시장|한국에서" 중 하나.',
+      '- how: 한국에서 사는 방법 순서 2~4개 (해외 직구 · 배송대행 · 구매대행 업체 · 현지 여행 때 사기 · 한국 판매처 찾기 중 맞는 것). 상하기 쉬운 음식은 배송이 어렵다고 솔직히 말한다.',
+      '- 가격·배송비·환율은 지어내지 않는다. "쇼핑몰에서 확인하세요"라고만 한다.',
+      '- 관세·통관(면세 한도, 반입 금지 품목)은 바뀔 수 있으니 관세청(customs.go.kr)에서 확인하라고 한다. 술·담배·의약품·건강기능식품·동식물·무기 등 반입 제한 품목이면 먼저 알려 준다.',
+      '- kw: 그 나라 쇼핑몰에서 검색할 현지어 검색어 (짧게), kwKo: 한국 쇼핑몰에서 검색할 한국어 검색어.',
+      'JSON 하나로만 답한다: {"text":"","where":[{"name":"","type":"","why":""}],"how":[""],"kw":"","kwKo":""}',
+    ].join('\n');
+    const o = await ai(env, sys, [], q, '');
+    const arr = (v, n) => (Array.isArray(v) ? v : []).slice(0, n);
+    const TY = ['공식 매장', '온라인', '면세점', '마트·시장', '한국에서'];
+    return json({
+      ok: true,
+      text: String(o.text == null ? '' : o.text).replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').trim().slice(0, 800),
+      where: arr(o.where, 5).map((w) => ({ name: clean(w && w.name, 60), type: TY.includes(w && w.type) ? w.type : '', why: clean(w && w.why, 120) })).filter((w) => w.name),
+      how: arr(o.how, 4).map((x) => clean(typeof x === 'string' ? x : (x && x.t) || '', 160)).filter(Boolean),
+      kw: clean(o.kw, 60), kwKo: clean(o.kwKo, 60),
       cost: tenths / 10,
     });
   } catch (e) {

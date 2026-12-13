@@ -9,6 +9,8 @@
      · 지금 쓸 수 있는 것만 '바로 쓰기'로 연다: 🏆 World Battle 2.0 → /world-battle/ (예전 🌍 세계 배틀 · /world/ 에서 옮김)
        · 🗣 World Voice → 포도랑 통역 창(cf-podolang.js · 음성통화 · 영상통화 · 라이브 청취 · 오디오 스트림 — 요금은 지금처럼 coverfo 크레딧)
      · 나머지 12개는 아직 기능이 없어서 '준비 중'으로만 보여 준다 (누르면 "아직 준비 중" 안내 · 없는 기능을 있는 것처럼 보이지 않게)
+     · v690 🤝 World Task 부탁 게시판(/api/ticket board=wtask · 부탁만 · 돈·대행 없음 · 판매·연락처·계좌·링크 막기 그대로) → 글마다 '🛍 사주는 비서로'
+       🛍 World Shop 사주는 비서(/api/world op=shop · 살 곳·한국에서 사는 법·검색어 · 0.5 크레딧 · 대신 사 주지 않음 · 같이 사기는 준비 중)
      · v689 📸 Lens World 화면을 보내 주신 시안 모양으로 (소개 · 3단계 · 사진 칸 · 세계 비서 카드 · 질문 칩 · 답 + 그 나라 말 원문)
      · v688 📸 Lens World 바로 쓰기 — 사진 + 세계 친구(AI 역할 5명) 고르고 한국어로 물으면 /api/world 가 그 역할로 답함
        (세계 친구는 AI 역할 · 실제 사람과 연결 안 함 · 질문 0.5 · 사진 질문 1 크레딧 · 사진·대화는 서버에 저장 안 함 · 이 화면을 닫으면 대화도 사라짐)
@@ -57,6 +59,59 @@ main{flex:1;padding:4px 16px 48px}
 .sh .md button{border:1.5px solid #DCE5F7;background:#F7FAFF;border-radius:14px;padding:12px 10px;font-size:13.5px;font-weight:800;color:var(--ink);text-align:left}
 .sh .ok{margin-top:14px;width:100%;border:0;border-radius:14px;padding:13px;background:#14213D;color:#fff;font-size:14.5px;font-weight:800}
 :focus-visible{outline:3px solid #2F6BFF;outline-offset:2px}
+/* v690 🤝 World Task 부탁 게시판 · 🛍 World Shop 사주는 비서 (Lens World 와 같은 색) */
+.pn{position:fixed;inset:0;z-index:52;display:none;justify-content:center;background:#0E1B3A;--paper:#fffaf1;--line:#eee2cf;--sky:#2f7de1;--sky-soft:#e7f1fd;--coral:#ff6b4a;--coral-soft:#ffe9e1;--sun:#ffc93c;--mint:#d8f2df;--ink2:#17233b;--mut:#667085}
+.pn.on{display:flex}
+.pn .lw{width:100%;max-width:430px;display:flex;flex-direction:column;background:var(--paper);height:100dvh;color:var(--ink2)}
+.pn .lh{flex:none;display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);background:rgba(255,250,241,.96)}
+.pn .lh .lg{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;color:#fff;font-size:17px}
+.pn .lh b{flex:1;font-size:16.5px;font-weight:900}
+.pn .lb{flex:1;min-height:0;overflow:auto;padding:12px 14px 24px}
+.pn .hero2{border-radius:22px;padding:16px;color:#fff}
+.pn .hero2 h2{margin:0;font-size:21px;line-height:1.25;font-weight:900;letter-spacing:-.03em}
+.pn .hero2 p{margin:6px 0 0;font-size:13px;line-height:1.55;opacity:.88}
+.pn .go2{margin-top:10px;display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;background:var(--sun);color:var(--ink2);padding:10px 14px;font-size:13.5px;font-weight:900}
+.pn .card2{margin-top:12px;border:1px solid var(--line);border-radius:20px;background:#fff;padding:14px}
+.pn .card2 h3{margin:0 0 8px;font-size:15px;font-weight:900}
+.pn .note{margin:8px 0 0;font-size:11.5px;line-height:1.55;color:#6F7A93;font-weight:600}
+.pn textarea,.pn input.in{width:100%;border:1.5px solid var(--line);border-radius:14px;padding:11px 12px;font-size:14px;font-family:inherit;outline:none;background:#fff;resize:none}
+.pn textarea:focus,.pn input.in:focus{border-color:var(--sky)}
+.pn .row2{display:flex;align-items:center;gap:8px;margin-top:8px}
+.pn .row2 span{flex:1;font-size:12px;color:var(--mut)}
+.pn .btn{border:0;border-radius:999px;padding:10px 16px;font-size:13.5px;font-weight:900;background:var(--ink2);color:#fff}
+.pn .btn.co{background:var(--coral)}
+.pn .btn:disabled{opacity:.5}
+.pn .msg2{margin:8px 0 0;font-size:13px;font-weight:700}.pn .msg2.no{color:#C0392B}.pn .msg2.ok{color:#0E8A55}
+.pn .sug2{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px}
+.pn .sug2 button{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:6px 10px;font-size:12.5px;font-weight:800;color:var(--ink2)}
+.pn .tabs2{display:flex;gap:6px;margin:14px 0 8px;align-items:center}
+.pn .tabs2 b{flex:1;font-size:15px;font-weight:900}
+.pn .tabs2 button{border:0;border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:800;background:#fff;color:#4B4660}
+.pn .tabs2 button.on{background:var(--ink2);color:#fff}
+.pn ul.ls{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.pn ul.ls li{border:1px solid var(--line);border-radius:18px;background:#fff;padding:12px}
+.pn ul.ls .h{display:flex;align-items:center;gap:8px}
+.pn ul.ls .av{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--sky-soft);color:var(--sky);font-size:13px;font-weight:900;flex:none}
+.pn ul.ls .n{flex:1;min-width:0}.pn ul.ls .n b{display:block;font-size:13.5px}.pn ul.ls .n small{font-size:11.5px;color:var(--mut)}
+.pn ul.ls p{margin:8px 0 0;font-size:14.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.pn ul.ls .ft2{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.pn ul.ls .ft2 button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 10px;font-size:12.5px;font-weight:800;color:var(--ink2)}
+.pn ul.ls .ft2 button.on{color:#E8457C;border-color:#F7C5D6;background:#FFF0F5}
+.pn ul.ls .ft2 .buy{background:var(--coral-soft);border-color:#FFD2C6;color:#C2410C}
+.pn ul.ls .ft2 .mn{margin-left:auto}
+.pn .empty2{padding:18px 10px;text-align:center;font-size:13px;color:var(--mut)}
+.pn .res2{margin-top:12px}
+.pn .res2 .tx{font-size:14px;line-height:1.65;white-space:pre-wrap}
+.pn .res2 h4{margin:14px 0 6px;font-size:13.5px;font-weight:900}
+.pn .res2 .wh2{display:flex;gap:8px;padding:9px 0;border-top:1px dashed var(--line)}
+.pn .res2 .wh2:first-of-type{border-top:0}
+.pn .res2 .wh2 em{flex:none;font-style:normal;border-radius:999px;background:var(--sky-soft);color:var(--sky);font-size:11px;font-weight:800;padding:3px 8px;height:fit-content}
+.pn .res2 .wh2 span{font-size:13.5px;line-height:1.5}.pn .res2 .wh2 small{display:block;color:var(--mut);font-size:12px}
+.pn .res2 ol{margin:0;padding-left:20px;font-size:13.5px;line-height:1.6}
+.pn .res2 .lk{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.pn .res2 .lk a{border-radius:999px;background:var(--ink2);color:#fff;text-decoration:none;padding:9px 13px;font-size:12.5px;font-weight:800}
+.pn .res2 .lk a.l2{background:#fff;color:var(--ink2);border:1px solid var(--line)}
+.pn .prof2 label{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:13px;font-weight:700}
 /* v689 📸 Lens World — 보내 주신 coverfo.com/world 시안(사진 → 세계 비서 고르기 → 한국말로 묻고 원문과 함께 답받기) 기준 */
 #ln{position:fixed;inset:0;z-index:50;display:none;justify-content:center;background:#0E1B3A;--paper:#fffaf1;--line:#eee2cf;--sky:#2f7de1;--sky-soft:#e7f1fd;--coral:#ff6b4a;--coral-soft:#ffe9e1;--sun:#ffc93c;--mint:#d8f2df;--ink2:#17233b;--mut:#667085}
 #ln.on{display:flex}
@@ -135,7 +190,7 @@ main{flex:1;padding:4px 16px 48px}
   <main>
     <div class="cap"><b>world 비서 14개</b><span id="capn"></span></div>
     <div class="grid" id="grid"></div>
-    <p class="nt">'바로 쓰기'는 지금 쓸 수 있어요. '준비 중'은 아직 만들고 있는 기능이라 지금은 쓸 수 없어요.<br>Lens World는 질문 0.5 · 사진 질문 1 크레딧, World Voice 통역은 지금처럼 말한 시간만큼 coverfo 크레딧이 나가요.</p>
+    <p class="nt">'바로 쓰기'는 지금 쓸 수 있어요. '준비 중'은 아직 만들고 있는 기능이라 지금은 쓸 수 없어요.<br>Lens World는 질문 0.5 · 사진 질문 1 크레딧, World Shop은 1번에 0.5 크레딧, World Voice 통역은 지금처럼 말한 시간만큼 coverfo 크레딧이 나가요.</p>
   </main>
 </div>
 <div class="sh" id="sh" role="dialog" aria-modal="true"><div class="bx" id="shb"></div></div>
@@ -167,7 +222,41 @@ main{flex:1;padding:4px 16px 48px}
   </div>
   <div class="lf"><input id="lq" placeholder="한국말로 편하게 물어보세요" maxlength="300" enterkeyhint="send" autocomplete="off" aria-label="한국말로 질문 입력"><button type="button" id="lgo" aria-label="묻기"><svg class="lc" viewBox="0 0 24 24" width="19" height="19"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg></button></div>
 </div></div>
+<div id="tk" class="pn" role="dialog" aria-modal="true" aria-label="World Task 부탁 게시판"><div class="lw">
+  <div class="lh"><span class="lg" style="background:#2F6BFF">🤝</span><b>World Task · 부탁 게시판</b><button type="button" class="xbtn" data-pnx="tk" aria-label="닫기"><svg class="lc" viewBox="0 0 24 24" width="20" height="20"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <div class="lb" id="tkB">
+    <section class="hero2" style="background:linear-gradient(135deg,#17233b,#2f4b8a)">
+      <h2>세계에 부탁해 보세요</h2>
+      <p>"파리 마카롱 사 줘"처럼 부탁을 한 줄로 올리고, 댓글로 사는 곳·방법을 같이 이야기해요. 직접 사려면 사주는 비서가 살 곳과 사는 법을 찾아 줘요.</p>
+      <button type="button" class="go2" data-go="shop">🛍 사주는 비서(World Shop)로 이동 ›</button>
+    </section>
+    <div class="card2" id="tkComp"></div>
+    <p class="note">⚠️ 게시판은 부탁을 나누는 곳이에요. coverfo 는 대신 사 주거나 돈을 받거나 배송하지 않아요. 판매 글·연락처·계좌·링크·선입금은 올릴 수 없어요. 개인끼리 돈을 주고받지 마세요.</p>
+    <div class="tabs2"><b id="tkCnt">부탁</b><button type="button" data-tks="new" class="on">최신순</button><button type="button" data-tks="top">♥순</button></div>
+    <ul class="ls" id="tkList"></ul>
+    <div style="text-align:center;margin-top:10px"><button type="button" class="btn" id="tkMore" hidden>더 보기</button></div>
+  </div>
+</div></div>
+<div id="sp" class="pn" role="dialog" aria-modal="true" aria-label="World Shop 사주는 비서"><div class="lw">
+  <div class="lh"><span class="lg" style="background:#F26522">🛍</span><b>World Shop · 사주는 비서</b><button type="button" class="xbtn" data-pnx="sp" aria-label="닫기"><svg class="lc" viewBox="0 0 24 24" width="20" height="20"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <div class="lb" id="spB">
+    <section class="hero2" style="background:linear-gradient(135deg,#ff6b4a,#f2a93b)">
+      <h2>사고 싶은 걸 말하면<br>살 곳과 사는 법을 찾아 줘요</h2>
+      <p>어느 나라 물건이든 한국말로 적어 주세요. 살 곳 · 한국에서 사는 법(직구·배송대행·현지에서) · 검색어를 알려 줘요.</p>
+    </section>
+    <div class="card2">
+      <h3>무엇을 사고 싶어요?</h3>
+      <textarea id="spQ" rows="2" maxlength="200" placeholder="예) 파리 마카롱 6개입 2상자 사고 싶어"></textarea>
+      <div class="sug2" id="spSug"></div>
+      <div class="row2"><span>1번에 0.5 크레딧 · 저장하지 않아요</span><button type="button" class="btn co" id="spGo">🛍 찾아 줘</button></div>
+      <p class="msg2" id="spMsg" hidden></p>
+    </div>
+    <div class="card2 res2" id="spRes" hidden></div>
+    <p class="note">🤖 AI 가 알려 주는 정보예요 · coverfo 는 대신 사 주거나 결제·배송하지 않아요 · 가격·배송비·관세는 쇼핑몰과 관세청(customs.go.kr)에서 꼭 확인하세요 · 👥 같이 사기(공동구매)는 아직 준비 중이에요</p>
+  </div>
+</div></div>
 <script src="/cf-podolang.js?v=2"></script>
+<script src="/cf-board.js?v=1"></script><!-- v690 💬 World Task 댓글 창 -->
 <script>
 (function(){
   function $(id){ return document.getElementById(id); }
@@ -176,14 +265,14 @@ main{flex:1;padding:4px 16px 48px}
   /* a = 바로 쓰기 동작 (없으면 준비 중) */
   var W=[
     {k:"friend",n:"World Friend",d:"AI 펜팔",t:"#FFE8F1",o:"#E8457C",i:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>'},
-    {k:"task",n:"World Task",d:"전세계 대행 네트워크",t:"#E8F0FF",o:"#2F6BFF",i:'<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect x="2" y="6" width="20" height="14" rx="2"/>'},
+    {k:"task",n:"World Task",d:"세계에 부탁하는 게시판 · 댓글로 같이",t:"#E8F0FF",o:"#2F6BFF",a:"task",i:'<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect x="2" y="6" width="20" height="14" rx="2"/>'},
     {k:"lens",n:"Lens World",d:"사진 찍으면 세계 비서(AI)가 답해줌",t:"#E6F7FF",o:"#0891B2",a:"lens",i:'<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/>'},
     {k:"battle",n:"World Battle 2.0",d:"나라 대 나라 자랑 배틀",t:"#FFF1DC",o:"#E07A00",a:"battle",i:'<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"/>'},
     {k:"passport",n:"AI Passport",d:"전세계에서 통하는 AI 여권",t:"#EAE8FF",o:"#5B4BDB",i:'<rect x="4" y="2" width="16" height="20" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M8 17h8"/>'},
     {k:"memory",n:"World Memory",d:"전세계가 같이 만드는 AI 기억 · 위키피디아 + AI",t:"#E9F8EE",o:"#16A34A",i:'<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M12 6v6M9 9h6"/>'},
     {k:"voice",n:"World Voice",d:"말하면 전세계 언어로 · 실시간 통역 비서",t:"#FFE9F2",o:"#FF4D8D",a:"voice",i:'<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/>'},
     {k:"learn",n:"World Learn",d:"전세계 언어공부 + 공부",t:"#FFF6D6",o:"#C68A00",i:'<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>'},
-    {k:"shop",n:"World Shop",d:"쇼핑 같이 사기",t:"#FFEDE3",o:"#F26522",i:'<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>'},
+    {k:"shop",n:"World Shop",d:"사주는 비서 · 살 곳·사는 법 (같이 사기는 준비 중)",t:"#FFEDE3",o:"#F26522",a:"shop",i:'<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>'},
     {k:"live",n:"World Live / Shorts",d:"라이브 + 숏츠",t:"#FDE8E8",o:"#E11D48",i:'<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m22 8-6 4 6 4V8z"/>'},
     {k:"job",n:"World Job",d:"알바 + 프리랜서",t:"#E6F4F1",o:"#0F8A7E",i:'<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><path d="M2 13h20"/>'},
     {k:"sos",n:"World Help / SOS",d:"긴급 도움",t:"#FFE4E4",o:"#DC2626",i:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m4.93 4.93 4.24 4.24M14.83 9.17l4.24-4.24M14.83 14.83l4.24 4.24M9.17 14.83l-4.24 4.24"/>'},
@@ -209,6 +298,8 @@ main{flex:1;padding:4px 16px 48px}
     var hd='<div class="hd"><span class="ci" style="background:'+w.t+';color:'+w.o+'">'+ic(w.i)+'</span><b>'+esc(w.n)+'</b></div>';
     if(w.a==="battle"){ nav("/world-battle/"); return; }
     if(w.a==="lens"){ lensOpen(); return; }
+    if(w.a==="task"){ tkOpen(); return; }   /* v690 🤝 */
+    if(w.a==="shop"){ spOpen(""); return; }   /* v690 🛍 */
     if(w.a==="voice"){
       shOpen(hd+'<p>포도랑 통역 창이 열려요. 고르세요.</p><div class="md">'
         +'<button type="button" data-pl="voice">🎙️ 음성통화 번역</button><button type="button" data-pl="video">🎥 영상통화 번역</button>'
@@ -279,6 +370,84 @@ main{flex:1;padding:4px 16px 48px}
   }
   $("lgo").addEventListener("click",ask);
   $("lq").addEventListener("keydown",function(e){ if(e.key==="Enter"&&!e.isComposing){ e.preventDefault(); ask(); } });
+
+  /* ── v690 🤝 World Task 부탁 게시판 (/api/ticket board=wtask) · 🛍 World Shop 사주는 비서 (/api/world op=shop) ── */
+  function rq(method,path,body){ return token().then(function(t){ if(!t&&method!=="GET") throw {login:1}; var h={}; if(t) h.Authorization="Bearer "+t; if(body!=null) h["Content-Type"]="application/json";
+    return fetch(path,{method:method,headers:h,body:body==null?undefined:JSON.stringify(body)}).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(r.status===401) throw {login:1,msg:j.error}; if(!r.ok||j.error) throw {msg:j.error||("오류 "+r.status),j:j}; return j; }); }); }); }
+  function ago(s){ var t=Date.parse(s); if(!t) return ""; var m=Math.floor((Date.now()-t)/6e4); if(m<1) return "방금"; if(m<60) return m+"분 전"; var h=Math.floor(m/60); if(h<24) return h+"시간 전"; return Math.floor(h/24)+"일 전"; }
+  function pnOpen(id){ ["ln","tk","sp"].forEach(function(x){ if(x!==id) $(x).classList.remove("on"); }); $(id).classList.add("on"); setTimeout(function(){ var b=$(id).querySelector(".lb"); if(b) b.scrollTop=0; },60); try{ if(!(history.state&&history.state.pn)) history.pushState({pn:1},""); }catch(e){} }
+  function pnClose(id,fromPop){ $(id).classList.remove("on"); if(fromPop!==true){ try{ if(history.state&&history.state.pn) history.back(); }catch(e){} } }
+  window.addEventListener("popstate",function(){ ["tk","sp"].forEach(function(x){ if($(x).classList.contains("on")) pnClose(x,true); }); });
+  document.addEventListener("click",function(e){ var b=e.target.closest&&e.target.closest("[data-pnx]"); if(b) pnClose(b.getAttribute("data-pnx")); });
+
+  var TK={items:[],me:null,sort:"new",loaded:false,more:false,busy:false,msg:null,err:""};
+  var TSUG=["파리 마카롱 사 줘 · 6개입 2상자","도쿄 한정 과자 어디서 사요?","하노이 커피 원두 추천해 줘","뉴욕 기념품 사 올 사람 팁 알려 줘"];
+  function tkLoad(more){ var q="/api/ticket?board=wtask&view=all&sort="+TK.sort+(more&&TK.items.length&&TK.sort==="new"?"&before="+TK.items[TK.items.length-1].id:"");
+    return rq("GET",q).then(function(j){ TK.me=j.me; TK.items=more?TK.items.concat(j.items||[]):(j.items||[]); TK.more=!!j.more; TK.loaded=true; TK.err=""; tkDraw(); },function(er){ TK.loaded=true; TK.err=er.msg||"부탁을 불러오지 못했어요"; tkDraw(); }); }
+  function tkDraw(){
+    var me=TK.me||{}, comp="";
+    if(!me.login) comp='<h3>부탁 올리기</h3><p class="note" style="margin:0">로그인하면 부탁을 올리고 ♥·댓글을 쓸 수 있어요. 홈에서 로그인한 뒤 다시 열어 주세요.</p>';
+    else if(!me.has_profile||me.age_ok===null) comp='<h3>게시판에 보일 닉네임을 정해 주세요</h3><p class="note" style="margin:0 0 8px">다른 포도야 게시판과 같은 닉네임을 써요</p><div class="prof2"><input class="in" id="tkNick" maxlength="12" placeholder="한글·영문·숫자 2~12글자"><label><input type="checkbox" id="tkAge"> 만 14세 이상이에요</label><div class="row2"><span></span><button type="button" class="btn" id="tkProf">닉네임 정하기</button></div></div>';
+    else if(me.age_ok===false) comp='<p class="note" style="margin:0">만 14세 미만은 글 올리기·♥를 할 수 없어요. 게시판은 볼 수 있어요.</p>';
+    else comp='<h3>무엇을 부탁할까요?</h3><textarea id="tkBody" rows="2" maxlength="120" placeholder="예) 파리 마카롱 사 줘 · 6개입 2상자"></textarea><div class="sug2">'+TSUG.map(function(s){ return '<button type="button" data-tsug="'+esc(s)+'">'+esc(s)+'</button>'; }).join("")+'</div><div class="row2"><span id="tkLen">0/120</span><button type="button" class="btn co" id="tkPost"'+(TK.busy?" disabled":"")+'>➤ 올리기</button></div>'+(me.need&&me.need.code!=="ko"?'<p class="note">'+esc(me.country_name||"이 나라")+'에서는 '+esc(me.need.label)+'로 써야 올라가요.</p>':'');
+    if(TK.msg) comp+='<p class="msg2 '+(TK.msg.ok?"ok":"no")+'" role="status">'+esc(TK.msg.t)+'</p>';
+    var keep=$("tkBody")?$("tkBody").value:""; $("tkComp").innerHTML=comp; if($("tkBody")&&keep){ $("tkBody").value=keep; $("tkLen").textContent=keep.length+"/120"; }
+    $("tkCnt").textContent="부탁 "+TK.items.length+(TK.more?"+":"")+"개";
+    [].forEach.call(document.querySelectorAll("[data-tks]"),function(b){ b.classList.toggle("on",b.getAttribute("data-tks")===TK.sort); });
+    $("tkList").innerHTML=!TK.loaded?'<li class="empty2">부탁을 불러오는 중…</li>':TK.err&&!TK.items.length?'<li class="empty2">'+esc(TK.err)+'</li>':!TK.items.length?'<li class="empty2">아직 부탁이 없어요. 첫 부탁을 올려 주세요!</li>'
+      :TK.items.map(function(x){ return '<li><div class="h"><span class="av">'+esc(String(x.nick||"?").slice(0,1))+'</span><div class="n"><b>'+esc(x.nick)+'</b><small>'+esc(ago(x.at))+'</small></div></div><p>'+esc(x.body)+'</p><div class="ft2">'
+        +'<button type="button" data-tlk="'+x.id+'"'+(x.liked?' class="on"':'')+' aria-pressed="'+(x.liked?"true":"false")+'">♥ '+(x.likes||0)+'</button>'
+        +'<button type="button" data-tcm="'+x.id+'">💬 댓글 '+(x.cmts||0)+'</button>'
+        +'<button type="button" class="buy" data-tbuy="'+x.id+'">🛍 사주는 비서로</button>'
+        +'<button type="button" class="mn" data-t'+(x.mine?"del":"rep")+'="'+x.id+'" aria-label="'+(x.mine?"내 글 지우기":"신고하기")+'">'+(x.mine?"🗑":"⋯")+'</button></div></li>'; }).join("");
+    $("tkMore").hidden=!TK.more||TK.sort!=="new";
+  }
+  function tkOpen(){ pnOpen("tk"); if(!TK.loaded) tkDraw(); tkLoad(); }
+  $("tk").addEventListener("input",function(e){ if(e.target.id==="tkBody") $("tkLen").textContent=e.target.value.length+"/120"; });
+  $("tk").addEventListener("click",function(e){
+    var b=e.target.closest&&e.target.closest("button"); if(!b) return; var id=b.id;
+    if(b.getAttribute("data-go")==="shop"){ spOpen(""); return; }
+    if(b.hasAttribute("data-tks")){ TK.sort=b.getAttribute("data-tks"); TK.loaded=false; tkDraw(); tkLoad(); return; }
+    if(b.hasAttribute("data-tsug")){ var tb=$("tkBody"); if(tb){ tb.value=b.getAttribute("data-tsug"); $("tkLen").textContent=tb.value.length+"/120"; tb.focus(); } return; }
+    if(id==="tkMore"){ tkLoad(true); return; }
+    if(id==="tkProf"){ var nk=($("tkNick").value||"").trim(), ag=!!$("tkAge").checked;
+      rq("POST","/api/trip",{op:"profile",nick:nk,age14:ag}).then(function(j){ TK.me.has_profile=true; TK.me.nick=j.nick; TK.me.age_ok=!!j.age_ok; TK.msg=null; tkDraw(); },function(er){ TK.msg={ok:false,t:er.msg||"닉네임을 정하지 못했어요"}; tkDraw(); }); return; }
+    if(id==="tkPost"){ var t=($("tkBody").value||"").trim(); if(!t){ TK.msg={ok:false,t:"부탁을 적어 주세요"}; tkDraw(); return; } TK.busy=true; TK.msg=null; tkDraw();
+      rq("POST","/api/ticket",{op:"add",board:"wtask",body:t}).then(function(j){ TK.busy=false; TK.items.unshift(j.item); TK.msg={ok:true,t:"부탁을 올렸어요"}; $("tkBody").value=""; tkDraw(); },
+        function(er){ TK.busy=false; TK.msg={ok:false,t:er.login?"로그인하면 올릴 수 있어요":(er.msg||"올리지 못했어요")}; if(er.j&&er.j.profile&&TK.me) TK.me.has_profile=false; tkDraw(); }); return; }
+    if(b.hasAttribute("data-tlk")){ var lid=+b.getAttribute("data-tlk");
+      rq("POST","/api/ticket",{op:"like",id:lid}).then(function(j){ TK.items.forEach(function(x){ if(x.id===lid){ x.liked=j.liked; x.likes=j.likes; } }); tkDraw(); },function(er){ TK.msg={ok:false,t:er.login?"로그인하면 ♥를 누를 수 있어요":(er.msg||"♥를 못 눌렀어요")}; tkDraw(); }); return; }
+    if(b.hasAttribute("data-tcm")){ var cid=+b.getAttribute("data-tcm"); if(window.cfBoardComments) window.cfBoardComments(cid,{me:TK.me,onCount:function(n){ TK.items.forEach(function(x){ if(x.id===cid) x.cmts=n; }); tkDraw(); }}); return; }
+    if(b.hasAttribute("data-tbuy")){ var bid=+b.getAttribute("data-tbuy"), it=null; TK.items.forEach(function(x){ if(x.id===bid) it=x; }); spOpen(it?it.body:""); return; }
+    if(b.hasAttribute("data-tdel")){ var did=+b.getAttribute("data-tdel"); if(!confirm("내 부탁을 지울까요?")) return;
+      rq("POST","/api/ticket",{op:"del",id:did}).then(function(){ TK.items=TK.items.filter(function(x){ return x.id!==did; }); tkDraw(); }); return; }
+    if(b.hasAttribute("data-trep")){ var rid=+b.getAttribute("data-trep");
+      var rr=prompt("신고 이유를 골라 번호를 적어 주세요\n1 욕설·비하\n2 부정적인 말·괴롭힘\n3 판매·광고·돈 거래\n4 개인정보 노출\n5 기타","3"); if(rr==null) return;
+      var RS={"1":"욕설·비하","2":"괴롭힘","3":"판매·광고·돈 거래","4":"개인정보","5":"기타"};
+      rq("POST","/api/ticket",{op:"report",id:rid,reason:RS[String(rr).trim()]||"기타"}).then(function(){ TK.msg={ok:true,t:"신고했어요 · 신고가 쌓이면 글이 내려가요"}; tkDraw(); },function(er){ TK.msg={ok:false,t:er.msg||"신고하지 못했어요"}; tkDraw(); }); return; }
+  });
+
+  var SSUG=["파리 마카롱 사고 싶어","일본 한정판 과자","베트남 커피 원두","미국 브랜드 운동화"];
+  $("spSug").innerHTML=SSUG.map(function(s){ return '<button type="button" data-ssug="'+esc(s)+'">'+esc(s)+'</button>'; }).join("");
+  function spOpen(q){ pnOpen("sp"); if(q){ $("spQ").value=String(q).slice(0,200); $("spRes").hidden=true; } }
+  var SPB=false;
+  function spAsk(){ var q=($("spQ").value||"").trim(); if(SPB) return; if(!q){ spMsg(false,"무엇을 사고 싶은지 적어 주세요"); return; }
+    SPB=true; $("spGo").disabled=true; spMsg(true,"찾아보고 있어요… (10~20초)"); $("spRes").hidden=true;
+    rq("POST","/api/world",{op:"shop",q:q}).then(function(d){ SPB=false; $("spGo").disabled=false; $("spMsg").hidden=true; spDraw(q,d); },
+      function(er){ SPB=false; $("spGo").disabled=false; spMsg(false,er.login?"로그인이 필요해요 — coverfo 홈에서 로그인한 뒤 다시 열어 주세요":(er.msg||"찾지 못했어요")); }); }
+  function spMsg(ok,t){ var m=$("spMsg"); m.hidden=false; m.className="msg2 "+(ok?"ok":"no"); m.textContent=t; }
+  function spDraw(q,d){
+    var ko=d.kwKo||q, kw=d.kw||"";
+    var h='<div class="tx">'+esc(d.text||"")+'</div>';
+    if(d.where&&d.where.length) h+='<h4>🏬 살 수 있는 곳</h4>'+d.where.map(function(w){ return '<div class="wh2">'+(w.type?'<em>'+esc(w.type)+'</em>':'')+'<span>'+esc(w.name)+(w.why?'<small>'+esc(w.why)+'</small>':'')+'</span></div>'; }).join("");
+    if(d.how&&d.how.length) h+='<h4>🧭 한국에서 사는 법</h4><ol>'+d.how.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join("")+'</ol>';
+    h+='<h4>🔎 직접 찾아보기</h4><div class="lk"><a href="https://search.shopping.naver.com/search/all?query='+encodeURIComponent(ko)+'" target="_blank" rel="noopener">네이버 쇼핑 · '+esc(ko)+'</a>'+(kw?'<a class="l2" href="https://www.google.com/search?q='+encodeURIComponent(kw)+'" target="_blank" rel="noopener">구글 · '+esc(kw)+'</a>':'')+'<a class="l2" href="https://www.customs.go.kr" target="_blank" rel="noopener">관세청 · 통관 확인</a></div>';
+    $("spRes").innerHTML=h; $("spRes").hidden=false; setTimeout(function(){ try{ $("spRes").scrollIntoView({block:"start",behavior:"smooth"}); }catch(e){} },60);
+  }
+  $("spGo").addEventListener("click",spAsk);
+  $("spSug").addEventListener("click",function(e){ var b=e.target.closest&&e.target.closest("[data-ssug]"); if(b){ $("spQ").value=b.getAttribute("data-ssug"); $("spQ").focus(); } });
+  /* 주소로 바로 열기: /world/?tab=task (게시판 알림) · /world/?tab=shop&q=… · /world/?tab=lens */
+  try{ var sp0=new URLSearchParams(location.search), tb0=sp0.get("tab"); if(tb0==="task") tkOpen(); else if(tb0==="shop") spOpen(sp0.get("q")||""); else if(tb0==="lens") lensOpen(); }catch(e){}
 
   /* 포도랑 창에서 '로그인하기'를 누르면 홈으로 (홈에서 로그인) */
   document.addEventListener("click",function(e){ var t=e.target; if(t&&t.getAttribute&&t.getAttribute("data-a")==="login"){ e.stopPropagation(); nav("/"); } },true);
