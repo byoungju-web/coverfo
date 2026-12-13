@@ -116,7 +116,7 @@ footer{padding:16px 14px 28px;font-size:11.5px;color:var(--muted);border-top:1px
       <span class="chip" style="background:#E8FBF1;color:#0B6A58">🌍 서울 → 세계 · 부탁 게시판</span>
       <h1>서울에서 파리 마카롱 사 줘<br><span>세계에 부탁하고,</span><br>사는 길은 사주는 비서가.</h1>
       <p>부탁은 한 줄로 올리고 댓글로 같이 이야기해요. 직접 사려면 🛍 사주는 비서가 살 곳과 한국에서 사는 법을 찾아 줘요.</p>
-      <div class="btns"><a href="#req" class="bp">지금 부탁하기 ›</a><a href="/world/?tab=shop" class="bg">🛍 사주는 비서</a></div>
+      <div class="btns"><a href="#req" class="bp">지금 부탁하기 ›</a><a href="/world/shop/#buyer" class="bg">🛍 사주는 비서</a></div>
       <div class="warn">지금은 <b>부탁 올리기 · 댓글 · 사주는 비서</b>까지 쓸 수 있어요. 현지 비서가 대신 사 주는 대행 · 에스크로 결제 · 정산은 <b>준비 중</b>이라 coverfo 에서 돈이 오가지 않아요.</div>
     </section>
 
@@ -239,7 +239,7 @@ footer{padding:16px 14px 28px;font-size:11.5px;color:var(--muted);border-top:1px
     if(b.hasAttribute("data-kind")){ R.kind=b.getAttribute("data-kind"); drawForm(); return; } });
   $("kindsB").innerHTML=KINDS.map(function(k){ return '<button type="button" class="card" data-kb="'+k[0]+'" style="text-align:left;font:inherit;color:inherit"><div class="em">'+k[1]+'</div><b>'+k[2]+'</b><p>'+k[3]+'</p></button>'; }).join("");
   $("kindsB").addEventListener("click",function(e){ var b=e.target.closest&&e.target.closest("[data-kb]"); if(!b) return; R.kind=b.getAttribute("data-kb"); drawForm(); $("req").scrollIntoView({behavior:"smooth"}); });
-  function shopUrl(q){ return "/world/?tab=shop&q="+encodeURIComponent(String(q||"").slice(0,200)); }
+  function shopUrl(q){ return "/world/shop/?q="+encodeURIComponent(String(q||"").slice(0,200)); }   /* v695 사주는 비서는 /world/shop/ 으로 옮김 */
   $("toShop").addEventListener("click",function(){ var it=$("fItem").value.trim(); location.href=shopUrl(it?city()+" "+it+" 사고 싶어":""); });
 
   /* ── 부탁 피드 (기존 🤝 부탁 게시판 · board=wtask) ── */

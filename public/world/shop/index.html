@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>🛍 World Shop · 같이 사기 · coverfo</title>
+<!-- coverfo 🛍 World Shop — public/world/shop/index.html (v695 · 2026-12-13)
+     · 보내 주신 coverfo.com/world/shop 시안 모양 (머리줄 · 소개 · 카테고리 · Live Group Buys · 가격 비교 · 내 목록 · 진행 방법 · 안전 · 만들기 창)
+     · 같이 사기 = '관심 모으기': 사고 싶은 물건을 올리고(/api/ticket board=wshop · 한 줄 120자) 다른 사람은 🙋 나도 살래(♥ · 한 사람 1번)로 관심을 모음
+       돈 · 주문 · 결제 · 대행 · 배송은 없음 (공동구매 결제·현지 비서 구매·에스크로는 준비 중으로만 표시)
+     · 기존 것 채움: 🛍 사주는 비서(/api/world op=shop · 살 곳 · 한국에서 사는 법 · 검색어 · 0.5 크레딧 — /world 화면에서 옮김) · 🤝 World Task 부탁 게시판 연결
+     · 사실과 같게: 시안의 가짜 공구(포켓몬 68/100명 등) · 'LIVE 2,418명' · '배송비 1/10 · 25,000→2,500원 · 22,500원 절약' · 'AI 가격 분석(한국·일본·미국 가격)'
+       · 가짜 주문(#WS-2841) · '수수료 8%' · '에스크로 · 가짜 상품 전액 환불 · 비서 검증' · '500M' · 배포 안내는 넣지 않음
+     · 결제 · 충전 코드는 건드리지 않는다 -->
+<meta name="theme-color" content="#FFF9F2">
+<style>
+:root{--surface:#FFF9F2;--ink:#1E2A32;--muted:#66757F;--primary:#FF5A3C;--primary2:#FF8A3D;--teal:#00B6A6;--blue:#2D7DFF;--yellow:#FFC531;--line:#FFE3D6;--mint:#E8FFF8;--blush:#FFF0EB}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;padding:0;background:#1E2A32}
+body{font-family:"Noto Sans KR",system-ui,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit}button{cursor:pointer}
+.app{margin:0 auto;min-height:100dvh;width:100%;max-width:430px;background:var(--surface)}
+header{position:sticky;top:0;z-index:30;background:rgba(255,249,242,.95);border-bottom:1px solid var(--line);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.top{display:flex;align-items:center;gap:8px;padding:10px 12px}
+.lg{width:36px;height:36px;border-radius:12px;background:var(--primary);color:#fff;display:grid;place-items:center;font-weight:900;font-size:17px;flex:none}
+.tt{flex:1;min-width:0}.tt b{display:block;font-size:14.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tt b i{font-style:normal;color:var(--primary)}.tt small{font-size:11px;color:var(--muted)}
+.xb{width:36px;height:36px;border:0;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.1);display:grid;place-items:center;flex:none}
+nav{display:flex;gap:12px;overflow-x:auto;padding:0 12px 9px;scrollbar-width:none;font-size:12.5px;font-weight:800;white-space:nowrap}nav::-webkit-scrollbar{display:none}nav a{text-decoration:none;color:#3A4A55}
+main{padding:12px 12px 40px}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;background:#fff;border:1px solid var(--line);padding:4px 10px;font-size:12px;font-weight:800;color:var(--primary)}
+h1{margin:12px 0 0;font-size:28px;line-height:1.15;font-weight:900;letter-spacing:-.04em}h1 span{color:var(--primary)}
+.lead{margin:10px 0 0;font-size:14px;line-height:1.65;color:#3A4A55}
+.hb{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.bp{border:0;border-radius:999px;background:var(--primary);color:#fff;padding:12px 16px;font-weight:800;font-size:14px;box-shadow:0 10px 20px -10px rgba(255,90,60,.8);text-decoration:none}
+.bo{border:2px solid var(--ink);border-radius:999px;background:#fff;color:var(--ink);padding:10px 15px;font-weight:800;font-size:14px;text-decoration:none}
+.stat{margin-top:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.stat div{border-radius:16px;background:#fff;border:1px solid var(--line);padding:10px 6px;text-align:center}.stat b{display:block;font-size:15px;font-weight:900}.stat small{display:block;margin-top:2px;font-size:11px;color:var(--muted)}
+.card{border-radius:22px;background:#fff;border:1px solid var(--line);overflow:hidden}
+.cmp .ch{background:#FFEDE6;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;font-size:13.5px;font-weight:800}.cmp .ch span{background:#fff;border-radius:999px;padding:2px 8px;font-size:11px}
+.cmp .cb{padding:12px 14px;font-size:13px;line-height:1.6;color:#3A4A55}
+.cmp .row{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-top:1px dashed var(--line)}.cmp .row:first-child{border-top:0}
+.tip{margin-top:8px;border-radius:14px;background:var(--mint);padding:10px;font-size:12.5px;line-height:1.55}
+.cats{margin-top:18px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.cats::-webkit-scrollbar{display:none}
+.cats button{flex:none;border:1px solid var(--line);border-radius:999px;background:#fff;padding:8px 13px;font-size:13px;font-weight:800;color:var(--ink)}
+.cats button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+h2{margin:24px 0 0;font-size:22px;font-weight:900;letter-spacing:-.03em}
+.sub{margin:4px 0 0;font-size:13px;color:var(--muted);line-height:1.55}
+.shd{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+.yb{flex:none;border:0;border-radius:999px;background:var(--yellow);padding:8px 12px;font-size:13px;font-weight:900;color:var(--ink)}
+.sorts{display:flex;gap:6px;margin-top:10px}.sorts button{border:0;border-radius:999px;background:#fff;padding:6px 11px;font-size:12px;font-weight:800;color:#4B4660;box-shadow:0 1px 2px rgba(0,0,0,.05)}.sorts button.on{background:var(--ink);color:#fff}
+.list{margin-top:10px;display:grid;gap:12px}
+.gb .gh{padding:14px;display:flex;justify-content:space-between;align-items:flex-start}
+.gb .em{font-size:46px;line-height:1}.gb .fl{text-align:right}.gb .fl b{display:block;font-size:22px}.gb .fl span{display:inline-block;margin-top:3px;background:#fff;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800}
+.gb .gbd{padding:0 14px 14px}
+.tags{display:flex;gap:5px;flex-wrap:wrap}.tags span{border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800}
+.gb h3{margin:8px 0 0;font-size:17px;font-weight:900;line-height:1.35;word-break:break-word}
+.gb .ds{margin:4px 0 0;font-size:13px;color:var(--muted);line-height:1.5;word-break:break-word}
+.gb .pr{margin-top:10px;display:flex;justify-content:space-between;font-size:13px;font-weight:800}.gb .pr b{color:var(--primary)}
+.gb .pb{margin-top:5px;height:9px;border-radius:99px;background:#FFE9DF;overflow:hidden}.gb .pb i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#FF5A3C,#FF8A3D);transition:width .5s}
+.gb .ft{margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.gb .ft small{display:block;font-size:11px;color:var(--muted)}.gb .ft b{font-size:18px;font-weight:900}
+.gb .by{font-size:11.5px;color:var(--muted);text-align:right}
+.gb .act{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap}
+.gb .join{flex:1;border:0;border-radius:999px;background:var(--primary);color:#fff;padding:11px;font-size:14px;font-weight:900}
+.gb .join.on{background:var(--teal)}
+.gb .sm{border:1px solid var(--line);border-radius:999px;background:#fff;padding:9px 11px;font-size:12.5px;font-weight:800;color:var(--ink)}
+.empty{padding:18px;text-align:center;font-size:13px;color:var(--muted);border:1px dashed #f0c9b8;border-radius:18px;background:#fff}
+.more{display:block;margin:12px auto 0;border:1px solid var(--line);border-radius:999px;background:#fff;padding:9px 16px;font-weight:800}
+.sec{margin-top:12px;border-radius:22px;background:#fff;border:1px solid var(--line);padding:14px}
+.sec h3{margin:0;font-size:16px;font-weight:900}
+.sec textarea,.sec input.in{width:100%;margin-top:8px;border:1.5px solid var(--line);border-radius:14px;padding:11px 12px;font-size:14px;outline:none;resize:none;background:#fff;color:var(--ink)}
+.sec textarea:focus,.sec input.in:focus{border-color:var(--blue)}
+.sug{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px}.sug button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 10px;font-size:12.5px;font-weight:800;color:var(--ink)}
+.r2{display:flex;align-items:center;gap:8px;margin-top:8px}.r2 span{flex:1;font-size:12px;color:var(--muted)}
+.msg{margin:8px 0 0;font-size:13px;font-weight:700}.msg.ok{color:#0E8A55}.msg.no{color:#C0392B}
+.res .tx{font-size:14px;line-height:1.65;white-space:pre-wrap;margin-top:10px}
+.res h4{margin:14px 0 6px;font-size:13.5px;font-weight:900}
+.res .wh{display:flex;gap:8px;padding:9px 0;border-top:1px dashed var(--line)}.res .wh:first-of-type{border-top:0}
+.res .wh em{flex:none;font-style:normal;border-radius:999px;background:#E8F0FF;color:var(--blue);font-size:11px;font-weight:800;padding:3px 8px;height:fit-content}
+.res .wh span{font-size:13.5px;line-height:1.5}.res .wh small{display:block;color:var(--muted);font-size:12px}
+.res ol{margin:0;padding-left:20px;font-size:13.5px;line-height:1.6}
+.lk{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.lk a{border-radius:999px;background:var(--ink);color:#fff;text-decoration:none;padding:9px 13px;font-size:12.5px;font-weight:800}.lk a.l2{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.tabs{display:inline-flex;margin-top:10px;border:1px solid var(--line);border-radius:999px;background:#fff;padding:3px}.tabs button{border:0;border-radius:999px;background:none;padding:6px 12px;font-size:12.5px;font-weight:800;color:var(--ink)}.tabs button.on{background:var(--ink);color:#fff}
+.mine{margin-top:10px;display:grid;gap:8px}.mine div{border-radius:16px;border:1px solid var(--line);background:#fff;padding:11px 12px;display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13.5px}
+.mine div b{word-break:break-word}.mine div span{flex:none;border-radius:999px;background:var(--mint);color:#0a7f74;padding:3px 9px;font-size:11.5px;font-weight:800}
+.how{border-radius:22px;background:var(--ink);color:#fff;padding:14px;margin-top:12px}
+.how h3{margin:0;font-size:18px;font-weight:900}
+.how ol{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.how li{display:flex;gap:10px;align-items:center;border-radius:14px;background:rgba(255,255,255,.1);padding:10px;font-size:13px;line-height:1.5}
+.how li .n{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--yellow);color:#000;font-weight:900}
+.how li em{flex:none;margin-left:auto;font-style:normal;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800}
+.how li em.on{background:#C9F5E9;color:#0a6b5f}.how li em.soon{background:rgba(255,255,255,.2);color:#fff}
+.safe{margin-top:12px;border-radius:22px;background:#fff;border:1px solid var(--line);padding:14px}.safe h3{margin:0;font-size:17px;font-weight:900}
+.safe li{font-size:13px;line-height:1.6;margin-top:4px}.safe ul{margin:6px 0 0;padding-left:18px}
+.cta{margin-top:14px;border-radius:22px;background:linear-gradient(90deg,#FF5A3C,#FF8A3D);color:#fff;padding:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.cta b{font-size:17px;font-weight:900}.cta p{margin:3px 0 0;font-size:12.5px;opacity:.9}
+.cta button{border:0;border-radius:999px;background:#fff;color:var(--primary);padding:10px 15px;font-weight:900}
+.md{position:fixed;inset:0;z-index:50;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.5)}
+.md.on{display:flex}
+.md .bx{width:100%;max-width:430px;max-height:92dvh;overflow:auto;background:#fff;border-radius:24px 24px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+.md h2{margin:0;font-size:19px}.md label{display:block;margin-top:12px;font-size:13px;font-weight:800}
+.md input,.md select{width:100%;margin-top:5px;border:1px solid #e6d8cf;border-radius:12px;padding:11px 12px;font-size:14px;background:#fff;color:var(--ink)}
+.md .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.md .pv{margin-top:12px;border-radius:14px;background:var(--surface);padding:10px 12px;font-size:13px;line-height:1.5;word-break:break-word}
+.md .pv small{display:block;color:var(--muted);font-size:11.5px;margin-top:3px}
+.md .bt{margin-top:12px;display:flex;gap:8px}.md .bt button{flex:1;border-radius:999px;padding:12px;font-weight:900;font-size:14px}
+.md .c1{border:1px solid #e6d8cf;background:#fff;color:var(--ink)}.md .c2{border:0;background:var(--ink);color:#fff}.md .c2:disabled{opacity:.5}
+.md .nt{margin:8px 0 0;font-size:11.5px;color:var(--muted);text-align:center;line-height:1.5}
+.prof label{display:flex;align-items:center;gap:6px;font-weight:700}
+footer{border-top:1px solid var(--line);padding:16px 12px 26px;text-align:center;font-size:11.5px;color:var(--muted)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="top"><span class="lg" aria-hidden="true">W</span><div class="tt"><b>coverfo.com<i>/world/shop</i></b><small>World Shop · 같이 사기 · 사주는 비서</small></div><button type="button" class="xb" id="x" aria-label="닫기"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+    <nav><a href="#live">같이 사기</a><a href="#buyer">🛍 사주는 비서</a><a href="#cmp">가격 비교</a><a href="#mine">내 목록</a><a href="#how">진행 방법</a><a href="#safety">안전</a></nav>
+  </header>
+  <main>
+    <section>
+      <span class="pill">✨ 같이 사고 싶은 사람 모으기</span>
+      <h1>일본 한정 굿즈,<br>혼자 사기 어렵다면<br><span>같이 살 사람</span>부터 모아요</h1>
+      <p class="lead">사고 싶은 물건을 올리면 같은 걸 찾는 사람이 🙋 나도 살래로 모여요. 살 곳과 한국에서 사는 법은 🛍 사주는 비서가 찾아 줘요.</p>
+      <div class="hb"><a href="#live" class="bp">같이 사기 둘러보기 →</a><button type="button" class="bo" data-open="create">+ 같이 사기 올리기</button></div>
+      <div class="stat"><div><b>🙋 무료</b><small>올리기 · 나도 살래</small></div><div><b>0.5</b><small>사주는 비서 한 번</small></div><div><b>준비 중</b><small>공동구매 결제</small></div></div>
+    </section>
+
+    <section class="card cmp" style="margin-top:14px">
+      <div class="ch">📦 같이 사면 무엇이 좋을까요? <span>혼자 vs 같이</span></div>
+      <div class="cb">
+        <div class="row">🧍 <span><b>혼자 사면</b> 국제 배송비·배송대행 수수료를 혼자 다 내요. 한정 수량은 1인 구매 제한에 걸리기도 해요.</span></div>
+        <div class="row">👥 <span><b>같이 사면</b> 한 번에 묶어 보내 배송비를 나눌 수 있어요. 얼마나 아끼는지는 상품·무게·배송 방법마다 달라요.</span></div>
+        <div class="tip">💡 지금은 <b>같이 살 사람 모으기</b>까지 돼요. 모은 뒤 한 번에 사고 나눠 보내는 공동구매(결제·현지 구매·배송)는 준비 중이에요.</div>
+      </div>
+    </section>
+
+    <div class="cats" id="cats"></div>
+
+    <section id="live">
+      <div class="shd"><div><h2>Live Group Buys</h2><p class="sub">실제로 올라온 같이 사기만 보여요. 🙋 를 누르면 관심이 모여요.</p></div><button type="button" class="yb" data-open="create">＋ 올리기</button></div>
+      <div class="sorts" id="sorts"><button type="button" data-sort="new" class="on">최신순</button><button type="button" data-sort="top">🙋 많은 순</button></div>
+      <p class="msg" id="lmsg" hidden></p>
+      <div class="list" id="list"></div>
+      <button type="button" class="more" id="more" hidden>더 보기</button>
+    </section>
+
+    <section id="buyer">
+      <h2>🛍 사주는 비서</h2>
+      <p class="sub">사고 싶은 걸 한국말로 적으면 살 곳 · 한국에서 사는 법(직구·배송대행·현지에서) · 검색어를 알려 줘요.</p>
+      <div class="sec">
+        <h3>무엇을 사고 싶어요?</h3>
+        <textarea id="spQ" rows="2" maxlength="200" placeholder="예) 파리 마카롱 6개입 2상자 사고 싶어"></textarea>
+        <div class="sug" id="spSug"></div>
+        <div class="r2"><span>1번에 0.5 크레딧 · 저장하지 않아요</span><button type="button" class="bp" id="spGo" style="padding:10px 15px">🛍 찾아 줘</button></div>
+        <p class="msg" id="spMsg" hidden></p>
+      </div>
+      <div class="sec res" id="spRes" hidden></div>
+    </section>
+
+    <section id="cmp">
+      <h2>Price Compare · 어디서 사는 게 쌀까?</h2>
+      <p class="sub">가격을 지어내지 않아요. 같은 이름으로 각 나라 쇼핑몰을 바로 찾아볼 수 있게 열어 드려요.</p>
+      <div class="sec">
+        <input class="in" id="pcQ" maxlength="60" placeholder="상품 이름 (예: 포켓몬 피규어)">
+        <div class="lk" id="pcL"><a class="l2" href="#" data-pc="kr">🇰🇷 네이버 쇼핑</a><a class="l2" href="#" data-pc="jp">🇯🇵 아마존 재팬</a><a class="l2" href="#" data-pc="us">🇺🇸 아마존 미국</a><a class="l2" href="#" data-pc="g">🌍 구글 쇼핑</a></div>
+        <p class="sub" style="margin-top:8px">값은 각 쇼핑몰에서 확인하세요. 관세·부가세는 <a href="https://www.customs.go.kr" target="_blank" rel="noopener" style="color:var(--blue);font-weight:800">관세청</a>에서 확인해요.</p>
+      </div>
+    </section>
+
+    <section id="mine">
+      <div class="shd"><h2>My List · 내 목록</h2></div>
+      <div class="tabs" id="mtabs"><button type="button" data-mt="liked" class="on">🙋 나도 살래 누른 것</button><button type="button" data-mt="mine">내가 올린 것</button></div>
+      <div class="mine" id="mineL"></div>
+    </section>
+
+    <section id="how">
+      <div class="how"><h3>How it works</h3><ol>
+        <li><span class="n">1</span><span>사고 싶은 물건 올리기</span><em class="on">지금</em></li>
+        <li><span class="n">2</span><span>같은 걸 찾는 사람 모으기 (🙋 나도 살래)</span><em class="on">지금</em></li>
+        <li><span class="n">3</span><span>🛍 사주는 비서로 살 곳·사는 법 찾기</span><em class="on">지금</em></li>
+        <li><span class="n">4</span><span>현지에서 한 번에 사기 (공동구매 결제)</span><em class="soon">준비 중</em></li>
+        <li><span class="n">5</span><span>나눠서 배송</span><em class="soon">준비 중</em></li>
+      </ol></div>
+    </section>
+
+    <section id="safety" class="safe">
+      <h3>🛡️ 안전하게</h3>
+      <ul>
+        <li><b>돈이 오가지 않아요</b> — 지금은 관심 모으기만 해요. 개인끼리 돈을 보내지 마세요.</li>
+        <li><b>판매·연락처 막기</b> — 판매 글·연락처·계좌·링크·선입금은 올라가지 않아요.</li>
+        <li><b>신고</b> — ⋯ 로 신고할 수 있고, 신고가 쌓이면 글이 내려가요.</li>
+        <li style="color:var(--muted)"><b>에스크로 결제 · 정품 확인 · 현지 비서 확인</b> — 공동구매가 열릴 때 함께 만들어요 (준비 중)</li>
+      </ul>
+    </section>
+
+    <div class="cta"><div><b>사고 싶은 게 있으면, 먼저 올려 보세요.</b><p>같은 걸 찾는 사람이 이미 있을지도 몰라요.</p></div><button type="button" data-open="create">＋ 같이 사기 올리기</button></div>
+    <div class="cta" style="background:linear-gradient(90deg,#17233b,#2f4b8a)"><div><b>🤝 대신 사 줄 사람을 찾고 있나요?</b><p>World Task 부탁 게시판에 올리고 댓글로 이야기해요.</p></div><a href="/world/task/" style="border-radius:999px;background:#fff;color:#17233b;padding:10px 15px;font-weight:900;text-decoration:none">부탁하러 가기</a></div>
+  </main>
+  <footer>coverfo.com/world/shop · World Shop — 같이 살 사람 모으기 · 사주는 비서 · 공동구매 결제는 준비 중</footer>
+</div>
+
+<div class="md" id="mdC" role="dialog" aria-modal="true" aria-label="같이 사기 올리기"><div class="bx" id="mdCb">
+  <h2>Create Group Buy<br><small style="font-size:13px;font-weight:600;color:var(--muted)">같이 사기 올리기</small></h2>
+  <div id="cForm">
+    <label>상품 이름<input id="cName" maxlength="40" placeholder="예) 오사카 한정 키링 세트"></label>
+    <div class="g2"><label>사는 나라<select id="cCountry"></select></label><label>카테고리<select id="cCat"></select></label></div>
+    <div class="g2"><label>목표 인원<input id="cTarget" type="number" min="2" max="500" value="20"></label><label>예상 가격 (원 · 선택)<input id="cPrice" type="number" min="0" placeholder="29000"></label></div>
+    <label>설명 (선택)<input id="cDesc" maxlength="30" placeholder="한정 이유 · 구성 등"></label>
+    <div class="pv" id="cPv"></div>
+  </div>
+  <div id="cGate"></div>
+  <p class="msg" id="cMsg" hidden></p>
+  <div class="bt"><button type="button" class="c1" data-close="mdC">취소</button><button type="button" class="c2" id="cGo">같이 사기 올리기</button></div>
+  <p class="nt">돈·주문은 오가지 않아요 (관심 모으기). 판매 글·연락처·링크는 올라가지 않아요.<br>지금 접속한 나라의 말로 써야 올라가요 (한국에서는 한글).</p>
+</div></div>
+<script src="/cf-board.js?v=1"></script>
+<script>
+(function(){
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(m){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]; }); }
+  function money(n){ return new Intl.NumberFormat("ko-KR").format(Math.round(n))+"원"; }
+  function ago(s){ var t=Date.parse(s); if(!t) return ""; var m=Math.floor((Date.now()-t)/6e4); if(m<1) return "방금"; if(m<60) return m+"분 전"; var h=Math.floor(m/60); if(h<24) return h+"시간 전"; return Math.floor(h/24)+"일 전"; }
+  function token(){
+    try{ var P=window.parent, c=P&&P!==window&&P.__cfSbClient; if(c&&c.auth&&c.auth.getSession) return c.auth.getSession().then(function(r){ var s=r&&r.data&&r.data.session; return s?s.access_token:null; }); }catch(e){}
+    try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var t=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)); if(t) return Promise.resolve(t); } } }catch(e){}
+    return Promise.resolve(null);
+  }
+  function rq(method,path,body){ return token().then(function(t){ if(!t&&method!=="GET") throw {login:1}; var h={}; if(t) h.Authorization="Bearer "+t; if(body!=null) h["Content-Type"]="application/json";
+    return fetch(path,{method:method,headers:h,body:body==null?undefined:JSON.stringify(body)}).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(r.status===401) throw {login:1,msg:j.error}; if((!r.ok||j.error)&&j.ok!==true) throw {msg:j.error||("오류 "+r.status),j:j}; return j; }); }); }); }
+
+  var CO={"한국":"🇰🇷","일본":"🇯🇵","프랑스":"🇫🇷","미국":"🇺🇸","중국":"🇨🇳","태국":"🇹🇭","영국":"🇬🇧","베트남":"🇻🇳","이탈리아":"🇮🇹","독일":"🇩🇪","대만":"🇹🇼"};
+  var CATS=[["전체","🌍"],["굿즈","🧸"],["뷰티","💄"],["스니커즈","👟"],["식품","🍜"],["전자기기","🎧"],["패션","👕"],["기타","📦"]];
+  var CC={"굿즈":"#FFF0EB","뷰티":"#FFF2F7","스니커즈":"#EEF2FF","식품":"#FFF8E1","전자기기":"#E8F0FF","패션":"#F1EFFF","기타":"#E8FFF8"};
+  function catIc(c){ for(var i=0;i<CATS.length;i++) if(CATS[i][0]===c) return CATS[i][1]; return "📦"; }
+  /* 한 줄: [나라 · 카테고리] 상품 · 목표 N명 · 예상 29,000원 · 설명 */
+  function parse(body){ var m=/^\[([^\]·]+?) · ([^\]]+?)\] (.+?)(?: · 목표 (\d+)명)?(?: · 예상 ([\d,]+)원)?(?: · (.+))?$/.exec(String(body||""));
+    if(!m) return {raw:body}; return {country:m[1],cat:m[2],name:m[3],target:+m[4]||0,price:m[5]?+m[5].replace(/,/g,""):0,desc:m[6]||""}; }
+
+  var S={items:[],me:null,sort:"new",cat:"전체",loaded:false,more:false,err:"",mt:"liked"};
+  function load(more){ var q="/api/ticket?board=wshop&view=all&sort="+S.sort+(more&&S.items.length&&S.sort==="new"?"&before="+S.items[S.items.length-1].id:"");
+    return rq("GET",q).then(function(j){ S.me=j.me; S.items=more?S.items.concat(j.items||[]):(j.items||[]); S.more=!!j.more; S.loaded=true; S.err=""; draw(); },function(er){ S.loaded=true; S.err=er.msg||"불러오지 못했어요"; draw(); }); }
+  function lmsg(ok,t){ var m=$("lmsg"); m.hidden=!t; m.className="msg "+(ok?"ok":"no"); m.textContent=t||""; }
+  function card(x){ var p=parse(x.body), tg=p.target||0, pct=tg?Math.min(100,Math.round(x.likes*100/tg)):0;
+    if(p.raw!=null) p={country:"",cat:"기타",name:x.body,target:0,price:0,desc:""};
+    return '<article class="card gb"><div class="gh" style="background:'+(CC[p.cat]||"#E8FFF8")+'"><span class="em">'+catIc(p.cat)+'</span><span class="fl"><b>'+(CO[p.country]||"🌍")+'</b><span>'+esc(p.country||"세계")+'</span></span></div><div class="gbd">'
+      +'<div class="tags"><span style="background:var(--blush);color:var(--primary)">관심 모으는 중</span><span style="background:#f1f1f1">'+esc(p.cat)+'</span></div>'
+      +'<h3>'+esc(p.name)+'</h3>'+(p.desc?'<p class="ds">'+esc(p.desc)+'</p>':'')
+      +'<div class="pr"><span>🙋 '+x.likes+(tg?'/'+tg:'')+'명 관심</span>'+(tg?'<b>'+pct+'%</b>':'')+'</div>'+(tg?'<div class="pb"><i style="width:'+pct+'%"></i></div>':'')
+      +'<div class="ft"><div><small>올린 사람이 적은 예상 가격</small><b>'+(p.price?money(p.price):"-")+'</b></div><div class="by">'+esc(x.nick)+' · '+esc(ago(x.at))+'</div></div>'
+      +'<div class="act"><button type="button" class="join'+(x.liked?" on":"")+'" data-like="'+x.id+'" aria-pressed="'+(x.liked?"true":"false")+'">'+(x.liked?"✓ 나도 살래 누름":"🙋 나도 살래")+'</button><button type="button" class="sm" data-cm="'+x.id+'">💬 '+(x.cmts||0)+'</button><button type="button" class="sm" data-buy="'+x.id+'">🛍 사는 법</button><button type="button" class="sm" data-'+(x.mine?"del":"rep")+'="'+x.id+'" aria-label="'+(x.mine?"내 글 지우기":"신고하기")+'">'+(x.mine?"🗑":"⋯")+'</button></div></div></article>'; }
+  function draw(){
+    $("cats").innerHTML=CATS.map(function(c){ return '<button type="button" data-cat="'+c[0]+'"'+(S.cat===c[0]?' class="on"':'')+'>'+c[1]+' '+c[0]+'</button>'; }).join("");
+    [].forEach.call(document.querySelectorAll("[data-sort]"),function(b){ b.classList.toggle("on",b.getAttribute("data-sort")===S.sort); });
+    var L=S.items.filter(function(x){ if(S.cat==="전체") return true; var p=parse(x.body); return (p.cat||"기타")===S.cat; });
+    $("list").innerHTML=!S.loaded?'<div class="empty">불러오는 중…</div>':S.err&&!S.items.length?'<div class="empty">'+esc(S.err)+'</div>':!L.length?'<div class="empty">'+(S.cat==="전체"?"아직 올라온 같이 사기가 없어요.":"이 카테고리의 같이 사기가 아직 없어요.")+'<br>첫 번째로 올려 보세요!</div>':L.map(card).join("");
+    $("more").hidden=!S.more||S.sort!=="new";
+    drawMine();
+  }
+  function drawMine(){
+    [].forEach.call(document.querySelectorAll("[data-mt]"),function(b){ b.classList.toggle("on",b.getAttribute("data-mt")===S.mt); });
+    var me=S.me||{};
+    if(!me.login){ $("mineL").innerHTML='<div class="empty">로그인하면 내 목록이 보여요.</div>'; return; }
+    var L=S.items.filter(function(x){ return S.mt==="mine"?x.mine:x.liked; });
+    $("mineL").innerHTML=L.length?L.map(function(x){ var p=parse(x.body); return '<div><b>'+esc(p.name||x.body)+'</b><span>🙋 '+x.likes+(p.target?'/'+p.target:'')+'명</span></div>'; }).join(""):'<div class="empty">'+(S.mt==="mine"?"내가 올린 같이 사기가 아직 없어요.":"아직 🙋 나도 살래를 누른 게 없어요.")+'</div>';
+  }
+
+  /* 올리기 창 */
+  $("cCountry").innerHTML=Object.keys(CO).map(function(k){ return '<option value="'+k+'"'+(k==="일본"?" selected":"")+'>'+CO[k]+' '+k+'</option>'; }).join("");
+  $("cCat").innerHTML=CATS.slice(1).map(function(c){ return '<option value="'+c[0]+'">'+c[1]+' '+c[0]+'</option>'; }).join("");
+  function body(){ var n=$("cName").value.trim().replace(/[\[\]·]/g," ").replace(/\s+/g," "); if(!n) return "";
+    var t=Math.max(2,Math.min(500,parseInt($("cTarget").value,10)||0)), pr=Math.max(0,parseInt($("cPrice").value,10)||0), d=$("cDesc").value.trim().replace(/·/g," ");
+    return ("["+$("cCountry").value+" · "+$("cCat").value+"] "+n+" · 목표 "+t+"명"+(pr?" · 예상 "+new Intl.NumberFormat("ko-KR").format(pr)+"원":"")+(d?" · "+d:"")).slice(0,120); }
+  function drawC(){ var b=body(); $("cPv").innerHTML='<b>올라갈 한 줄</b><br>'+esc(b||"(상품 이름을 적어 주세요)")+'<small>'+b.length+'/120</small>';
+    var me=S.me||{}, g="";
+    if(!me.login) g='<p class="msg no">로그인하면 올릴 수 있어요. coverfo 홈에서 로그인한 뒤 다시 열어 주세요.</p>';
+    else if(!me.has_profile||me.age_ok===null) g='<div class="prof" style="margin-top:12px"><label style="display:block">게시판에 보일 닉네임 (다른 포도야 게시판과 같음)<input id="nick" maxlength="12" placeholder="한글·영문·숫자 2~12글자"></label><label><input type="checkbox" id="age" style="width:auto;margin:0"> 만 14세 이상이에요</label><button type="button" class="bp" id="prof" style="margin-top:8px;padding:10px 14px">닉네임 정하기</button></div>';
+    else if(me.age_ok===false) g='<p class="msg no">만 14세 미만은 올리기·🙋 를 할 수 없어요.</p>';
+    $("cGate").innerHTML=g; $("cGo").disabled=!(me.login&&me.has_profile&&me.age_ok); }
+  ["cName","cTarget","cPrice","cDesc","cCountry","cCat"].forEach(function(id){ $(id).addEventListener("input",drawC); $(id).addEventListener("change",drawC); });
+  function cmsg(ok,t){ var m=$("cMsg"); m.hidden=!t; m.className="msg "+(ok?"ok":"no"); m.textContent=t||""; }
+  function openM(id){ $(id).classList.add("on"); if(id==="mdC"){ cmsg(true,""); drawC(); } }
+  function closeM(id){ $(id).classList.remove("on"); }
+
+  /* 🛍 사주는 비서 (기존 /world 의 World Shop 창에서 옮김) */
+  var SSUG=["파리 마카롱 사고 싶어","일본 한정판 과자","베트남 커피 원두","미국 브랜드 운동화"];
+  $("spSug").innerHTML=SSUG.map(function(s){ return '<button type="button" data-ssug="'+esc(s)+'">'+esc(s)+'</button>'; }).join("");
+  var SPB=false;
+  function spMsg(ok,t){ var m=$("spMsg"); m.hidden=!t; m.className="msg "+(ok?"ok":"no"); m.textContent=t||""; }
+  function spAsk(){ var q=($("spQ").value||"").trim(); if(SPB) return; if(!q){ spMsg(false,"무엇을 사고 싶은지 적어 주세요"); return; }
+    SPB=true; $("spGo").disabled=true; spMsg(true,"찾아보고 있어요… (10~20초)"); $("spRes").hidden=true;
+    rq("POST","/api/world",{op:"shop",q:q}).then(function(d){ SPB=false; $("spGo").disabled=false; spMsg(true,""); spDraw(q,d); },
+      function(er){ SPB=false; $("spGo").disabled=false; spMsg(false,er.login?"로그인이 필요해요 — coverfo 홈에서 로그인한 뒤 다시 열어 주세요":(er.msg||"찾지 못했어요")); }); }
+  function spDraw(q,d){ var ko=d.kwKo||q, kw=d.kw||"";
+    var h='<h3>🛍 찾은 것</h3><div class="tx">'+esc(d.text||"")+'</div>';
+    if(d.where&&d.where.length) h+='<h4>🏬 살 수 있는 곳</h4>'+d.where.map(function(w){ return '<div class="wh">'+(w.type?'<em>'+esc(w.type)+'</em>':'')+'<span>'+esc(w.name)+(w.why?'<small>'+esc(w.why)+'</small>':'')+'</span></div>'; }).join("");
+    if(d.how&&d.how.length) h+='<h4>🧭 한국에서 사는 법</h4><ol>'+d.how.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join("")+'</ol>';
+    h+='<h4>🔎 직접 찾아보기</h4><div class="lk"><a href="https://search.shopping.naver.com/search/all?query='+encodeURIComponent(ko)+'" target="_blank" rel="noopener">네이버 쇼핑 · '+esc(ko)+'</a>'+(kw?'<a class="l2" href="https://www.google.com/search?q='+encodeURIComponent(kw)+'" target="_blank" rel="noopener">구글 · '+esc(kw)+'</a>':'')+'<a class="l2" href="https://www.customs.go.kr" target="_blank" rel="noopener">관세청 · 통관 확인</a></div>'
+      +'<p class="sub" style="margin-top:10px">🤖 AI 가 알려 주는 정보예요 · coverfo 는 대신 사 주거나 결제·배송하지 않아요 · 가격·배송비는 쇼핑몰에서 확인하세요</p>';
+    $("spRes").innerHTML=h; $("spRes").hidden=false; setTimeout(function(){ try{ $("spRes").scrollIntoView({block:"start",behavior:"smooth"}); }catch(e){} },60); }
+  $("spGo").addEventListener("click",spAsk);
+  function toBuyer(q){ $("spQ").value=String(q||"").slice(0,200); $("buyer").scrollIntoView({behavior:"smooth"}); }
+
+  /* 가격 비교 = 각 나라 쇼핑몰 검색 열기 (값을 만들지 않음) */
+  var PC={kr:"https://search.shopping.naver.com/search/all?query=",jp:"https://www.amazon.co.jp/s?k=",us:"https://www.amazon.com/s?k=",g:"https://www.google.com/search?tbm=shop&q="};
+  $("pcL").addEventListener("click",function(e){ var a=e.target.closest&&e.target.closest("[data-pc]"); if(!a) return; e.preventDefault(); var q=$("pcQ").value.trim(); if(!q){ $("pcQ").focus(); return; } window.open(PC[a.getAttribute("data-pc")]+encodeURIComponent(q),"_blank","noopener"); });
+
+  document.addEventListener("click",function(e){
+    var b=e.target.closest&&e.target.closest("button"); if(!b) return; var id=b.id;
+    if(b.hasAttribute("data-open")){ openM("md"+(b.getAttribute("data-open")==="create"?"C":"")); return; }
+    if(b.hasAttribute("data-close")){ closeM(b.getAttribute("data-close")); return; }
+    if(b.hasAttribute("data-cat")){ S.cat=b.getAttribute("data-cat"); draw(); return; }
+    if(b.hasAttribute("data-sort")){ S.sort=b.getAttribute("data-sort"); S.loaded=false; draw(); load(); return; }
+    if(b.hasAttribute("data-mt")){ S.mt=b.getAttribute("data-mt"); drawMine(); return; }
+    if(b.hasAttribute("data-ssug")){ $("spQ").value=b.getAttribute("data-ssug"); $("spQ").focus(); return; }
+    if(id==="more"){ load(true); return; }
+    if(id==="x"){ try{ if(window.parent!==window&&window.parent.cfPageClose&&history.length<=1){ window.parent.cfPageClose(); return; } }catch(x){} if(history.length>1) history.back(); else location.href="/world/"; return; }
+    if(id==="prof"){ var nk=($("nick").value||"").trim(), ag=!!$("age").checked;
+      rq("POST","/api/trip",{op:"profile",nick:nk,age14:ag}).then(function(j){ S.me.has_profile=true; S.me.nick=j.nick; S.me.age_ok=!!j.age_ok; drawC(); },function(er){ cmsg(false,er.msg||"닉네임을 정하지 못했어요"); }); return; }
+    if(id==="cGo"){ var t=body(); if(!t){ cmsg(false,"상품 이름을 적어 주세요"); return; } b.disabled=true; cmsg(true,"올리는 중…");
+      rq("POST","/api/ticket",{op:"add",board:"wshop",body:t}).then(function(j){ b.disabled=false; S.items.unshift(j.item); S.cat="전체"; S.sort==="new"||(S.sort="new"); draw(); closeM("mdC"); $("cName").value=""; $("cPrice").value=""; $("cDesc").value=""; lmsg(true,"같이 사기를 올렸어요! 맨 위에서 확인해 보세요."); $("live").scrollIntoView({behavior:"smooth"}); },
+        function(er){ b.disabled=false; cmsg(false,er.login?"로그인하면 올릴 수 있어요":(er.msg||"올리지 못했어요")); if(er.j&&er.j.profile&&S.me){ S.me.has_profile=false; drawC(); } }); return; }
+    if(b.hasAttribute("data-like")){ var lid=+b.getAttribute("data-like");
+      rq("POST","/api/ticket",{op:"like",id:lid}).then(function(j){ S.items.forEach(function(x){ if(x.id===lid){ x.liked=j.liked; x.likes=j.likes; } }); draw(); lmsg(true,j.liked?"🙋 나도 살래를 눌렀어요":"나도 살래를 취소했어요"); },function(er){ lmsg(false,er.login?"로그인하면 🙋 를 누를 수 있어요":(er.msg||"누르지 못했어요")); }); return; }
+    if(b.hasAttribute("data-cm")){ var cid=+b.getAttribute("data-cm"); if(window.cfBoardComments) window.cfBoardComments(cid,{me:S.me,onCount:function(n){ S.items.forEach(function(x){ if(x.id===cid) x.cmts=n; }); draw(); }}); return; }
+    if(b.hasAttribute("data-buy")){ var bid=+b.getAttribute("data-buy"), it=null; S.items.forEach(function(x){ if(x.id===bid) it=x; }); var p=it?parse(it.body):{}; toBuyer(it?((p.country?p.country+" ":"")+(p.name||it.body)+" 사고 싶어"):""); return; }
+    if(b.hasAttribute("data-del")){ var did=+b.getAttribute("data-del"); if(!confirm("내가 올린 같이 사기를 지울까요?")) return;
+      rq("POST","/api/ticket",{op:"del",id:did}).then(function(){ S.items=S.items.filter(function(x){ return x.id!==did; }); draw(); }); return; }
+    if(b.hasAttribute("data-rep")){ var rid=+b.getAttribute("data-rep");
+      var rr=prompt("신고 이유를 골라 번호를 적어 주세요\n1 판매·광고·돈 거래\n2 욕설·비하\n3 개인정보 노출\n4 기타","1"); if(rr==null) return;
+      var RS={"1":"판매·광고·돈 거래","2":"욕설·비하","3":"개인정보","4":"기타"};
+      rq("POST","/api/ticket",{op:"report",id:rid,reason:RS[String(rr).trim()]||"기타"}).then(function(){ lmsg(true,"신고했어요 · 신고가 쌓이면 글이 내려가요"); },function(er){ lmsg(false,er.msg||"신고하지 못했어요"); }); return; }
+  });
+  $("mdC").addEventListener("click",function(e){ if(e.target.id==="mdC") closeM("mdC"); });
+  /* 주소로: /world/shop/?q=… (World Task 부탁 · 예전 /world/?tab=shop) → 사주는 비서 칸에 채움 */
+  try{ var q0=new URLSearchParams(location.search).get("q"); if(q0) setTimeout(function(){ toBuyer(q0); },200); }catch(e){}
+  draw(); load();
+})();
+</script>
+</body>
+</html>

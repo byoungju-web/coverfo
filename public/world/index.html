@@ -9,6 +9,7 @@
      · 지금 쓸 수 있는 것만 '바로 쓰기'로 연다: 🏆 World Battle 2.0 → /world-battle/ (예전 🌍 세계 배틀 · /world/ 에서 옮김)
        · 🗣 World Voice → 포도랑 통역 창(cf-podolang.js · 음성통화 · 영상통화 · 라이브 청취 · 오디오 스트림 — 요금은 지금처럼 coverfo 크레딧)
      · 나머지 12개는 아직 기능이 없어서 '준비 중'으로만 보여 준다 (누르면 "아직 준비 중" 안내 · 없는 기능을 있는 것처럼 보이지 않게)
+     · v695 🛍 World Shop → /world/shop/ (같이 사기 관심 모으기 board=wshop · 사주는 비서 창은 그리로 옮김 · /world/?tab=shop 은 그리로)
      · v693 🗣 World Voice → /world/voice/ (마주보기 통역 · /api/world op=say·sum · 포도랑 통역 창 포함)
      · v692 🏆 World Battle 2.0 → /world/battle/ (나라 대 나라 투표 배틀 · /api/world-battle · 사진 자랑 배틀 /world-battle/ 포함)
      · v691 🤝 World Task 는 새 화면 /world/task/ (보내 주신 시안 · 부탁 게시판 포함) — 이 화면의 게시판 창은 옮김 · /world/?tab=task 는 그리로
@@ -193,7 +194,7 @@ main{flex:1;padding:4px 16px 48px}
   <main>
     <div class="cap"><b>world 비서 14개</b><span id="capn"></span></div>
     <div class="grid" id="grid"></div>
-    <p class="nt">'바로 쓰기'는 지금 쓸 수 있어요. '준비 중'은 아직 만들고 있는 기능이라 지금은 쓸 수 없어요.<br>Lens World는 질문 0.5 · 사진 질문 1 크레딧, World Shop은 1번에 0.5 크레딧, World Voice 통역은 지금처럼 말한 시간만큼 coverfo 크레딧이 나가요.</p>
+    <p class="nt">'바로 쓰기'는 지금 쓸 수 있어요. '준비 중'은 아직 만들고 있는 기능이라 지금은 쓸 수 없어요.<br>Lens World는 질문 0.5 · 사진 질문 1 크레딧, 사주는 비서는 1번에 0.5 크레딧, World Voice 통역은 지금처럼 말한 시간만큼 coverfo 크레딧이 나가요.</p>
   </main>
 </div>
 <div class="sh" id="sh" role="dialog" aria-modal="true"><div class="bx" id="shb"></div></div>
@@ -225,24 +226,6 @@ main{flex:1;padding:4px 16px 48px}
   </div>
   <div class="lf"><input id="lq" placeholder="한국말로 편하게 물어보세요" maxlength="300" enterkeyhint="send" autocomplete="off" aria-label="한국말로 질문 입력"><button type="button" id="lgo" aria-label="묻기"><svg class="lc" viewBox="0 0 24 24" width="19" height="19"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg></button></div>
 </div></div>
-<div id="sp" class="pn" role="dialog" aria-modal="true" aria-label="World Shop 사주는 비서"><div class="lw">
-  <div class="lh"><span class="lg" style="background:#F26522">🛍</span><b>World Shop · 사주는 비서</b><button type="button" class="xbtn" data-pnx="sp" aria-label="닫기"><svg class="lc" viewBox="0 0 24 24" width="20" height="20"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
-  <div class="lb" id="spB">
-    <section class="hero2" style="background:linear-gradient(135deg,#ff6b4a,#f2a93b)">
-      <h2>사고 싶은 걸 말하면<br>살 곳과 사는 법을 찾아 줘요</h2>
-      <p>어느 나라 물건이든 한국말로 적어 주세요. 살 곳 · 한국에서 사는 법(직구·배송대행·현지에서) · 검색어를 알려 줘요.</p>
-    </section>
-    <div class="card2">
-      <h3>무엇을 사고 싶어요?</h3>
-      <textarea id="spQ" rows="2" maxlength="200" placeholder="예) 파리 마카롱 6개입 2상자 사고 싶어"></textarea>
-      <div class="sug2" id="spSug"></div>
-      <div class="row2"><span>1번에 0.5 크레딧 · 저장하지 않아요</span><button type="button" class="btn co" id="spGo">🛍 찾아 줘</button></div>
-      <p class="msg2" id="spMsg" hidden></p>
-    </div>
-    <div class="card2 res2" id="spRes" hidden></div>
-    <p class="note">🤖 AI 가 알려 주는 정보예요 · coverfo 는 대신 사 주거나 결제·배송하지 않아요 · 가격·배송비·관세는 쇼핑몰과 관세청(customs.go.kr)에서 꼭 확인하세요 · 👥 같이 사기(공동구매)는 아직 준비 중이에요</p>
-  </div>
-</div></div>
 <script>
 (function(){
   function $(id){ return document.getElementById(id); }
@@ -258,7 +241,7 @@ main{flex:1;padding:4px 16px 48px}
     {k:"memory",n:"World Memory",d:"전세계가 같이 만드는 AI 기억 · 위키피디아 + AI",t:"#E9F8EE",o:"#16A34A",i:'<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M12 6v6M9 9h6"/>'},
     {k:"voice",n:"World Voice",d:"말하면 상대 언어로 · 마주보기·통화 통역",t:"#FFE9F2",o:"#FF4D8D",a:"voice",i:'<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/>'},
     {k:"learn",n:"World Learn",d:"전세계 언어공부 + 공부",t:"#FFF6D6",o:"#C68A00",i:'<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>'},
-    {k:"shop",n:"World Shop",d:"사주는 비서 · 살 곳·사는 법 (같이 사기는 준비 중)",t:"#FFEDE3",o:"#F26522",a:"shop",i:'<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>'},
+    {k:"shop",n:"World Shop",d:"같이 살 사람 모으기 · 사주는 비서",t:"#FFEDE3",o:"#F26522",a:"shop",i:'<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>'},
     {k:"live",n:"World Live / Shorts",d:"라이브 + 숏츠",t:"#FDE8E8",o:"#E11D48",i:'<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m22 8-6 4 6 4V8z"/>'},
     {k:"job",n:"World Job",d:"알바 + 프리랜서",t:"#E6F4F1",o:"#0F8A7E",i:'<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><path d="M2 13h20"/>'},
     {k:"sos",n:"World Help / SOS",d:"긴급 도움",t:"#FFE4E4",o:"#DC2626",i:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m4.93 4.93 4.24 4.24M14.83 9.17l4.24-4.24M14.83 14.83l4.24 4.24M9.17 14.83l-4.24 4.24"/>'},
@@ -284,7 +267,7 @@ main{flex:1;padding:4px 16px 48px}
     if(w.a==="battle"){ nav("/world/battle/"); return; }   /* v692 🏆 World Battle 2.0 새 화면 (사진 자랑 배틀 /world-battle/ 은 그 안에서 연결) */
     if(w.a==="lens"){ lensOpen(); return; }
     if(w.a==="task"){ nav("/world/task/"); return; }   /* v691 🤝 World Task 는 /world/task/ 화면으로 (부탁 게시판 포함) */
-    if(w.a==="shop"){ spOpen(""); return; }   /* v690 🛍 */
+    if(w.a==="shop"){ nav("/world/shop/"); return; }   /* v695 🛍 World Shop 새 화면 (같이 사기 · 사주는 비서) */
     if(w.a==="voice"){ nav("/world/voice/"); return; }   /* v693 🗣 World Voice 새 화면 (포도랑 통역 창은 그 안에서 열림) */
     shOpen(hd+'<p>'+esc(w.d)+'</p><p><b>아직 준비 중이에요.</b> 지금은 쓸 수 없어요.</p><button type="button" class="ok" data-ok="1">확인</button>');
   });
@@ -354,32 +337,12 @@ main{flex:1;padding:4px 16px 48px}
   function rq(method,path,body){ return token().then(function(t){ if(!t&&method!=="GET") throw {login:1}; var h={}; if(t) h.Authorization="Bearer "+t; if(body!=null) h["Content-Type"]="application/json";
     return fetch(path,{method:method,headers:h,body:body==null?undefined:JSON.stringify(body)}).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(r.status===401) throw {login:1,msg:j.error}; if(!r.ok||j.error) throw {msg:j.error||("오류 "+r.status),j:j}; return j; }); }); }); }
   function ago(s){ var t=Date.parse(s); if(!t) return ""; var m=Math.floor((Date.now()-t)/6e4); if(m<1) return "방금"; if(m<60) return m+"분 전"; var h=Math.floor(m/60); if(h<24) return h+"시간 전"; return Math.floor(h/24)+"일 전"; }
-  function pnOpen(id){ ["ln","sp"].forEach(function(x){ if(x!==id) $(x).classList.remove("on"); }); $(id).classList.add("on"); setTimeout(function(){ var b=$(id).querySelector(".lb"); if(b) b.scrollTop=0; },60); try{ if(!(history.state&&history.state.pn)) history.pushState({pn:1},""); }catch(e){} }
+  function pnOpen(id){ ["ln"].forEach(function(x){ if(x!==id) $(x).classList.remove("on"); }); $(id).classList.add("on"); setTimeout(function(){ var b=$(id).querySelector(".lb"); if(b) b.scrollTop=0; },60); try{ if(!(history.state&&history.state.pn)) history.pushState({pn:1},""); }catch(e){} }
   function pnClose(id,fromPop){ $(id).classList.remove("on"); if(fromPop!==true){ try{ if(history.state&&history.state.pn) history.back(); }catch(e){} } }
-  window.addEventListener("popstate",function(){ ["sp"].forEach(function(x){ if($(x).classList.contains("on")) pnClose(x,true); }); });
-  document.addEventListener("click",function(e){ var b=e.target.closest&&e.target.closest("[data-pnx]"); if(b) pnClose(b.getAttribute("data-pnx")); });
+    document.addEventListener("click",function(e){ var b=e.target.closest&&e.target.closest("[data-pnx]"); if(b) pnClose(b.getAttribute("data-pnx")); });
 
-  var SSUG=["파리 마카롱 사고 싶어","일본 한정판 과자","베트남 커피 원두","미국 브랜드 운동화"];
-  $("spSug").innerHTML=SSUG.map(function(s){ return '<button type="button" data-ssug="'+esc(s)+'">'+esc(s)+'</button>'; }).join("");
-  function spOpen(q){ pnOpen("sp"); if(q){ $("spQ").value=String(q).slice(0,200); $("spRes").hidden=true; } }
-  var SPB=false;
-  function spAsk(){ var q=($("spQ").value||"").trim(); if(SPB) return; if(!q){ spMsg(false,"무엇을 사고 싶은지 적어 주세요"); return; }
-    SPB=true; $("spGo").disabled=true; spMsg(true,"찾아보고 있어요… (10~20초)"); $("spRes").hidden=true;
-    rq("POST","/api/world",{op:"shop",q:q}).then(function(d){ SPB=false; $("spGo").disabled=false; $("spMsg").hidden=true; spDraw(q,d); },
-      function(er){ SPB=false; $("spGo").disabled=false; spMsg(false,er.login?"로그인이 필요해요 — coverfo 홈에서 로그인한 뒤 다시 열어 주세요":(er.msg||"찾지 못했어요")); }); }
-  function spMsg(ok,t){ var m=$("spMsg"); m.hidden=false; m.className="msg2 "+(ok?"ok":"no"); m.textContent=t; }
-  function spDraw(q,d){
-    var ko=d.kwKo||q, kw=d.kw||"";
-    var h='<div class="tx">'+esc(d.text||"")+'</div>';
-    if(d.where&&d.where.length) h+='<h4>🏬 살 수 있는 곳</h4>'+d.where.map(function(w){ return '<div class="wh2">'+(w.type?'<em>'+esc(w.type)+'</em>':'')+'<span>'+esc(w.name)+(w.why?'<small>'+esc(w.why)+'</small>':'')+'</span></div>'; }).join("");
-    if(d.how&&d.how.length) h+='<h4>🧭 한국에서 사는 법</h4><ol>'+d.how.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join("")+'</ol>';
-    h+='<h4>🔎 직접 찾아보기</h4><div class="lk"><a href="https://search.shopping.naver.com/search/all?query='+encodeURIComponent(ko)+'" target="_blank" rel="noopener">네이버 쇼핑 · '+esc(ko)+'</a>'+(kw?'<a class="l2" href="https://www.google.com/search?q='+encodeURIComponent(kw)+'" target="_blank" rel="noopener">구글 · '+esc(kw)+'</a>':'')+'<a class="l2" href="https://www.customs.go.kr" target="_blank" rel="noopener">관세청 · 통관 확인</a></div>';
-    $("spRes").innerHTML=h; $("spRes").hidden=false; setTimeout(function(){ try{ $("spRes").scrollIntoView({block:"start",behavior:"smooth"}); }catch(e){} },60);
-  }
-  $("spGo").addEventListener("click",spAsk);
-  $("spSug").addEventListener("click",function(e){ var b=e.target.closest&&e.target.closest("[data-ssug]"); if(b){ $("spQ").value=b.getAttribute("data-ssug"); $("spQ").focus(); } });
   /* 주소로 바로 열기: /world/?tab=task (게시판 알림) · /world/?tab=shop&q=… · /world/?tab=lens */
-  try{ var sp0=new URLSearchParams(location.search), tb0=sp0.get("tab"); if(tb0==="task"){ location.replace("/world/task/"); return; } else if(tb0==="shop") spOpen(sp0.get("q")||""); else if(tb0==="lens") lensOpen(); }catch(e){}
+  try{ var sp0=new URLSearchParams(location.search), tb0=sp0.get("tab"); if(tb0==="task"){ location.replace("/world/task/"); return; } else if(tb0==="shop"){ location.replace("/world/shop/"+(sp0.get("q")?"?q="+encodeURIComponent(sp0.get("q")):"")); return; } else if(tb0==="lens") lensOpen(); }catch(e){}
 
   /* 포도랑 창에서 '로그인하기'를 누르면 홈으로 (홈에서 로그인) */
   document.addEventListener("click",function(e){ var t=e.target; if(t&&t.getAttribute&&t.getAttribute("data-a")==="login"){ e.stopPropagation(); nav("/"); } },true);
