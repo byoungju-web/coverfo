@@ -233,7 +233,7 @@ main{flex:1;padding:4px 16px 48px}
   function ic(p){ return '<svg class="lc" viewBox="0 0 24 24">'+p+'</svg>'; }
   /* a = 바로 쓰기 동작 (없으면 준비 중) */
   var W=[
-    {k:"friend",n:"World Friend",d:"AI 펜팔",t:"#FFE8F1",o:"#E8457C",i:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>'},
+    {k:"friend",n:"World Friend",d:"사진 한 장 · 세계 친구(AI)와 대화",a:"friend",t:"#FFE8F1",o:"#E8457C",i:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>'},
     {k:"task",n:"World Task",d:"세계에 부탁하는 게시판 · 댓글로 같이",t:"#E8F0FF",o:"#2F6BFF",a:"task",i:'<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect x="2" y="6" width="20" height="14" rx="2"/>'},
     {k:"lens",n:"Lens World",d:"사진 찍으면 세계 비서(AI)가 답해줌",t:"#E6F7FF",o:"#0891B2",a:"lens",i:'<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/>'},
     {k:"battle",n:"World Battle 2.0",d:"나라 대 나라 자랑 배틀",t:"#FFF1DC",o:"#E07A00",a:"battle",i:'<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"/>'},
@@ -273,7 +273,8 @@ main{flex:1;padding:4px 16px 48px}
     if(w.a==="learn"){ nav("/world/learn/"); return; }
     if(w.a==="memory"){ nav("/world/memory/"); return; }
     if(w.a==="live"){ nav("/world/live/"); return; }
-    if(w.a==="help"){ nav("/world/help/"); return; }   /* v706 🆘 World Help / SOS (긴급번호 · 위치 · 문장 카드 — 로그인 없이) */   /* v703 🎬 World Shorts (쇼츠 · AI 자막 · 라이브 준비 중) */   /* v702 🧠 World Memory (기억 게시판 · 검색 · AI 요약) */   /* v697 📚 World Learn (언어 교환 친구 찾기 · AI 연습 상대 · AI 레슨) */   /* v695 🛍 World Shop 새 화면 (같이 사기 · 사주는 비서) */
+    if(w.a==="help"){ nav("/world/help/"); return; }
+    if(w.a==="friend"){ nav("/world/friend/"); return; }   /* v707 💌 World Friend (Lens World + 세계 친구 AI 대화 · 저장 · 한마디) */   /* v706 🆘 World Help / SOS (긴급번호 · 위치 · 문장 카드 — 로그인 없이) */   /* v703 🎬 World Shorts (쇼츠 · AI 자막 · 라이브 준비 중) */   /* v702 🧠 World Memory (기억 게시판 · 검색 · AI 요약) */   /* v697 📚 World Learn (언어 교환 친구 찾기 · AI 연습 상대 · AI 레슨) */   /* v695 🛍 World Shop 새 화면 (같이 사기 · 사주는 비서) */
     if(w.a==="voice"){ nav("/world/voice/"); return; }   /* v693 🗣 World Voice 새 화면 (포도랑 통역 창은 그 안에서 열림) */
     shOpen(hd+'<p>'+esc(w.d)+'</p><p><b>아직 준비 중이에요.</b> 지금은 쓸 수 없어요.</p><button type="button" class="ok" data-ok="1">확인</button>');
   });

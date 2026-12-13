@@ -31,7 +31,8 @@
 //   · 결제·크레딧 코드는 건드리지 않음 (댓글은 무료)
 
 const PAGE = 30, HIDE_AT = 3, MAX_LEN = 120, GAP_SEC = 20, MAX_DAY = 30;
-const BOARDS = ['ticket', 'fan', 'home1', 'due', 'brag', 'short', 'ootd', 'meme', 'taste', 'roulette', 'duet', 'cheer', 'room', 'playlist', 'kortrip', 'world', 'wtask', 'wshop', 'wlearn', 'wmemory', 'wlive'];
+const BOARDS = ['ticket', 'fan', 'home1', 'due', 'brag', 'short', 'ootd', 'meme', 'taste', 'roulette', 'duet', 'cheer', 'room', 'playlist', 'kortrip', 'world', 'wtask', 'wshop', 'wlearn', 'wmemory', 'wlive', 'wfriend'];
+// v707 💌 board=wfriend World Friend (/world/friend/) — 세계 친구(AI 비서)마다 남기는 한마디 '[친구 키] 글' · 연락처 · 링크 · 판매 막기 그대로
 // v703 🎬 board=wlive World Shorts (/world/live/) — 짧은 영상 + 올린 사람이 적은 말의 AI 자막(json) · 글은 '[KO] 제목' · 신고 3번이면 숨김
 // v702 🧠 board=wmemory World Memory (/world/memory/) — '[나라 · 주제 · ★별점] 장소 · 팁' 한 줄 · 다녀온 사람의 기억 · 연락처·링크·판매 막기 그대로
 // v697 📚 board=wlearn World Learn 언어 교환 친구 찾기 (/world/learn/) — '가르칠 언어 · 배울 언어 · 한 줄 소개' · 연락처·링크·돈 막기 그대로 (댓글로만 이야기)
@@ -383,7 +384,7 @@ const BOARD_PAGE = {
   ticket: ['/ticket/', '🎟️ 티켓팅'], fan: ['/fan/', '💜 덕질'], home1: ['/home1/', '🏠 첫 자취'], due: ['/due/', '⏰ 마감'],
   brag: ['/brag/', '🏆 자랑 배틀'], short: ['/short/', '🎬 숏폼'], ootd: ['/ootd/', '👗 코디 배틀'], meme: ['/meme/', '😂 밈'],
   taste: ['/taste/', '🍇 취향 친구'], roulette: ['/roulette/', '🎡 챌린지 룰렛'], duet: ['/duet/', '🎤 듀엣'], cheer: ['/cheer/', '💌 익명 응원'],
-  room: ['/room/', '🛋️ 방 자랑'], playlist: ['/playlist/', '🎧 플레이리스트'], kortrip: ['/kortrip/', '🇰🇷 Korea trip'], world: ['/world-battle/', '🌍 세계 배틀'], wtask: ['/world/task/', '🤝 World Task'], wshop: ['/world/shop/', '🛍 World Shop'], wlearn: ['/world/learn/', '📚 World Learn'], wmemory: ['/world/memory/', '🧠 World Memory'], wlive: ['/world/live/', '🎬 World Shorts'],
+  room: ['/room/', '🛋️ 방 자랑'], playlist: ['/playlist/', '🎧 플레이리스트'], kortrip: ['/kortrip/', '🇰🇷 Korea trip'], world: ['/world-battle/', '🌍 세계 배틀'], wtask: ['/world/task/', '🤝 World Task'], wshop: ['/world/shop/', '🛍 World Shop'], wlearn: ['/world/learn/', '📚 World Learn'], wmemory: ['/world/memory/', '🧠 World Memory'], wlive: ['/world/live/', '🎬 World Shorts'], wfriend: ['/world/friend/', '💌 World Friend'],
 };
 async function notify(c, owner, me, board, what) {
   try {

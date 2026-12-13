@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>💌 Lens World · World Friend · coverfo</title>
+<!-- coverfo 💌 World Friend — public/world/friend/index.html (v707 · 2026-12-13)
+     · 보내 주신 Lens World · World Friend 시안 모양 (머리줄 · 화면 언어 한/영/일 · 홈 · 렌즈 1→5단계 · 세계친구 · 내 정보 · 아래 탭)
+     · 실제로 동작하는 것
+       📸 렌즈 — 사진 찍기 · 앨범(폰에서 1024px 로 줄여 보냄) 또는 주제 고르기 → 세계 친구(AI 비서 6명) 고르기 → /api/world op=lens
+          (사진 1크레딧 · 글 질문 0.5크레딧 — 📸 Lens World 와 같은 값 · 같은 AI) → 한국어 답 + 그 나라 말 원문 → 이어서 묻기(앞 대화 6개까지 기억)
+       💾 연결 저장 — '세계 친구 목록'은 이 폰에만 저장(localStorage cf_wfriend_v1) · 사진은 저장 안 함 · 이어서 얘기하기 · 지우기
+       💬 한마디 — /api/ticket board=wfriend '[친구 키] 글' · 게시판 닉네임 · 만 14세 · 욕설 · 연락처 · 링크 막기 · 신고 3번이면 숨김 · 내 글 지우기
+     · 사실과 같게: 세계 친구는 실제 사람이 아니라 AI 라고 곳곳에 밝힘 · 시안의 미리 짜 둔 분석(계란 볶음밥 등) · 미리 짜 둔 답장 · '채팅 시연'은 넣지 않음
+       · 시안의 '선택한 친구의 언어로만 댓글' 규칙은 coverfo 게시판 규칙(접속한 나라 말로 쓰기)과 달라서 게시판 규칙을 따름
+     · 결제 · 충전 코드는 건드리지 않는다 -->
+<meta name="theme-color" content="#FFF6EC">
+<style>
+:root{--bg:#FFF6EC;--s2:#FFEEDD;--ink:#181310;--muted:#6F6258;--line:#EAD9C8;--accent:#FF3E1F;--teal:#0B7A67;--blue:#2457E6;--yellow:#FFC53D;--pink:#FFD7E8;--green:#D7F0C8}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;padding:0;background:#1A120D}
+body{font-family:"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit}button{cursor:pointer}
+.app{position:relative;margin:0 auto;min-height:100dvh;width:100%;max-width:430px;background:var(--bg);display:flex;flex-direction:column}
+header{position:sticky;top:0;z-index:30;background:rgba(255,246,236,.95);border-bottom:1px solid var(--line);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.top{display:flex;align-items:center;gap:8px;padding:10px 12px 8px}
+.lg{width:36px;height:36px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:900;flex:none}
+.tt{flex:1;min-width:0}.tt b{display:block;font-size:18px;font-weight:900;letter-spacing:-.02em}.tt small{font-size:11px;color:var(--muted)}
+.lb{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 11px;font-size:12.5px;font-weight:800}
+.xb{width:34px;height:34px;border:0;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.1);display:grid;place-items:center;flex:none}
+.strip{background:var(--ink);color:#fff;font-size:12px;line-height:1.55;padding:7px 12px}
+main{flex:1;padding:14px 12px 110px}
+h1{margin:0;font-size:34px;line-height:1;font-weight:900;letter-spacing:-.03em}h1 span{color:var(--accent)}
+.lead{margin:10px 0 0;font-size:14.5px;line-height:1.65;color:var(--muted);font-weight:500}
+.dk{margin-top:14px;border-radius:26px;background:var(--ink);color:#fff;padding:18px;position:relative;overflow:hidden}
+.pill{display:inline-block;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:900}
+.dk p.big{margin:30px 0 0;font-size:24px;font-weight:900;line-height:1.25}.dk p.s{margin:6px 0 0;font-size:13px;opacity:.7;line-height:1.55}
+.ba{margin-top:14px;border:0;border-radius:999px;background:var(--accent);color:#fff;padding:13px 18px;font-weight:900;font-size:14.5px;box-shadow:0 8px 20px rgba(255,62,31,.3)}
+.bk{border:0;border-radius:999px;background:var(--ink);color:#fff;padding:13px 16px;font-weight:900;font-size:14px}
+.bw{border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);padding:12px 16px;font-weight:900;font-size:14px}
+.by{border:0;border-radius:999px;background:var(--yellow);color:#000;padding:13px 16px;font-weight:900;font-size:14px}
+.full{width:100%;display:flex;align-items:center;justify-content:center;gap:6px}
+button:disabled{opacity:.45}
+h2{margin:22px 0 0;font-size:18px;font-weight:900}
+.sub{margin:4px 0 0;font-size:13px;color:var(--muted);line-height:1.55}
+.box{margin-top:10px;border-radius:22px;background:#fff;border:1px solid var(--line);padding:14px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.g3 button{border:2px solid var(--line);border-radius:18px;background:#fff;padding:10px;text-align:left;min-height:104px;display:flex;flex-direction:column;justify-content:space-between;color:var(--ink)}
+.g3 button.on{border-color:var(--accent);box-shadow:0 4px 12px rgba(0,0,0,.08)}
+.g3 span{font-size:32px;line-height:1}.g3 b{font-size:13px;line-height:1.25}.g3 small{font-size:11px;color:var(--muted)}
+.fr{width:100%;display:flex;align-items:center;gap:10px;border:0;background:none;padding:8px 4px;border-radius:12px;text-align:left;color:var(--ink)}
+.fr .f{font-size:28px;flex:none}.fr b{display:block;font-size:14px}.fr small{display:block;font-size:12px;color:var(--muted)}.fr i{margin-left:auto;font-style:normal;color:var(--muted)}
+.grn{margin-top:14px;border-radius:22px;background:var(--green);padding:14px;display:flex;gap:10px}
+.note{margin:12px 0 0;text-align:center;font-size:11.5px;color:var(--muted)}
+.sh{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+.sh small{display:block;font-size:11.5px;font-weight:900;letter-spacing:.14em;color:var(--accent)}.sh b{display:block;font-size:26px;font-weight:900;line-height:1.1;margin-top:3px}
+.dots{display:flex;gap:4px;flex:none}.dots i{height:8px;width:12px;border-radius:999px;background:#EAD9C8}.dots i.on{width:26px;background:var(--accent)}
+.cam{position:relative;margin-top:14px;border-radius:28px;background:var(--ink);aspect-ratio:4/3;display:grid;place-items:center;color:#fff;overflow:hidden}
+.cam:before{content:"";position:absolute;inset:14px;border:2px dashed rgba(255,255,255,.4);border-radius:20px}
+.cam img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cam .in{position:relative;text-align:center;padding:0 20px}.cam .in span{font-size:60px}.cam .in b{display:block;margin-top:6px;font-size:16px}.cam .in small{font-size:12px;opacity:.65}
+.cam .tag{position:absolute;top:14px;right:14px;border-radius:999px;background:rgba(255,255,255,.2);padding:3px 8px;font-size:11px}
+.cam .scan{position:absolute;left:16px;right:16px;height:3px;border-radius:99px;background:var(--yellow);box-shadow:0 0 20px #FFC53D;animation:scan 2s ease-in-out infinite}
+@keyframes scan{0%{top:8%}50%{top:82%}100%{top:8%}}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.pk{display:flex;align-items:center;justify-content:center;gap:6px;border-radius:18px;padding:15px 8px;font-weight:900;font-size:14px}
+.pk input{display:none}
+.pk.a{background:var(--accent);color:#fff}.pk.w{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.ex{width:100%;border:2px solid var(--line);background:#fff;border-radius:22px;padding:13px;display:flex;gap:10px;text-align:left;margin-top:8px;color:var(--ink)}
+.ex.on{border-color:var(--accent);box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.ex .av{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;font-size:26px;flex:none}
+.ex b{font-size:15px}.ex small{display:block;font-size:12px;color:var(--muted);margin-top:2px}.ex p{margin:5px 0 0;font-size:13px;line-height:1.55}
+.ex .ck{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;color:#fff;font-size:13px;margin-top:4px}.ex.on .ck{background:var(--accent);border-color:var(--accent)}
+.rec{display:inline-block;margin-left:4px;border-radius:999px;background:var(--yellow);padding:1px 7px;font-size:10px;font-weight:900}
+.ai{display:inline-block;margin-left:4px;border-radius:999px;background:#EEF1F7;color:#475467;padding:1px 7px;font-size:10px;font-weight:900}
+.mini{display:flex;gap:10px;align-items:center;border:1px solid var(--line);background:#fff;border-radius:18px;padding:10px;margin-top:12px}
+.mini img{width:46px;height:46px;border-radius:12px;object-fit:cover;flex:none}.mini span.e{font-size:28px}
+.mini b{display:block;font-size:14px}.mini small{font-size:12px;color:var(--muted)}
+.hd{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:#fff;border-radius:22px;padding:12px;margin-top:12px}
+.hd .f{font-size:32px;flex:none}.hd b{display:block;font-size:15px}.hd small{font-size:12px;color:var(--muted)}
+.hd button{margin-left:auto;flex:none;border:0;border-radius:999px;background:var(--ink);color:#fff;padding:9px 12px;font-size:12px;font-weight:900}
+.chat{margin-top:10px;border-radius:22px;background:#EAF2FF;padding:12px;min-height:240px;display:flex;flex-direction:column;gap:10px}
+.chat .c{text-align:center;font-size:11px;color:var(--muted);font-weight:800}
+.bu{max-width:88%;border-radius:18px;padding:10px 13px;font-size:14px;line-height:1.6;word-break:break-word;white-space:pre-wrap}
+.bu.me{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:6px}.bu.me small{display:block;font-size:11px;opacity:.8;margin-top:3px}
+.bu.ai{align-self:flex-start;background:#fff;border-bottom-left-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.bu.ai .nm{display:block;font-size:12px;font-weight:900;margin-bottom:3px}.bu.ai .tr{display:block;margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+.bu.ai .tr b{color:var(--ink)}
+.bu.wait{color:var(--muted)}
+.bu.ai .sp{margin-top:6px;border:0;border-radius:999px;background:var(--bg);padding:4px 10px;font-size:11.5px;font-weight:800}
+.inp{display:flex;gap:6px;margin-top:10px}.inp input{flex:1;min-width:0;border:1px solid var(--line);border-radius:999px;background:#fff;padding:13px 15px;font-size:14px;outline:none}.inp input:focus{border-color:var(--accent)}
+.inp button{flex:none;width:48px;height:48px;border:0;border-radius:50%;background:var(--ink);color:#fff;font-size:17px}
+.msg{margin:8px 0 0;font-size:12.5px;font-weight:800;text-align:center}.msg.ok{color:var(--teal)}.msg.no{color:#B42318}
+.done{border:1px solid var(--line);background:#fff;border-radius:26px;padding:22px;text-align:center;margin-top:12px}.done .em{width:64px;height:64px;margin:0 auto;border-radius:50%;background:var(--green);display:grid;place-items:center;font-size:32px}
+.done b{display:block;margin-top:12px;font-size:21px}.done p{margin:6px 0 0;font-size:14px;color:var(--muted);line-height:1.55}
+.stk{display:grid;gap:8px;margin-top:10px}
+.sv{display:flex;gap:10px;border:1px solid var(--line);background:#fff;border-radius:20px;padding:12px}
+.sv .f{font-size:32px;flex:none}.sv div{flex:1;min-width:0}.sv b{display:block;font-size:14.5px}.sv small{display:block;font-size:12px;color:var(--muted)}.sv p{margin:6px 0 0;border-radius:10px;background:var(--bg);padding:6px 9px;font-size:12.5px;word-break:break-word}
+.sv .bt{display:flex;flex-direction:column;gap:6px;flex:none}.sv .bt button{border:0;border-radius:999px;background:var(--ink);color:#fff;padding:8px 11px;font-size:12px;font-weight:900}.sv .bt button.d{background:#F1E6DA;color:var(--ink)}
+.empty{border:1px solid var(--line);background:#fff;border-radius:18px;padding:16px;font-size:14px;line-height:1.6;color:var(--muted)}
+.cm{display:flex;gap:6px;margin-top:10px}.cm select{flex:none;max-width:42%;border:1px solid var(--line);border-radius:999px;background:var(--bg);padding:0 10px;font-size:12.5px;font-weight:800}.cm input{flex:1;min-width:0;border:1px solid var(--line);border-radius:999px;padding:12px 14px;font-size:14px;outline:none}
+.cl{display:grid;gap:8px;margin-top:12px}.cl div{display:flex;gap:8px;border-radius:16px;background:var(--bg);padding:10px}.cl div>span{font-size:18px}.cl p{margin:0;flex:1;min-width:0}.cl p small{display:block;font-size:11px;font-weight:800;color:var(--muted)}.cl p em{display:block;font-style:normal;font-size:14px;line-height:1.5;word-break:break-word}
+.cl button{flex:none;align-self:flex-start;border:0;background:none;font-size:11.5px;font-weight:800;color:var(--muted)}
+.prof{display:grid;gap:8px}.prof label{font-size:13px;font-weight:700}
+.pc{border-radius:24px;background:var(--ink);color:#fff;padding:18px;display:flex;align-items:center;gap:12px}.pc .av{width:54px;height:54px;border-radius:50%;background:var(--yellow);color:#000;display:grid;place-items:center;font-size:26px;flex:none}.pc b{display:block;font-size:17px}.pc small{font-size:12.5px;opacity:.65}
+.l3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.l3 button{border:2px solid var(--line);background:#fff;border-radius:999px;padding:11px 6px;font-weight:900;font-size:13px}.l3 button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+ol.rl{margin:10px 0 0;padding-left:18px;font-size:13px;line-height:1.7;color:var(--muted)}
+nav.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;z-index:30;background:rgba(255,255,255,.96);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:7px 6px max(10px,env(safe-area-inset-bottom))}
+nav.tabs button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;color:var(--muted);font-weight:900;font-size:11px}
+nav.tabs button span{font-size:20px;line-height:1}nav.tabs button.on{color:var(--accent)}nav.tabs button.on:after{content:"";width:18px;height:3px;border-radius:99px;background:var(--accent)}
+footer{padding:0 12px 96px;text-align:center;font-size:11px;color:var(--muted)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="top"><button type="button" class="lg" data-tab="home" aria-label="홈">C</button><div class="tt"><b>coverfo</b><small>Lens World · World Friend</small></div><button type="button" class="lb" id="lb">🌐 한국어</button><button type="button" class="xb" id="x" aria-label="닫기"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+    <div class="strip" id="strip"></div>
+  </header>
+  <main>
+    <section id="pHome"></section>
+    <section id="pLens" hidden></section>
+    <section id="pFriends" hidden></section>
+    <section id="pProfile" hidden></section>
+  </main>
+  <footer>© 2026 coverfo All Rights Reserved.</footer>
+  <nav class="tabs" id="tabs"></nav>
+</div>
+<input type="file" id="fCam" accept="image/*" capture="environment" hidden>
+<input type="file" id="fAlb" accept="image/*" hidden>
+<script src="/cf-board.js?v=1"></script>
+<script>
+(function(){
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(m){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]; }); }
+  function ago(s){ var t=Date.parse(s); if(!t) return ""; var m=Math.floor((Date.now()-t)/6e4); if(m<1) return "·"; if(m<60) return m+"m"; var h=Math.floor(m/60); if(h<24) return h+"h"; return Math.floor(h/24)+"d"; }
+  /* ── 화면 말 (한 · 영 · 일) ── */
+  var T={
+    ko:{how:"사진 찍으면, 전세계 친구(AI)가 답해줘요",strip:"🇯🇵 일본 셰프 · 🇧🇷 브라질 식물 전문가 · 🇫🇷 프랑스 스타일리스트 · 🇺🇸 미국 여행 친구 — 모두 AI 비서예요",home:"홈",lens:"렌즈",friends:"세계친구",profile:"내 정보",sub:"사진 한 장으로 시작하는 세계 친구",start:"렌즈로 사진 물어보기",big:"사진 한 장,<br>세계가 답해요.",bigs:"요리 · 식물 · 옷 · 여행, 무엇이든 물어보세요.",topic:"주제로 바로 시작하기",all:"모든 세계 친구",saved:"저장된 세계 친구",none:"아직 저장된 친구가 없어요. 렌즈에서 대화를 저장해 보세요.",aiNote:"세계 친구는 실제 사람이 아니라 각 나라 전문가 역할을 맡은 AI 비서예요.",s1:"사진 찍기",s2:"주제 · 질문",s3:"누구에게 물어볼까?",s4:"대화",s5:"저장 완료",take:"사진 찍기",album:"앨범에서 고르기",noPhoto:"사진 없이 글로 묻기",orTopic:"또는 주제 고르기",q:"궁금한 것 (안 적으면 사진을 보고 알려 줘요)",next:"다음",back:"뒤로",rec:"추천",ask:"물어보기",cost1:"사진 질문 1크레딧 · 글 질문 0.5크레딧",tr:"한국어",orig:"원문",keep:"이어서 묻기 (0.5크레딧)",save:"이 대화 저장하기",savedOk:"세계 친구 목록에 저장했어요 (이 폰에만)",done:"연결 저장 완료",keepTalk:"이 친구와 계속 얘기하기",other:"다른 친구에게도 물어보기",again:"새 사진으로 다시 묻기",goList:"세계 친구 목록",chat:"얘기하기",del:"지우기",cm:"한마디",cmHint:"세계 친구와 나눈 이야기 · 팁을 남겨요. 게시판 규칙(접속한 나라 말로 쓰기 · 욕설 · 연락처 · 링크 금지)을 따라요.",post:"남기기",rep:"신고",lang:"화면 언어",rules:"규칙",r1:"세계 친구는 AI 예요. 사진만으로 확실하지 않은 건 '확실하지 않아요'라고 말해요.",r2:"약 · 먹어도 되는지(버섯 · 열매) · 건강은 단정하지 않아요 — 약사 · 의사에게 확인하세요.",r3:"한마디 게시판: 욕설 · 연락처 · 링크는 올라가지 않고, 신고 3번이면 숨겨져요.",r4:"저장한 대화는 이 폰에만 있어요 (사진은 저장하지 않음).",login:"로그인이 필요해요 — coverfo 홈에서 로그인한 뒤 다시 열어 주세요",me:"나",myInfo:"내 정보",savedN:"저장된 대화",thinking:"생각하는 중…",pick:"친구를 골라 주세요",need:"사진을 고르거나 궁금한 것을 적어 주세요",listen:"🔊 원문 듣기"},
+    en:{how:"Take a photo, and a friend (AI) abroad answers",strip:"🇯🇵 Japanese chef · 🇧🇷 Brazilian plant expert · 🇫🇷 French stylist · 🇺🇸 American travel friend — all AI assistants",home:"Home",lens:"Lens",friends:"World Friends",profile:"My Info",sub:"One photo, friends around the world",start:"Ask about a photo",big:"One photo,<br>the world answers.",bigs:"Ask about food, plants, clothes or travel.",topic:"Start with a topic",all:"All World Friends",saved:"Saved World Friends",none:"No saved friends yet. Save a conversation in Lens.",aiNote:"World Friends are AI assistants playing local experts, not real people.",s1:"Photo",s2:"Topic · question",s3:"Who should we ask?",s4:"Chat",s5:"Saved",take:"Take a photo",album:"Choose from album",noPhoto:"Ask in text only",orTopic:"Or pick a topic",q:"Your question (leave empty to describe the photo)",next:"Next",back:"Back",rec:"Pick",ask:"Ask",cost1:"Photo 1 credit · text 0.5 credit",tr:"Korean",orig:"Original",keep:"Ask more (0.5 credit)",save:"Save this conversation",savedOk:"Saved to your list (this phone only)",done:"Connection saved",keepTalk:"Keep talking",other:"Ask another friend",again:"Ask with a new photo",goList:"World Friend list",chat:"Chat",del:"Delete",cm:"Notes",cmHint:"Share tips from your chats. Board rules apply (write in your access country's language · no abuse, contacts or links).",post:"Post",rep:"Report",lang:"Language",rules:"Rules",r1:"World Friends are AI. When unsure from a photo, they say so.",r2:"Medicine, edibility (mushrooms, berries) and health are never confirmed — ask a pharmacist or doctor.",r3:"Notes board: abuse, contacts and links are blocked; 3 reports hide a post.",r4:"Saved chats stay on this phone only (photos are not saved).",login:"Please log in on the coverfo home first",me:"Me",myInfo:"My Info",savedN:"Saved chats",thinking:"Thinking…",pick:"Choose a friend",need:"Choose a photo or type a question",listen:"🔊 Listen"},
+    ja:{how:"写真を撮ると、世界の友だち(AI)が答えます",strip:"🇯🇵 日本のシェフ · 🇧🇷 ブラジルの植物専門家 · 🇫🇷 フランスのスタイリスト · 🇺🇸 アメリカの旅友だち — すべてAIアシスタントです",home:"ホーム",lens:"レンズ",friends:"世界の友だち",profile:"マイページ",sub:"写真1枚から始まる世界の友だち",start:"写真について聞く",big:"写真1枚で、<br>世界が答える。",bigs:"料理・植物・服・旅、何でも聞いてみてください。",topic:"テーマから始める",all:"すべての世界の友だち",saved:"保存した世界の友だち",none:"保存した友だちはまだありません。レンズで会話を保存してみてください。",aiNote:"世界の友だちは実在の人ではなく、各国の専門家役のAIアシスタントです。",s1:"写真",s2:"テーマ・質問",s3:"誰に聞いてみる？",s4:"チャット",s5:"保存完了",take:"写真を撮る",album:"アルバムから選ぶ",noPhoto:"写真なしで質問",orTopic:"またはテーマを選ぶ",q:"質問（空欄なら写真を説明します）",next:"次へ",back:"戻る",rec:"おすすめ",ask:"聞く",cost1:"写真 1クレジット · 文字 0.5クレジット",tr:"韓国語",orig:"原文",keep:"続けて聞く (0.5クレジット)",save:"この会話を保存",savedOk:"リストに保存しました（この端末のみ）",done:"保存しました",keepTalk:"この友だちと続けて話す",other:"他の友だちにも聞く",again:"新しい写真でもう一度",goList:"世界の友だちリスト",chat:"話す",del:"削除",cm:"ひとこと",cmHint:"会話のヒントを共有しましょう。掲示板のルール（接続国の言語・暴言・連絡先・リンク禁止）に従います。",post:"投稿",rep:"通報",lang:"表示言語",rules:"ルール",r1:"世界の友だちはAIです。写真だけで確実でないことは、そう伝えます。",r2:"薬・食べられるか（きのこ・木の実）・健康は断定しません — 薬剤師・医師に確認してください。",r3:"ひとこと掲示板：暴言・連絡先・リンクはブロック、通報3件で非表示。",r4:"保存した会話はこの端末だけに残ります（写真は保存しません）。",login:"coverfo ホームでログインしてください",me:"わたし",myInfo:"マイページ",savedN:"保存した会話",thinking:"考え中…",pick:"友だちを選んでください",need:"写真を選ぶか、質問を書いてください",listen:"🔊 原文を聞く"}
+  };
+  /* ── 세계 친구 (AI 비서 · /api/world op=lens 의 FRIENDS 와 같은 키) ── */
+  var F=[
+    {k:"jp_chef",f:"🇯🇵",c:"#FFE1D6",n:{ko:"일본 셰프 비서",en:"Japanese Chef (AI)",ja:"日本のシェフ (AI)"},d:{ko:"가정식 · 이자카야 · 재료 손질",en:"Home cooking · izakaya · ingredients",ja:"家庭料理・居酒屋・下ごしらえ"},l:"日本語",tts:"ja-JP",t:"food"},
+    {k:"br_botanist",f:"🇧🇷",c:"#D7F0C8",n:{ko:"브라질 식물 전문가 비서",en:"Brazilian Plant Expert (AI)",ja:"ブラジルの植物専門家 (AI)"},d:{ko:"실내 식물 · 꽃 · 기르는 법",en:"Indoor plants · flowers · care",ja:"観葉植物・花・育て方"},l:"Português",tts:"pt-BR",t:"plant"},
+    {k:"fr_stylist",f:"🇫🇷",c:"#E8D9FF",n:{ko:"프랑스 스타일리스트 비서",en:"French Stylist (AI)",ja:"フランスのスタイリスト (AI)"},d:{ko:"데일리 코디 · 색 조합",en:"Daily outfits · colors",ja:"デイリーコーデ・配色"},l:"Français",tts:"fr-FR",t:"clothes"},
+    {k:"us_friend",f:"🇺🇸",c:"#D6E6FF",n:{ko:"미국 여행 친구 비서",en:"American Travel Friend (AI)",ja:"アメリカの旅友だち (AI)"},d:{ko:"여행 · 현지 맛집 · 영어 표현",en:"Travel · local food · English",ja:"旅行・現地グルメ・英語表現"},l:"English",tts:"en-US",t:"travel"},
+    {k:"vn_local",f:"🇻🇳",c:"#FFF0C2",n:{ko:"베트남 현지인 비서",en:"Vietnamese Local (AI)",ja:"ベトナムの地元の人 (AI)"},d:{ko:"메뉴 · 시장 · 교통",en:"Menus · markets · transport",ja:"メニュー・市場・交通"},l:"Tiếng Việt",tts:"vi-VN",t:"travel"},
+    {k:"fr_patissier",f:"🇫🇷",c:"#FFD7E8",n:{ko:"프랑스 파티시에 비서",en:"French Pâtissier (AI)",ja:"フランスのパティシエ (AI)"},d:{ko:"빵 · 디저트 · 카페",en:"Bread · desserts · cafés",ja:"パン・デザート・カフェ"},l:"Français",tts:"fr-FR",t:"food"}
+  ];
+  var FK={}; F.forEach(function(x){ FK[x.k]=x; });
+  var TOP=[{k:"food",e:"🍳",n:{ko:"오늘 저녁 요리",en:"Tonight's dish",ja:"今夜の料理"},q:{ko:"이 요리, 더 맛있게 만들려면 어떻게 해요?",en:"How can I make this dish tastier?",ja:"この料理、もっとおいしくするには？"}},
+    {k:"plant",e:"🪴",n:{ko:"창가의 식물",en:"Plant by the window",ja:"窓辺の植物"},q:{ko:"이 식물, 물은 얼마나 자주 줘야 해요?",en:"How often should I water this plant?",ja:"この植物、水はどのくらい？"}},
+    {k:"clothes",e:"👕",n:{ko:"오늘의 옷",en:"Today's outfit",ja:"今日のコーデ"},q:{ko:"이 옷, 어떤 코디가 잘 어울릴까요?",en:"What goes well with this outfit?",ja:"この服、どんなコーデが合う？"}},
+    {k:"travel",e:"✈️",n:{ko:"여행 계획",en:"Trip plan",ja:"旅の計画"},q:{ko:"현지인처럼 여행하려면 어디가 좋을까요?",en:"Where should I go to travel like a local?",ja:"地元の人のように旅するならどこがいい？"}}];
+  var L="ko"; try{ var sl=localStorage.getItem("cf_wfriend_lang"); if(T[sl]) L=sl; }catch(e){}
+  function t(k){ return T[L][k]||T.ko[k]||k; }
+  var S={tab:"home",step:1,img:"",topic:"",q:"",fk:"",hist:[],busy:false,msg:"",savedId:""};
+  var SV=[]; try{ SV=JSON.parse(localStorage.getItem("cf_wfriend_v1")||"[]")||[]; if(!Array.isArray(SV)) SV=[]; }catch(e){ SV=[]; }
+  function saveSV(){ try{ localStorage.setItem("cf_wfriend_v1",JSON.stringify(SV.slice(0,50))); return true; }catch(e){ return false; } }
+
+  function token(){
+    try{ var P=window.parent, c=P&&P!==window&&P.__cfSbClient; if(c&&c.auth&&c.auth.getSession) return c.auth.getSession().then(function(r){ var s=r&&r.data&&r.data.session; return s?s.access_token:null; }); }catch(e){}
+    try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var tk=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)); if(tk) return Promise.resolve(tk); } } }catch(e){}
+    return Promise.resolve(null); }
+  function rq(method,path,body){ return token().then(function(tk){ if(!tk&&method!=="GET") throw {login:1}; var h={}; if(tk) h.Authorization="Bearer "+tk; if(body!=null) h["Content-Type"]="application/json";
+    return fetch(path,{method:method,headers:h,body:body==null?undefined:JSON.stringify(body)}).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(r.status===401) throw {login:1,msg:j.error}; if(!r.ok||j.error) throw {msg:j.error||("오류 "+r.status),j:j}; return j; }); }); }); }
+
+  /* ── 그리기 ── */
+  function drawChrome(){ $("lb").textContent="🌐 "+(L==="ko"?"한국어":L==="en"?"English":"日本語"); $("strip").textContent="📸 "+t("how")+" · "+t("strip"); document.documentElement.lang=L;
+    $("tabs").innerHTML=[["home","🏠"],["lens","🔍"],["friends","👥"],["profile","👤"]].map(function(x){ return '<button type="button" data-tab="'+x[0]+'"'+(S.tab===x[0]?' class="on" aria-current="page"':'')+'><span>'+x[1]+'</span>'+esc(t(x[0]))+'</button>'; }).join("");
+    ["Home","Lens","Friends","Profile"].forEach(function(n){ $("p"+n).hidden=S.tab!==n.toLowerCase(); }); }
+  function frRow(x,act){ return '<button type="button" class="fr" data-'+act+'="'+x.k+'"><span class="f">'+x.f+'</span><span style="min-width:0"><b>'+esc(x.n[L])+'<span class="ai">AI</span></b><small>'+esc(x.d[L])+' · '+esc(x.l)+'</small></span><i>›</i></button>'; }
+  function drawHome(){ $("pHome").innerHTML='<h1>Lens World<br><span>World Friend</span></h1><p class="lead">'+esc(t("sub"))+' — '+esc(t("how"))+'</p>'
+    +'<div class="dk"><span class="pill" style="background:var(--yellow);color:#000">LENS · STEP 1 → 5</span> <span class="pill" style="background:rgba(255,255,255,.2)">AI</span><p class="big">'+t("big")+'</p><p class="s">'+esc(t("bigs"))+'</p><button type="button" class="ba" data-go="lens">'+esc(t("start"))+' →</button><div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px"><span style="font-size:22px">🇯🇵🇧🇷🇫🇷🇺🇸</span><span style="font-size:42px">📸</span></div></div>'
+    +'<h2>'+esc(t("topic"))+'</h2><div class="g3">'+TOP.slice(0,3).map(function(x){ return '<button type="button" data-topic="'+x.k+'"><span>'+x.e+'</span><b>'+esc(x.n[L])+'</b></button>'; }).join("")+'</div>'
+    +'<div class="box"><b style="font-size:16px">'+esc(t("all"))+'</b>'+F.map(function(x){ return frRow(x,"pickf"); }).join("")+'</div>'
+    +'<div class="grn"><span style="font-size:22px">👥</span><div><b>'+esc(t("saved"))+': '+SV.length+'</b><p class="sub" style="margin-top:4px">'+(SV.length?SV.slice(0,2).map(function(s){ return esc((FK[s.fk]||{n:{}}).n[L]||""); }).join(" · "):esc(t("none")))+'</p><button type="button" data-tab="friends" style="margin-top:6px;border:0;background:none;padding:0;font-weight:900;text-decoration:underline">'+esc(t("friends"))+' →</button></div></div>'
+    +'<p class="note">ⓘ '+esc(t("aiNote"))+'</p>'; }
+  function dots(){ return '<div class="dots">'+[1,2,3,4,5].map(function(n){ return '<i'+(n<=S.step?' class="on"':'')+'></i>'; }).join("")+'</div>'; }
+  function camBox(){ return '<div class="cam">'+(S.img?'<img src="'+S.img+'" alt="고른 사진">':'')+(S.busy&&S.img?'<span class="scan"></span>':'')+'<span class="tag">LENS · AI</span>'+(S.img?'':'<div class="in"><span>'+(S.topic?TOP.filter(function(x){ return x.k===S.topic; })[0].e:"📷")+'</span><b>'+esc(S.topic?TOP.filter(function(x){ return x.k===S.topic; })[0].n[L]:t("take"))+'</b><small>'+esc(t("cost1"))+'</small></div>')+'</div>'; }
+  function recFor(){ if(!S.topic) return ""; var r=F.filter(function(x){ return x.t===S.topic; })[0]; return r?r.k:""; }
+  function drawLens(){ var h='<div class="sh"><div><small>COVERFO LENS</small><b>'+esc([t("s1"),t("s2"),t("s3"),t("s4"),t("s5")][S.step-1])+'</b></div>'+dots()+'</div>';
+    if(S.step===1){ h+=camBox()+'<div class="g2"><label class="pk a" for="fCam">📷 '+esc(t("take"))+'</label><label class="pk w" for="fAlb">🖼 '+esc(t("album"))+'</label></div>'
+      +(S.img?'<button type="button" class="bk full" data-step="2" style="margin-top:10px">'+esc(t("next"))+' →</button><button type="button" class="bw full" id="clrImg" style="margin-top:8px">↺</button>':'<button type="button" class="bw full" data-step="2" style="margin-top:10px">✍️ '+esc(t("noPhoto"))+'</button>')
+      +'<h2>'+esc(t("orTopic"))+'</h2><div class="g3">'+TOP.slice(0,3).map(function(x){ return '<button type="button" data-topic="'+x.k+'"'+(S.topic===x.k?' class="on"':'')+'><span>'+x.e+'</span><b>'+esc(x.n[L])+'</b><small>#'+esc(x.k)+'</small></button>'; }).join("")+'</div><p class="note">ⓘ '+esc(t("aiNote"))+'</p>'; }
+    else if(S.step===2){ h+=camBox()+'<div class="box"><b>'+esc(t("s2"))+'</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">'+TOP.map(function(x){ return '<button type="button" class="bw" style="padding:7px 11px;font-size:12.5px'+(S.topic===x.k?';background:var(--ink);color:#fff':'')+'" data-topic2="'+x.k+'">'+x.e+' '+esc(x.n[L])+'</button>'; }).join("")+'</div>'
+      +'<input id="qIn" maxlength="300" value="'+esc(S.q)+'" placeholder="'+esc(t("q"))+'" style="width:100%;margin-top:10px;border:1px solid var(--line);border-radius:14px;padding:12px 13px;font-size:14px;outline:none"></div>'
+      +'<button type="button" class="bk full" data-step="3" style="margin-top:10px">'+esc(t("s3"))+' →</button><button type="button" class="bw full" data-step="1" style="margin-top:8px">'+esc(t("back"))+'</button>'+(S.msg?'<p class="msg no">'+esc(S.msg)+'</p>':''); }
+    else if(S.step===3){ var rk=recFor();
+      h+='<div class="mini">'+(S.img?'<img src="'+S.img+'" alt="">':'<span class="e">💬</span>')+'<div style="min-width:0"><b>'+esc(S.q||(S.img?"📸":""))+'</b><small>'+esc(t("s3"))+'</small></div></div>'
+        +F.map(function(x){ return '<button type="button" class="ex'+(S.fk===x.k?' on':'')+'" data-fk="'+x.k+'"><span class="av" style="background:'+x.c+'">'+x.f+'</span><span style="flex:1;min-width:0"><b>'+esc(x.n[L])+'</b><span class="ai">AI</span>'+(x.k===rk?'<span class="rec">★ '+esc(t("rec"))+'</span>':'')+'<small>'+esc(x.d[L])+' · '+esc(x.l)+'</small></span><span class="ck">'+(S.fk===x.k?"✓":"")+'</span></button>'; }).join("")
+        +'<button type="button" class="ba full" id="askGo"'+(S.fk?'':' disabled')+'>'+esc(t("ask"))+' · '+(S.img?"1":"0.5")+' →</button><button type="button" class="bw full" data-step="2" style="margin-top:8px">'+esc(t("back"))+'</button>'+(S.msg?'<p class="msg no">'+esc(S.msg)+'</p>':''); }
+    else if(S.step===4){ var x=FK[S.fk];
+      h+='<div class="hd"><span class="f">'+x.f+'</span><div style="min-width:0"><b>'+esc(x.n[L])+'<span class="ai">AI</span></b><small>'+esc(x.d[L])+' · '+esc(x.l)+'</small></div></div>'
+        +'<div class="chat" id="chat"><p class="c">● '+esc(x.l)+' + 한국어 · '+esc(t("aiNote"))+'</p>'+(S.img?'<img src="'+S.img+'" alt="" style="align-self:flex-end;width:120px;border-radius:14px">':'')
+        +S.hist.map(function(m,i){ return m.r==="u"?'<div class="bu me">'+esc(m.t)+'<small>'+esc(t("me"))+'</small></div>':'<div class="bu ai"><span class="nm">'+x.f+' '+esc(x.n[L])+'</span>'+esc(m.t)+(m.o?'<span class="tr"><b>'+esc(x.l)+' · '+esc(t("orig"))+':</b> '+esc(m.o)+'</span><button type="button" class="sp" data-tts="'+i+'">'+esc(t("listen"))+'</button>':'')+'</div>'; }).join("")
+        +(S.busy?'<div class="bu ai wait">'+esc(t("thinking"))+'</div>':'')+'</div>'
+        +'<form class="inp" id="moreF"><input id="moreIn" maxlength="300" placeholder="'+esc(t("keep"))+'" autocomplete="off"><button type="submit" aria-label="'+esc(t("ask"))+'"'+(S.busy?' disabled':'')+'>➤</button></form>'
+        +'<button type="button" class="ba full" id="saveC"'+(S.hist.length<2||S.busy?' disabled':'')+'>💾 '+esc(t("save"))+'</button>'+(S.msg?'<p class="msg '+(/저장|Saved|保存/.test(S.msg)?"ok":"no")+'">'+esc(S.msg)+'</p>':''); }
+    else { var y=FK[S.fk]; h+='<div class="done"><div class="em">🎉</div><b>'+esc(t("done"))+'</b><p>'+y.f+' '+esc(y.n[L])+'<br>'+esc(t("savedOk"))+'</p></div>'
+        +'<div class="stk"><button type="button" class="bk full" data-step="4">'+esc(t("keepTalk"))+'</button><button type="button" class="bw full" id="other">'+esc(t("other"))+'</button><button type="button" class="by full" data-tab="friends">📌 '+esc(t("goList"))+' · '+SV.length+'</button><button type="button" class="bw full" id="again" style="border:0;background:none;color:var(--muted)">↺ '+esc(t("again"))+'</button></div>'; }
+    $("pLens").innerHTML=h;
+    var ch=$("chat"); if(ch) ch.scrollTop=ch.scrollHeight;
+    var qi=$("qIn"); if(qi) qi.addEventListener("input",function(){ S.q=qi.value; });
+    var mf=$("moreF"); if(mf) mf.addEventListener("submit",function(e){ e.preventDefault(); var v=$("moreIn").value.trim(); if(v) ask(v); }); }
+  function drawFriends(){ var h='<h1 style="font-size:28px">'+esc(t("friends"))+'</h1><p class="sub">'+esc(t("saved"))+' · '+SV.length+' · '+esc(t("r4"))+'</p>';
+    h+=SV.length?'<div class="stk">'+SV.map(function(s){ var x=FK[s.fk]||F[0]; return '<div class="sv"><span class="f">'+x.f+'</span><div><b>'+esc(x.n[L])+'<span class="ai">AI</span></b><small>'+esc(x.l)+' · '+esc(s.d)+'</small><p>'+esc(s.title)+'</p></div><span class="bt"><button type="button" data-resume="'+s.id+'">'+esc(t("chat"))+'</button><button type="button" class="d" data-sdel="'+s.id+'">'+esc(t("del"))+'</button></span></div>'; }).join("")+'</div>':'<div class="empty">'+esc(t("none"))+'</div>';
+    h+='<div class="box"><b style="font-size:16px">'+esc(t("all"))+'</b>'+F.map(function(x){ return frRow(x,"pickf"); }).join("")+'</div>';
+    h+='<div class="box"><b style="font-size:16px">💬 '+esc(t("cm"))+'</b><p class="sub">'+esc(t("cmHint"))+'</p><div class="cm"><select id="cmF">'+F.map(function(x){ return '<option value="'+x.k+'"'+(x.k===(S.fk||"jp_chef")?" selected":"")+'>'+x.f+' '+esc(x.n[L])+'</option>'; }).join("")+'</select><input id="cmIn" maxlength="100" placeholder="'+esc(t("cm"))+'"></div><div id="cmComp" style="margin-top:8px"></div><div class="cl" id="cmList"></div></div>';
+    $("pFriends").innerHTML=h; drawCm(); }
+  function drawProfile(){ $("pProfile").innerHTML='<h1 style="font-size:28px">'+esc(t("myInfo"))+'</h1><div class="pc" style="margin-top:12px"><span class="av">👤</span><div><b>'+esc((B.me&&B.me.nick)||"coverfo Friend")+'</b><small>'+esc(t("savedN"))+': '+SV.length+'</small></div><span style="margin-left:auto;font-size:26px">🌍</span></div>'
+    +'<div class="box"><b>🌐 '+esc(t("lang"))+'</b><div class="l3">'+[["ko","한국어"],["en","English"],["ja","日本語"]].map(function(x){ return '<button type="button" data-lang="'+x[0]+'"'+(L===x[0]?' class="on"':'')+'>'+x[1]+'</button>'; }).join("")+'</div></div>'
+    +'<div class="box"><b>🛡 '+esc(t("rules"))+'</b><ol class="rl"><li>'+esc(t("r1"))+'</li><li>'+esc(t("r2"))+'</li><li>'+esc(t("r3"))+'</li><li>'+esc(t("r4"))+'</li></ol></div>'
+    +'<div class="grn"><span style="font-size:20px">💳</span><p class="sub" style="margin:0;color:var(--ink)">'+esc(t("cost1"))+' · 💬 '+esc(t("cm"))+' 0 · 💾 0</p></div>'; }
+  function draw(){ drawChrome(); if(S.tab==="home") drawHome(); if(S.tab==="lens") drawLens(); if(S.tab==="friends") drawFriends(); if(S.tab==="profile") drawProfile(); }
+
+  /* ── 사진 줄이기 (폰에서 1024px jpeg) ── */
+  function loadImg(file){ if(!file) return; var u=URL.createObjectURL(file), im=new Image(); im.onload=function(){ var w=im.naturalWidth,h=im.naturalHeight,k=Math.min(1,1024/Math.max(w,h)),c=document.createElement("canvas"); c.width=Math.round(w*k); c.height=Math.round(h*k); c.getContext("2d").drawImage(im,0,0,c.width,c.height); var d=""; try{ d=c.toDataURL("image/jpeg",.8); if(d.length>700000) d=c.toDataURL("image/jpeg",.6); }catch(e){} URL.revokeObjectURL(u); if(d&&d.length<=700000){ S.img=d; S.step=1; S.msg=""; drawLens(); } }; im.src=u; }
+  $("fCam").addEventListener("change",function(){ loadImg(this.files&&this.files[0]); this.value=""; });
+  $("fAlb").addEventListener("change",function(){ loadImg(this.files&&this.files[0]); this.value=""; });
+
+  /* ── 묻기 (/api/world op=lens) ── */
+  function ask(q){ if(S.busy) return; var first=!S.hist.length, body={op:"lens",friend:S.fk,q:q||"",hist:S.hist.slice(-6).map(function(m){ return {r:m.r==="u"?"u":"a",t:m.t}; })};
+    if(first&&S.img) body.img=S.img;
+    if(!body.q&&!body.img){ S.msg=t("need"); drawLens(); return; }
+    S.busy=true; S.msg=""; S.hist.push({r:"u",t:q||"📸"}); if(S.step!==4) S.step=4; drawLens();
+    rq("POST","/api/world",body).then(function(j){ S.busy=false; S.hist.push({r:"a",t:j.text,o:j.orig}); drawLens(); },
+      function(er){ S.busy=false; S.hist.pop(); if(!S.hist.length) S.step=3; S.msg=er.login?t("login"):(er.msg||"!"); drawLens(); }); }
+
+  /* ── 한마디 게시판 (board=wfriend) ── */
+  var B={items:[],me:null,loaded:false,busy:false,msg:null};
+  function loadCm(){ rq("GET","/api/ticket?board=wfriend&view=all&sort=new").then(function(j){ B.items=j.items||[]; B.me=j.me; B.loaded=true; if(S.tab==="friends") drawCm(); if(S.tab==="profile") drawProfile(); },function(){ B.loaded=true; if(S.tab==="friends") drawCm(); }); }
+  function drawCm(){ var me=B.me||{}, c="", sel=$("cmF"); if(!sel) return; var fk=sel.value;
+    if(!B.loaded) c='<p class="sub">…</p>';
+    else if(!me.login) c='<p class="sub">'+esc(t("login"))+'</p>';
+    else if(!me.has_profile||me.age_ok===null) c='<div class="prof"><input id="nick" maxlength="12" placeholder="닉네임 2~12글자" style="border:1px solid var(--line);border-radius:12px;padding:10px"><label><input type="checkbox" id="age"> 만 14세 이상이에요</label><button type="button" class="bk" id="prof">닉네임 정하기</button></div>';
+    else if(me.age_ok===false) c='<p class="sub">만 14세 미만은 글을 남길 수 없어요.</p>';
+    else c='<button type="button" class="bk full" id="cmGo"'+(B.busy?" disabled":"")+'>'+esc(t("post"))+'</button>';
+    if(B.msg) c+='<p class="msg '+(B.msg.ok?"ok":"no")+'">'+esc(B.msg.t)+'</p>';
+    $("cmComp").innerHTML=c;
+    var its=B.items.filter(function(x){ return String(x.body||"").indexOf("["+fk+"] ")===0; });
+    $("cmList").innerHTML=!its.length?'<p class="sub">—</p>':its.map(function(x){ return '<div><span>💬</span><p><small>'+esc(x.nick)+' · '+esc(ago(x.at))+'</small><em>'+esc(String(x.body).slice(fk.length+3))+'</em></p><button type="button" data-'+(x.mine?"cdel":"crep")+'="'+x.id+'">'+(x.mine?"🗑":"⚑ "+esc(t("rep")))+'</button></div>'; }).join(""); }
+
+  /* ── 누르기 ── */
+  document.addEventListener("change",function(e){ if(e.target&&e.target.id==="cmF") drawCm(); });
+  document.addEventListener("click",function(e){ var b=e.target.closest&&e.target.closest("button"); if(!b) return; var id=b.id;
+    if(b.hasAttribute("data-tab")){ S.tab=b.getAttribute("data-tab"); S.msg=""; draw(); window.scrollTo(0,0); if(S.tab==="friends"&&!B.loaded) loadCm(); return; }
+    if(b.hasAttribute("data-go")){ S.tab="lens"; S.step=1; draw(); window.scrollTo(0,0); return; }
+    if(b.hasAttribute("data-topic")){ var tp=b.getAttribute("data-topic"); S.topic=tp; S.q=TOP.filter(function(x){ return x.k===tp; })[0].q[L]; S.fk=recFor(); S.tab="lens"; S.step=S.img?2:1; draw(); return; }
+    if(b.hasAttribute("data-topic2")){ var tp2=b.getAttribute("data-topic2"); S.topic=tp2; S.q=TOP.filter(function(x){ return x.k===tp2; })[0].q[L]; S.fk=recFor()||S.fk; drawLens(); return; }
+    if(b.hasAttribute("data-pickf")){ S.fk=b.getAttribute("data-pickf"); S.tab="lens"; S.hist=[]; S.step=S.img||S.q?3:1; draw(); return; }
+    if(b.hasAttribute("data-step")){ var st=+b.getAttribute("data-step"); if(st===3&&!S.img&&!String(S.q||"").trim()){ S.msg=t("need"); drawLens(); return; } S.msg=""; S.step=st; drawLens(); window.scrollTo(0,0); return; }
+    if(b.hasAttribute("data-fk")){ S.fk=b.getAttribute("data-fk"); S.msg=""; drawLens(); return; }
+    if(id==="clrImg"){ S.img=""; drawLens(); return; }
+    if(id==="askGo"){ if(!S.fk){ S.msg=t("pick"); drawLens(); return; } S.hist=[]; ask(String(S.q||"").trim()); return; }
+    if(b.hasAttribute("data-tts")){ var m=S.hist[+b.getAttribute("data-tts")], x=FK[S.fk]; try{ speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(m.o); u.lang=x.tts; u.rate=.95; speechSynthesis.speak(u); }catch(er){} return; }
+    if(id==="saveC"){ var title=(S.hist[0]&&S.hist[0].t!=="📸"?S.hist[0].t:"📸 "+(S.hist[1]?String(S.hist[1].t).slice(0,40):"")).slice(0,60), item={id:S.savedId||("s"+Date.now().toString(36)),fk:S.fk,title:title,d:new Date().toISOString().slice(0,10),hist:S.hist.slice(-12)};
+      SV=SV.filter(function(s){ return s.id!==item.id; }); SV.unshift(item); S.savedId=item.id; S.msg=saveSV()?t("savedOk"):"!"; S.step=5; drawLens(); return; }
+    if(id==="other"){ S.step=3; S.hist=[]; S.savedId=""; S.msg=""; drawLens(); return; }
+    if(id==="again"){ S.step=1; S.img=""; S.topic=""; S.q=""; S.hist=[]; S.fk=""; S.savedId=""; S.msg=""; drawLens(); return; }
+    if(b.hasAttribute("data-resume")){ var sv=SV.filter(function(s){ return s.id===b.getAttribute("data-resume"); })[0]; if(!sv) return; S.fk=sv.fk; S.hist=(sv.hist||[]).slice(); S.img=""; S.savedId=sv.id; S.tab="lens"; S.step=4; S.msg=""; draw(); return; }
+    if(b.hasAttribute("data-sdel")){ var did=b.getAttribute("data-sdel"); if(!confirm(t("del")+"?")) return; SV=SV.filter(function(s){ return s.id!==did; }); saveSV(); drawFriends(); return; }
+    if(b.hasAttribute("data-lang")){ L=b.getAttribute("data-lang"); try{ localStorage.setItem("cf_wfriend_lang",L); }catch(er){} draw(); return; }
+    if(id==="lb"){ L=L==="ko"?"en":L==="en"?"ja":"ko"; try{ localStorage.setItem("cf_wfriend_lang",L); }catch(er){} draw(); return; }
+    if(id==="prof"){ rq("POST","/api/trip",{op:"profile",nick:($("nick").value||"").trim(),age14:!!$("age").checked}).then(function(j){ B.me.has_profile=true; B.me.nick=j.nick; B.me.age_ok=!!j.age_ok; B.msg=null; drawCm(); },function(er){ B.msg={ok:false,t:er.msg||"!"}; drawCm(); }); return; }
+    if(id==="cmGo"){ var tx=($("cmIn").value||"").replace(/\s+/g," ").trim(), fk=$("cmF").value; if(!tx) return; B.busy=true; B.msg=null; drawCm();
+      rq("POST","/api/ticket",{op:"add",board:"wfriend",body:("["+fk+"] "+tx).slice(0,120)}).then(function(j){ B.busy=false; B.items.unshift(j.item); $("cmIn").value=""; B.msg={ok:true,t:"✓"}; drawCm(); },function(er){ B.busy=false; B.msg={ok:false,t:er.login?t("login"):(er.msg||"!")}; if(er.j&&er.j.profile&&B.me) B.me.has_profile=false; drawCm(); }); return; }
+    if(b.hasAttribute("data-cdel")){ var cid=+b.getAttribute("data-cdel"); if(!confirm(t("del")+"?")) return; rq("POST","/api/ticket",{op:"del",id:cid}).then(function(){ B.items=B.items.filter(function(x){ return x.id!==cid; }); drawCm(); }); return; }
+    if(b.hasAttribute("data-crep")){ var rid=+b.getAttribute("data-crep"); rq("POST","/api/ticket",{op:"report",id:rid,reason:"기타"}).then(function(j){ if(j.hidden) B.items=B.items.filter(function(x){ return x.id!==rid; }); b.textContent="✓"; setTimeout(drawCm,800); },function(er){ alert(er.msg||"!"); }); return; }
+    if(id==="x"){ try{ if(window.parent!==window&&window.parent.cfPageClose&&history.length<=1){ window.parent.cfPageClose(); return; } }catch(er){} if(history.length>1) history.back(); else location.href="/world/"; return; }
+  });
+  draw(); loadCm();
+})();
+</script>
+</body>
+</html>
