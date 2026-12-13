@@ -1,9 +1,9 @@
-// functions/api/world.js — coverfo 🌐 포도야 world 비서 · 📸 Lens World (v688)
+// functions/api/world.js — coverfo 🌐 포도야 world 비서 · 📸 Lens World (v688 · v689 답 + 원문)
 // © 2026 coverfo All Rights Reserved
 //
 // POST /api/world   (Authorization: Bearer coverfo 로그인 키)
 //   { op:'lens', q, friend, hist:[{r:'u'|'a', t}], img?: dataURL(jpeg) }
-//   → { ok, text, local, localKo, friend, cost }
+//   → { ok, text, orig, friend, cost }   (v689 orig = 같은 답을 그 나라 말로 · 화면이 '○○어 원문'으로 보여 줌)
 //
 // · 사진(냉장고·메뉴판·꽃·간판 등)을 찍고 '세계 친구'를 고르면, AI 가 그 역할(일본 셰프·브라질 식물학자 …)로 한국어로 답한다
 // · 세계 친구는 AI 가 맡은 역할이다 — 실제 사람과 연결하지 않는다 (화면·답 모두 그렇게 밝힌다)
@@ -15,11 +15,11 @@ const COST_Q = 5;       // 0.5 크레딧
 const COST_IMG = 10;    // 1 크레딧
 const IMG_MAX = 700000; // dataURL 글자 수 (화면이 1024px jpeg 로 줄여 보냄)
 const FRIENDS = {
-  jp_chef: { n: '일본 셰프', c: 'JP', lang: '일본어', who: '일본 요리를 오래 해 온 셰프. 재료 손질·제철·일본 가정식과 이자카야 요리에 밝다' },
-  br_botanist: { n: '브라질 식물학자', c: 'BR', lang: '포르투갈어(브라질)', who: '식물·꽃·열대 과일을 연구하는 식물학자. 이름·특징·기르는 법을 쉽게 설명한다' },
-  vn_local: { n: '베트남 현지인', c: 'VN', lang: '베트남어', who: '하노이·호찌민 생활을 잘 아는 현지인. 음식·시장·교통·여행 팁에 밝다' },
-  us_friend: { n: '미국 친구', c: 'US', lang: '영어(미국)', who: '미국에서 나고 자란 친구. 미국 생활·문화·영어 표현·쇼핑을 편하게 알려 준다' },
-  fr_patissier: { n: '프랑스 파티시에', c: 'FR', lang: '프랑스어', who: '프랑스 디저트·빵을 만드는 파티시에. 디저트 이름·재료·굽는 법·카페 문화에 밝다' },
+  jp_chef: { n: '일본 셰프 비서', c: 'JP', lang: '일본어', who: '일본 요리를 오래 해 온 셰프. 재료 손질·제철·일본 가정식과 이자카야 요리에 밝다' },
+  br_botanist: { n: '브라질 식물학자 비서', c: 'BR', lang: '포르투갈어(브라질)', who: '식물·꽃·열대 과일을 연구하는 식물학자. 이름·특징·기르는 법을 쉽게 설명한다' },
+  vn_local: { n: '베트남 현지인 비서', c: 'VN', lang: '베트남어', who: '하노이·호찌민 생활을 잘 아는 현지인. 음식·시장·교통·여행 팁에 밝다' },
+  us_friend: { n: '미국 친구 비서', c: 'US', lang: '영어(미국)', who: '미국에서 나고 자란 친구. 미국 생활·문화·영어 표현·쇼핑을 편하게 알려 준다' },
+  fr_patissier: { n: '프랑스 파티시에 비서', c: 'FR', lang: '프랑스어', who: '프랑스 디저트·빵을 만드는 파티시에. 디저트 이름·재료·굽는 법·카페 문화에 밝다' },
 };
 
 export async function onRequestPost(context) {
@@ -48,7 +48,7 @@ export async function onRequestPost(context) {
     return json({
       ok: true, friend: fk,
       text: String(o.text == null ? '' : o.text).replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').trim().slice(0, 1500),
-      local: clean(o.local, 160), localKo: clean(o.localKo, 160),
+      orig: String(o.orig == null ? '' : o.orig).replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').trim().slice(0, 1200),
       cost: tenths / 10,
     });
   } catch (e) {
@@ -68,8 +68,8 @@ function system(f) {
     '- 약·영양제 사진이면 겉에 적힌 글자를 옮겨 주는 것까지만 하고, 먹는 양·먹어도 되는지는 말하지 않고 약사·의사에게 확인하라고 한다.',
     '- 식물·버섯·열매가 먹어도 되는지는 사진만으로 단정하지 않는다 (독이 있을 수 있으니 먹지 말라고 한다).',
     '- 개인정보(주소·전화·카드번호 등)는 묻지도 받지도 않는다.',
-    `- local: 이 답과 어울리는 ${f.lang} 한마디(인사나 그 자리에서 쓸 짧은 말, 40자 이내), localKo: 그 뜻(한국어).`,
-    'JSON 하나로만 답한다: {"text":"답 (줄바꿈·• 목록 가능, 500자 이내)","local":"","localKo":""}',
+    `- orig: text 와 같은 내용을 ${f.lang}로 옮긴 원문 (그 나라 사람이 자연스럽게 쓰는 말로).`,
+    'JSON 하나로만 답한다: {"text":"한국어 답 (줄바꿈·• 목록 가능, 400자 이내)","orig":"같은 답의 원문"}',
   ].join('\n');
 }
 
@@ -81,7 +81,7 @@ async function ai(env, sys, hist, q, img) {
     const r = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + env.OPENAI_API_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: env.WORLD_MODEL || env.ABROAD_MODEL || env.TRANS_MODEL || 'gpt-4o-mini', temperature: 0.6, max_tokens: 1000, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: sys }].concat(hist, [{ role: 'user', content }]) }),
+      body: JSON.stringify({ model: env.WORLD_MODEL || env.ABROAD_MODEL || env.TRANS_MODEL || 'gpt-4o-mini', temperature: 0.6, max_tokens: 1600, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: sys }].concat(hist, [{ role: 'user', content }]) }),
       signal: AbortSignal.timeout(40000),
     });
     const j = await r.json().catch(() => ({}));
@@ -92,7 +92,7 @@ async function ai(env, sys, hist, q, img) {
     let content = q;
     if (img) { const m = /^data:(image\/[a-z]+);base64,(.+)$/.exec(img); content = [{ type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } }, { type: 'text', text: q }]; }
     ms.push({ role: 'user', content });
-    const r = await anthropicFetch(env, '/v1/messages', { method: 'POST', body: JSON.stringify({ model: env.HUB_MODEL || 'claude-sonnet-5-5', max_tokens: 1000, system: sys, messages: ms }) });
+    const r = await anthropicFetch(env, '/v1/messages', { method: 'POST', body: JSON.stringify({ model: env.HUB_MODEL || 'claude-sonnet-5-5', max_tokens: 1600, system: sys, messages: ms }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error('AI 오류 ' + r.status);
     out = (j.content || []).filter((x) => x.type === 'text').map((x) => x.text).join('');

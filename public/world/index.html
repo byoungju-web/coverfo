@@ -9,6 +9,7 @@
      · 지금 쓸 수 있는 것만 '바로 쓰기'로 연다: 🏆 World Battle 2.0 → /world-battle/ (예전 🌍 세계 배틀 · /world/ 에서 옮김)
        · 🗣 World Voice → 포도랑 통역 창(cf-podolang.js · 음성통화 · 영상통화 · 라이브 청취 · 오디오 스트림 — 요금은 지금처럼 coverfo 크레딧)
      · 나머지 12개는 아직 기능이 없어서 '준비 중'으로만 보여 준다 (누르면 "아직 준비 중" 안내 · 없는 기능을 있는 것처럼 보이지 않게)
+     · v689 📸 Lens World 화면을 보내 주신 시안 모양으로 (소개 · 3단계 · 사진 칸 · 세계 비서 카드 · 질문 칩 · 답 + 그 나라 말 원문)
      · v688 📸 Lens World 바로 쓰기 — 사진 + 세계 친구(AI 역할 5명) 고르고 한국어로 물으면 /api/world 가 그 역할로 답함
        (세계 친구는 AI 역할 · 실제 사람과 연결 안 함 · 질문 0.5 · 사진 질문 1 크레딧 · 사진·대화는 서버에 저장 안 함 · 이 화면을 닫으면 대화도 사라짐)
      · 결제 · 충전 코드는 건드리지 않는다 -->
@@ -56,33 +57,68 @@ main{flex:1;padding:4px 16px 48px}
 .sh .md button{border:1.5px solid #DCE5F7;background:#F7FAFF;border-radius:14px;padding:12px 10px;font-size:13.5px;font-weight:800;color:var(--ink);text-align:left}
 .sh .ok{margin-top:14px;width:100%;border:0;border-radius:14px;padding:13px;background:#14213D;color:#fff;font-size:14.5px;font-weight:800}
 :focus-visible{outline:3px solid #2F6BFF;outline-offset:2px}
-/* v688 📸 Lens World */
-#ln{position:fixed;inset:0;z-index:50;display:none;justify-content:center;background:#0E1B3A}
+/* v689 📸 Lens World — 보내 주신 coverfo.com/world 시안(사진 → 세계 비서 고르기 → 한국말로 묻고 원문과 함께 답받기) 기준 */
+#ln{position:fixed;inset:0;z-index:50;display:none;justify-content:center;background:#0E1B3A;--paper:#fffaf1;--line:#eee2cf;--sky:#2f7de1;--sky-soft:#e7f1fd;--coral:#ff6b4a;--coral-soft:#ffe9e1;--sun:#ffc93c;--mint:#d8f2df;--ink2:#17233b;--mut:#667085}
 #ln.on{display:flex}
-#ln .lw{width:100%;max-width:430px;display:flex;flex-direction:column;background:#fff;height:100dvh}
-#ln .lh{flex:none;display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid #EEF2F8}
-#ln .lh b{flex:1;font-size:17px;font-weight:900}
-#ln .lb{flex:1;min-height:0;overflow:auto;padding:12px 14px 8px}
-#ln .cam{position:relative;aspect-ratio:4/3;border-radius:18px;background:#111827;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#ln .lw{width:100%;max-width:430px;display:flex;flex-direction:column;background:var(--paper);height:100dvh;color:var(--ink2)}
+#ln .lh{flex:none;display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);background:rgba(255,250,241,.96)}
+#ln .lh .lg{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--coral);color:#fff}
+#ln .lh b{flex:1;font-size:16.5px;font-weight:900;letter-spacing:-.02em}#ln .lh b i{font-style:normal;color:var(--sky)}
+#ln .lb{flex:1;min-height:0;overflow:auto;padding:12px 14px 16px}
+#ln .hero{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:24px;background:#fff;padding:18px 16px 14px}
+#ln .hero:before{content:"";position:absolute;right:-50px;top:-50px;width:160px;height:160px;border-radius:50%;background:var(--sky-soft)}
+#ln .hero:after{content:"";position:absolute;right:46px;top:70px;width:44px;height:44px;border-radius:50%;background:var(--sun);opacity:.7}
+#ln .hero>*{position:relative}
+#ln .tag{display:inline-flex;align-items:center;gap:6px;border-radius:999px;background:var(--mint);padding:5px 10px;font-size:11.5px;font-weight:800}
+#ln .hero h2{margin:10px 0 0;font-size:25px;line-height:1.18;font-weight:900;letter-spacing:-.04em}
+#ln .hero h2 span{color:var(--sky)}
+#ln .hero p{margin:8px 0 0;font-size:13.5px;line-height:1.6;color:var(--mut)}
+#ln .stp{margin-top:12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#ln .stp div{border:1px solid var(--line);border-radius:14px;background:var(--paper);padding:8px 6px;text-align:center}
+#ln .stp span{display:grid;place-items:center;width:34px;height:34px;margin:0 auto;border-radius:12px;font-size:18px}
+#ln .stp b{display:block;margin-top:5px;font-size:11.5px;line-height:1.3;font-weight:900}
+#ln .sec{margin-top:14px;border:1px solid var(--line);border-radius:22px;background:#fff;padding:14px}
+#ln .sec h3{margin:0;display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:900}
+#ln .sec h3 small{font-size:11.5px;font-weight:700;color:var(--mut)}
+#ln .cam{position:relative;margin-top:10px;aspect-ratio:4/3;border-radius:18px;border:1.5px dashed #c8b999;background:#fff6e8;display:flex;align-items:center;justify-content:center;overflow:hidden}
 #ln .cam img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-#ln .cam .ph{color:rgba(255,255,255,.65);font-size:14px;font-weight:700;text-align:center;padding:0 20px;line-height:1.6}
-#ln .cam .sh1{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);width:54px;height:54px;border:0;border-radius:50%;background:#fff;font-size:24px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+#ln .cam .ph{color:var(--mut);font-size:13.5px;font-weight:700;text-align:center;padding:0 20px;line-height:1.6}
+#ln .cam .ph em{display:block;font-style:normal;font-size:40px;margin-bottom:4px}
+#ln .cam .sh1{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);height:46px;border:0;border-radius:999px;background:var(--coral);color:#fff;font-size:14px;font-weight:900;padding:0 18px;box-shadow:0 6px 16px -6px rgba(255,107,74,.8)}
 #ln .cam .rm{position:absolute;top:10px;right:10px;border:0;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font-size:12.5px;font-weight:800;padding:6px 10px}
-#ln .fr{margin-top:12px;display:flex;gap:6px;flex-wrap:wrap}
-#ln .fr button{border:1.5px solid #DCE5F7;background:#fff;border-radius:999px;padding:8px 12px;font-size:13px;font-weight:800;color:var(--ink)}
-#ln .fr button.on{background:#14213D;border-color:#14213D;color:#fff}
-#ln .ai{margin-top:8px;font-size:11.5px;color:#6F7A93;font-weight:600;line-height:1.5}
-#ln .ch{margin-top:12px;display:flex;flex-direction:column;gap:8px}
-#ln .m{max-width:84%;border-radius:18px;padding:10px 12px;font-size:14px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
-#ln .m.u{margin-left:auto;background:#14213D;color:#fff;border-bottom-right-radius:6px}
+#ln .cam .scan{position:absolute;left:14px;right:14px;height:4px;border-radius:99px;background:var(--sky);box-shadow:0 0 12px #2f7de1;animation:lnScan 1.4s ease-in-out 1 forwards}
+@keyframes lnScan{0%{top:8%;opacity:0}15%,85%{opacity:1}100%{top:88%;opacity:0}}
+#ln .cst{margin:8px 0 0;font-size:12px;font-weight:800;color:var(--sky)}
+#ln .as{margin-top:10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#ln .as button{position:relative;border:1.5px solid var(--line);background:#fff;border-radius:18px;padding:11px;text-align:left;color:var(--ink2)}
+#ln .as button.on{border-color:var(--coral);background:var(--coral-soft)}
+#ln .as .fl{font-size:26px;line-height:1}
+#ln .as .bd{position:absolute;top:9px;right:9px;display:flex;gap:4px}
+#ln .as .bd span{border-radius:999px;background:#F1F4F9;padding:3px 7px;font-size:10.5px;font-weight:800;color:#4b5568}
+#ln .as .bd span.rc{background:var(--sun);color:var(--ink2)}
+#ln .as b{display:block;margin-top:6px;font-size:13.5px;font-weight:900;line-height:1.3}
+#ln .as small{display:block;margin-top:2px;font-size:12px;color:var(--mut)}
+#ln .ai{margin:10px 0 0;font-size:11.5px;color:#6F7A93;font-weight:600;line-height:1.55}
+#ln .chb{margin-top:14px;border-radius:20px;background:#f7f2e7;padding:12px}
+#ln .chb h4{margin:0;font-size:14px;font-weight:900}
+#ln .ch{margin-top:10px;display:flex;flex-direction:column;gap:8px;min-height:60px}
+#ln .m{max-width:88%;border-radius:18px;padding:10px 12px;font-size:14px;line-height:1.6;white-space:pre-wrap;word-break:break-word;animation:lnPop .25s ease-out}
+@keyframes lnPop{from{transform:translateY(6px);opacity:0}to{transform:none;opacity:1}}
+#ln .m.u{margin-left:auto;background:var(--sky);color:#fff;border-bottom-right-radius:6px}
 #ln .m.u img{display:block;width:120px;border-radius:10px;margin-bottom:6px}
-#ln .m.a{margin-right:auto;background:#F4F7FD;border:1px solid #E6ECF7;border-bottom-left-radius:6px}
-#ln .m.a .wh{display:block;font-size:12px;font-weight:800;color:#2F6BFF;margin-bottom:4px}
-#ln .m.a .lo{display:block;margin-top:8px;padding-top:8px;border-top:1px dashed #D8E1F2;font-size:13px;color:#3A4560}
-#ln .m.s{margin:0 auto;max-width:100%;background:#FFFBF0;border:1px solid #F3E3B5;font-size:12.5px;color:#6B5A1E;text-align:center}
-#ln .lf{flex:none;display:flex;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #EEF2F8}
-#ln .lf input{flex:1;min-width:0;height:46px;border:1.5px solid #DCE5F7;border-radius:999px;padding:0 16px;font-size:14px;outline:none}
-#ln .lf button{flex:none;width:46px;height:46px;border:0;border-radius:50%;background:#14213D;color:#fff;font-size:18px;font-weight:900}
+#ln .m.a{margin-right:auto;background:#fff;box-shadow:0 1px 3px rgba(23,35,59,.08);border-bottom-left-radius:6px}
+#ln .m.a .wh{display:block;font-size:12px;font-weight:800;color:var(--coral);margin-bottom:4px}
+#ln .m.a .og{display:block;margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:12.5px;color:#42506b}
+#ln .m.a .og b{display:block;font-size:11.5px}
+#ln .m.s{margin:0 auto;max-width:100%;background:transparent;font-size:12.5px;color:var(--mut);text-align:center;padding:4px}
+#ln .dots{display:inline-flex;gap:4px;vertical-align:middle}#ln .dots i{width:6px;height:6px;border-radius:50%;background:var(--sky);animation:lnDot 1s infinite}#ln .dots i:nth-child(2){animation-delay:.15s}#ln .dots i:nth-child(3){animation-delay:.3s}
+@keyframes lnDot{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+#ln .qc{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px}
+#ln .qc button{border:1px solid #fff;background:#fff;border-radius:999px;padding:7px 11px;font-size:12.5px;font-weight:800;color:var(--ink2);box-shadow:0 1px 2px rgba(0,0,0,.05)}
+#ln .lf{flex:none;display:flex;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#fff}
+#ln .lf input{flex:1;min-width:0;height:46px;border:1.5px solid var(--line);border-radius:999px;padding:0 16px;font-size:14px;outline:none}
+#ln .lf input:focus{border-color:var(--sky)}
+#ln .lf button{flex:none;width:46px;height:46px;border:0;border-radius:50%;background:var(--coral);color:#fff;display:grid;place-items:center}
 #ln .lf button:disabled{opacity:.5}
 </style>
 </head>
@@ -104,15 +140,32 @@ main{flex:1;padding:4px 16px 48px}
 </div>
 <div class="sh" id="sh" role="dialog" aria-modal="true"><div class="bx" id="shb"></div></div>
 <div id="ln" role="dialog" aria-modal="true" aria-label="Lens World"><div class="lw">
-  <div class="lh"><b>📸 Lens World</b><button type="button" class="xbtn" id="lnX" aria-label="닫기"><svg class="lc" viewBox="0 0 24 24" width="20" height="20"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <div class="lh"><span class="lg" aria-hidden="true"><svg class="lc" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span><b>Lens <i>World</i></b><button type="button" class="xbtn" id="lnX" aria-label="닫기"><svg class="lc" viewBox="0 0 24 24" width="20" height="20"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
   <div class="lb" id="lnB">
-    <div class="cam" id="cam"><div class="ph" id="camPh">📸 사진 찍기<br>냉장고 · 메뉴판 · 꽃 · 간판 뭐든</div><button type="button" class="sh1" id="camBt" aria-label="사진 찍기">📸</button></div>
-    <input id="camIn" type="file" accept="image/*" hidden>
-    <div class="fr" id="fr"></div>
-    <p class="ai">🤖 세계 친구는 그 역할을 맡은 <b>AI</b>예요 · 실제 사람과 연결되지 않아요 · 질문 0.5 · 사진 질문 1 크레딧 · 사진과 대화는 저장하지 않아요</p>
-    <div class="ch" id="ch"></div>
+    <section class="hero">
+      <span class="tag">✨ 한국말로 묻고 · 원문과 함께 답받기</span>
+      <h2>사진 찍으면<br>세계 친구·전문가 <span>AI 비서</span>가<br>바로 답해요</h2>
+      <p>궁금한 장면을 찍어 보여 주세요. 한국말로 물으면 그 나라 비서(AI)가 한국어로 답하고, 그 나라 말 원문도 같이 보여 줘요.</p>
+      <div class="stp"><div><span style="background:var(--coral-soft)">📸</span><b>사진 찍기</b></div><div><span style="background:var(--sky-soft)">🌍</span><b>세계 비서 고르기</b></div><div><span style="background:var(--mint)">💬</span><b>한국말로 묻기</b></div></div>
+    </section>
+    <section class="sec">
+      <h3>1 · 사진 찍기 <small>사진 없이 물어도 돼요</small></h3>
+      <div class="cam" id="cam"><div class="ph" id="camPh"><em>📸</em>냉장고 · 메뉴판 · 꽃 · 디저트 뭐든</div><button type="button" class="sh1" id="camBt">📸 사진 찍기</button></div>
+      <input id="camIn" type="file" accept="image/*" hidden>
+      <p class="cst" id="cst">사진을 찍거나 골라 주세요</p>
+    </section>
+    <section class="sec">
+      <h3>2 · 누구에게 물어볼까요? <small id="asH"></small></h3>
+      <div class="as" id="as"></div>
+      <p class="ai">🤖 세계 비서는 그 역할을 맡은 <b>AI</b>예요 · 실제 사람과 연결되지 않아요 · 질문 0.5 · 사진 질문 1 크레딧 · 사진과 대화는 저장하지 않아요</p>
+      <div class="chb">
+        <h4 id="chT">💬 비서와 대화</h4>
+        <div class="ch" id="ch"></div>
+        <div class="qc" id="qc"></div>
+      </div>
+    </section>
   </div>
-  <div class="lf"><input id="lq" placeholder="이 재료로 뭐 해 먹지? · 이 꽃 이름은?" maxlength="300" enterkeyhint="send" autocomplete="off"><button type="button" id="lgo" aria-label="묻기">↑</button></div>
+  <div class="lf"><input id="lq" placeholder="한국말로 편하게 물어보세요" maxlength="300" enterkeyhint="send" autocomplete="off" aria-label="한국말로 질문 입력"><button type="button" id="lgo" aria-label="묻기"><svg class="lc" viewBox="0 0 24 24" width="19" height="19"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg></button></div>
 </div></div>
 <script src="/cf-podolang.js?v=2"></script>
 <script>
@@ -124,7 +177,7 @@ main{flex:1;padding:4px 16px 48px}
   var W=[
     {k:"friend",n:"World Friend",d:"AI 펜팔",t:"#FFE8F1",o:"#E8457C",i:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>'},
     {k:"task",n:"World Task",d:"전세계 대행 네트워크",t:"#E8F0FF",o:"#2F6BFF",i:'<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect x="2" y="6" width="20" height="14" rx="2"/>'},
-    {k:"lens",n:"Lens World",d:"사진 찍으면 세계 친구(AI)가 답해줌",t:"#E6F7FF",o:"#0891B2",a:"lens",i:'<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/>'},
+    {k:"lens",n:"Lens World",d:"사진 찍으면 세계 비서(AI)가 답해줌",t:"#E6F7FF",o:"#0891B2",a:"lens",i:'<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/>'},
     {k:"battle",n:"World Battle 2.0",d:"나라 대 나라 자랑 배틀",t:"#FFF1DC",o:"#E07A00",a:"battle",i:'<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"/>'},
     {k:"passport",n:"AI Passport",d:"전세계에서 통하는 AI 여권",t:"#EAE8FF",o:"#5B4BDB",i:'<rect x="4" y="2" width="16" height="20" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M8 17h8"/>'},
     {k:"memory",n:"World Memory",d:"전세계가 같이 만드는 AI 기억 · 위키피디아 + AI",t:"#E9F8EE",o:"#16A34A",i:'<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M12 6v6M9 9h6"/>'},
@@ -165,48 +218,64 @@ main{flex:1;padding:4px 16px 48px}
     }
     shOpen(hd+'<p>'+esc(w.d)+'</p><p><b>아직 준비 중이에요.</b> 지금은 쓸 수 없어요.</p><button type="button" class="ok" data-ok="1">확인</button>');
   });
-  /* ── v688 📸 Lens World ── */
-  var FR=[["jp_chef","🇯🇵 일본 셰프"],["br_botanist","🇧🇷 식물학자"],["vn_local","🇻🇳 베트남 현지인"],["us_friend","🇺🇸 미국 친구"],["fr_patissier","🇫🇷 파티시에"]];
-  var LN={f:"jp_chef",img:"",th:"",chat:[],busy:false};
-  function frName(k){ for(var i=0;i<FR.length;i++) if(FR[i][0]===k) return FR[i][1]; return ""; }
-  function drawFr(){ $("fr").innerHTML=FR.map(function(x){ return '<button type="button" data-f="'+x[0]+'"'+(x[0]===LN.f?' class="on"':'')+'>'+esc(x[1])+'</button>'; }).join(""); }
-  function drawCam(){ var c=$("cam"), old=c.querySelector("img"), rm=c.querySelector(".rm"); if(old) old.remove(); if(rm) rm.remove();
-    $("camPh").hidden=!!LN.img; if(LN.img){ var im=document.createElement("img"); im.src=LN.img; im.alt="찍은 사진"; c.insertBefore(im,c.firstChild); c.insertAdjacentHTML("beforeend",'<button type="button" class="rm" id="camRm">사진 빼기 ✕</button>'); } }
-  function msg(cls,html){ $("ch").insertAdjacentHTML("beforeend",'<div class="m '+cls+'">'+html+'</div>'); var l=$("ch").lastElementChild; setTimeout(function(){ try{ l.scrollIntoView({block:"end",behavior:"smooth"}); }catch(e){} },40); return l; }
-  function lensOpen(){ drawFr(); drawCam(); if(!$("ch").children.length) msg("s",esc(frName(LN.f))+' (AI)와 이야기해요 · 사진을 찍거나 한국말로 물어보세요'); $("ln").classList.add("on"); try{ if(!(history.state&&history.state.ln)) history.pushState({ln:1},""); }catch(e){} }
+  /* ── v689 📸 Lens World (시안 기준) ── 세계 비서 5명(AI 역할) · 질문에 맞는 비서에 '추천' 표시(낱말로 · 무료) · 답은 한국어 + 그 나라 말 원문 */
+  var AS=[
+    {k:"jp_chef",f:"🇯🇵",n:"일본 셰프 비서",r:"레시피 · 맛집",lg:"일본어 원문",re:/재료|요리|레시피|해\s*먹|냉장고|반찬|맛집|일식|초밥|라멘|라면|우동|소스/},
+    {k:"br_botanist",f:"🇧🇷",n:"브라질 식물학자 비서",r:"식물 · 꽃 · 독성",lg:"포르투갈어 원문",re:/꽃|식물|나무|잎|화분|독|버섯|열매|정원|선인장/},
+    {k:"vn_local",f:"🇻🇳",n:"베트남 현지인 비서",r:"메뉴 · 여행",lg:"베트남어 원문",re:/메뉴|쌀국수|베트남|시장|여행|간판|길|택시|흥정/},
+    {k:"us_friend",f:"🇺🇸",n:"미국 친구 비서",r:"영어 연습 · 문화",lg:"영어 원문",re:/영어|미국|발음|표현|영문|카페|팁|주문/},
+    {k:"fr_patissier",f:"🇫🇷",n:"프랑스 파티시에 비서",r:"빵 · 디저트",lg:"프랑스어 원문",re:/빵|디저트|케이크|마카롱|크루아상|과자|베이킹|프랑스|굽/}
+  ];
+  var QC=["이 재료로 뭐 해 먹지?","이 꽃 독 있어?","이 메뉴 뭐야?","이 디저트 이름이 뭐야?","영어로 어떻게 말해?"];
+  var LN={f:"",img:"",th:"",chat:[],busy:false,rec:""};
+  function aOf(k){ for(var i=0;i<AS.length;i++) if(AS[i].k===k) return AS[i]; return null; }
+  function recOf(t){ t=String(t||""); for(var i=0;i<AS.length;i++) if(AS[i].re.test(t)) return AS[i].k; return ""; }
+  function drawAs(){ $("as").innerHTML=AS.map(function(a){ return '<button type="button" data-f="'+a.k+'"'+(a.k===LN.f?' class="on"':'')+'><span class="fl">'+a.f+'</span><span class="bd">'+(a.k===LN.rec&&a.k!==LN.f?'<span class="rc">추천</span>':'')+'<span>AI</span></span><b>'+esc(a.n)+'</b><small>'+esc(a.r)+'</small></button>'; }).join("");
+    $("asH").textContent=LN.rec&&LN.rec!==LN.f?"질문에 맞는 비서에 '추천'":"";
+    var a=aOf(LN.f); $("chT").textContent=a?"💬 "+a.f+" "+a.n+"(AI)와 대화 중":"💬 비서를 먼저 골라 주세요"; $("lq").disabled=!a; $("lgo").disabled=!a||LN.busy; $("lq").placeholder=a?(LN.img?"사진에 대해 물어볼 말 (비워도 돼요)":"한국말로 편하게 물어보세요"):"비서를 먼저 골라 주세요";
+    $("qc").innerHTML=a?QC.map(function(q){ return '<button type="button" data-q="'+esc(q)+'">'+esc(q)+'</button>'; }).join(""):""; }
+  function drawCam(scan){ var c=$("cam"); ["img",".rm",".scan"].forEach(function(s){ var x=c.querySelector(s); if(x) x.remove(); });
+    $("camPh").hidden=!!LN.img; $("camBt").textContent=LN.img?"📸 다시 찍기":"📸 사진 찍기";
+    if(LN.img){ var im=document.createElement("img"); im.src=LN.img; im.alt="찍은 사진"; c.insertBefore(im,c.firstChild); c.insertAdjacentHTML("beforeend",'<button type="button" class="rm" id="camRm">사진 빼기 ✕</button>'+(scan?'<div class="scan"></div>':'')); }
+    $("cst").textContent=LN.img?"사진을 붙였어요 · 다음 질문과 함께 보내요":"사진을 찍거나 골라 주세요"; }
+  function msg(cls,html){ $("ch").insertAdjacentHTML("beforeend",'<div class="m '+cls+'">'+html+'</div>'); var l=$("ch").lastElementChild; setTimeout(function(){ try{ l.scrollIntoView({block:"nearest",behavior:"smooth"}); }catch(e){} },40); return l; }
+  function lensOpen(){ drawAs(); drawCam(); if(!$("ch").children.length) msg("s","비서를 고르면 대화가 시작돼요"); $("ln").classList.add("on"); setTimeout(function(){ $("lnB").scrollTop=0; },80); try{ if(!(history.state&&history.state.ln)) history.pushState({ln:1},""); }catch(e){} }
   function lensClose(fromPop){ $("ln").classList.remove("on"); if(fromPop!==true){ try{ if(history.state&&history.state.ln) history.back(); }catch(e){} } }
   window.addEventListener("popstate",function(){ if($("ln").classList.contains("on")) lensClose(true); });
   $("lnX").addEventListener("click",lensClose);
-  $("fr").addEventListener("click",function(e){ var b=e.target.closest&&e.target.closest("[data-f]"); if(!b||LN.busy) return; var k=b.getAttribute("data-f"); if(k===LN.f) return; LN.f=k; LN.chat=[]; drawFr(); msg("s",esc(frName(k))+' (AI)로 바꿨어요 · 이제 이 역할로 답해요'); });
+  function pick(k){ var a=aOf(k); if(!a||LN.busy||k===LN.f) return; LN.f=k; LN.chat=[]; $("ch").innerHTML=""; msg("s",esc(a.f+" "+a.n)+"(AI)와 연결했어요 · 한국말로 물어보세요"); drawAs(); try{ $("ch").scrollIntoView({block:"nearest",behavior:"smooth"}); }catch(e){} }
+  $("as").addEventListener("click",function(e){ var b=e.target.closest&&e.target.closest("[data-f]"); if(b) pick(b.getAttribute("data-f")); });
+  $("qc").addEventListener("click",function(e){ var b=e.target.closest&&e.target.closest("[data-q]"); if(b){ $("lq").value=b.getAttribute("data-q"); ask(); } });
+  $("lq").addEventListener("input",function(){ var r=recOf(this.value); if(r!==LN.rec){ LN.rec=r; drawAs(); } });
   $("camBt").addEventListener("click",function(){ $("camIn").click(); });
-  $("cam").addEventListener("click",function(e){ if(e.target.id==="camRm"){ LN.img=""; LN.th=""; drawCam(); } });
+  $("cam").addEventListener("click",function(e){ if(e.target.id==="camRm"){ LN.img=""; LN.th=""; drawCam(); drawAs(); } });
   function shrink(im,max,q){ var w=im.naturalWidth, h=im.naturalHeight, k=Math.min(1,max/Math.max(w,h)); var c=document.createElement("canvas"); c.width=Math.round(w*k); c.height=Math.round(h*k); var x=c.getContext("2d"); if(!x) return ""; x.drawImage(im,0,0,c.width,c.height); try{ var d=c.toDataURL("image/jpeg",q); return d.length<=700000?d:""; }catch(e){ return ""; } }
   $("camIn").addEventListener("change",function(){ var f=this.files&&this.files[0]; this.value=""; if(!f) return;
     var u=URL.createObjectURL(f), im=new Image();
-    im.onload=function(){ URL.revokeObjectURL(u); LN.img=shrink(im,1024,.8); LN.th=shrink(im,240,.6); if(!LN.img){ toastS("사진을 읽지 못했어요"); return; } drawCam(); $("lq").placeholder="사진에 대해 물어볼 말 (비워도 돼요)"; };
-    im.onerror=function(){ URL.revokeObjectURL(u); toastS("이 사진은 열 수 없어요"); };
+    im.onload=function(){ URL.revokeObjectURL(u); LN.img=shrink(im,1024,.8); LN.th=shrink(im,240,.6); if(!LN.img){ $("cst").textContent="사진을 읽지 못했어요"; return; } drawCam(true); drawAs(); };
+    im.onerror=function(){ URL.revokeObjectURL(u); $("cst").textContent="이 사진은 열 수 없어요"; };
     im.src=u; });
-  function toastS(t){ msg("s",esc(t)); }
   function token(){
     try{ var P=window.parent, c=P&&P!==window&&P.__cfSbClient; if(c&&c.auth&&c.auth.getSession) return c.auth.getSession().then(function(r){ var s=r&&r.data&&r.data.session; return s?s.access_token:null; }); }catch(e){}
     try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var t=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)); if(t) return Promise.resolve(t); } } }catch(e){}
     return Promise.resolve(null);
   }
   function ask(){
-    var q=$("lq").value.trim(); if(LN.busy) return; if(!q&&!LN.img){ toastS("사진을 찍거나 궁금한 것을 적어 주세요"); return; }
-    var img=LN.img, th=LN.th, fk=LN.f; LN.img=""; LN.th=""; drawCam(); $("lq").value=""; $("lq").placeholder="이 재료로 뭐 해 먹지? · 이 꽃 이름은?";
+    var a=aOf(LN.f); if(!a||LN.busy) return;
+    var q=$("lq").value.trim(); if(!q&&!LN.img){ $("lq").focus(); return; }
+    var img=LN.img, th=LN.th, fk=LN.f; LN.img=""; LN.th=""; $("lq").value=""; LN.rec=""; drawCam();
     msg("u",(th?'<img src="'+esc(th)+'" alt="">':'')+esc(q||"(사진)"));
     var hist=LN.chat.slice(-6); LN.chat.push({r:"u",t:q||"(사진)"});
-    var w=msg("a",'<span class="wh">'+esc(frName(fk))+' (AI)</span>생각 중… (10~20초)');
-    LN.busy=true; $("lgo").disabled=true;
-    token().then(function(t){ if(!t){ var e=new Error("로그인이 필요해요 — coverfo 홈에서 로그인한 뒤 다시 열어 주세요"); throw e; }
+    var w=msg("a",'<span class="wh">'+esc(a.f+" "+a.n)+' (AI)</span><span class="dots"><i></i><i></i><i></i></span> 생각 중… (10~20초)');
+    LN.busy=true; drawAs();
+    token().then(function(t){ if(!t){ throw new Error("로그인이 필요해요 — coverfo 홈에서 로그인한 뒤 다시 열어 주세요"); }
       var body={op:"lens",q:q,friend:fk,hist:hist}; if(img) body.img=img;
       return fetch("/api/world",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+t},body:JSON.stringify(body)}); })
     .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok||!j.ok) throw new Error(j.error||("오류 "+r.status)); return j; }); })
-    .then(function(a){ LN.busy=false; $("lgo").disabled=false;
-        w.innerHTML='<span class="wh">'+esc(frName(fk))+' (AI)</span>'+esc(a.text||"")+(a.local?'<span class="lo">💬 '+esc(a.local)+(a.localKo?' — '+esc(a.localKo):'')+'</span>':'');
-        if(fk===LN.f) LN.chat.push({r:"a",t:String(a.text||"").slice(0,600)}); },
-      function(e){ LN.busy=false; $("lgo").disabled=false; w.innerHTML='<span class="wh">'+esc(frName(fk))+' (AI)</span>😥 '+esc(e.message); });
+    .then(function(d){ LN.busy=false; drawAs();
+        w.innerHTML='<span class="wh">'+esc(a.f+" "+a.n)+' (AI)</span>'+esc(d.text||"")+(d.orig?'<span class="og"><b>'+esc(a.lg)+'</b>'+esc(d.orig)+'</span>':'');
+        if(fk===LN.f) LN.chat.push({r:"a",t:String(d.text||"").slice(0,600)}); },
+      function(e){ LN.busy=false; drawAs(); w.innerHTML='<span class="wh">'+esc(a.f+" "+a.n)+' (AI)</span>😥 '+esc(e.message); });
   }
   $("lgo").addEventListener("click",ask);
   $("lq").addEventListener("keydown",function(e){ if(e.key==="Enter"&&!e.isComposing){ e.preventDefault(); ask(); } });
