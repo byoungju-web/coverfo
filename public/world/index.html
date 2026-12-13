@@ -185,16 +185,16 @@ main{flex:1;padding:4px 16px 48px}
 <div class="app">
   <header>
     <div class="top">
-      <div class="brand"><span class="logo" aria-hidden="true"><svg class="lc" viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span><span class="word">포도야 <i>world</i></span><span class="cnt">14</span></div>
+      <div class="brand"><span class="logo" aria-hidden="true"><svg class="lc" viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span><span class="word">포도야 <i>world</i></span><span class="cnt">12</span></div>
       <button type="button" class="xbtn" id="x" aria-label="닫기"><svg class="lc" viewBox="0 0 24 24" width="20" height="20"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     </div>
     <h1>포도야 world 비서</h1>
-    <p class="sub">전세계와 이어 주는 14가지 비서</p>
+    <p class="sub">전세계와 이어 주는 12가지 비서</p>
   </header>
   <main>
-    <div class="cap"><b>world 비서 14개</b><span id="capn"></span></div>
+    <div class="cap"><b>world 비서 12개</b><span id="capn"></span></div>
     <div class="grid" id="grid"></div>
-    <p class="nt">'바로 쓰기'는 지금 쓸 수 있어요. '준비 중'은 아직 만들고 있는 기능이라 지금은 쓸 수 없어요.<br>Lens World는 질문 0.5 · 사진 질문 1 크레딧, 사주는 비서는 1번에 0.5 크레딧, World Voice 통역은 지금처럼 말한 시간만큼 coverfo 크레딧이 나가요.</p>
+    <p class="nt">Lens World는 질문 0.5 · 사진 질문 1 크레딧, 사주는 비서는 1번에 0.5 크레딧, World Voice 통역은 지금처럼 말한 시간만큼 coverfo 크레딧이 나가요.</p>
   </main>
 </div>
 <div class="sh" id="sh" role="dialog" aria-modal="true"><div class="bx" id="shb"></div></div>
@@ -234,22 +234,22 @@ main{flex:1;padding:4px 16px 48px}
   /* a = 바로 쓰기 동작 (없으면 준비 중) */
   var W=[
     {k:"friend",n:"World Friend",d:"친구 초대 · 번역 대화 · AI 친구",a:"friend",t:"#FFE8F1",o:"#E8457C",i:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>'},
+    {k:"live",n:"World Live / Shorts",d:"쇼츠 + AI 자막 9개 언어 · 라이브 번역 채팅",a:"live",t:"#FDE8E8",o:"#E11D48",i:'<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m22 8-6 4 6 4V8z"/>'},
     {k:"task",n:"World Task",d:"세계에 부탁하는 게시판 · 댓글로 같이",t:"#E8F0FF",o:"#2F6BFF",a:"task",i:'<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect x="2" y="6" width="20" height="14" rx="2"/>'},
-    {k:"lens",n:"Lens World",d:"사진 찍으면 세계 비서(AI)가 답해줌",t:"#E6F7FF",o:"#0891B2",a:"lens",i:'<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/>'},
     {k:"battle",n:"World Battle 2.0",d:"나라 대 나라 자랑 배틀",t:"#FFF1DC",o:"#E07A00",a:"battle",i:'<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"/>'},
     {k:"passport",n:"AI Passport",d:"내 취향 · 알러지 현지어 카드",a:"passport",t:"#EAE8FF",o:"#5B4BDB",i:'<rect x="4" y="2" width="16" height="20" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M8 17h8"/>'},
     {k:"memory",n:"World Memory",d:"다녀온 사람들의 기억 · AI 가 출처와 함께 요약",a:"memory",t:"#E9F8EE",o:"#16A34A",i:'<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M12 6v6M9 9h6"/>'},
     {k:"voice",n:"World Voice",d:"말하면 상대 언어로 · 마주보기·통화 통역",t:"#FFE9F2",o:"#FF4D8D",a:"voice",i:'<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/>'},
     {k:"learn",n:"World Learn",d:"언어 교환 친구 · AI 대화 · 레슨",t:"#FFF6D6",o:"#C68A00",a:"learn",i:'<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>'},
     {k:"shop",n:"World Shop",d:"같이 살 사람 모으기 · 사주는 비서",t:"#FFEDE3",o:"#F26522",a:"shop",i:'<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>'},
-    {k:"live",n:"World Live / Shorts",d:"쇼츠 + AI 자막 9개 언어 · 라이브 준비 중",a:"live",t:"#FDE8E8",o:"#E11D48",i:'<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m22 8-6 4 6 4V8z"/>'},
     {k:"job",n:"World Job",d:"외국 일 지원서 · 계약서 AI",t:"#E6F4F1",o:"#0F8A7E",a:"job",i:'<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><path d="M2 13h20"/>'},
-    {k:"sos",n:"World Help / SOS",d:"나라별 긴급번호 · 위치 · 현지어 문장",a:"help",t:"#FFE4E4",o:"#DC2626",i:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m4.93 4.93 4.24 4.24M14.83 9.17l4.24-4.24M14.83 14.83l4.24 4.24M9.17 14.83l-4.24 4.24"/>'}
+    {k:"sos",n:"World Help / SOS",d:"나라별 긴급번호 · 위치 · 현지어 문장",a:"help",t:"#FFE4E4",o:"#DC2626",i:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m4.93 4.93 4.24 4.24M14.83 9.17l4.24-4.24M14.83 14.83l4.24 4.24M9.17 14.83l-4.24 4.24"/>'},
+    {k:"lens",n:"Lens World",d:"사진 찍으면 세계 비서(AI)가 답해줌",t:"#E6F7FF",o:"#0891B2",a:"lens",i:'<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/>'}
   ];
   var on=W.filter(function(w){ return w.a; }).length;
-  $("capn").textContent="바로 쓰기 "+on+" · 준비 중 "+(W.length-on);
+  /* v709 '바로 쓰기' 글자 · 개수 표시 뺌 (12개 모두 바로 쓰기) */
   $("grid").innerHTML=W.map(function(w,i){
-    return '<button type="button" class="card'+(w.a?'':' soon')+'" data-i="'+i+'"><div class="cr"><span class="ci" style="background:'+w.t+';color:'+w.o+'">'+ic(w.i)+'</span><span class="st '+(w.a?'on">바로 쓰기':'soon">준비 중')+'</span></div><p class="cn">'+esc(w.n)+'</p><p class="cd">'+esc(w.d)+'</p><span class="no">'+(i+1)+'</span></button>';
+    return '<button type="button" class="card'+(w.a?'':' soon')+'" data-i="'+i+'"><div class="cr"><span class="ci" style="background:'+w.t+';color:'+w.o+'">'+ic(w.i)+'</span>'+(w.a?'':'<span class="st soon">준비 중</span>')+'</div><p class="cn">'+esc(w.n)+'</p><p class="cd">'+esc(w.d)+'</p><span class="no">'+(i+1)+'</span></button>';
   }).join("");
 
   function nav(u){ location.href=u; }
