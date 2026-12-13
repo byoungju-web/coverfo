@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>🤝 World Task · 세계에 부탁하기 · coverfo</title>
+<!-- coverfo 🤝 World Task — public/world/task/index.html (v691 · 2026-12-13)
+     · 보내 주신 coverfo.com/world/task 시안 모양 (머리줄 · 소개 · 5단계 흐름 · 요청하기 · 견적 · 현지 비서 · 부탁 피드 · 안전 · 부탁 종류)
+     · 기존 것 포함: 🤝 부탁 게시판(/api/ticket board=wtask · ♥ · 💬 댓글 · 신고 · 지우기) + 🛍 사주는 비서(/world/?tab=shop&q=… · /api/world op=shop)
+     · 사실과 같게: 시안의 가짜 현지 비서(이름·평점·완료 건수) · 가짜 실시간 피드 · 고정 배송비·관세 8%·수수료 10% 견적 · '보호 한도 500M' · 비서 수익 계산기는 넣지 않음
+       현지 비서가 대신 사 주는 대행 · 에스크로 결제 · 사진 인증 · 정산은 아직 없음 → 화면에 '준비 중'으로만 (돈이 오가지 않음)
+     · 요청하기 = 부탁 게시판에 한 줄(120자)로 올림 · 판매·연락처·계좌·링크·선입금은 서버가 막음 (다른 게시판과 같음)
+     · 결제 · 충전 코드는 건드리지 않는다 -->
+<meta name="theme-color" content="#FFFBF4">
+<style>
+:root{--bg:#FFFBF4;--ink:#172433;--muted:#66757F;--line:#E7DDD0;--primary:#0E766E;--coral:#FF6B4A;--amber:#F2A007;--good:#168A5A}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;padding:0;background:#0E1B3A}
+body{font-family:"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent}
+button,input,textarea{font:inherit}button{cursor:pointer}
+.app{margin:0 auto;min-height:100dvh;width:100%;max-width:430px;background:var(--bg);box-shadow:0 0 60px rgba(0,0,0,.45)}
+header{position:sticky;top:0;z-index:30;background:rgba(255,251,244,.96);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:10px;padding:10px 14px}
+.lg{width:38px;height:38px;border-radius:12px;background:var(--primary);color:#fff;display:grid;place-items:center;font-weight:900;font-size:17px;flex:none}
+.tt{flex:1;min-width:0}.tt b{display:block;font-size:15.5px;font-weight:900;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tt b i{font-style:normal;color:var(--primary)}
+.tt small{font-size:11px;color:var(--muted)}
+.xb{width:38px;height:38px;border:0;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.08);display:grid;place-items:center;flex:none}
+nav{display:flex;gap:14px;overflow-x:auto;padding:0 14px 10px;scrollbar-width:none;font-size:12.5px;font-weight:800;color:#54636D;white-space:nowrap}nav::-webkit-scrollbar{display:none}
+nav a{text-decoration:none}
+main{padding:14px 14px 40px}
+.card{background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 8px 28px rgba(42,50,55,.06);padding:16px}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 10px;font-size:11.5px;font-weight:800}
+.hero{position:relative;overflow:hidden}
+.hero:before{content:"";position:absolute;right:-40px;top:-40px;width:150px;height:150px;border-radius:50%;background:#FFF2DF}
+.hero:after{content:"";position:absolute;right:70px;top:80px;width:34px;height:34px;border-radius:50%;background:#EAF0FF}
+.hero>*{position:relative}
+.hero h1{margin:12px 0 0;font-size:26px;line-height:1.2;font-weight:900;letter-spacing:-.04em}
+.hero h1 span{color:var(--primary)}
+.hero p{margin:10px 0 0;font-size:14px;line-height:1.65;color:var(--muted)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.bp{background:var(--primary);color:#fff;border:0;border-radius:12px;padding:12px 15px;font-weight:800;font-size:14px;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.bp:disabled{opacity:.55}
+.bg{background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 14px;font-weight:800;font-size:14px;color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.bc{background:var(--coral);color:#fff;border:0;border-radius:12px;padding:12px 15px;font-weight:800;font-size:14px}
+h2{margin:26px 0 4px;font-size:22px;font-weight:900;letter-spacing:-.03em}
+.sub{margin:0;font-size:13.5px;color:var(--muted);line-height:1.55}
+.flow{display:grid;gap:8px;margin-top:12px}
+.st{display:flex;gap:12px;align-items:center;padding:12px 14px}
+.st .em{font-size:26px;flex:none}
+.st .tx{flex:1;min-width:0}.st .tx b{display:block;font-size:14.5px;font-weight:900}.st .tx small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.45}
+.bdg{flex:none;border-radius:999px;padding:4px 8px;font-size:11px;font-weight:800}
+.bdg.on{background:#E3F8EF;color:#0E8A55}.bdg.soon{background:#EEF1F7;color:#6B7590}
+.fl{height:3px;margin-top:10px;background:linear-gradient(90deg,var(--primary),var(--amber),var(--coral));border-radius:99px}
+.lab{display:block;margin:14px 0 6px;font-size:12px;font-weight:800;color:#54636D}
+.fd{width:100%;border:1px solid #D9D1C3;background:#fff;border-radius:12px;padding:11px 12px;outline:none;font-size:14px;color:var(--ink)}
+.fd:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(14,118,110,.14)}
+.cities{display:flex;flex-wrap:wrap;gap:6px}
+.cities button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 12px;font-size:13px;font-weight:800;color:var(--ink)}
+.cities button.on{background:var(--primary);border-color:transparent;color:#fff}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kinds{display:flex;flex-wrap:wrap;gap:6px}
+.kinds button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 11px;font-size:12.5px;font-weight:800;color:var(--ink)}
+.kinds button.on{background:#172433;color:#fff;border-color:#172433}
+.pv{margin-top:12px;padding:12px;border-radius:14px;background:#EFF8F5;font-size:13.5px;line-height:1.55;word-break:break-word}
+.pv small{display:block;margin-top:4px;color:var(--muted);font-size:11.5px}
+.msg{margin:10px 0 0;font-size:13px;font-weight:700}.msg.ok{color:#0B6A58}.msg.no{color:#C0392B}
+.warn{margin-top:10px;padding:10px 12px;border-radius:12px;background:#FFF8EA;border:1px dashed #E8C67E;font-size:12px;line-height:1.55;color:#5D4A29}
+.q{margin-top:10px;font-size:13.5px}
+.q div{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line)}
+.q div span{color:var(--muted)}.q div b{text-align:right}.q div b.ck{color:#A86A00;font-weight:800}
+.tot{margin-top:12px;padding:14px;border-radius:16px;background:var(--primary);color:#fff}
+.tot small{opacity:.85;font-size:12px}.tot b{display:block;font-size:22px;font-weight:900;margin-top:3px}
+.empty{padding:18px 10px;text-align:center;font-size:13px;color:var(--muted)}
+.tabs{display:flex;align-items:center;gap:6px;margin-top:12px}
+.tabs b{flex:1;font-size:14.5px;font-weight:900}
+.tabs button{border:0;border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:800;background:#fff;color:#4B4660;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.tabs button.on{background:#172433;color:#fff}
+ul.ls{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+ul.ls li{border:1px solid var(--line);border-radius:18px;background:#fff;padding:12px}
+ul.ls .h{display:flex;align-items:center;gap:8px}
+ul.ls .av{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#EFF8F5;color:var(--primary);font-size:13px;font-weight:900;flex:none}
+ul.ls .n{flex:1;min-width:0}ul.ls .n b{display:block;font-size:13.5px}ul.ls .n small{font-size:11.5px;color:var(--muted)}
+ul.ls p{margin:8px 0 0;font-size:14.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+ul.ls .ft{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+ul.ls .ft button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 10px;font-size:12.5px;font-weight:800;color:var(--ink)}
+ul.ls .ft button.on{color:#E8457C;border-color:#F7C5D6;background:#FFF0F5}
+ul.ls .ft .buy{background:#FFE9E1;border-color:#FFD2C6;color:#C2410C}
+ul.ls .ft .mn{margin-left:auto}
+.safe{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.safe .card{padding:12px}.safe .em{font-size:24px}.safe b{display:block;margin-top:6px;font-size:13.5px}.safe p{margin:4px 0 0;font-size:12px;line-height:1.5;color:var(--muted)}
+.safe .bdg{display:inline-block;margin-top:8px}
+.prof label{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:13px;font-weight:700}
+.esc{padding:0;overflow:hidden;margin-top:12px}
+.esc .eh{background:#0E766E;color:#fff;padding:14px 16px}.esc .eh small{font-size:11px;opacity:.8}.esc .eh b{display:block;font-size:18px;font-weight:900;margin-top:2px;line-height:1.3}
+.esc .eb{padding:14px 16px}
+.esc .s3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;font-size:11.5px;font-weight:800}
+.esc .s3 span{padding:8px 4px;border-radius:10px}
+.esc p{margin:10px 0 0;font-size:12.5px;line-height:1.55;color:var(--muted)}
+footer{padding:16px 14px 28px;font-size:11.5px;color:var(--muted);border-top:1px solid var(--line)}
+:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="top">
+      <span class="lg" aria-hidden="true">W</span>
+      <div class="tt"><b>coverfo.com<i>/world/task</i></b><small>World Task · 세계에 부탁하기</small></div>
+      <button type="button" class="xb" id="x" aria-label="닫기"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <nav><a href="#flow">진행 흐름</a><a href="#req">요청하기</a><a href="#quote">견적</a><a href="#feed">부탁 피드</a><a href="#safety">안전</a><a href="#kinds">부탁 종류</a></nav>
+  </header>
+  <main>
+    <section class="card hero">
+      <span class="chip" style="background:#E8FBF1;color:#0B6A58">🌍 서울 → 세계 · 부탁 게시판</span>
+      <h1>서울에서 파리 마카롱 사 줘<br><span>세계에 부탁하고,</span><br>사는 길은 사주는 비서가.</h1>
+      <p>부탁은 한 줄로 올리고 댓글로 같이 이야기해요. 직접 사려면 🛍 사주는 비서가 살 곳과 한국에서 사는 법을 찾아 줘요.</p>
+      <div class="btns"><a href="#req" class="bp">지금 부탁하기 ›</a><a href="/world/?tab=shop" class="bg">🛍 사주는 비서</a></div>
+      <div class="warn">지금은 <b>부탁 올리기 · 댓글 · 사주는 비서</b>까지 쓸 수 있어요. 현지 비서가 대신 사 주는 대행 · 에스크로 결제 · 정산은 <b>준비 중</b>이라 coverfo 에서 돈이 오가지 않아요.</div>
+    </section>
+
+    <section class="card esc">
+      <div class="eh"><small>ESCROW · 에스크로 (준비 중)</small><b>대행이 열리면 돈은 잠겨 있다가,<br>확인 뒤에 풀리게 만들 거예요.</b></div>
+      <div class="eb"><div class="s3"><span style="background:#EFF8F5">① 결제 · 잠금</span><span style="background:#FFF2DF">② 사진 인증</span><span style="background:#EAF0FF">③ 확인 · 정산</span></div>
+      <p>에스크로(결제대금 보관)·해외 송금은 법에 따른 등록·검토가 필요해서, 그 준비가 끝난 뒤에 열어요. 그 전에는 개인끼리 돈을 주고받지 마세요.</p></div>
+    </section>
+
+    <h2 id="flow">5단계로 갈 거예요</h2>
+    <p class="sub">지금 쓸 수 있는 단계와 준비 중인 단계를 같이 보여 드려요.</p>
+    <div class="flow">
+      <div class="card st"><span class="em">💬</span><span class="tx"><b>1. 요청하기</b><small>무엇을 · 어디서 · 언제까지 한 줄로</small></span><span class="bdg on">지금 가능</span></div>
+      <div class="card st"><span class="em">🧮</span><span class="tx"><b>2. 살 곳 · 사는 법 확인</b><small>🛍 사주는 비서가 살 곳·직구·배송대행·관세 확인처를 알려 줘요</small></span><span class="bdg on">지금 가능</span></div>
+      <div class="card st"><span class="em">🔒</span><span class="tx"><b>3. 에스크로 결제</b><small>돈은 coverfo 가 보관</small></span><span class="bdg soon">준비 중</span></div>
+      <div class="card st"><span class="em">📸</span><span class="tx"><b>4. 구매 · 배송 인증</b><small>현지 비서가 사진으로 증명</small></span><span class="bdg soon">준비 중</span></div>
+      <div class="card st"><span class="em">✅</span><span class="tx"><b>5. 확인하면 정산</b><small>요청자 확인 뒤 현지 비서에게</small></span><span class="bdg soon">준비 중</span></div>
+    </div>
+    <div class="fl"></div>
+
+    <h2 id="req">1 · 요청하기</h2>
+    <p class="sub">올리면 아래 부탁 피드에 바로 보여요 (한 줄 120자).</p>
+    <div class="card" style="margin-top:10px" id="reqBox">
+      <label class="lab" style="margin-top:0">부탁 종류</label>
+      <div class="kinds" id="kindsR"></div>
+      <label class="lab" for="fItem">무엇을 사 줄까요?</label>
+      <input class="fd" id="fItem" maxlength="40" placeholder="예) 마카롱 12구" value="마카롱 12구">
+      <label class="lab">어디에서?</label>
+      <div class="cities" id="cities"></div>
+      <input class="fd" id="fCity" maxlength="20" placeholder="다른 도시 직접 쓰기" style="margin-top:8px">
+      <div class="g2"><div><label class="lab" for="fBudget">상품 예산 (원)</label><input class="fd" id="fBudget" inputmode="numeric" maxlength="9" placeholder="30000" value="30000"></div><div><label class="lab" for="fDue">언제까지?</label><input class="fd" id="fDue" type="date"></div></div>
+      <label class="lab" for="fNote">더 적을 말 (선택)</label>
+      <input class="fd" id="fNote" maxlength="40" placeholder="예) 선물용이라 상자째로">
+      <div class="pv" id="pv"></div>
+      <div class="warn">호텔 이름·주소·전화번호·계좌 같은 개인정보는 쓰지 마세요. 판매 글·연락처·링크·선입금은 올라가지 않아요.</div>
+      <div id="comp" style="margin-top:12px"></div>
+    </div>
+
+    <h2 id="quote">2 · 견적 확인</h2>
+    <p class="sub">값을 지어내지 않아요. 내가 적은 예산 말고는 확인할 곳을 알려 드려요.</p>
+    <div class="card" style="margin-top:10px">
+      <div class="q" id="qt"></div>
+      <div class="tot"><small>지금 알 수 있는 금액</small><b id="qTot">-</b><small>+ 배송비 · 관세 · 대행 수수료는 확인 필요</small></div>
+      <div class="btns"><button type="button" class="bc" id="toShop">🛍 사주는 비서로 살 곳 찾기 ›</button><a class="bg" href="https://www.customs.go.kr" target="_blank" rel="noopener">관세청 · 통관 확인</a></div>
+    </div>
+
+    <h2>3 · 현지 비서</h2>
+    <div class="card" style="margin-top:10px">
+      <p class="sub" style="color:var(--ink);font-weight:700">현지 비서(대신 사 주는 사람) 연결은 준비 중이에요.</p>
+      <p class="sub" style="margin-top:6px">지금은 부탁 피드의 💬 댓글로 그 도시를 아는 사람들과 사는 곳·방법을 나눠요. 사진을 보여 주며 물어보려면 📸 Lens World 를 써 보세요.</p>
+      <div class="btns"><a class="bg" href="/world/?tab=lens">📸 Lens World</a></div>
+    </div>
+
+    <h2 id="feed">부탁 피드</h2>
+    <p class="sub">실제로 올라온 부탁만 보여요.</p>
+    <div class="tabs"><b id="cnt">부탁</b><button type="button" data-sort="new" class="on">최신순</button><button type="button" data-sort="top">♥순</button></div>
+    <ul class="ls" id="list"></ul>
+    <div style="text-align:center;margin-top:10px"><button type="button" class="bg" id="more" hidden>더 보기</button></div>
+
+    <h2 id="safety">안전이 먼저예요</h2>
+    <div class="safe">
+      <div class="card"><div class="em">🚫</div><b>돈이 오가지 않아요</b><p>지금은 대행·결제가 없어요. 개인끼리 돈을 보내지 마세요.</p><span class="bdg on">지금 적용</span></div>
+      <div class="card"><div class="em">🛡️</div><b>판매·연락처 막기</b><p>판매 글·연락처·계좌·링크·선입금은 올라가지 않아요.</p><span class="bdg on">지금 적용</span></div>
+      <div class="card"><div class="em">🚩</div><b>신고하면 내려가요</b><p>⋯ 로 신고할 수 있고, 신고가 쌓이면 글이 내려가요.</p><span class="bdg on">지금 적용</span></div>
+      <div class="card"><div class="em">🔒</div><b>에스크로 · 사진 인증 · 환불</b><p>대행이 열릴 때 함께 만들어요.</p><span class="bdg soon">준비 중</span></div>
+    </div>
+
+    <h2 id="kinds">부탁 종류</h2>
+    <p class="sub">누르면 요청하기 칸에 종류가 들어가요.</p>
+    <div class="safe" id="kindsB"></div>
+  </main>
+  <footer>coverfo.com/world/task · World Task · 부탁은 게시판으로 · 사는 길은 사주는 비서로 · 대행·에스크로는 준비 중</footer>
+</div>
+<script src="/cf-board.js?v=1"></script>
+<script>
+(function(){
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(m){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]; }); }
+  function money(n){ return new Intl.NumberFormat("ko-KR").format(Math.round(n))+"원"; }
+  function ago(s){ var t=Date.parse(s); if(!t) return ""; var m=Math.floor((Date.now()-t)/6e4); if(m<1) return "방금"; if(m<60) return m+"분 전"; var h=Math.floor(m/60); if(h<24) return h+"시간 전"; return Math.floor(h/24)+"일 전"; }
+  function token(){
+    try{ var P=window.parent, c=P&&P!==window&&P.__cfSbClient; if(c&&c.auth&&c.auth.getSession) return c.auth.getSession().then(function(r){ var s=r&&r.data&&r.data.session; return s?s.access_token:null; }); }catch(e){}
+    try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var t=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)); if(t) return Promise.resolve(t); } } }catch(e){}
+    return Promise.resolve(null);
+  }
+  function rq(method,path,body){ return token().then(function(t){ if(!t&&method!=="GET") throw {login:1}; var h={}; if(t) h.Authorization="Bearer "+t; if(body!=null) h["Content-Type"]="application/json";
+    return fetch(path,{method:method,headers:h,body:body==null?undefined:JSON.stringify(body)}).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(r.status===401) throw {login:1,msg:j.error}; if(!r.ok||j.error) throw {msg:j.error||("오류 "+r.status),j:j}; return j; }); }); }); }
+
+  /* ── 요청하기 (부탁 한 줄 만들기) ── */
+  var CITIES=["파리","뉴욕","도쿄","방콕","런던"];
+  var KINDS=[["쇼핑","🛍","쇼핑 부탁","한정판 · 면세 · 현지 마트"],["줄서기","🚶","줄서기","팝업 · 맛집 · 티켓 대기"],["배달","🚚","배달","현지에서 전해 주기"],["번역","🌐","번역","메뉴 · 서류 · 현지 문의"],["현지 확인","🔍","현지 확인","실물 · 사이즈 · 재고"],["사진","📸","사진 촬영","현장 사진"]];
+  var R={kind:"쇼핑",city:"파리"};
+  function drawForm(){
+    $("cities").innerHTML=CITIES.map(function(c){ return '<button type="button" data-city="'+c+'"'+(c===R.city&&!$("fCity").value.trim()?' class="on"':'')+'>'+c+'</button>'; }).join("");
+    $("kindsR").innerHTML=KINDS.map(function(k){ return '<button type="button" data-kind="'+k[0]+'"'+(k[0]===R.kind?' class="on"':'')+'>'+k[1]+' '+k[2]+'</button>'; }).join("");
+    $("pv").innerHTML='<b>올라갈 한 줄</b><br>'+esc(body()||"(무엇을 사 줄지 적어 주세요)")+'<small>'+body().length+'/120</small>';
+    drawQuote();
+  }
+  function city(){ return $("fCity").value.trim()||R.city; }
+  function budget(){ var n=parseInt(String($("fBudget").value||"").replace(/[^0-9]/g,""),10); return n>0&&n<1e9?n:0; }
+  function body(){
+    var it=$("fItem").value.trim(); if(!it) return "";
+    var d=$("fDue").value, dt=d?(+d.slice(5,7))+"/"+(+d.slice(8,10))+"까지":"";
+    var b=budget(), s="["+city()+"] "+it+(R.kind==="쇼핑"?" 사 줘":" "+R.kind+" 부탁해요");
+    var tail=[b?"예산 "+(b>=10000&&b%10000===0?(b/10000)+"만원":money(b)):"",dt,$("fNote").value.trim()].filter(Boolean).join(" · ");
+    return (s+(tail?" · "+tail:"")).slice(0,120);
+  }
+  function drawQuote(){
+    var b=budget();
+    $("qt").innerHTML='<div><span>상품 예산 (내가 적은 값)</span><b>'+(b?money(b):"안 적음")+'</b></div>'
+      +'<div><span>현지 배송</span><b class="ck">판매처에서 확인</b></div>'
+      +'<div><span>국제 배송</span><b class="ck">배송대행·우체국에서 확인</b></div>'
+      +'<div><span>관세 · 부가세</span><b class="ck">관세청에서 확인</b></div>'
+      +'<div style="border-bottom:0"><span>대행 수수료</span><b class="ck">대행 준비 중 (지금 없음)</b></div>';
+    $("qTot").textContent=b?money(b)+" ~":"예산을 적으면 보여요";
+  }
+  ["fItem","fCity","fBudget","fDue","fNote"].forEach(function(id){ $(id).addEventListener("input",drawForm); });
+  $("reqBox").addEventListener("click",function(e){ var b=e.target.closest&&e.target.closest("button"); if(!b) return;
+    if(b.hasAttribute("data-city")){ R.city=b.getAttribute("data-city"); $("fCity").value=""; drawForm(); return; }
+    if(b.hasAttribute("data-kind")){ R.kind=b.getAttribute("data-kind"); drawForm(); return; } });
+  $("kindsB").innerHTML=KINDS.map(function(k){ return '<button type="button" class="card" data-kb="'+k[0]+'" style="text-align:left;font:inherit;color:inherit"><div class="em">'+k[1]+'</div><b>'+k[2]+'</b><p>'+k[3]+'</p></button>'; }).join("");
+  $("kindsB").addEventListener("click",function(e){ var b=e.target.closest&&e.target.closest("[data-kb]"); if(!b) return; R.kind=b.getAttribute("data-kb"); drawForm(); $("req").scrollIntoView({behavior:"smooth"}); });
+  function shopUrl(q){ return "/world/?tab=shop&q="+encodeURIComponent(String(q||"").slice(0,200)); }
+  $("toShop").addEventListener("click",function(){ var it=$("fItem").value.trim(); location.href=shopUrl(it?city()+" "+it+" 사고 싶어":""); });
+
+  /* ── 부탁 피드 (기존 🤝 부탁 게시판 · board=wtask) ── */
+  var C={items:[],me:null,sort:"new",loaded:false,more:false,busy:false,msg:null,err:""};
+  function load(more){ var q="/api/ticket?board=wtask&view=all&sort="+C.sort+(more&&C.items.length&&C.sort==="new"?"&before="+C.items[C.items.length-1].id:"");
+    return rq("GET",q).then(function(j){ C.me=j.me; C.items=more?C.items.concat(j.items||[]):(j.items||[]); C.more=!!j.more; C.loaded=true; C.err=""; draw(); },function(er){ C.loaded=true; C.err=er.msg||"부탁을 불러오지 못했어요"; draw(); }); }
+  function draw(){
+    var me=C.me||{}, comp="";
+    if(!C.loaded) comp='<p class="sub">불러오는 중…</p>';
+    else if(!me.login) comp='<p class="sub">로그인하면 부탁을 올리고 ♥·댓글을 쓸 수 있어요. coverfo 홈에서 로그인한 뒤 다시 열어 주세요.</p>';
+    else if(!me.has_profile||me.age_ok===null) comp='<b style="font-size:14px">게시판에 보일 닉네임을 정해 주세요</b><p class="sub" style="margin:2px 0 8px">다른 포도야 게시판과 같은 닉네임을 써요</p><div class="prof"><input class="fd" id="nick" maxlength="12" placeholder="한글·영문·숫자 2~12글자"><label><input type="checkbox" id="age"> 만 14세 이상이에요</label><div class="btns"><button type="button" class="bp" id="prof">닉네임 정하기</button></div></div>';
+    else if(me.age_ok===false) comp='<p class="sub">만 14세 미만은 글 올리기·♥를 할 수 없어요. 게시판은 볼 수 있어요.</p>';
+    else comp='<div class="btns" style="margin-top:0"><button type="button" class="bp" id="post"'+(C.busy?" disabled":"")+' style="flex:1;justify-content:center">➤ 부탁 피드에 올리기</button><button type="button" class="bg" id="reset">↺ 처음으로</button></div>'+(me.need&&me.need.code!=="ko"?'<p class="sub" style="margin-top:6px">'+esc(me.country_name||"이 나라")+'에서는 '+esc(me.need.label)+'로 써야 올라가요.</p>':'');
+    if(C.msg) comp+='<p class="msg '+(C.msg.ok?"ok":"no")+'" role="status">'+esc(C.msg.t)+'</p>';
+    $("comp").innerHTML=comp;
+    $("cnt").textContent="부탁 "+C.items.length+(C.more?"+":"")+"개";
+    [].forEach.call(document.querySelectorAll("[data-sort]"),function(b){ b.classList.toggle("on",b.getAttribute("data-sort")===C.sort); });
+    $("list").innerHTML=!C.loaded?'<li class="empty">부탁을 불러오는 중…</li>':C.err&&!C.items.length?'<li class="empty">'+esc(C.err)+'</li>':!C.items.length?'<li class="empty">아직 부탁이 없어요. 첫 부탁을 올려 주세요!</li>'
+      :C.items.map(function(x){ return '<li><div class="h"><span class="av">'+esc(String(x.nick||"?").slice(0,1))+'</span><div class="n"><b>'+esc(x.nick)+'</b><small>'+esc(ago(x.at))+'</small></div></div><p>'+esc(x.body)+'</p><div class="ft">'
+        +'<button type="button" data-like="'+x.id+'"'+(x.liked?' class="on"':'')+' aria-pressed="'+(x.liked?"true":"false")+'">♥ '+(x.likes||0)+'</button>'
+        +'<button type="button" data-cm="'+x.id+'">💬 댓글 '+(x.cmts||0)+'</button>'
+        +'<button type="button" class="buy" data-buy="'+x.id+'">🛍 사주는 비서로</button>'
+        +'<button type="button" class="mn" data-'+(x.mine?"del":"rep")+'="'+x.id+'" aria-label="'+(x.mine?"내 글 지우기":"신고하기")+'">'+(x.mine?"🗑":"⋯")+'</button></div></li>'; }).join("");
+    $("more").hidden=!C.more||C.sort!=="new";
+  }
+  document.addEventListener("click",function(e){
+    var b=e.target.closest&&e.target.closest("button"); if(!b) return; var id=b.id;
+    if(b.hasAttribute("data-sort")){ C.sort=b.getAttribute("data-sort"); C.loaded=false; draw(); load(); return; }
+    if(id==="more"){ load(true); return; }
+    if(id==="reset"){ $("fItem").value=""; $("fCity").value=""; $("fBudget").value=""; $("fDue").value=""; $("fNote").value=""; R={kind:"쇼핑",city:"파리"}; C.msg=null; drawForm(); draw(); $("fItem").focus(); return; }
+    if(id==="prof"){ var nk=($("nick").value||"").trim(), ag=!!$("age").checked;
+      rq("POST","/api/trip",{op:"profile",nick:nk,age14:ag}).then(function(j){ C.me.has_profile=true; C.me.nick=j.nick; C.me.age_ok=!!j.age_ok; C.msg=null; draw(); },function(er){ C.msg={ok:false,t:er.msg||"닉네임을 정하지 못했어요"}; draw(); }); return; }
+    if(id==="post"){ var t=body(); if(!t){ C.msg={ok:false,t:"무엇을 사 줄지 적어 주세요"}; draw(); return; } C.busy=true; C.msg=null; draw();
+      rq("POST","/api/ticket",{op:"add",board:"wtask",body:t}).then(function(j){ C.busy=false; C.items.unshift(j.item); C.msg={ok:true,t:"부탁을 올렸어요 · 아래 부탁 피드에서 볼 수 있어요"}; draw(); },
+        function(er){ C.busy=false; C.msg={ok:false,t:er.login?"로그인하면 올릴 수 있어요":(er.msg||"올리지 못했어요")}; if(er.j&&er.j.profile&&C.me) C.me.has_profile=false; draw(); }); return; }
+    if(b.hasAttribute("data-like")){ var lid=+b.getAttribute("data-like");
+      rq("POST","/api/ticket",{op:"like",id:lid}).then(function(j){ C.items.forEach(function(x){ if(x.id===lid){ x.liked=j.liked; x.likes=j.likes; } }); draw(); },function(er){ C.msg={ok:false,t:er.login?"로그인하면 ♥를 누를 수 있어요":(er.msg||"♥를 못 눌렀어요")}; draw(); }); return; }
+    if(b.hasAttribute("data-cm")){ var cid=+b.getAttribute("data-cm"); if(window.cfBoardComments) window.cfBoardComments(cid,{me:C.me,onCount:function(n){ C.items.forEach(function(x){ if(x.id===cid) x.cmts=n; }); draw(); }}); return; }
+    if(b.hasAttribute("data-buy")){ var bid=+b.getAttribute("data-buy"), it=null; C.items.forEach(function(x){ if(x.id===bid) it=x; }); location.href=shopUrl(it?it.body:""); return; }
+    if(b.hasAttribute("data-del")){ var did=+b.getAttribute("data-del"); if(!confirm("내 부탁을 지울까요?")) return;
+      rq("POST","/api/ticket",{op:"del",id:did}).then(function(){ C.items=C.items.filter(function(x){ return x.id!==did; }); draw(); }); return; }
+    if(b.hasAttribute("data-rep")){ var rid=+b.getAttribute("data-rep");
+      var rr=prompt("신고 이유를 골라 번호를 적어 주세요\n1 욕설·비하\n2 부정적인 말·괴롭힘\n3 판매·광고·돈 거래\n4 개인정보 노출\n5 기타","3"); if(rr==null) return;
+      var RS={"1":"욕설·비하","2":"괴롭힘","3":"판매·광고·돈 거래","4":"개인정보","5":"기타"};
+      rq("POST","/api/ticket",{op:"report",id:rid,reason:RS[String(rr).trim()]||"기타"}).then(function(){ C.msg={ok:true,t:"신고했어요 · 신고가 쌓이면 글이 내려가요"}; draw(); },function(er){ C.msg={ok:false,t:er.msg||"신고하지 못했어요"}; draw(); }); return; }
+  });
+  $("x").addEventListener("click",function(){
+    try{ if(window.parent!==window&&window.parent.cfPageClose&&history.length<=1){ window.parent.cfPageClose(); return; } }catch(x){}
+    if(history.length>1) history.back(); else location.href="/world/";
+  });
+  drawForm(); draw(); load();
+})();
+</script>
+</body>
+</html>
