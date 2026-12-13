@@ -48,6 +48,7 @@
 //     기존 cf_spend · cf_refund 만 부름 (plan.js 와 같은 방식). 결제·충전 코드는 건드리지 않음.
 //     글 저장이 실패하면 크레딧을 돌려줌.
 
+import { sweepMediaTrash } from './ticket.js';   // v700 🔒 탈퇴한 사람의 사진 파일 지우기
 const PAGE = 30;
 const HIDE_AT = 3;                       // 신고 3번이면 숨김 → 관리자가 확인
 const MAX_IMG = 6 * 1024 * 1024;         // 사진 1장 (폰에서 줄여서 올림)
@@ -67,6 +68,7 @@ const POST_COLS = 'id,user_id,nick,kind,media,body,place_name,place_addr,lat,lng
 export async function onRequestGet(context) {
   const { request, env } = context;
   const c = sb(env); if (!c) return json({ error: 'Supabase 설정이 없습니다' }, 500);
+  try { context.waitUntil(sweepMediaTrash(env)); } catch { }   /* v700 🔒 탈퇴한 사람의 사진 · 쇼츠 파일 지우기 (functions/api/ticket.js) */
   const url = new URL(request.url);
   const op = url.searchParams.get('op') || 'feed';
   const uid = await userId(request, c);

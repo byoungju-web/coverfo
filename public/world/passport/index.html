@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>🛂 AI Passport · 내 취향 현지어 카드 · coverfo</title>
+<!-- coverfo 🛂 AI Passport — public/world/passport/index.html (v698 · 2026-12-13)
+     · 보내 주신 coverfo.com/world/passport 시안 모양 (머리줄 · 소개 · 여권 카드 · 취향 토글 · 공유 설정 · 현지어 카드 · 한 문장 통역 · 스탬프 · 유학생 모드 · 작동 방법 · 어디서 · 안전 · 요금)
+     · 실제로 동작하는 것
+       🛂 내 여권 카드 — 이름 · 언어 · 알러지 · 식사 · 방 · 자리 · 메모 · 유학생 정보를 이 폰에만 저장(localStorage cf_passport_v1) · 서버에 저장하지 않음 · 🗑 모두 지우기
+       🌍 현지어 카드 — 도시(언어)와 장소를 고르면 켜 둔 항목만 · 직원에게 화면을 보여 주는 용도 · 🔊 읽어 주기 · 복사
+         v699 개인정보: 알러지(건강 정보)는 서버 · AI 로 보내지 않는다 — 6가지 알러지 × 8개 언어를 이 파일에 미리 넣은 번역(ALG)으로 폰에서 바로 보여 줌(무료)
+                        식사 · 방 · 자리 · 메모 · 학교 정보만 /api/world op=passport (0.5 크레딧) · 메모 · 한 문장에 건강 낱말이 있으면 보내지 않고 안내
+                        '다른 알러지 (직접 쓰기)' 칸은 없앰 (자유 글은 미리 번역을 못 넣어서 AI 로 보내야 하기 때문)
+       🗣 한 문장 통역 — /api/world op=say (0.1 크레딧 · World Voice 와 같은 요금)
+       🛂 스탬프 — 내가 다녀온 도시와 날짜를 직접 찍는 기록 (이 폰에만)
+     · 사실과 같게: 시안의 '현지 비서에게 전달 · 도착 전 준비 시작'(그런 연결 없음) · '500M' · '1 ID 전세계 통용' · 미리 찍힌 스탬프 날짜 · 'GDPR 원칙에 맞게'
+       · 프리미엄 월 2,900원 · 우선 매칭 · 정해 둔 예시 이름(지우 KIM) · 배포 구조 칸은 넣지 않음
+     · 여권번호 · 카드번호 입력 칸 없음 · 결제 · 충전 코드는 건드리지 않는다 -->
+<meta name="theme-color" content="#FFFDF8">
+<style>
+:root{--paper:#FFF7EA;--surface:#FFFDF8;--ink:#172838;--muted:#677684;--line:#E7DCCB;--teal:#0E7C7B;--tealD:#075E5D;--coral:#FF6A4D;--sun:#FFB627;--sky:#5EA8FF;--violet:#7B61FF;--mint:#D9F2E7;--blush:#FFE3DC;--cream:#FFF0D8}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;padding:0;background:#172838}
+body{font-family:"Noto Sans KR",system-ui,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit}button{cursor:pointer}
+.app{margin:0 auto;min-height:100dvh;width:100%;max-width:430px;background:var(--paper);background-image:linear-gradient(rgba(23,40,56,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(23,40,56,.035) 1px,transparent 1px);background-size:24px 24px}
+.serif{font-family:Georgia,"Times New Roman","Noto Serif KR",serif}
+header{position:sticky;top:0;z-index:30;background:rgba(255,253,248,.95);border-bottom:1px solid var(--line);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.top{display:flex;align-items:center;gap:8px;padding:10px 12px 6px}
+.lg{width:36px;height:36px;border-radius:12px;background:var(--teal);color:#fff;display:grid;place-items:center;flex:none}
+.tt{flex:1;min-width:0}.tt b{display:block;font-size:14px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tt b span{color:var(--teal)}.tt small{font-size:11px;color:var(--muted)}
+.xb{width:36px;height:36px;border:0;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.1);display:grid;place-items:center;flex:none}
+nav{display:flex;gap:4px;overflow-x:auto;padding:0 12px 8px;scrollbar-width:none}nav::-webkit-scrollbar{display:none}
+nav button{flex:none;border:0;border-radius:999px;background:none;padding:6px 12px;font-size:13px;font-weight:800;color:var(--muted)}nav button.on{background:var(--ink);color:#fff}
+main{padding:14px 12px 40px}
+.kick{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font-size:11.5px;font-weight:800}
+h1{margin:12px 0 0;font-size:31px;line-height:1.1;letter-spacing:-.02em;font-weight:700}h1 span{color:var(--teal)}
+.lead{margin:10px 0 0;font-size:14px;line-height:1.7;color:#52606E}
+.hb{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.bk{border:0;border-radius:999px;background:var(--ink);color:#fff;padding:12px 16px;font-weight:800;font-size:13.5px}
+.bo{border:1px solid var(--ink);border-radius:999px;background:#fff;color:var(--ink);padding:12px 16px;font-weight:800;font-size:13.5px}
+.bt{border:0;border-radius:999px;background:var(--teal);color:#fff;padding:11px 16px;font-weight:800;font-size:13.5px}
+.bk:disabled,.bt:disabled,.bo:disabled{opacity:.45}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}.tags span{border-radius:999px;background:#fff;padding:6px 10px;font-size:11.5px;font-weight:800}
+.pwrap{position:relative;margin:26px 4px 10px}
+.pcard{position:relative;overflow:hidden;border-radius:26px;padding:18px;color:#fff;background:radial-gradient(circle at 85% 10%,rgba(255,255,255,.18),transparent 40%),linear-gradient(135deg,#0E7C7B,#075E5D 55%,#172838);box-shadow:0 18px 40px rgba(7,94,93,.3)}
+.pcard .r1{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.pcard .r1 small{font-size:10.5px;letter-spacing:.22em;opacity:.75}.pcard .r1 b{display:block;margin-top:6px;font-size:22px}
+.kr{width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.6);display:grid;place-items:center;font-size:12px;font-weight:900;flex:none}
+.pcard .r2{display:flex;gap:14px;margin-top:16px}.ph{width:76px;height:92px;border-radius:16px;background:rgba(255,255,255,.2);display:grid;place-items:center;font-size:24px;font-weight:900;flex:none;text-align:center;line-height:1.1;padding:4px;word-break:break-all}
+.pcard .r2 b{display:block;font-size:16px}.pcard .r2 small{display:block;font-size:12px;opacity:.8}.pcard .r2 p{margin:10px 0 0;font-size:12px;line-height:1.55;opacity:.92;word-break:break-word}
+.pcard .r3{display:flex;justify-content:space-between;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.25);font-size:11px}
+.sk{position:absolute;border-radius:999px;padding:7px 13px;font-size:11.5px;font-weight:900;box-shadow:0 6px 16px rgba(0,0,0,.18)}
+.sk1{left:-6px;bottom:-14px;transform:rotate(-8deg);background:var(--coral);color:#fff}.sk2{right:-4px;top:-14px;transform:rotate(7deg);background:var(--sun);color:var(--ink)}
+.st3{margin-top:26px;display:grid;gap:10px;border-radius:22px;background:#fff;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.st3 b{display:block;font-size:19px;font-weight:900}.st3 small{font-size:12.5px;color:var(--muted)}
+h2{margin:30px 0 0;font-size:26px;line-height:1.2;font-weight:700}
+.sub{margin:6px 0 0;font-size:13px;color:var(--muted);line-height:1.6}
+.msg{margin:8px 0 0;font-size:12.5px;font-weight:800;color:var(--teal)}.msg.no{color:#B42318}
+.box{margin-top:12px;border-radius:22px;border:1px solid var(--line);background:#fff;padding:14px}
+.box.dk{background:var(--ink);color:#fff;border-color:var(--ink)}
+.box h3{margin:0;font-size:15.5px;font-weight:900}
+.tg{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;font-size:14px;font-weight:800}
+.sw{position:relative;width:48px;height:28px;flex:none;border:0;border-radius:999px;background:#D7CDBD;transition:background .2s}.sw i{position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:left .2s}
+.sw[aria-checked="true"]{background:var(--teal)}.sw[aria-checked="true"] i{left:24px}
+.box.dk .sw[aria-checked="true"]{background:var(--sun)}
+.hint{margin-top:12px;border-radius:14px;background:var(--cream);padding:10px 12px;font-size:12.5px;line-height:1.55}
+.lab{display:block;margin-top:12px;font-size:12.5px;font-weight:800}
+.fd{width:100%;margin-top:5px;border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-size:14px;outline:none;background:#fff;color:var(--ink)}
+.fd:focus{border-color:var(--teal)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chips button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 12px;font-size:13px;font-weight:800;color:var(--ink)}
+.chips button.on{background:var(--ink);border-color:var(--ink);color:#fff}.chips.pl button.on{background:var(--coral);border-color:var(--coral)}
+.chips.sm button{padding:6px 10px;font-size:12px;background:var(--cream);border-color:transparent}
+.out{margin-top:12px;border-radius:22px;padding:16px;color:#fff;background:#9AA8B3}.out.ok{background:var(--teal)}
+.out .oh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;font-weight:800}.out .oh span{border-radius:999px;background:rgba(255,255,255,.2);padding:4px 10px;font-size:11.5px}
+.out .big{margin:14px 0 0;font-size:18px;line-height:1.55;font-weight:900;word-break:break-word}
+.show{margin-top:12px;border-radius:16px;background:#fff;color:var(--ink);padding:14px}
+.show .nm{font-size:12px;color:var(--muted);font-weight:800}.show h4{margin:4px 0 0;font-size:19px;font-weight:900}
+.show ul{margin:10px 0 0;padding-left:18px}.show li{margin-top:6px;font-size:16.5px;line-height:1.5;font-weight:800}.show li small{display:block;font-size:12px;color:var(--muted);font-weight:600}
+.show .ask{margin-top:10px;border-top:1px dashed var(--line);padding-top:10px;font-size:15px;font-weight:800}.show .ask small{display:block;font-size:12px;color:var(--muted);font-weight:600}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.acts button{border:0;border-radius:999px;background:rgba(255,255,255,.2);color:#fff;padding:7px 12px;font-size:12.5px;font-weight:800}
+.warn{margin-top:10px;border-radius:12px;background:rgba(255,255,255,.15);padding:9px 11px;font-size:12px;line-height:1.55}
+.tr{margin-top:12px;border-radius:16px;background:var(--mint);padding:12px}.tr small{font-size:12px;font-weight:800;color:var(--tealD)}.tr p{margin:4px 0 0;font-size:17px;font-weight:900;line-height:1.5;word-break:break-word}.tr .pr{font-size:13px;font-weight:700;color:#3B6B60}
+.tr button{margin-top:8px;border:0;border-radius:999px;background:#fff;padding:6px 11px;font-size:12px;font-weight:800}
+.stamps{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.stp{position:relative;border-radius:18px;border:1px solid var(--line);background:#fff;padding:12px 8px 10px;text-align:center}
+.seal{margin:0 auto;width:96px;height:96px;border-radius:50%;border:3px solid currentColor;display:grid;place-items:center;opacity:.92}
+.seal>div{width:78px;height:78px;border-radius:50%;border:1.5px dashed currentColor;display:grid;place-items:center}
+.seal small{display:block;font-size:10px;font-weight:900}.seal b{display:block;font-size:15px;line-height:1.15}.seal em{display:block;font-size:9.5px;font-style:normal}
+.stp p{margin:8px 0 0;font-size:12.5px;font-weight:800}.stp .del{position:absolute;right:6px;top:6px;border:0;background:var(--cream);border-radius:50%;width:26px;height:26px;font-size:12px}
+.empty{grid-column:1/-1;text-align:center;font-size:13px;color:var(--muted);padding:18px 6px}
+.stu{margin-top:12px;border-radius:22px;overflow:hidden;background:#fff;border:1px solid var(--line)}
+.stu .top2{background:var(--blush);padding:16px}.stu .top2 h3{margin:6px 0 0;font-size:24px;font-weight:700}.stu .top2 p{margin:8px 0 0;font-size:13.5px;line-height:1.65;color:#5B443F}
+.stu .on2{display:flex;align-items:center;gap:10px;margin-top:12px;border-radius:14px;background:#fff;padding:10px;font-weight:800;font-size:14px}
+.stu .bd{padding:14px}
+.why{display:grid;gap:10px;margin-top:12px}.why div{border-radius:20px;background:#fff;padding:14px}.why span{font-size:26px}.why b{display:block;margin-top:6px;font-size:15px}.why p{margin:4px 0 0;font-size:13px;line-height:1.6;color:var(--muted)}
+.how{display:grid;gap:8px;margin-top:12px}.how div{border-radius:20px;background:var(--surface);border:1px solid var(--line);padding:14px}.how i{font-style:normal;font-size:30px;color:var(--coral);font-family:Georgia,serif}.how b{display:block;margin-top:4px;font-size:15px}.how small{font-size:12.5px;color:var(--muted)}
+.cats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.cats button{border:1px solid var(--line);border-radius:16px;background:#fff;padding:11px 8px;text-align:left;color:var(--ink)}.cats span{font-size:20px}.cats b{display:block;margin-top:4px;font-size:13.5px}.cats small{font-size:11px;color:var(--muted)}
+.safe{margin-top:12px;border-radius:22px;background:var(--ink);color:#fff;padding:16px}.safe h3{margin:6px 0 0;font-size:24px;font-weight:700}.safe ul{margin:10px 0 0;padding:0;list-style:none}.safe li{margin-top:7px;font-size:13.5px;line-height:1.55}
+.price{display:grid;gap:8px;margin-top:12px}.price div{display:flex;justify-content:space-between;gap:8px;border-radius:14px;border:1px solid var(--line);background:#fff;padding:11px 12px;font-size:13.5px}.price b{white-space:nowrap}
+footer{border-top:1px solid var(--line);background:var(--surface);padding:16px 12px 26px;text-align:center;font-size:11.5px;color:var(--muted);line-height:1.6}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="top"><span class="lg" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg></span><div class="tt"><b>coverfo.com<span>/world/passport</span></b><small>AI Passport · 내 취향 현지어 카드</small></div><button type="button" class="xb" id="x" aria-label="닫기"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+    <nav id="nav"><button type="button" data-go="sPass" class="on">여권 카드</button><button type="button" data-go="sSim">현지어 카드</button><button type="button" data-go="sTr">한 문장</button><button type="button" data-go="sStamp">스탬프</button><button type="button" data-go="sPlan">요금</button></nav>
+  </header>
+  <main>
+    <section>
+      <span class="kick">✨ 여행자 · 유학생을 위한 AI 여권</span>
+      <h1 class="serif">coverfo AI 비서 1개면<br>전세계 어디서든<br><span>내 취향이 통한다.</span></h1>
+      <p class="lead">내 알러지 · 식사 · 방 · 자리 취향을 한 번 저장해 두면, AI 가 가는 나라 말로 카드를 만들어 줘요. 낯선 곳에서 길게 설명하지 말고, 휴대폰 화면을 보여 주세요.</p>
+      <div class="hb"><button type="button" class="bk" data-go="sSim">현지어 카드 만들기 →</button><button type="button" class="bo" data-go="sPass">내 여권 카드 만들기</button></div>
+      <div class="tags"><span>✈️ 서울 출발</span><span>🗣️ 한국어 → 현지어</span><span>🛡️ 여권번호 저장 안 함</span><span>🎓 유학생 모드</span></div>
+    </section>
+
+    <div class="pwrap">
+      <div class="pcard">
+        <div class="r1"><div><small>COVERFO · AI PASSPORT</small><b class="serif" id="pcT">My Passport</b></div><span class="kr">KR</span></div>
+        <div class="r2"><div class="ph" id="pcPh">🙂</div><div style="min-width:0"><b id="pcN">이름을 적어 주세요</b><small id="pcE">NAME</small><p id="pcS"></p></div></div>
+        <div class="r3"><span id="pcL">언어 · 한국어</span><span>이 폰에만 저장</span></div>
+      </div>
+      <span class="sk sk1" id="sk1" hidden></span><span class="sk sk2" id="sk2" hidden></span>
+    </div>
+
+    <div class="st3"><div><b>9개 언어</b><small>영어 · 일본어 · 중국어 · 프랑스어 · 스페인어 · 베트남어 · 태국어 · 인도네시아어 + 한국어</small></div><div><b>6곳</b><small>호텔 · 식당 · 병원·약국 · 학교 · 택시 · 가게</small></div><div><b>취향만 · 이 폰에만</b><small>여권번호 · 카드번호는 입력 칸도, 저장도 없어요</small></div></div>
+
+    <section id="sPass">
+      <h2 class="serif">내 AI 여권 카드</h2>
+      <p class="sub">토글로 바꾸고 저장하면, 현지어 카드를 만들 때 켜 둔 것만 들어가요.</p>
+      <div class="box">
+        <h3>기본</h3>
+        <div class="g2"><label class="lab">이름 (한글)<input class="fd" id="fName" maxlength="20" placeholder="예) 김지우"></label><label class="lab">영문 이름<input class="fd" id="fEn" maxlength="30" placeholder="JIWOO KIM" style="text-transform:uppercase"></label></div>
+        <span class="lab">내가 하는 말</span><div class="chips" id="spk"></div>
+      </div>
+      <div class="box">
+        <h3>알러지</h3>
+        <div id="tAl"></div>
+        <div class="hint">⚠️ 알러지는 식당 · 호텔 · 병원 카드에 가장 먼저 들어가요. <b>알러지는 서버나 AI 로 보내지 않고</b>, 미리 넣어 둔 번역으로 이 폰에서 바로 보여 줘요. 목록에 없는 알러지 · 병 · 약 정보는 🩺 AI 건강비서(이 폰에만 저장)를 써 주세요. 심한 알러지는 카드를 보여 준 뒤에도 직원과 꼭 다시 확인하세요.</div>
+      </div>
+      <div class="box">
+        <h3>식사 · 방 · 자리</h3>
+        <div id="tPr"></div>
+        <label class="lab">메모 (카드에 옮겨져요 · 병 · 약 · 알러지 같은 건강 정보는 적지 마세요)<input class="fd" id="fMemo" maxlength="80" placeholder="예) 매운 음식은 조금만 주세요"></label>
+      </div>
+      <div class="box dk">
+        <h3>공유 설정</h3>
+        <p class="sub" style="color:rgba(255,255,255,.7)">끈 것은 현지어 카드에 들어가지 않아요.</p>
+        <div id="tSh"></div>
+        <p class="sub" style="color:rgba(255,255,255,.7);border-top:1px solid rgba(255,255,255,.2);padding-top:10px;margin-top:14px">저장되는 건 이 폰 안의 취향뿐이에요. coverfo 서버에는 저장하지 않아요.</p>
+      </div>
+      <div class="hb"><button type="button" class="bt" id="save">💾 취향 저장</button><button type="button" class="bo" id="undo">↺ 되돌리기</button><button type="button" class="bo" id="wipe" style="border-color:#B42318;color:#B42318">🗑 모두 지우기</button></div>
+      <p class="msg" id="pMsg" role="status"></p>
+    </section>
+
+    <section id="sSim">
+      <h2 class="serif">현지어 카드 만들기</h2>
+      <p class="sub">서울 출발 → 도시와 장소를 고르면, 켜 둔 취향을 그 나라 말로 정리해요. 휴대폰 화면을 직원에게 보여 주세요.</p>
+      <div class="box">
+        <b style="font-size:13.5px">서울 → 목적지</b>
+        <div class="chips" id="dests"></div>
+        <b style="display:block;margin-top:14px;font-size:13.5px">어디서 보여 줄까요?</b>
+        <div class="chips pl" id="places"></div>
+        <button type="button" class="bk" id="mk" style="width:100%;margin-top:14px">🌍 현지어 카드 만들기</button>
+        <p class="sub" style="font-size:12px">알러지는 미리 넣은 번역이라 무료 · 식사 · 방 · 자리 · 메모가 있으면 AI 번역 0.5 크레딧</p>
+        <p class="sub" id="willS" style="font-size:12px"></p>
+      </div>
+      <div class="out" id="out"><div class="oh"><span id="oT"></span><span id="oS">만들기 전</span></div><div id="oB"><p class="big">위에서 도시와 장소를 고르고 “현지어 카드 만들기”를 눌러 보세요.<br>그 나라 말로 정리된 카드가 여기에 나타나요.</p></div></div>
+    </section>
+
+    <section id="sTr">
+      <h2 class="serif">한국어로 쓰면, 현지어로 들려요</h2>
+      <div class="box">
+        <div class="chips" id="trL"></div>
+        <label class="lab" for="trIn">한국어 문장</label><input class="fd" id="trIn" maxlength="300" value="조용한 방 주세요">
+        <p class="sub" style="font-size:12px">AI 로 번역돼요. 병 · 약 · 알러지 같은 건강 정보는 적지 마세요 (알러지는 위 현지어 카드에서 무료로).</p>
+        <div class="chips sm" id="trEx"></div>
+        <button type="button" class="bt" id="trGo" style="width:100%;margin-top:12px">🗣 현지어로 바꾸기 · 0.1 크레딧</button>
+        <p class="msg no" id="trMsg" hidden></p>
+        <div class="tr" id="trOut" hidden><small>현지어 번역</small><p id="trT"></p><div class="pr" id="trP"></div><button type="button" id="trSay">🔊 읽어 주기</button></div>
+      </div>
+    </section>
+
+    <section id="sStamp">
+      <h2 class="serif">스탬프 컬렉션</h2>
+      <p class="sub">다녀온 도시를 직접 찍어 모아요. 이 폰에만 저장돼요.</p>
+      <div class="box">
+        <div class="g2"><label class="lab" style="margin-top:0">도시<select class="fd" id="stC"></select></label><label class="lab" style="margin-top:0">날짜<input class="fd" id="stD" type="date"></label></div>
+        <button type="button" class="bk" id="stAdd" style="width:100%;margin-top:12px">🛂 스탬프 찍기</button>
+        <div style="display:flex;justify-content:space-between;margin-top:14px;font-size:13px;font-weight:900"><span>내 스탬프</span><span id="stN">0개</span></div>
+        <div class="stamps" id="stamps"></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="stu">
+        <div class="top2"><span style="font-size:32px">🎓</span><h3 class="serif">유학생 모드</h3><p>학교 생활은 매일 반복돼요. 학교 · 전공 · 비자 종류 · 기숙사 희망을 한 번 저장하면, 학교 · 기숙사 카드에 들어가요.</p>
+          <div class="on2"><button type="button" class="sw" id="stuSw" role="switch" aria-checked="false" aria-label="유학생 모드"><i></i></button><span id="stuL">유학생 모드 꺼짐</span></div></div>
+        <div class="bd">
+          <div class="g2"><label class="lab" style="margin-top:0">학교<input class="fd" id="fSch" maxlength="40" placeholder="예) 파리 제1대학"></label><label class="lab" style="margin-top:0">전공<input class="fd" id="fMaj" maxlength="40" placeholder="예) 미디어 커뮤니케이션"></label></div>
+          <div class="g2"><label class="lab">비자 종류<input class="fd" id="fVisa" maxlength="30" placeholder="예) 학생 비자"></label><label class="lab">기숙사 희망<input class="fd" id="fDorm" maxlength="40" placeholder="예) 조용한 1인실"></label></div>
+          <div class="hint" id="stuS"></div>
+          <button type="button" class="bt" id="save2" style="margin-top:12px">💾 유학 정보 저장</button>
+          <p class="sub" style="font-size:12px">학교 카드를 만들 때, 유학생 모드를 켜 둔 경우에만 들어가요. 비자 번호 같은 번호는 적지 마세요.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="serif">이럴 때 꺼내 보세요</h2>
+      <div class="why">
+        <div><span>🏠</span><b>기숙사에서</b><p>룸메이트나 관리실에 내 생활 취향을 설명할 때, 화면 한 장으로 끝나요.</p></div>
+        <div><span>🎒</span><b>호스텔 · 식당에서</b><p>체크인과 주문 때 알러지와 식사 취향을 말로 다 하지 않아도 돼요.</p></div>
+        <div><span>🎓</span><b>학교에서</b><p>말이 서툴러도 행정실 · 기숙사에 필요한 내용을 정확히 보여 줄 수 있어요.</p></div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="serif">어떻게 작동하나요?</h2>
+      <div class="how">
+        <div><i>1</i><b>내 취향 저장</b><small>알러지 · 식사 · 방 · 언어 (이 폰에만)</small></div>
+        <div><i>2</i><b>여행지 · 장소 선택</b><small>서울 출발, 도시와 장소 고르기</small></div>
+        <div><i>3</i><b>AI 가 현지어 카드로 정리</b><small>켜 둔 항목만, 그 나라 말로</small></div>
+        <div><i>4</i><b>현지에서 화면 보여 주기</b><small>🔊 읽어 주기도 돼요</small></div>
+      </div>
+      <h3 class="serif" style="margin:22px 0 0;font-size:21px">어디서 쓰나요?</h3>
+      <div class="cats" id="cats"></div>
+    </section>
+
+    <section>
+      <div class="safe"><span style="font-size:28px">🛡️</span><h3 class="serif">안전하게, 취향만.</h3><ul>
+        <li>✓ 취향 · 알러지 · 스탬프는 이 폰에만 저장해요. coverfo 서버에 남기지 않아요. 🗑 모두 지우기로 바로 지울 수 있어요.</li>
+        <li>✓ 알러지(건강 정보)는 서버 · AI 어디로도 보내지 않아요. 미리 넣어 둔 번역을 폰에서 보여 줘요.</li>
+        <li>✓ 여권번호 · 카드번호는 입력 칸도, 저장도 없어요.</li>
+        <li>✓ 공유 on/off 는 내가 직접 정해요. 끈 것은 카드에 안 들어가요.</li>
+        <li>✓ 식사 · 방 · 자리 · 메모 · 학교 정보는 현지어 카드를 만들 때만 AI(OpenAI · Anthropic, 미국)에 보내 번역하고, coverfo 는 저장하지 않아요. 이름은 보내지 않아요.</li>
+        <li>✓ 카드는 내가 직접 보여 주는 거예요. 호텔 · 식당 등 어디에도 자동으로 보내지 않아요.</li>
+      </ul></div>
+    </section>
+
+    <section id="sPlan">
+      <h2 class="serif">요금</h2>
+      <div class="price">
+        <div><span>🛂 여권 카드 · 취향 저장 · 스탬프</span><b>무료</b></div>
+        <div><span>🌍 현지어 카드 — 알러지만</span><b>무료</b></div>
+        <div><span>🌍 현지어 카드 — 식사 · 방 · 자리 · 메모 포함</span><b>0.5 크레딧</b></div>
+        <div><span>🗣 한 문장 통역</span><b>0.1 크레딧</b></div>
+        <div><span>🔊 읽어 주기 (폰 기능)</span><b>무료</b></div>
+      </div>
+      <p class="sub">AI 가 만들지 못하면 크레딧은 돌려드려요. 만든 카드는 저장되지 않으니, 필요하면 복사하거나 화면을 캡처해 두세요.</p>
+    </section>
+  </main>
+  <footer><b>coverfo.com/world/passport</b> · AI Passport · 내 취향을 현지어 카드로</footer>
+</div>
+<script>
+(function(){
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(m){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]; }); }
+  function token(){
+    try{ var P=window.parent, c=P&&P!==window&&P.__cfSbClient; if(c&&c.auth&&c.auth.getSession) return c.auth.getSession().then(function(r){ var s=r&&r.data&&r.data.session; return s?s.access_token:null; }); }catch(e){}
+    try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var t=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)); if(t) return Promise.resolve(t); } } }catch(e){}
+    return Promise.resolve(null);
+  }
+  function api(body){ return token().then(function(t){ if(!t) throw {login:1}; return fetch("/api/world",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify(body)}); })
+    .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok||!j.ok) throw {msg:j.error||("오류 "+r.status)}; return j; }); }); }
+  function emsg(er,d){ return er&&er.login?"로그인이 필요해요 — coverfo 홈에서 로그인한 뒤 다시 열어 주세요":((er&&er.msg)||d); }
+
+  /* 언어 · 도시 · 장소 */
+  var LN={EN:["영어","en-US"],JA:["일본어","ja-JP"],ZH:["중국어","zh-CN"],FR:["프랑스어","fr-FR"],ES:["스페인어","es-ES"],VI:["베트남어","vi-VN"],TH:["태국어","th-TH"],ID:["인도네시아어","id-ID"]};
+  var DEST=[["파리","PAR","프랑스","FR","#4D7CFF"],["뉴욕","NYC","미국","EN","#FF6A4D"],["도쿄","TYO","일본","JA","#FF4D6D"],["방콕","BKK","태국","TH","#E09A00"],["런던","LON","영국","EN","#7B61FF"],["하노이","HAN","베트남","VI","#0E7C7B"],["상하이","SHA","중국","ZH","#D7263D"],["마드리드","MAD","스페인","ES","#C77700"],["발리","DPS","인도네시아","ID","#2A9D8F"],["시드니","SYD","호주","EN","#3D8BFF"]];
+  var PL=[["hotel","🛏","호텔","방 · 알러지 · 체크인"],["food","🍽","식당","채식 · 알러지 · 좌석"],["hosp","🏥","병원·약국","알러지 · 언어"],["school","🎓","학교","수업 · 기숙사 · 행정"],["taxi","🚕","택시","좌석 · 짐 · 천천히"],["shop","🛍","가게","취향 · 사이즈"]];
+  /* 토글 항목: [키, 이름, 묶음(al=알러지 · diet=식사 · room=방 · seat=자리), 어느 장소 카드에 넣을지] */
+  var AL=[["peanut","땅콩 알러지"],["nut","견과류 알러지"],["shell","갑각류(새우·게) 알러지"],["milk","우유 알러지"],["egg","달걀 알러지"],["wheat","밀(글루텐) 알러지"]];
+  var PR=[["veg","채식 (고기·생선 안 먹음)","diet"],["vegan","비건 (동물성 식품 안 먹음)","diet"],["nopork","돼지고기 안 먹음","diet"],["noalc","술 안 마심","diet"],["quiet","조용한 방","room"],["high","높은 층 방","room"],["nosmoke","금연 방","room"],["window","창가 자리","seat"],["aisle","통로 자리","seat"]];
+  var SH=[["shAl","알러지 넣기"],["shDiet","식사 취향 넣기"],["shRoom","방 · 자리 취향 넣기"]];
+  var SPK=["한국어","영어","일본어","중국어","프랑스어","스페인어"];
+  var DEF={name:"",en:"",spk:["한국어"],al:{},pr:{},memo:"",shAl:true,shDiet:true,shRoom:true,stu:false,sch:"",maj:"",visa:"",dorm:""};
+  var KEY="cf_passport_v1", P, D, ST=[];
+  function clone(o){ return JSON.parse(JSON.stringify(o)); }
+  try{ var sv=JSON.parse(localStorage.getItem(KEY)||"null"); P=sv&&sv.p?Object.assign(clone(DEF),sv.p):clone(DEF); ST=sv&&Array.isArray(sv.st)?sv.st:[]; }catch(e){ P=clone(DEF); }
+  delete P.alx;   /* v699 직접 쓰는 알러지 칸 없앰 */
+  D=clone(P);
+  /* v699 알러지 미리 넣은 번역 (서버 · AI 로 보내지 않음) — [제목, 땅콩, 견과류, 갑각류, 우유, 달걀, 밀, 마무리] */
+  var ALG={
+    EN:["My food allergies","Peanut allergy","Tree nut allergy (almonds, walnuts, etc.)","Shellfish allergy (shrimp, crab)","Milk (dairy) allergy","Egg allergy","Wheat (gluten) allergy","Please make sure my food does not contain these. Thank you."],
+    JA:["食物アレルギーがあります","ピーナッツアレルギー","ナッツ類アレルギー（アーモンド・くるみなど）","甲殻類アレルギー（えび・かに）","乳（乳製品）アレルギー","卵アレルギー","小麦（グルテン）アレルギー","これらが入っていない料理をお願いします。ありがとうございます。"],
+    ZH:["我有食物过敏","花生过敏","坚果过敏（杏仁、核桃等）","甲壳类过敏（虾、蟹）","牛奶（乳制品）过敏","鸡蛋过敏","小麦（麸质）过敏","请确保我的食物中不含这些成分。谢谢。"],
+    FR:["Mes allergies alimentaires","Allergie aux arachides (cacahuètes)","Allergie aux fruits à coque (amandes, noix, etc.)","Allergie aux crustacés (crevettes, crabe)","Allergie au lait (produits laitiers)","Allergie aux œufs","Allergie au blé (gluten)","Merci de vérifier que mon plat n'en contient pas."],
+    ES:["Mis alergias alimentarias","Alergia al cacahuete (maní)","Alergia a los frutos secos (almendras, nueces, etc.)","Alergia al marisco (gambas, cangrejo)","Alergia a la leche (lácteos)","Alergia al huevo","Alergia al trigo (gluten)","Por favor, asegúrese de que mi comida no contenga estos ingredientes. Gracias."],
+    VI:["Tôi bị dị ứng thực phẩm","Dị ứng đậu phộng","Dị ứng các loại hạt (hạnh nhân, óc chó...)","Dị ứng hải sản có vỏ (tôm, cua)","Dị ứng sữa","Dị ứng trứng","Dị ứng lúa mì (gluten)","Xin đừng cho những thứ này vào món ăn của tôi. Cảm ơn."],
+    TH:["ฉันแพ้อาหาร","แพ้ถั่วลิสง","แพ้ถั่วเปลือกแข็ง (อัลมอนด์ วอลนัท ฯลฯ)","แพ้สัตว์ทะเลมีเปลือก (กุ้ง ปู)","แพ้นมวัว (ผลิตภัณฑ์นม)","แพ้ไข่","แพ้แป้งสาลี (กลูเตน)","กรุณาอย่าใส่สิ่งเหล่านี้ในอาหารของฉัน ขอบคุณ"],
+    ID:["Saya punya alergi makanan","Alergi kacang tanah","Alergi kacang pohon (almond, kenari, dll.)","Alergi krustasea (udang, kepiting)","Alergi susu (produk susu)","Alergi telur","Alergi gandum (gluten)","Mohon pastikan makanan saya tidak mengandung bahan-bahan ini. Terima kasih."]
+  };
+  var ALI={peanut:1,nut:2,shell:3,milk:4,egg:5,wheat:6};
+  var HEALTH=/알러지|알레르기|allerg|당뇨|혈압|천식|임신|복용|지병|질환|투석|처방|수술|암 환자|장애/i;
+  function store(){ try{ localStorage.setItem(KEY,JSON.stringify({p:P,st:ST})); return true; }catch(e){ return false; } }
+
+  function sw(k,on,lab,grp){ return '<div class="tg"><span>'+esc(lab)+'</span><button type="button" class="sw" role="switch" aria-checked="'+(on?"true":"false")+'" aria-label="'+esc(lab)+'" data-sw="'+k+'" data-g="'+grp+'"><i></i></button></div>'; }
+  function alList(d){ return AL.filter(function(x){ return d.al[x[0]]; }).map(function(x){ return x[1]; }); }
+  function alKeys(pl,d){ return d.shAl&&pl!=="taxi"&&pl!=="shop"?AL.filter(function(x){ return d.al[x[0]]; }).map(function(x){ return x[0]; }):[]; }
+  function prList(d,g){ return PR.filter(function(x){ return d.pr[x[0]]&&(!g||g.indexOf(x[2])>=0); }).map(function(x){ return x[1]; }); }
+  function summary(d){ var a=alList(d).concat(prList(d)); return a.join(" · ")||"취향을 켜면 여기에 보여요"; }
+  function drawCard(){
+    $("pcN").textContent=D.name.trim()||"이름을 적어 주세요"; $("pcE").textContent=(D.en.trim()||"NAME").toUpperCase();
+    $("pcPh").textContent=D.name.trim()?D.name.trim().slice(-2):"🙂";
+    $("pcT").textContent=(D.en.trim()?D.en.trim().split(/\s+/)[0]:"My")+" · Passport";
+    $("pcS").textContent=summary(D); $("pcL").textContent="언어 · "+(D.spk.join(" / ")||"한국어");
+    var last=ST.slice(-2);
+    $("sk1").hidden=!last[0]; $("sk2").hidden=!last[1];
+    if(last[0]) $("sk1").textContent=last[0].en+" ✦ "+last[0].d.slice(0,4); if(last[1]) $("sk2").textContent=last[1].en+" ✦ "+last[1].d.slice(0,4);
+  }
+  function drawForm(){
+    $("fName").value=D.name; $("fEn").value=D.en; $("fMemo").value=D.memo;
+    $("fSch").value=D.sch; $("fMaj").value=D.maj; $("fVisa").value=D.visa; $("fDorm").value=D.dorm;
+    $("spk").innerHTML=SPK.map(function(s){ return '<button type="button" data-spk="'+s+'"'+(D.spk.indexOf(s)>=0?' class="on"':'')+'>'+s+'</button>'; }).join("");
+    $("tAl").innerHTML=AL.map(function(x){ return sw(x[0],!!D.al[x[0]],x[1],"al"); }).join("");
+    $("tPr").innerHTML=PR.map(function(x){ return sw(x[0],!!D.pr[x[0]],x[1],"pr"); }).join("");
+    $("tSh").innerHTML=SH.map(function(x){ return sw(x[0],!!D[x[0]],x[1],"sh"); }).join("");
+    drawStu(); drawAll();
+  }
+  function drawStu(){ $("stuSw").setAttribute("aria-checked",D.stu?"true":"false"); $("stuL").textContent="유학생 모드 "+(D.stu?"켜짐":"꺼짐");
+    $("stuS").innerHTML="<b>"+esc(D.sch||"학교")+"</b> · "+esc(D.maj||"전공")+" · "+esc(D.dorm||"기숙사 희망")+". 학교 카드를 만들 때 "+(D.stu?"들어가요.":"들어가지 않아요 (유학생 모드 꺼짐)."); }
+  function changed(){ return JSON.stringify(P)!==JSON.stringify(D); }
+  function drawAll(){ drawCard(); $("save").disabled=!changed(); $("save").textContent=changed()?"💾 취향 저장":"✓ 저장됨"; drawWill(); }
+
+  /* 현지어 카드 */
+  var S={d:0,pl:"hotel"};
+  /* AI 로 보낼 항목 (알러지 제외 — 알러지는 alKeys 로 폰에서 미리 넣은 번역) */
+  function items(pl,d){ var a=[];
+    if(d.shDiet&&(pl==="food"||pl==="hotel")) a=a.concat(prList(d,["diet"]));
+    if(d.shRoom&&(pl==="hotel"||pl==="school")) a=a.concat(prList(d,["room"]));
+    if(d.shRoom&&(pl==="taxi"||pl==="food")) a=a.concat(prList(d,["seat"]));
+    if(pl==="hosp"&&d.spk.length) a.push("제가 할 수 있는 말: "+d.spk.join(", "));
+    if(pl==="school"&&d.stu){ if(d.sch) a.push("학교: "+d.sch); if(d.maj) a.push("전공: "+d.maj); if(d.visa) a.push("비자 종류: "+d.visa); if(d.dorm) a.push("기숙사 희망: "+d.dorm); }
+    return a; }
+  function drawSim(){
+    $("dests").innerHTML=DEST.map(function(x,i){ return '<button type="button" data-dest="'+i+'"'+(i===S.d?' class="on"':'')+'>'+x[0]+' · '+LN[x[3]][0]+'</button>'; }).join("");
+    $("places").innerHTML=PL.map(function(x){ return '<button type="button" data-pl="'+x[0]+'"'+(x[0]===S.pl?' class="on"':'')+'>'+x[1]+' '+x[2]+'</button>'; }).join("");
+    $("cats").innerHTML=PL.map(function(x){ return '<button type="button" data-pl="'+x[0]+'" data-jump="1"><span>'+x[1]+'</span><b>'+x[2]+'</b><small>'+x[3]+'</small></button>'; }).join("");
+    var d=DEST[S.d], pl=PL.filter(function(x){ return x[0]===S.pl; })[0];
+    $("oT").textContent=d[0]+" · "+d[2]+" · "+pl[2]; drawWill();
+  }
+  function drawWill(){ var al=alKeys(S.pl,P).map(function(k){ return AL.filter(function(x){ return x[0]===k; })[0][1]; }), a=items(S.pl,P).concat(P.memo.trim()?["메모: "+P.memo.trim()]:[]);
+    $("willS").textContent="들어갈 내용 (저장된 취향 기준): "+((al.length?"[폰에서 번역] "+al.join(" · "):"")+(al.length&&a.length?" / ":"")+(a.length?"[AI 번역] "+a.join(" · "):"")||"없음 — 위 여권 카드에서 취향을 켜고 저장해 주세요"); }
+  function alBlock(keys,lang){ if(!keys.length) return ""; var t=ALG[lang]||ALG.EN;
+    return '<div class="show"><div class="nm">'+esc((P.en||P.name||"").toUpperCase())+'</div><h4>⚠️ '+esc(t[0])+'</h4><ul>'+keys.map(function(k){ return '<li>'+esc(t[ALI[k]])+'<small>'+esc(AL.filter(function(x){ return x[0]===k; })[0][1])+'</small></li>'; }).join("")+'</ul><div class="ask">'+esc(t[7])+'<small>이 음식들이 들어가지 않게 해 주세요. 감사합니다.</small></div></div>'; }
+  function alSpeak(keys,lang){ var t=ALG[lang]||ALG.EN; return keys.length?[t[0]].concat(keys.map(function(k){ return t[ALI[k]]; }),[t[7]]):[]; }
+  var last=null, mbusy=false;
+  function mkDone(){ mbusy=false; $("mk").disabled=false; $("mk").textContent="🌍 현지어 카드 만들기"; }
+  function showCard(keys,lang,j){
+    last={keys:keys,lang:lang,j:j}; $("out").className="out ok"; $("oS").textContent="카드 완성";
+    $("oB").innerHTML=alBlock(keys,lang)
+      +(j?'<div class="show"><div class="nm">'+esc((P.en||P.name||"").toUpperCase())+'</div><h4>'+esc(j.title)+'</h4><ul>'+j.lines.map(function(x){ return '<li>'+esc(x.t)+'<small>'+esc(x.ko)+'</small></li>'; }).join("")+'</ul>'+(j.ask?'<div class="ask">'+esc(j.ask)+'<small>'+esc(j.askko)+'</small></div>':'')+'</div>':'')
+      +'<div class="acts"><button type="button" id="oSay">🔊 읽어 주기</button><button type="button" id="oCopy">📋 복사</button></div>'
+      +'<div class="warn">'+(keys.length?'알러지 칸은 미리 넣어 둔 번역이에요(서버로 보내지 않음). ':'')+(j?'나머지는 AI 번역이에요. ':'')+'중요한 내용은 보여 준 뒤 직원이 이해했는지 꼭 확인하세요. 이 카드는 어디에도 자동으로 보내지 않아요.</div>';
+  }
+  $("mk").addEventListener("click",function(){
+    if(mbusy) return; var d=DEST[S.d], keys=alKeys(S.pl,P), it=items(S.pl,P), memo=P.memo.trim();
+    if(!keys.length&&!it.length&&!memo){ $("oS").textContent="항목 없음"; $("oB").innerHTML='<p class="big">카드에 넣을 취향이 없어요. 여권 카드에서 켜고 저장해 주세요.</p>'; return; }
+    if(HEALTH.test(memo)||it.some(function(x){ return HEALTH.test(x); })){ $("oS").textContent="보내지 않음"; $("oB").innerHTML='<p class="big">메모나 학교 정보에 건강 정보(병 · 약 · 알러지 등)로 보이는 말이 있어서 AI 로 보내지 않았어요. 그 부분을 지우고 저장한 뒤 다시 눌러 주세요.</p>'; return; }
+    if(!it.length&&!memo){ showCard(keys,d[3],null); return; }   /* 알러지만 — 서버로 아무것도 보내지 않음 · 무료 */
+    mbusy=true; $("mk").disabled=true; $("mk").textContent="카드 만드는 중… (10~20초)"; $("out").className="out"; $("oS").textContent="만드는 중";
+    api({op:"passport",lang:d[3],place:S.pl,items:it,memo:memo}).then(function(j){ mkDone(); showCard(keys,d[3],j); },
+      function(er){ mkDone(); if(keys.length){ showCard(keys,d[3],null); $("oB").insertAdjacentHTML("afterbegin",'<p class="big" style="font-size:14px;margin:0 0 8px">알러지 카드만 보여 드려요 · 나머지는 '+esc(emsg(er,"만들지 못했어요"))+'</p>'); } else { $("oS").textContent="실패"; $("oB").innerHTML='<p class="big">'+esc(emsg(er,"카드를 만들지 못했어요"))+'</p>'; } });
+  });
+  function speak(t,lang){ try{ if(!window.speechSynthesis||!t) return; speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(t); u.lang=(LN[lang]||LN.EN)[1]; u.rate=.9; speechSynthesis.speak(u); }catch(e){} }
+
+  /* 한 문장 통역 (op=say) */
+  var TR={l:"FR"}, EX=["조용한 방 주세요","화장실이 어디예요?","채식 메뉴 있나요","창가 자리로 주세요","2층으로 부탁해요"], lastTr=null;
+  function drawTr(){ $("trL").innerHTML=Object.keys(LN).map(function(k){ return '<button type="button" data-trl="'+k+'"'+(k===TR.l?' class="on"':'')+'>'+LN[k][0]+'</button>'; }).join("");
+    $("trEx").innerHTML=EX.map(function(t){ return '<button type="button" data-ex="'+esc(t)+'">'+esc(t)+'</button>'; }).join(""); }
+  $("trGo").addEventListener("click",function(){ var t=$("trIn").value.trim(); var m=$("trMsg"); if(!t){ m.hidden=false; m.textContent="한국어 문장을 적어 주세요"; return; }
+    if(HEALTH.test(t)){ m.hidden=false; m.textContent="병 · 약 · 알러지 같은 건강 정보는 AI 로 보내지 않아요. 알러지는 위 현지어 카드(무료 · 폰에서 번역)를 써 주세요."; return; }
+    $("trGo").disabled=true; m.hidden=true;
+    api({op:"say",from:"KO",to:TR.l,text:t,polite:true}).then(function(j){ $("trGo").disabled=false; lastTr={t:j.t,l:TR.l}; $("trOut").hidden=false; $("trT").textContent=j.t; $("trP").textContent=j.pron?"읽는 법 · "+j.pron:""; },
+      function(er){ $("trGo").disabled=false; m.hidden=false; m.textContent=emsg(er,"바꾸지 못했어요"); }); });
+
+  /* 스탬프 */
+  var STC=DEST.slice().concat([["리스본","LIS","포르투갈","EN","#0E7C7B"],["타이베이","TPE","대만","ZH","#E4572E"],["다낭","DAD","베트남","VI","#2A9D8F"],["오사카","OSA","일본","JA","#FF4D6D"]]);
+  var EN={"파리":"PARIS","뉴욕":"NEW YORK","도쿄":"TOKYO","방콕":"BANGKOK","런던":"LONDON","하노이":"HANOI","상하이":"SHANGHAI","마드리드":"MADRID","발리":"BALI","시드니":"SYDNEY","리스본":"LISBON","타이베이":"TAIPEI","다낭":"DA NANG","오사카":"OSAKA"};
+  function drawStamps(){
+    $("stC").innerHTML=STC.map(function(x,i){ return '<option value="'+i+'">'+x[0]+' · '+x[2]+'</option>'; }).join("");
+    if(!$("stD").value){ var n=new Date(); $("stD").value=n.getFullYear()+"-"+("0"+(n.getMonth()+1)).slice(-2)+"-"+("0"+n.getDate()).slice(-2); }
+    $("stN").textContent=ST.length+"개";
+    $("stamps").innerHTML=!ST.length?'<div class="empty">아직 스탬프가 없어요. 다녀온 도시와 날짜를 골라 찍어 보세요.</div>'
+      :ST.map(function(s,i){ return '<div class="stp"><button type="button" class="del" data-sdel="'+i+'" aria-label="'+esc(s.c)+' 스탬프 지우기">✕</button><div class="seal" style="color:'+s.col+';transform:rotate('+(i%2?5:-6)+'deg)"><div><span><small>'+esc(s.code)+'</small><b class="serif">'+esc(s.c)+'</b><em>'+esc(s.d.replace(/-/g,"."))+'</em></span></div></div><p>'+esc(s.k)+'</p></div>'; }).reverse().join("");
+    drawCard();
+  }
+  $("stAdd").addEventListener("click",function(){ var x=STC[+$("stC").value]||STC[0], d=$("stD").value||""; if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
+    if(ST.some(function(s){ return s.code===x[1]&&s.d===d; })) return;
+    ST.push({c:x[0],code:x[1],k:x[2],col:x[4],d:d,en:EN[x[0]]||x[1]}); if(ST.length>60) ST.shift(); store(); drawStamps(); });
+
+  /* 공통 */
+  function go(id){ var s=$(id); if(s) try{ s.scrollIntoView({block:"start",behavior:"smooth"}); }catch(e){}
+    [].forEach.call(document.querySelectorAll("#nav [data-go]"),function(b){ b.classList.toggle("on",b.getAttribute("data-go")===id); }); }
+  function msg(t){ $("pMsg").textContent=t||""; }
+  function doSave(){ P=clone(D); msg(store()?"취향이 이 폰에 저장됐어요. 다시 열어도 그대로예요.":"저장하지 못했어요 (브라우저 저장 공간이 꺼져 있어요)"); drawAll(); drawStu(); }
+  [["fName","name"],["fEn","en"],["fMemo","memo"],["fSch","sch"],["fMaj","maj"],["fVisa","visa"],["fDorm","dorm"]].forEach(function(x){ $(x[0]).addEventListener("input",function(){ D[x[1]]=$(x[0]).value; drawAll(); if(/sch|maj|visa|dorm/.test(x[1])) drawStu(); }); });
+  document.addEventListener("click",function(e){
+    var b=e.target.closest&&e.target.closest("button"); if(!b) return; var id=b.id;
+    if(b.hasAttribute("data-go")){ go(b.getAttribute("data-go")); return; }
+    if(b.hasAttribute("data-sw")){ var k=b.getAttribute("data-sw"), g=b.getAttribute("data-g"); if(g==="al") D.al[k]=!D.al[k]; else if(g==="pr") D.pr[k]=!D.pr[k]; else D[k]=!D[k]; b.setAttribute("aria-checked",(g==="al"?D.al[k]:g==="pr"?D.pr[k]:D[k])?"true":"false"); msg(""); drawAll(); return; }
+    if(b.hasAttribute("data-spk")){ var s=b.getAttribute("data-spk"), ix=D.spk.indexOf(s); if(ix>=0) D.spk.splice(ix,1); else D.spk.push(s); b.classList.toggle("on",ix<0); drawAll(); return; }
+    if(id==="stuSw"){ D.stu=!D.stu; drawStu(); drawAll(); return; }
+    if(id==="save"||id==="save2"){ doSave(); return; }
+    if(id==="wipe"){ if(!confirm("이 폰에 저장된 AI 여권 정보(이름 · 취향 · 알러지 · 메모 · 유학 정보 · 스탬프)를 모두 지울까요?")) return;
+      try{ localStorage.removeItem(KEY); }catch(x){} P=clone(DEF); D=clone(DEF); ST=[]; last=null; drawForm(); drawStamps(); $("oS").textContent="만들기 전"; $("out").className="out"; $("oB").innerHTML='<p class="big">위에서 도시와 장소를 고르고 “현지어 카드 만들기”를 눌러 보세요.</p>'; msg("이 폰의 AI 여권 정보를 모두 지웠어요"); return; }
+    if(id==="undo"){ D=clone(P); msg("저장된 상태로 되돌렸어요"); drawForm(); return; }
+    if(b.hasAttribute("data-dest")){ S.d=+b.getAttribute("data-dest"); drawSim(); return; }
+    if(b.hasAttribute("data-pl")){ S.pl=b.getAttribute("data-pl"); drawSim(); if(b.hasAttribute("data-jump")) go("sSim"); return; }
+    if(id==="oSay"&&last){ speak(alSpeak(last.keys,last.lang).concat(last.j?last.j.lines.map(function(x){ return x.t; }).concat(last.j.ask?[last.j.ask]:[]):[]).join(". "),last.lang); return; }
+    if(id==="oCopy"&&last){ var tx=alSpeak(last.keys,last.lang).concat(last.j?[last.j.title].concat(last.j.lines.map(function(x){ return "- "+x.t; }),last.j.ask?[last.j.ask]:[]):[]).join("\n");
+      (navigator.clipboard?navigator.clipboard.writeText(tx):Promise.reject()).then(function(){ b.textContent="✓ 복사됨"; },function(){ b.textContent="복사 안 됨"; }); return; }
+    if(b.hasAttribute("data-trl")){ TR.l=b.getAttribute("data-trl"); drawTr(); return; }
+    if(b.hasAttribute("data-ex")){ $("trIn").value=b.getAttribute("data-ex"); return; }
+    if(id==="trSay"&&lastTr){ speak(lastTr.t,lastTr.l); return; }
+    if(b.hasAttribute("data-sdel")){ var si=+b.getAttribute("data-sdel"); if(!confirm(ST[si].c+" 스탬프를 지울까요?")) return; ST.splice(si,1); store(); drawStamps(); return; }
+    if(id==="x"){ try{ if(window.parent!==window&&window.parent.cfPageClose&&history.length<=1){ window.parent.cfPageClose(); return; } }catch(x){} if(history.length>1) history.back(); else location.href="/world/"; return; }
+  });
+  drawForm(); drawSim(); drawTr(); drawStamps();
+})();
+</script>
+</body>
+</html>

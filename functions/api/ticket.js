@@ -131,6 +131,7 @@ const WHY = {
 export async function onRequestGet(context) {
   const { request, env } = context;
   const c = sb(env); if (!c) return json({ error: 'Supabase 설정이 없습니다' }, 500);
+  try { context.waitUntil(sweepMediaTrash(env)); } catch { }   /* v700 🔒 탈퇴한 사람의 게시판 사진 파일 지우기 (응답을 늦추지 않게 뒤에서) */
   const url = new URL(request.url);
   const uid = await userId(request, c);
   const country = countryOf(request);
@@ -169,6 +170,7 @@ export async function onRequestPost(context) {
   const { request, env } = context;
   const wait = (pr) => { try { context.waitUntil(pr); } catch { } };   // v662 🔔 알림은 응답을 늦추지 않게 뒤에서
   const c = sb(env); if (!c) return json({ error: 'Supabase 설정이 없습니다' }, 500);
+  wait(sweepMediaTrash(env));   /* v700 🔒 탈퇴한 사람의 게시판 사진 파일 지우기 */
   let b = {}; try { b = await request.json(); } catch { return json({ error: '잘못된 요청입니다' }, 400); }
   const op = String(b.op || '');
   const uid = await userId(request, c);
@@ -399,3 +401,56 @@ async function userId(request, c) {
 
 /* v692 🏆 World Battle 2.0(functions/api/world-battle.js)이 배틀 제목을 같은 기준(욕설·비하 / 부정적인 말 / 판매·연락처·링크)으로 거르도록 내보냄 */
 export { screen as screenText, WHY as SCREEN_WHY };
+
+/* ── v700 🔒 탈퇴하면 게시판 사진 파일도 자동으로 지우기 ──
+   탈퇴(계정 삭제) → Supabase 의 cf_purge_user (sql/cf_privacy_purge_v1.sql) 가 글 · 댓글을 지우면서
+   지울 사진을 cf_media_trash 에 적어 둠:  'prefix:tk/<사용자 id>/' · 'prefix:trip/<사용자 id>/' (그 사람이 올린 사진 전부)
+                                          'key:tk/<남의 id>/<파일>' (그 사람 글에 남이 단 댓글의 사진)
+   게시판 · 누리트립 화면이 열릴 때(GET · POST) 뒤에서 조금씩 R2(MEDIA)에서 지우고 목록에서 뺀다 — 이메일로 요청받아 손으로 지울 일 없음
+   · 정해진 모양(tk/ · trip/ + 사용자 id)만 지움 — 다른 파일은 절대 안 건드림 · 한 서버에서 1분에 한 번만 · 실패하면 다음에 다시 */
+let SWEEP_AT = 0, LENS_AT = 0;
+const LENS_DAYS = 90;   /* v701 📷 사진 분석(Lens) 결과 · 만든 사진 · 영상 보관 기간 — 처음 만든 날부터 90일 뒤 자동 삭제 */
+const LENS_FILE = /^\/media\/lens\/[\w.-]+$/;
+/* v701 📷 Lens(LifeMovie · WorkTok) 오래된 결과 자동 삭제 — cf_lens 표 줄 + 그 줄이 쓰던 R2 lens/ 사진 · 영상 (다른 줄이 같은 파일을 쓰면 파일은 남김)
+   · 영상을 만드는 중(running · finalizing)인 줄은 건드리지 않음 (실패 환불 기록이 걸려 있어서) · 한 서버에서 1시간에 한 번 · 50줄씩 */
+async function sweepLens(env, c) {
+  if (Date.now() - LENS_AT < 3600e3) return;
+  LENS_AT = Date.now();
+  const cut = new Date(Date.now() - LENS_DAYS * 864e5).toISOString();
+  const rows = await get(c, `cf_lens?created_at=lt.${encodeURIComponent(cut)}&video_status=not.in.(running,finalizing)&select=id,video_url,photo_url&limit=50`);
+  if (!Array.isArray(rows) || !rows.length) return;
+  const ids = rows.map((r) => r.id).filter((x) => /^[0-9a-f-]{36}$/.test(String(x)));
+  if (!ids.length) return;
+  const urls = [...new Set(rows.flatMap((r) => [r.video_url, r.photo_url]).filter((u) => typeof u === 'string' && LENS_FILE.test(u)))];
+  for (const u of urls) {
+    const still = await get(c, `cf_lens?id=not.in.(${ids.join(',')})&or=(video_url.eq.${encodeURIComponent('"' + u + '"')},photo_url.eq.${encodeURIComponent('"' + u + '"')})&select=id&limit=1`);
+    if (Array.isArray(still) && !still.length) await env.MEDIA.delete(u.slice(7));   // 남은 줄이 안 쓰는 파일만
+  }
+  await fetch(`${c.url}/rest/v1/cf_lens?id=in.(${ids.join(',')})`, { method: 'DELETE', headers: hdr(c, { Prefer: 'return=minimal' }) });
+}
+const TRASH_PREFIX = /^prefix:(tk|trip)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/$/;
+const TRASH_KEY = /^key:(tk|trip)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[\w.-]+$/;
+export async function sweepMediaTrash(env) {
+  try {
+    if (!env || !env.MEDIA || Date.now() - SWEEP_AT < 60e3) return;
+    SWEEP_AT = Date.now();
+    const c = sb(env); if (!c) return;
+    try { await sweepLens(env, c); } catch { }   /* v701 📷 오래된 사진 분석 결과 자동 삭제 */
+    const rows = await get(c, 'cf_media_trash?select=item&order=created_at.asc&limit=20');
+    if (!Array.isArray(rows) || !rows.length) return;
+    const done = [];
+    for (const r of rows) {
+      const it = String((r && r.item) || '');
+      if (TRASH_KEY.test(it)) { await env.MEDIA.delete(it.slice(4)); done.push(it); continue; }
+      if (!TRASH_PREFIX.test(it)) { done.push(it); continue; }   // 모양이 다르면 지우지 않고 목록에서만 뺌
+      const ls = await env.MEDIA.list({ prefix: it.slice(7), limit: 1000 });
+      const keys = ((ls && ls.objects) || []).map((o) => o.key);
+      if (keys.length) await env.MEDIA.delete(keys);
+      if (!(ls && ls.truncated)) done.push(it);   // 더 남았으면 다음에 이어서
+    }
+    if (done.length) {
+      const inl = done.map((x) => '"' + x.replace(/["\\]/g, '') + '"').join(',');
+      await fetch(`${c.url}/rest/v1/cf_media_trash?item=in.(${encodeURIComponent(inl)})`, { method: 'DELETE', headers: hdr(c, { Prefer: 'return=minimal' }) });
+    }
+  } catch { }
+}

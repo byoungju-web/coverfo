@@ -19,6 +19,11 @@
 //     { op:'tutor', lang, level, hist:[{w:'me'|'ai',t}], text } → { ok, reply, ko, pron, fix, tip, cost }   한 마디 0.1 크레딧
 //     { op:'lesson', lang, level, topic } → { ok, words[5], grammar, talk[], quiz[3], cost }   레슨 한 번 0.5 크레딧
 //     · 발음 점수를 매기지 않음(소리를 듣지 않음 — 폰이 글자로 바꾼 것만 고쳐 줌) · 저장하지 않음
+//   v698 🛂 AI Passport (coverfo.com/world/passport) — 내 취향·알러지를 현지어 카드로 (직원에게 화면을 보여 주는 용도)
+//     { op:'passport', lang, place, items:[한국어 항목], memo } → { ok, title, lines:[{t,ko}], ask, askko, cost }   0.5 크레딧
+//     · 받은 항목만 옮김(지어내지 않음) · 서버에 저장하지 않음 (취향은 사용자 폰에만 있음) · 어디에도 '전달'하지 않음
+//     · v699 건강 정보(알러지 · 병 · 약 낱말이 든 항목 · 메모)는 받지 않고 버림 — 알러지는 화면이 미리 넣은 번역으로 폰에서만
+//   v699 개인정보: 크레딧 기록(cf_spend 의 p_prompt)에 이용자가 쓴 글(질문 · 통역 문장 · 검색어 · 레슨 주제)을 남기지 않는다 — 기능 이름만
 //
 // · 사진(냉장고·메뉴판·꽃·간판 등)을 찍고 '세계 친구'를 고르면, AI 가 그 역할(일본 셰프·브라질 식물학자 …)로 한국어로 답한다
 // · 세계 친구는 AI 가 맡은 역할이다 — 실제 사람과 연결하지 않는다 (화면·답 모두 그렇게 밝힌다)
@@ -44,7 +49,7 @@ export async function onRequestPost(context) {
   let b = {};
   try { b = await context.request.json(); } catch { return json({ error: '잘못된 요청입니다' }, 400); }
   const op = b.op || 'lens';
-  if (!['lens', 'shop', 'say', 'sum', 'cover', 'contract', 'tutor', 'lesson'].includes(op)) return json({ error: '모르는 요청입니다' }, 400);
+  if (!['lens', 'shop', 'say', 'sum', 'cover', 'contract', 'tutor', 'lesson', 'passport'].includes(op)) return json({ error: '모르는 요청입니다' }, 400);
   const user = await getUser(c, context.request);
   if (!user) return json({ error: '로그인이 필요합니다', login: true }, 401);
 
@@ -54,6 +59,7 @@ export async function onRequestPost(context) {
   if (op === 'cover' || op === 'contract') return jobDoc(env, c, user, b, op);   /* v696 💼 World Job AI 지원서 · 계약서 초안 */
   if (op === 'tutor') return tutor(env, c, user, b);   /* v697 📚 World Learn AI 연습 상대 */
   if (op === 'lesson') return lesson(env, c, user, b);   /* v697 📚 World Learn AI 레슨 */
+  if (op === 'passport') return passportCard(env, c, user, b);   /* v698 🛂 AI Passport 현지어 카드 */
   const fk = FRIENDS[b.friend] ? b.friend : 'jp_chef';
   const f = FRIENDS[fk];
   const q = clean(b.q, 300);
@@ -63,7 +69,7 @@ export async function onRequestPost(context) {
   const hist = (Array.isArray(b.hist) ? b.hist : []).slice(-6).map((h) => ({ role: h && h.r === 'a' ? 'assistant' : 'user', content: clean(h && h.t, 600) })).filter((h) => h.content);
 
   const tenths = img ? COST_IMG : COST_Q;
-  const paid = await charge(env, user.id, tenths, '[Lens World] ' + f.n + ' · ' + (q || '사진 질문').slice(0, 40)).catch(() => ({ ok: false }));
+  const paid = await charge(env, user.id, tenths, '[Lens World] ' + f.n + (img ? ' · 사진 질문' : ' · 질문')).catch(() => ({ ok: false }));
   if (!paid.ok) return json({ error: `크레딧이 부족합니다 (질문 ${tenths / 10}크레딧)`, needCredit: true });
   try {
     const o = await ai(env, system(f), hist, q || '이 사진이 뭔지, 당신의 전문 분야 눈으로 알려 주세요', img);
@@ -87,7 +93,7 @@ async function say(env, c, user, b) {
   if (!text) return json({ error: '통역할 말이 없어요' });
   if (from === to) return json({ ok: true, t: text, pron: '', cost: 0 });
   const tenths = 1;
-  const paid = await charge(env, user.id, tenths, '[World Voice] ' + text.slice(0, 40)).catch(() => ({ ok: false }));
+  const paid = await charge(env, user.id, tenths, '[World Voice] 한 마디 통역').catch(() => ({ ok: false }));
   if (!paid.ok) return json({ error: '크레딧이 부족합니다 (한 마디 0.1크레딧)', needCredit: true });
   try {
     const sys = [
@@ -126,6 +132,38 @@ async function summary(env, c, user, b) {
   }
 }
 
+/* ── v698 🛂 AI Passport ── */
+const HEALTH_RE = /알러지|알레르기|allerg|당뇨|혈압|천식|임신|복용|지병|질환|투석|처방|수술|암 환자|장애/i;
+const PPLACE = { hotel: '호텔 (hotel front desk)', food: '식당 (restaurant staff)', hosp: '병원·약국 (clinic or pharmacy staff)', school: '학교·기숙사 (school or dormitory office)', taxi: '택시 (taxi driver)', shop: '가게 (shop staff)' };
+async function passportCard(env, c, user, b) {
+  const lang = VLANG[b.lang] && b.lang !== 'KO' ? b.lang : 'EN';
+  const place = PPLACE[b.place] ? b.place : 'hotel';
+  /* v699 개인정보: 건강 정보(알러지 · 병 · 약)는 받지 않는다 — 화면이 보내도 여기서 버림 (알러지는 화면이 미리 넣은 번역으로 보여 줌) */
+  const items = (Array.isArray(b.items) ? b.items : []).slice(0, 20).map((x) => clean(x, 80)).filter((x) => x && !HEALTH_RE.test(x));
+  let memo = clean(b.memo, 200);
+  if (HEALTH_RE.test(memo)) memo = '';
+  if (!items.length && !memo) return json({ error: '카드에 넣을 항목을 한 개 이상 켜 주세요' });
+  const tenths = COST_Q;
+  const paid = await charge(env, user.id, tenths, '[AI Passport] 현지어 카드').catch(() => ({ ok: false }));
+  if (!paid.ok) return json({ error: `크레딧이 부족합니다 (카드 한 장 ${tenths / 10}크레딧)`, needCredit: true });
+  try {
+    const sys = [
+      `You turn a Korean traveller's needs into a short, polite card written in ${VLANG[lang]} that they will SHOW on their phone to ${PPLACE[place]}.`,
+      'Translate ONLY the given items and memo. Never add new allergies, conditions, requests, dates or numbers. Allergies must be translated precisely and clearly (e.g. "severe peanut allergy" stays exactly that strength; do not soften or strengthen).',
+      `"title": a short heading in ${VLANG[lang]} (like "My requests" / "About my allergies") fitting the place. "lines": one entry per item, "t" in ${VLANG[lang]}, "ko" the Korean original meaning. "ask": one polite closing sentence in ${VLANG[lang]} asking them to please keep this in mind, and "askko" its Korean meaning.`,
+      'Answer with one JSON object only: {"title":"","lines":[{"t":"","ko":""}],"ask":"","askko":""}',
+    ].filter(Boolean).join('\n');
+    const q = '항목:\n' + items.map((x) => '- ' + x).join('\n') + (memo ? '\n- ' + memo : '');
+    const o = await ai(env, sys, [], q, '');
+    const lines = (Array.isArray(o.lines) ? o.lines : []).slice(0, 22).map((x) => ({ t: clean(x && x.t, 200), ko: clean(x && x.ko, 200) })).filter((x) => x.t);
+    if (!lines.length) throw new Error('empty');
+    return json({ ok: true, title: clean(o.title, 80), lines, ask: clean(o.ask, 240), askko: clean(o.askko, 240), cost: tenths / 10 });
+  } catch (e) {
+    await rpc(c, 'cf_tr_add', { p_user: user.id, p_add: tenths }).catch(() => {});
+    return json({ error: '카드를 만들지 못했어요 · 크레딧은 돌려드렸어요' }, 500);
+  }
+}
+
 /* ── v697 📚 World Learn ── */
 const LLANG = { EN: 'English', JA: 'Japanese', ZH: 'Chinese (Simplified)', VI: 'Vietnamese', TH: 'Thai', ES: 'Spanish', FR: 'French', DE: 'German', ID: 'Indonesian' };
 const LLEVEL = { 1: 'complete beginner (very short, very easy sentences)', 2: 'beginner-intermediate', 3: 'intermediate' };
@@ -158,7 +196,7 @@ async function lesson(env, c, user, b) {
   const { lang, level } = lp(b);
   const topic = clean(b.topic, 60) || '인사와 자기소개';
   const tenths = COST_Q;
-  const paid = await charge(env, user.id, tenths, '[World Learn] 레슨 · ' + topic.slice(0, 30)).catch(() => ({ ok: false }));
+  const paid = await charge(env, user.id, tenths, '[World Learn] 레슨').catch(() => ({ ok: false }));
   if (!paid.ok) return json({ error: `크레딧이 부족합니다 (레슨 ${tenths / 10}크레딧)`, needCredit: true });
   try {
     const sys = [
@@ -227,7 +265,7 @@ async function shop(env, c, user, b) {
   const q = clean(b.q, 200);
   if (!q) return json({ error: '무엇을 어디서 사고 싶은지 적어 주세요' });
   const tenths = COST_Q;
-  const paid = await charge(env, user.id, tenths, '[World Shop] ' + q.slice(0, 40)).catch(() => ({ ok: false }));
+  const paid = await charge(env, user.id, tenths, '[World Shop] 사주는 비서').catch(() => ({ ok: false }));
   if (!paid.ok) return json({ error: `크레딧이 부족합니다 (질문 ${tenths / 10}크레딧)`, needCredit: true });
   try {
     const sys = [
