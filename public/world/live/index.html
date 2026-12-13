@@ -15,7 +15,10 @@
           (성적 · 미성년자 · 잔혹 장면이면 영상 파일을 바로 지우고 안 올림) · 서버가 준 통과표가 있어야 게시판에 올라감
        📌 상단 고정 = 실제 ♥ 가 가장 많은 쇼츠 · 🔥 인기 = ♥ 순서
      · 사실과 같게: 시안의 가짜 쇼츠(지민 떡볶이 2.3M 등) · 조회수 · 시청자 수 · 가짜 채팅 · 선물 128개 · 배틀 투표 41,200표 · '500M' · '하루 2시간'
-       · 음성 인식 자막 · AI 목소리 더빙(소리를 듣지 않음) · 라이브 방송 · 선물 · 광고 수익은 없는 기능이라 '준비 중'으로만 · 배포 구조 칸 없음
+       · AI 목소리 더빙(소리를 듣지 않음) · 선물 · 광고 수익은 없는 기능이라 '준비 중'으로만 · 배포 구조 칸 없음
+     · v705 🔴 라이브 방송 + 실시간 번역 채팅 — /api/world-live (sql/cf_wlive_v1.sql) · 방송하는 폰이 시청자마다 직접 영상을 보냄(WebRTC · 한 방 6명)
+       · 🎤 말 자막: 방송하는 폰이 말을 글자로 바꿔(브라우저 음성 인식) 시청자 언어로 번역 · 채팅도 번역 · 방에 다른 언어가 있을 때만 한 마디 0.1 크레딧
+       · 방송 장면 20초마다 자동 검사 · '불법 · 성적' 신고 1번이면 바로 중단 · 끝나면 채팅 · 자막 모두 지움
      · 결제 · 충전 코드는 건드리지 않는다 -->
 <meta name="theme-color" content="#FFFFFF">
 <style>
@@ -92,6 +95,21 @@ h2{margin:26px 0 0;font-size:24px;font-weight:900;letter-spacing:-.02em}
 .how{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}.how li{display:flex;gap:10px;font-size:13.5px;line-height:1.5}.how b{flex:none;color:var(--pri)}
 .price{display:grid;gap:8px;margin-top:12px}.price div{display:flex;justify-content:space-between;gap:8px;border-radius:14px;border:1px solid var(--line);background:#fff;padding:11px 12px;font-size:13.5px}.price b{white-space:nowrap}
 .soon{display:inline-block;border-radius:999px;background:#EEF1F7;color:#6B7590;padding:3px 8px;font-size:11px;font-weight:800}
+/* v705 🔴 라이브 창 */
+.lv{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;max-width:430px;margin:0 auto;background:#0E0A17;color:#fff}
+.lvh{display:flex;align-items:center;gap:8px;padding:10px 12px}.lvh .pill{flex:none;border-radius:999px;background:#EF4444;padding:4px 9px;font-size:12px;font-weight:900}.lvh #lvV{background:rgba(255,255,255,.15)}
+.lvt{flex:1;min-width:0}.lvt b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lvt small{font-size:11.5px;opacity:.75}
+.lvx{flex:none;width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,255,255,.15);color:#fff;font-size:15px}
+.lvv{position:relative;flex:1;min-height:0;background:#000}.lvv video{width:100%;height:100%;object-fit:cover;display:block}
+.lvv video.me{transform:scaleX(-1)}
+.lvs{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:14px;background:rgba(0,0,0,.6);padding:10px 14px;font-size:13.5px;font-weight:700;text-align:center;max-width:85%}
+.lvc{position:absolute;left:10px;right:10px;bottom:10px;border-radius:14px;background:rgba(0,0,0,.62);padding:9px 11px;font-size:15px;line-height:1.5;word-break:break-word}.lvc small{display:block;font-size:11.5px;opacity:.7}
+.lvb{flex:none;background:#160F24;padding:8px 10px 12px}
+.lvk{height:150px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;padding:2px}
+.lvk p{margin:0;font-size:13px;line-height:1.45;word-break:break-word}.lvk p b{color:#F9A8D4}.lvk p small{display:block;font-size:11px;opacity:.55}.lvk p.cap b{color:#FDE68A}
+.lvf{display:flex;gap:6px;margin-top:6px}.lvf input{flex:1;min-width:0;border:0;border-radius:999px;padding:10px 13px;font-size:14px;outline:none}.lvf button{flex:none;border:0;border-radius:999px;background:var(--pri);color:#fff;padding:0 14px;font-weight:800}
+.lvo{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.lvo button{border:0;border-radius:999px;background:rgba(255,255,255,.13);color:#fff;padding:7px 11px;font-size:12.5px;font-weight:800}.lvo button.on{background:#FDE68A;color:#1F1430}.lvo .end{background:#EF4444}
+.lvm{margin:6px 0 0;font-size:12px;color:#FCA5A5}
 footer{border-top:1px solid var(--line);background:#fff;padding:16px 12px 26px;text-align:center;font-size:11.5px;color:var(--muted)}
 :focus-visible{outline:3px solid var(--vio);outline-offset:2px}
 </style>
@@ -107,14 +125,15 @@ footer{border-top:1px solid var(--line);background:#fff;padding:16px 12px 26px;t
       <p class="kick">✨ World Shorts · AI 자막 9개 언어</p>
       <h1>내가 한국말로 찍으면<br>미국 사람은 <span>영어 자막으로 봄</span></h1>
       <p class="lead">영상에서 하는 말을 적어 두면 AI 가 9개 언어 자막으로 바꿔요. 보는 사람은 자기 언어 자막을 보고, 🔊 를 누르면 폰 목소리로 들어요.</p>
-      <div class="hb"><button type="button" class="bp" data-go="sFeed">쇼츠 피드 보기</button><button type="button" class="bk" data-go="sUp">바로 찍고 올리기</button><button type="button" class="bw" data-go="sLive">라이브</button></div>
+      <div class="hb"><button type="button" class="bp" data-go="sFeed">쇼츠 피드 보기</button><button type="button" class="bk" data-go="sUp">바로 찍고 올리기</button><button type="button" class="bw" data-go="sLive">🔴 라이브</button></div>
       <div class="st3"><div><b id="sN">0</b><small>올라온 쇼츠</small></div><div><b>9개</b><small>자막 언어</small></div><div><b id="sL">0</b><small>받은 ♥</small></div></div>
     </section>
 
     <div class="lvp">
-      <div class="r"><span>🔴 LIVE</span><span class="soon" style="background:rgba(255,255,255,.85)">준비 중</span></div>
-      <b>라이브 방송은 준비 중이에요</b>
-      <p>호스트는 한국어로 말하고, 시청자는 자기 언어 자막으로 보는 라이브를 만들고 있어요. 지금은 쇼츠로 먼저 올려 보세요.</p>
+      <div class="r"><span>🔴 LIVE</span><span id="lvN">방송 찾는 중…</span></div>
+      <b id="lvT">호스트는 내 말로, 시청자는 자기 언어 자막으로</b>
+      <p id="lvP">방송하는 사람의 말과 채팅이 보는 사람 언어로 번역돼요.</p>
+      <button type="button" class="bw" data-go="sLive" style="margin-top:12px">📡 라이브 보러 가기</button>
     </div>
 
     <div class="pin" id="pin" hidden></div>
@@ -146,12 +165,15 @@ footer{border-top:1px solid var(--line);background:#fff;padding:16px 12px 26px;t
 
     <section id="sLive">
       <h2>라이브 · 실시간 번역 채팅</h2>
+      <p class="sub">위에서 고른 언어(<b id="myL"></b>)로 자막과 채팅을 봐요. 한 방에 시청자 6명까지예요.</p>
+      <div class="box"><div style="display:flex;justify-content:space-between;align-items:center"><b>📡 지금 방송 중</b><button type="button" class="bw" id="rmR" style="padding:6px 11px;font-size:12px">↻ 새로고침</button></div><div class="rk" id="rooms"><p class="sub" style="margin:0">불러오는 중…</p></div></div>
       <div class="live">
-        <div class="r"><span>🔴 LIVE</span><span>🎁 선물</span><span>💬 번역 채팅</span></div>
-        <b>준비 중이에요</b>
-        <p>실시간 방송 · 번역 채팅 · 선물은 아직 없어요. 돈이 오가는 선물은 법적 확인이 끝난 뒤에 열어요.</p>
-        <p>지금 다른 나라 사람과 바로 이야기하려면 🗣 World Voice 통역을 써 보세요.</p>
-        <a href="/world/voice/">🗣 World Voice 열기</a>
+        <div class="r"><span>🔴 내 라이브 시작</span><span>💬 번역 채팅</span><span>🎤 말 자막</span></div>
+        <label class="lab" style="color:#fff">방송 제목<input class="fd" id="lvTitle" maxlength="40" placeholder="예) 명동 길거리 음식 LIVE"></label>
+        <label class="lab" style="color:#fff">내가 말하는 언어<select class="fd" id="lvLang"></select></label>
+        <button type="button" class="bw" id="lvGo" style="width:100%;margin-top:12px">🔴 카메라 켜고 방송 시작</button>
+        <p class="msg no" id="lvMsg" hidden></p>
+        <p style="font-size:12px">· 영상은 내 폰에서 시청자 폰으로 바로 가요(서버에 저장 안 함) · 방송 장면을 20초마다 AI 가 자동 검사해 성적 · 잔혹한 장면이면 바로 멈춰요 · 🎁 선물은 준비 중</p>
       </div>
     </section>
 
@@ -177,11 +199,23 @@ footer{border-top:1px solid var(--line);background:#fff;padding:16px 12px 26px;t
         <div><span>🎬 쇼츠 보기 · 올리기 · ♥ · 💬</span><b>무료</b></div>
         <div><span>🌐 AI 자막 (9개 언어) 한 번</span><b>0.5 크레딧</b></div>
         <div><span>🔊 자막 듣기 (폰 목소리)</span><b>무료</b></div>
-        <div><span>🔴 라이브 · 🎁 선물 · 광고</span><b>준비 중</b></div>
+        <div><span>🔴 라이브 보기 · 방송하기</span><b>무료</b></div>
+        <div><span>💬 채팅 · 🎤 말 자막 번역 한 마디 (방에 다른 언어가 있을 때만)</span><b>0.1 크레딧</b></div>
+        <div><span>🎁 선물 · 광고</span><b>준비 중</b></div>
       </div>
       <p class="sub">AI 가 자막을 만들지 못하면 크레딧은 돌려드려요.</p>
     </section>
   </main>
+  <div class="lv" id="lv" hidden role="dialog" aria-label="라이브">
+    <div class="lvh"><span class="pill">🔴 LIVE</span><div class="lvt"><b id="lvRT"></b><small id="lvRN"></small></div><span class="pill" id="lvV">👀 0</span><button type="button" class="lvx" id="lvX" aria-label="나가기">✕</button></div>
+    <div class="lvv"><video id="lvVid" playsinline autoplay></video><div class="lvs" id="lvS">연결하는 중…</div><div class="lvc" id="lvCap" hidden></div></div>
+    <div class="lvb">
+      <div class="lvk" id="lvChat"></div>
+      <div class="lvf"><input id="lvIn" maxlength="120" placeholder="채팅 (보는 사람 언어로 번역돼요)" autocomplete="off"><button type="button" id="lvSend">보내기</button></div>
+      <div class="lvo" id="lvOpt"></div>
+      <p class="lvm" id="lvM" hidden></p>
+    </div>
+  </div>
   <footer><b>coverfo.com/world/live</b> · World Shorts · AI 자막 · 전세계 공개</footer>
 </div>
 <script src="/cf-board.js?v=1"></script>
@@ -200,7 +234,7 @@ footer{border-top:1px solid var(--line);background:#fff;padding:16px 12px 26px;t
 
   var L=[["KO","🇰🇷","한국어","ko-KR"],["EN","🇺🇸","English","en-US"],["JA","🇯🇵","日本語","ja-JP"],["ZH","🇨🇳","中文","zh-CN"],["VI","🇻🇳","Tiếng Việt","vi-VN"],["TH","🇹🇭","ไทย","th-TH"],["FR","🇫🇷","Français","fr-FR"],["ES","🇪🇸","Español","es-ES"],["ID","🇮🇩","Indonesia","id-ID"]];
   var LM={}; L.forEach(function(x){ LM[x[0]]=x; });
-  var G="EN"; try{ var gs=localStorage.getItem("cf_wlive_lang"); if(LM[gs]) G=gs; }catch(e){}
+  var G="EN"; try{ var nl=String(navigator.language||"").slice(0,2).toUpperCase(), NM={KO:"KO",EN:"EN",JA:"JA",ZH:"ZH",VI:"VI",TH:"TH",FR:"FR",ES:"ES",ID:"ID"}; if(NM[nl]) G=NM[nl]; var gs=localStorage.getItem("cf_wlive_lang"); if(LM[gs]) G=gs; }catch(e){}
   var CARD={}, SUBS={}, playing=null;
   function parse(x){ var m=/^\[([A-Z]{2})\] ([\s\S]*)$/.exec(x.body||""); var md=x.media||[]; return {from:m&&LM[m[1]]?m[1]:"", title:m?m[2]:(x.body||""), vid:md.filter(function(u){ return /\.(mp4|webm|mov)$/.test(u); })[0]||"", sub:md.filter(function(u){ return /\.json$/.test(u); })[0]||""}; }
   function subFor(x,lg){ var p=parse(x), s=SUBS[x.id]; if(s&&s.t){ return s.t[lg]||s.t[s.from]||""; } return ""; }
@@ -290,7 +324,7 @@ footer{border-top:1px solid var(--line);background:#fff;padding:16px 12px 26px;t
   document.addEventListener("click",function(e){
     var b=e.target.closest&&e.target.closest("button"); if(!b) return; var id=b.id;
     if(b.hasAttribute("data-go")){ go(b.getAttribute("data-go")); return; }
-    if(b.hasAttribute("data-g")){ G=b.getAttribute("data-g"); CARD={}; try{ localStorage.setItem("cf_wlive_lang",G); }catch(x){} draw(); return; }
+    if(b.hasAttribute("data-g")){ G=b.getAttribute("data-g"); CARD={}; try{ localStorage.setItem("cf_wlive_lang",G); }catch(x){} draw(); $("myL").textContent=LM[G][2]; return; }
     if(b.hasAttribute("data-cl")){ var pr=b.getAttribute("data-cl").split(":"); CARD[+pr[0]]=pr[1]; var art=b.closest(".sh"), x=C.items.filter(function(y){ return y.id===+pr[0]; })[0]; if(art&&x){ var tmp=document.createElement("div"); tmp.innerHTML=card(x); art.replaceWith(tmp.firstChild); } return; }
     if(b.hasAttribute("data-play")){ var vid=document.querySelector('[data-v="'+b.getAttribute("data-play")+'"]'); if(!vid) return;
       if(vid.paused){ if(playing&&playing!==vid){ try{ playing.pause(); }catch(x){} var ob=document.querySelector('[data-play="'+playing.getAttribute("data-v")+'"]'); if(ob){ ob.hidden=false; } } vid.muted=false; vid.play().catch(function(){}); playing=vid; b.hidden=true; vid.onclick=function(){ vid.pause(); b.hidden=false; }; }
@@ -312,7 +346,100 @@ footer{border-top:1px solid var(--line);background:#fff;padding:16px 12px 26px;t
       rq("POST","/api/ticket",{op:"report",id:rid,reason:RS[String(rr).trim()]||"기타"}).then(function(){ alert("신고했어요 · 신고가 쌓이면 바로 내려가요"); },function(er){ alert(er.msg||"신고하지 못했어요"); }); return; }
     if(id==="x"){ try{ if(window.parent!==window&&window.parent.cfPageClose&&history.length<=1){ window.parent.cfPageClose(); return; } }catch(x){} if(history.length>1) history.back(); else location.href="/world/"; return; }
   });
-  draw(); load(); loadTop();
+  /* ── v705 🔴 라이브 방송 + 실시간 번역 채팅 (/api/world-live) ── */
+  var LV={on:false,host:false,code:"",peer:0,ice:[],stream:null,pcs:{},pc:null,after:0,timer:0,mtimer:0,lastFrame:0,rec:null,capOn:false,ended:false,busy:false};
+  function lapi(b){ return rq("POST","/api/world-live",b); }
+  $("lvLang").innerHTML=L.map(function(l){ return '<option value="'+l[0]+'"'+(l[0]==="KO"?" selected":"")+'>'+l[1]+' '+l[2]+'</option>'; }).join("");
+  function lvMsg(t){ var m=$("lvMsg"); m.hidden=!t; m.textContent=t||""; }
+  function loadRooms(){ $("myL").textContent=LM[G][2];
+    lapi({op:"rooms"}).then(function(j){ var rs=j.rooms||[];
+      $("lvN").textContent=rs.length?rs.length+"개 방송 중":"지금은 방송 없음";
+      if(rs[0]){ $("lvT").textContent=rs[0].title; $("lvP").textContent="@"+rs[0].nick+" · "+(LM[rs[0].lang]?LM[rs[0].lang][2]:"")+"로 말함 · 👀 "+rs[0].viewers+"/"+(j.max||6); }
+      $("rooms").innerHTML=!rs.length?'<p class="sub" style="margin:0">지금 방송 중인 사람이 없어요. 첫 라이브를 시작해 보세요!</p>':rs.map(function(r){ var f=LM[r.lang]; return '<div><i>🔴</i><span>'+esc(r.title)+' · @'+esc(r.nick)+(f?' · '+f[1]:'')+'</span><button type="button" class="bk" data-watch="'+esc(r.code)+'" style="padding:6px 11px;font-size:12px">👀 '+r.viewers+'/'+(j.max||6)+' 보기</button></div>'; }).join("");
+    },function(er){ $("lvN").textContent="라이브"; $("rooms").innerHTML='<p class="sub" style="margin:0">'+esc(er.login?"로그인하면 라이브를 볼 수 있어요":(er.msg||"불러오지 못했어요"))+'</p>'; }); }
+  function iceDone(pc){ return new Promise(function(res){ if(pc.iceGatheringState==="complete") return res(); var t=setTimeout(res,2500); pc.addEventListener("icegatheringstatechange",function(){ if(pc.iceGatheringState==="complete"){ clearTimeout(t); res(); } }); }); }
+  function lvOpen(title,nick){ $("lv").hidden=false; document.body.style.overflow="hidden"; $("lvRT").textContent=title; $("lvRN").textContent="@"+nick; $("lvChat").innerHTML=""; $("lvCap").hidden=true; $("lvS").hidden=false; $("lvS").textContent="연결하는 중…"; $("lvM").hidden=true; $("lvV").textContent="👀 0"; drawOpt(); }
+  function lvErr(t){ var m=$("lvM"); m.hidden=!t; m.textContent=t||""; }
+  function drawOpt(){ $("lvOpt").innerHTML=LV.host?'<button type="button" id="lvCapB"'+(LV.capOn?' class="on"':'')+'>🎤 말 자막 '+(LV.capOn?"켜짐":"켜기")+'</button><button type="button" class="end" id="lvEnd">■ 방송 끝내기</button>':'<button type="button" id="lvSnd">🔊 소리 켜기</button><button type="button" id="lvRep">⋯ 신고</button>'; }
+  function txt(m){ var t=(m.tr&&m.tr[G])||m.body; return {t:t,orig:t!==m.body?m.body:""}; }
+  function addMsgs(ms){ var box=$("lvChat"), atEnd=box.scrollTop+box.clientHeight>=box.scrollHeight-30;
+    ms.forEach(function(m){ if(m.id<=LV.after) return; LV.after=m.id; var x=txt(m), p=document.createElement("p"); if(m.kind==="cap") p.className="cap";
+      p.innerHTML='<b>'+(m.kind==="cap"?"🎤 ":"")+esc(m.nick)+(m.host&&m.kind!=="cap"?" (방송)":"")+'</b> '+esc(x.t)+(x.orig?'<small>'+esc(m.lang)+' · '+esc(x.orig)+'</small>':'');
+      box.appendChild(p); if(m.kind==="cap"){ $("lvCap").hidden=false; $("lvCap").innerHTML=esc(x.t)+(x.orig?'<small>'+esc(x.orig)+'</small>':''); } });
+    while(box.children.length>120) box.removeChild(box.firstChild); if(atEnd) box.scrollTop=box.scrollHeight; }
+  function pollMsgs(){ if(!LV.on) return; lapi({op:"msgs",code:LV.code,after:LV.after}).then(function(j){ addMsgs(j.msgs||[]); },function(){}); }
+  function lvStop(why){ LV.on=false; clearInterval(LV.timer); clearInterval(LV.mtimer); capStop();
+    try{ if(LV.pc) LV.pc.close(); }catch(e){} Object.keys(LV.pcs).forEach(function(k){ try{ LV.pcs[k].close(); }catch(e){} }); LV.pcs={}; LV.pc=null;
+    if(LV.stream){ LV.stream.getTracks().forEach(function(t){ t.stop(); }); LV.stream=null; }
+    var v=$("lvVid"); try{ v.srcObject=null; }catch(e){}
+    if(why){ $("lvS").hidden=false; $("lvS").textContent=why; } }
+  function lvClose(){ if(LV.on&&LV.host&&LV.code) lapi({op:"end",code:LV.code}).catch(function(){}); lvStop(); $("lv").hidden=true; document.body.style.overflow=""; LV.code=""; loadRooms(); }
+  /* 방송하기 */
+  function frameOf(v){ try{ var w=320, hh=Math.round(w*(v.videoHeight||16)/(v.videoWidth||9)); var cv=document.createElement("canvas"); cv.width=w; cv.height=Math.min(hh,640); cv.getContext("2d").drawImage(v,0,0,cv.width,cv.height); return cv.toDataURL("image/jpeg",.7); }catch(e){ return ""; } }
+  function startHost(){ if(LV.busy) return; var title=$("lvTitle").value.replace(/\s+/g," ").trim(), lang=$("lvLang").value; lvMsg("");
+    if(title.length<2){ lvMsg("방송 제목을 적어 주세요"); return; }
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ lvMsg("이 브라우저는 카메라를 쓸 수 없어요"); return; }
+    LV.busy=true; $("lvGo").disabled=true;
+    navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:640},height:{ideal:960}},audio:true}).then(function(st){
+      return lapi({op:"start",title:title,lang:lang}).then(function(j){ LV.busy=false; $("lvGo").disabled=false;
+        LV.on=true; LV.host=true; LV.code=j.code; LV.ice=j.ice||[]; LV.stream=st; LV.after=0; LV.lang=lang; LV.capOn=false; LV.lastFrame=0;
+        lvOpen(title,(C.me&&C.me.nick)||"나"); var v=$("lvVid"); v.className="me"; v.muted=true; v.srcObject=st; v.play().catch(function(){});
+        $("lvS").textContent="방송 중 · 시청자를 기다리는 중 (방 번호 "+j.code+")"; setTimeout(function(){ if(LV.on) $("lvS").hidden=true; },3000);
+        LV.timer=setInterval(hostBeat,2000); LV.mtimer=setInterval(pollMsgs,2000); hostBeat(); pollMsgs();
+      },function(er){ st.getTracks().forEach(function(t){ t.stop(); }); throw er; });
+    }).catch(function(er){ LV.busy=false; $("lvGo").disabled=false; lvMsg(er&&er.name==="NotAllowedError"?"카메라 · 마이크를 허용해 주세요":er&&er.login?"로그인이 필요해요 — coverfo 홈에서 로그인한 뒤 다시 열어 주세요":er&&er.j&&er.j.profile?"아래 쇼츠 올리기 칸에서 게시판 닉네임을 먼저 정해 주세요":(er&&er.msg)||"방송을 시작하지 못했어요"); });
+  }
+  function hostBeat(){ if(!LV.on||!LV.host) return; var b={op:"host",code:LV.code};
+    if(Date.now()-LV.lastFrame>20000){ var f=frameOf($("lvVid")); if(f){ b.frame=f; LV.lastFrame=Date.now(); } }
+    lapi(b).then(function(j){ if(j.status==="blocked"){ lvStop(j.reason||"방송이 중단됐어요"); drawOpt(); return; }
+      $("lvV").textContent="👀 "+(j.viewers||0)+"/6";
+      (j.pending||[]).forEach(function(p){ if(LV.pcs[p.id]) return; var pc=new RTCPeerConnection({iceServers:LV.ice}); LV.pcs[p.id]=pc;
+        LV.stream.getTracks().forEach(function(t){ pc.addTrack(t,LV.stream); });
+        pc.onconnectionstatechange=function(){ if(/failed|closed/.test(pc.connectionState)){ try{ pc.close(); }catch(e){} delete LV.pcs[p.id]; } };
+        pc.setRemoteDescription({type:"offer",sdp:p.offer}).then(function(){ return pc.createAnswer(); }).then(function(a){ return pc.setLocalDescription(a); }).then(function(){ return iceDone(pc); })
+          .then(function(){ return lapi({op:"answer",code:LV.code,peer:p.id,sdp:pc.localDescription.sdp}); }).catch(function(){ try{ pc.close(); }catch(e){} delete LV.pcs[p.id]; }); });
+    },function(er){ if(er&&er.j&&er.j.ended){ lvStop("방송이 끝났어요"); } }); }
+  /* 🎤 말 자막 (폰이 말을 글자로 → 시청자 언어로 번역) */
+  function capStop(){ LV.capOn=false; if(LV.rec){ try{ LV.rec.onend=null; LV.rec.stop(); }catch(e){} LV.rec=null; } }
+  function capStart(){ var SR=window.SpeechRecognition||window.webkitSpeechRecognition; if(!SR){ lvErr("이 브라우저는 말 자막을 지원하지 않아요 — 채팅으로 써 주세요"); return; }
+    var r=new SR(); r.lang=LM[LV.lang][3]; r.continuous=true; r.interimResults=false; LV.rec=r; LV.capOn=true;
+    r.onresult=function(e){ for(var i=e.resultIndex;i<e.results.length;i++){ if(e.results[i].isFinal){ var t=e.results[i][0].transcript.trim(); if(t.length>1) lapi({op:"say",code:LV.code,text:t,kind:"cap"}).then(function(j){ if(j.msg) addMsgs([j.msg]); },function(er){ lvErr(er.msg||"자막을 보내지 못했어요"); if(er.j&&er.j.needCredit){ capStop(); drawOpt(); } }); } } };
+    r.onend=function(){ if(LV.capOn&&LV.on){ try{ r.start(); }catch(e){} } };
+    r.onerror=function(e){ if(e.error==="not-allowed"){ capStop(); drawOpt(); lvErr("마이크를 허용해 주세요"); } };
+    try{ r.start(); }catch(e){} }
+  /* 보기 */
+  function watch(code){ if(LV.on) return; lvOpen("라이브","…"); LV.on=true; LV.host=false; LV.code=code; LV.after=0;
+    var v=$("lvVid"); v.className=""; v.muted=true;
+    lapi({op:"join",code:code,lang:G}).then(function(j){ LV.peer=j.peer; $("lvRT").textContent=j.room.title; $("lvRN").textContent="@"+j.room.nick+" · "+(LM[j.room.lang]?LM[j.room.lang][2]:"")+"로 말함";
+      var pc=new RTCPeerConnection({iceServers:j.ice||[]}); LV.pc=pc; pc.addTransceiver("video",{direction:"recvonly"}); pc.addTransceiver("audio",{direction:"recvonly"});
+      pc.ontrack=function(e){ var s=e.streams&&e.streams[0]; if(s){ if(v.srcObject!==s) v.srcObject=s; } else { var ms=v.srcObject||new MediaStream(); ms.addTrack(e.track); v.srcObject=ms; } v.play().catch(function(){}); $("lvS").hidden=true; };
+      pc.onconnectionstatechange=function(){ if(pc.connectionState==="failed") $("lvS").hidden=false, $("lvS").textContent="연결이 안 돼요 — 와이파이 · 데이터를 바꿔 다시 들어와 보세요"; };
+      return pc.createOffer().then(function(o){ return pc.setLocalDescription(o); }).then(function(){ return iceDone(pc); }).then(function(){ return lapi({op:"offer",code:code,peer:LV.peer,sdp:pc.localDescription.sdp}); })
+        .then(function(){ $("lvS").textContent="방송하는 폰과 연결하는 중…"; LV.timer=setInterval(viewBeat,2000); LV.mtimer=setInterval(pollMsgs,2000); viewBeat(); pollMsgs(); });
+    }).catch(function(er){ lvStop(er&&er.j&&er.j.full?er.msg:er&&er.login?"로그인이 필요해요":er&&er.j&&er.j.profile?"게시판 닉네임을 먼저 정해 주세요 (쇼츠 올리기 칸)":(er&&er.msg)||"들어가지 못했어요"); }); }
+  function viewBeat(){ if(!LV.on||LV.host) return; lapi({op:"view",code:LV.code,peer:LV.peer}).then(function(j){
+      if(j.answer&&LV.pc&&!LV.pc.currentRemoteDescription){ LV.pc.setRemoteDescription({type:"answer",sdp:j.answer}).catch(function(){}); }
+      if(j.live===false){ $("lvS").hidden=false; $("lvS").textContent="방송하는 폰의 신호가 잠시 끊겼어요…"; }
+    },function(er){ if(er&&er.j&&er.j.ended){ lvStop((er.j&&er.j.error)||"방송이 끝났어요"); } }); }
+  function sendChat(){ var t=$("lvIn").value.replace(/\s+/g," ").trim(); if(!t||!LV.on) return; $("lvIn").value=""; lvErr("");
+    lapi({op:"say",code:LV.code,text:t,kind:"chat"}).then(function(j){ if(j.msg) addMsgs([j.msg]); },function(er){ lvErr(er.msg||"보내지 못했어요"); $("lvIn").value=t; }); }
+  $("lvIn").addEventListener("keydown",function(e){ if(e.key==="Enter") sendChat(); });
+  document.addEventListener("click",function(e){ var b=e.target.closest&&e.target.closest("button"); if(!b) return; var id=b.id;
+    if(b.hasAttribute("data-watch")){ watch(b.getAttribute("data-watch")); return; }
+    if(id==="lvGo"){ startHost(); return; }
+    if(id==="rmR"){ loadRooms(); return; }
+    if(id==="lvX"){ if(LV.host&&LV.on&&!confirm("방송을 끝낼까요?")) return; lvClose(); return; }
+    if(id==="lvEnd"){ if(!confirm("방송을 끝낼까요? 채팅 · 자막도 모두 지워져요.")) return; lvClose(); return; }
+    if(id==="lvSend"){ sendChat(); return; }
+    if(id==="lvCapB"){ if(LV.capOn) capStop(); else capStart(); drawOpt(); return; }
+    if(id==="lvSnd"){ var v=$("lvVid"); v.muted=!v.muted; v.play().catch(function(){}); b.textContent=v.muted?"🔊 소리 켜기":"🔇 소리 끄기"; return; }
+    if(id==="lvRep"){ var rr=prompt("신고 이유를 골라 번호를 적어 주세요\n1 불법 · 성적인 방송 (바로 멈춤)\n2 욕설 · 혐오\n3 판매 · 광고\n4 기타","1"); if(rr==null) return;
+      var RS={"1":"불법·성적인 방송","2":"욕설·혐오","3":"판매·광고","4":"기타"};
+      lapi({op:"report",code:LV.code,reason:RS[String(rr).trim()]||"기타"}).then(function(j){ if(j.ended) lvStop("신고가 들어와 방송을 멈췄어요"); else alert("신고했어요"); },function(er){ alert(er.msg||"신고하지 못했어요"); }); return; }
+  });
+  window.addEventListener("pagehide",function(){ if(LV.on&&LV.host&&LV.code){ try{ token().then(function(t){ if(t) fetch("/api/world-live",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify({op:"end",code:LV.code})}); }); }catch(e){} } });
+
+  draw(); load(); loadTop(); loadRooms(); setInterval(function(){ if(!LV.on&&!document.hidden) loadRooms(); },15000);
 })();
 </script>
 </body>

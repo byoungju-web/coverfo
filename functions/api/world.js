@@ -541,3 +541,6 @@ function json(data, status) {
   const st = status || (data && data.error ? (data.needCredit ? 402 : 400) : 200);
   return new Response(JSON.stringify(data), { status: st, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
+
+/* v705 🔴 World Live (functions/api/world-live.js) 가 같은 도우미를 씀 — 크레딧 · AI · 장면 검사 */
+export { charge, ai, rpc, getUser, sb, hdr, clean, frameVerdict, VLANG };
