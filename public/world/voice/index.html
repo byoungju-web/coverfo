@@ -10,6 +10,7 @@
        → 폰이 상대 언어로 읽어 줌(speechSynthesis · 속도 · 켜고 끄기) · 말투(정중하게/편하게) · 🧾 대화 요약 op=sum(0.5 크레딧) · 대화 복사
      · 기존 것 포함: 📞 포도랑 통역 창(cf-podolang.js — 음성통화 · 영상통화 · 라이브 청취 · 오디오 스트림 · 말한 시간 1분 0.5 크레딧)
      · 사실과 같게: 시안의 'LIVE · 500M' · 'Zoom·Meet 연결' · '지연 0.8초' · '인식 98.2%' · '상대 목소리로' · 가짜 상대 답장 · '오늘 10분 무료' · '월 2,900원' · '계약서 자동 작성' · 배포 안내는 넣지 않음
+       v694 요금 칸을 기존 통역톡(cf-trans.js · /api/trans) · 포도랑(podolang src/worker.js · vcall.js) 값과 맞춤: 마주보기 0.1 · 음성/영상통화 1분 0.5 · 라이브 청취 1분 0.5 · 텍스트 0.1 · 전화통역 1분 6
        녹음하지 않고 대화를 서버에 저장하지 않음 (번역할 글만 보냄) · 결제 · 충전 코드는 건드리지 않는다 -->
 <meta name="theme-color" content="#fffaf4">
 <style>
@@ -97,7 +98,7 @@ ol.how b{display:block;font-size:14px}ol.how small{display:block;font-size:12.5p
 .uses{margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .uses div{border-radius:18px;border:1px solid var(--line);background:#fff;padding:12px}.uses .e{font-size:22px}.uses b{display:block;margin-top:6px;font-size:13.5px}.uses small{display:block;margin-top:2px;font-size:12px;color:var(--muted);line-height:1.45}
 .priv{margin-top:10px;border-radius:22px;background:#eef6ff;padding:14px}.priv p{margin:4px 0;font-size:13px;font-weight:700;line-height:1.55;color:#3d4f67}
-.price{margin-top:10px;display:grid;gap:8px}.price div{display:flex;justify-content:space-between;gap:8px;border-radius:14px;border:1px solid var(--line);background:#fff;padding:11px 12px;font-size:13.5px}.price b{white-space:nowrap}
+.price{margin-top:10px;display:grid;gap:8px}.price div{display:flex;justify-content:space-between;align-items:center;gap:8px;border-radius:14px;border:1px solid var(--line);background:#fff;padding:11px 12px;font-size:13.5px}.price b{white-space:nowrap}.price small{display:block;margin-top:2px;font-size:11.5px;color:var(--muted);line-height:1.4}
 footer{border-top:1px solid var(--line);background:#fff;padding:14px 12px 26px;font-size:11.5px;color:var(--muted)}
 :focus-visible{outline:3px solid var(--violet);outline-offset:2px}
 </style>
@@ -138,12 +139,12 @@ footer{border-top:1px solid var(--line);background:#fff;padding:14px 12px 26px;f
     </div>
 
     <h2>📞 통화 · 영상 통역</h2>
-    <p class="sub">포도랑 통역 창이 열려요. 말한 시간 1분에 0.5 크레딧 (텍스트 번역 한 번 0.1).</p>
+    <p class="sub">포도랑 통역 창이 열려요. 음성·영상통화 · 라이브 청취는 말한 시간 1분에 0.5 크레딧이에요.</p>
     <div class="pl" id="pl">
       <button type="button" data-pl="voice"><b>🎙️ 음성통화 번역</b><small>전화하듯 말하면 통역</small></button>
       <button type="button" data-pl="video"><b>🎥 영상통화 번역</b><small>얼굴 보며 통역</small></button>
       <button type="button" data-pl="live"><b>👂 라이브 청취</b><small>주변 말을 듣고 번역</small></button>
-      <button type="button" data-pl="audio"><b>🎧 오디오 스트림</b><small>방송·영상 소리 번역</small></button>
+      <button type="button" data-pl="audio"><b>🎧 오디오 스트림</b><small>방송·영상 소리 번역 · 포도랑 앱·소리 앱</small></button>
     </div>
 
     <h2 id="how">이렇게 통역돼요</h2>
@@ -171,12 +172,16 @@ footer{border-top:1px solid var(--line);background:#fff;padding:14px 12px 26px;f
     </div>
 
     <h2>요금</h2>
+    <p class="sub">기존 🌐 통역톡 · 포도랑 통역과 같은 값이에요. 구독이 아니라 쓴 만큼만 coverfo 크레딧에서 빠져요.</p>
     <div class="price">
-      <div><span>마주보기 통역 한 마디</span><b>0.1 크레딧</b></div>
-      <div><span>대화 요약 한 번</span><b>0.5 크레딧</b></div>
-      <div><span>포도랑 통화·영상·청취 통역</span><b>1분 0.5 크레딧</b></div>
+      <div><span>🔄 마주보기 통역 한 마디<small>통역톡 마주보기와 같음 · 같은 언어끼리는 무료</small></span><b>0.1 크레딧</b></div>
+      <div><span>🎙️🎥 음성 · 영상통화 번역<small>말한 시간만 · 12초마다 0.1 · 조용할 땐 없음 · 초대한 사람이 내요</small></span><b>1분 0.5 크레딧</b></div>
+      <div><span>👂 라이브 청취<small>조용할 땐 요금 없음</small></span><b>1분 0.5 크레딧</b></div>
+      <div><span>⌨️ 텍스트 번역<small>최대 2,000자</small></span><b>1번 0.1 크레딧</b></div>
+      <div><span>📞 전화통역 (통역톡)<small>상대는 그냥 전화를 받음 · 분 단위 올림</small></span><b>1분 6 크레딧</b></div>
+      <div><span>🧾 대화 요약 한 번<small>World Voice 에만 있는 기능</small></span><b>0.5 크레딧</b></div>
     </div>
-    <p class="sub">통역이 안 되면 크레딧은 돌려드려요. 구독이 아니라 쓴 만큼만 빠져요.</p>
+    <p class="sub">마주보기 통역 한 마디와 대화 요약은 실패하면 크레딧을 돌려드려요. 🎧 오디오 스트림은 포도랑 앱 · coverfo 소리 앱에서 열려요.</p>
   </main>
   <footer><b style="color:var(--ink)">coverfo.com/world/voice</b> · World Voice — 말하면 상대 언어로 · 녹음·저장하지 않아요</footer>
 </div>
