@@ -11,6 +11,10 @@
 //     { op:'say', text, from, to, polite } → { ok, t, pron, cost }   한 마디 0.1 크레딧 · pron = 번역문을 한글로 읽는 법(상대 언어일 때)
 //     { op:'sum', lines:[{w:'me'|'you', ko, tr}] } → { ok, decide:[], todo:[], points:[], cost }   요약 0.5 크레딧
 //     · 말소리는 폰(브라우저)이 글자로 바꾸고 읽어 줌 — 서버로 음성이 오지 않음 · 대화는 저장하지 않음
+//   v696 💼 World Job (coverfo.com/world/job) AI 비서 — 다른 곳(크몽·Upwork 등)에서 일할 때 쓰는 글쓰기 도우미
+//     { op:'cover', job, me, lang } → { ok, doc, ko, cost }       의뢰인 언어로 지원서(제안서) · 한국어 뜻 · 0.5 크레딧
+//     { op:'contract', job, scope, due, pay, rev, lang } → { ok, doc, ko, cost }   양쪽 언어 작업 약속서 초안 · 0.5 크레딧
+//     · 지어내지 않음(경력·수상·숫자는 사용자가 쓴 것만) · 계약서는 참고용 초안(법률 자문 아님) · 저장하지 않음
 //
 // · 사진(냉장고·메뉴판·꽃·간판 등)을 찍고 '세계 친구'를 고르면, AI 가 그 역할(일본 셰프·브라질 식물학자 …)로 한국어로 답한다
 // · 세계 친구는 AI 가 맡은 역할이다 — 실제 사람과 연결하지 않는다 (화면·답 모두 그렇게 밝힌다)
@@ -36,13 +40,14 @@ export async function onRequestPost(context) {
   let b = {};
   try { b = await context.request.json(); } catch { return json({ error: '잘못된 요청입니다' }, 400); }
   const op = b.op || 'lens';
-  if (!['lens', 'shop', 'say', 'sum'].includes(op)) return json({ error: '모르는 요청입니다' }, 400);
+  if (!['lens', 'shop', 'say', 'sum', 'cover', 'contract'].includes(op)) return json({ error: '모르는 요청입니다' }, 400);
   const user = await getUser(c, context.request);
   if (!user) return json({ error: '로그인이 필요합니다', login: true }, 401);
 
   if (op === 'shop') return shop(env, c, user, b);
   if (op === 'say') return say(env, c, user, b);   /* v693 🗣 World Voice 한 마디 통역 */
   if (op === 'sum') return summary(env, c, user, b);   /* v693 🗣 World Voice 대화 요약 */
+  if (op === 'cover' || op === 'contract') return jobDoc(env, c, user, b, op);   /* v696 💼 World Job AI 지원서 · 계약서 초안 */
   const fk = FRIENDS[b.friend] ? b.friend : 'jp_chef';
   const f = FRIENDS[fk];
   const q = clean(b.q, 300);
@@ -112,6 +117,47 @@ async function summary(env, c, user, b) {
   } catch (e) {
     await rpc(c, 'cf_tr_add', { p_user: user.id, p_add: tenths }).catch(() => {});
     return json({ error: '요약하지 못했어요 · 크레딧은 돌려드렸어요' }, 500);
+  }
+}
+
+/* ── v696 💼 World Job ── */
+const JLANG = { KO: '한국어', EN: 'English', JA: 'Japanese', ZH: 'Chinese (Simplified)', VI: 'Vietnamese', TH: 'Thai', FR: 'French', ES: 'Spanish', DE: 'German', ID: 'Indonesian' };
+async function jobDoc(env, c, user, b, op) {
+  const lang = JLANG[b.lang] ? b.lang : 'EN';
+  const job = clean(b.job, 800);
+  if (job.length < 5) return json({ error: op === 'cover' ? '의뢰 내용을 적어 주세요' : '어떤 일인지 적어 주세요' });
+  const tenths = COST_Q;
+  const paid = await charge(env, user.id, tenths, '[World Job] ' + (op === 'cover' ? '지원서' : '계약서 초안')).catch(() => ({ ok: false }));
+  if (!paid.ok) return json({ error: `크레딧이 부족합니다 (한 번 ${tenths / 10}크레딧)`, needCredit: true });
+  try {
+    let sys, q;
+    if (op === 'cover') {
+      const me = clean(b.me, 600);
+      sys = [
+        `You write a short, friendly freelance proposal (cover letter) in ${JLANG[lang]} for a Korean freelancer applying to the client's job.`,
+        'Use ONLY facts the freelancer gave about themselves (skills, experience, portfolio, price, schedule). NEVER invent years of experience, past clients, awards, numbers or links. If something is missing, leave a short bracket placeholder like [포트폴리오 링크] for the freelancer to fill in.',
+        'Structure: greeting, understanding of the job in 1-2 sentences, why I fit (from given facts only), what I will deliver and a simple plan, a polite closing with a question. Max about 170 words.',
+        'Also give "ko": the same letter in natural Korean so the freelancer understands it.',
+        'Answer with one JSON object only: {"doc":"","ko":""}',
+      ].join('\n');
+      q = '의뢰 내용:\n' + job + '\n\n내 소개(사실만):\n' + (me || '(적지 않음)');
+    } else {
+      const f = { scope: clean(b.scope, 400), due: clean(b.due, 60), pay: clean(b.pay, 60), rev: clean(b.rev, 30) };
+      sys = [
+        `You draft a simple freelance work agreement in two languages: Korean and ${JLANG[lang]}. It is a plain-language draft for reference, not legal advice.`,
+        'Use ONLY the terms given (job, scope, deadline, payment, revisions). Where a term is missing, write a blank like [ ] for the two people to fill in. Do not invent amounts, dates, laws, jurisdictions or penalties.',
+        'Sections: 1 work, 2 deliverables & scope, 3 deadline, 4 payment (amount & when, as given), 5 revisions, 6 copyright after full payment, 7 changes need both sides\' written agreement, signatures (names/dates blank).',
+        `Give "doc": the agreement in ${JLANG[lang]}, and "ko": the same agreement in Korean.`,
+        'Answer with one JSON object only: {"doc":"","ko":""}',
+      ].join('\n');
+      q = '일: ' + job + '\n작업 범위·납품물: ' + (f.scope || '[ ]') + '\n마감: ' + (f.due || '[ ]') + '\n금액·지급: ' + (f.pay || '[ ]') + '\n수정 횟수: ' + (f.rev || '[ ]');
+    }
+    const o = await ai(env, sys, [], q, '');
+    const t = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').trim().slice(0, n);
+    return json({ ok: true, doc: t(o.doc, 3000), ko: t(o.ko, 3000), cost: tenths / 10 });
+  } catch (e) {
+    await rpc(c, 'cf_tr_add', { p_user: user.id, p_add: tenths }).catch(() => {});
+    return json({ error: '만들지 못했어요 · 크레딧은 돌려드렸어요' }, 500);
   }
 }
 

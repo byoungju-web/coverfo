@@ -243,7 +243,7 @@ main{flex:1;padding:4px 16px 48px}
     {k:"learn",n:"World Learn",d:"전세계 언어공부 + 공부",t:"#FFF6D6",o:"#C68A00",i:'<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>'},
     {k:"shop",n:"World Shop",d:"같이 살 사람 모으기 · 사주는 비서",t:"#FFEDE3",o:"#F26522",a:"shop",i:'<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>'},
     {k:"live",n:"World Live / Shorts",d:"라이브 + 숏츠",t:"#FDE8E8",o:"#E11D48",i:'<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m22 8-6 4 6 4V8z"/>'},
-    {k:"job",n:"World Job",d:"알바 + 프리랜서",t:"#E6F4F1",o:"#0F8A7E",i:'<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><path d="M2 13h20"/>'},
+    {k:"job",n:"World Job",d:"외국 일 지원서 · 계약서 AI",t:"#E6F4F1",o:"#0F8A7E",a:"job",i:'<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><path d="M2 13h20"/>'},
     {k:"sos",n:"World Help / SOS",d:"긴급 도움",t:"#FFE4E4",o:"#DC2626",i:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m4.93 4.93 4.24 4.24M14.83 9.17l4.24-4.24M14.83 14.83l4.24 4.24M9.17 14.83l-4.24 4.24"/>'},
     {k:"pay",n:"World Pay",d:"송금",t:"#E7F0FF",o:"#1D4ED8",i:'<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/>'},
     {k:"health",n:"World Health",d:"건강 상담",t:"#E8FAF4",o:"#059669",i:'<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/>'}
@@ -267,7 +267,8 @@ main{flex:1;padding:4px 16px 48px}
     if(w.a==="battle"){ nav("/world/battle/"); return; }   /* v692 🏆 World Battle 2.0 새 화면 (사진 자랑 배틀 /world-battle/ 은 그 안에서 연결) */
     if(w.a==="lens"){ lensOpen(); return; }
     if(w.a==="task"){ nav("/world/task/"); return; }   /* v691 🤝 World Task 는 /world/task/ 화면으로 (부탁 게시판 포함) */
-    if(w.a==="shop"){ nav("/world/shop/"); return; }   /* v695 🛍 World Shop 새 화면 (같이 사기 · 사주는 비서) */
+    if(w.a==="shop"){ nav("/world/shop/"); return; }
+    if(w.a==="job"){ nav("/world/job/"); return; }   /* v696 💼 World Job (AI 지원서 · 계약서 초안) */   /* v695 🛍 World Shop 새 화면 (같이 사기 · 사주는 비서) */
     if(w.a==="voice"){ nav("/world/voice/"); return; }   /* v693 🗣 World Voice 새 화면 (포도랑 통역 창은 그 안에서 열림) */
     shOpen(hd+'<p>'+esc(w.d)+'</p><p><b>아직 준비 중이에요.</b> 지금은 쓸 수 없어요.</p><button type="button" class="ok" data-ok="1">확인</button>');
   });

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>💼 World Job · 외국 일 지원 AI 비서 · coverfo</title>
+<!-- coverfo 💼 World Job — public/world/job/index.html (v696 · 2026-12-13)
+     · 보내 주신 coverfo.com/world/job 시안 모양 (머리줄 · 소개 · 탭 · AI 제안서 · AI 계약서 · 진행 방법 · 안전 · 수수료 칸)
+     · 지금 실제로 쓰는 것: 다른 프리랜서 사이트에서 찾은 외국 일에 지원할 때 쓰는 AI 비서
+       ✍️ AI 지원서(/api/world op=cover · 의뢰인 언어 + 한국어 뜻) · 📄 AI 계약서 초안(op=contract · 두 언어 · 참고용) — 한 번 0.5 크레딧 · 저장 안 함
+     · 일자리 보드(일 올리기 · 지원 · 에스크로 결제 · 정산)는 준비 중으로만 표시 — 돈이 오가고 구인 정보·결제 관련 법적 확인이 필요해서 아직 만들지 않음
+     · 사실과 같게: 시안의 가짜 일자리(파리 카페 로고 15만원 등) · 지원자 수 · '오늘 번 돈' · '수수료 12%' · '500M' · '돈 벌러 매일 옴' · 'AI 중재' · 배포 안내는 넣지 않음
+     · 결제 · 충전 코드는 건드리지 않는다 -->
+<meta name="theme-color" content="#FFF9EC">
+<style>
+:root{--paper:#FFF9EC;--ink:#1B2430;--muted:#667085;--line:#F0DFAE;--mint:#D9F6E5;--mintd:#0E9F6E;--yellow:#FFD84D;--coral:#FF6B4A;--blue:#4A7DFF}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;padding:0;background:#1B2430}
+body{font-family:"Noto Sans KR",system-ui,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit}button{cursor:pointer}
+.app{margin:0 auto;min-height:100dvh;width:100%;max-width:430px;background:var(--paper)}
+header{position:sticky;top:0;z-index:30;background:rgba(255,249,236,.95);border-bottom:1px solid var(--line);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.top{display:flex;align-items:center;gap:8px;padding:10px 12px}
+.lg{width:36px;height:36px;border-radius:12px;background:var(--yellow);display:grid;place-items:center;font-weight:900;font-size:17px;flex:none}
+.tt{flex:1;min-width:0}.tt b{display:block;font-size:14.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tt small{font-size:11px;color:var(--muted)}
+.xb{width:36px;height:36px;border:0;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.1);display:grid;place-items:center;flex:none}
+.tabs{display:flex;gap:4px;margin:0 12px 10px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px}
+.tabs button{flex:1;border:0;border-radius:999px;background:none;padding:7px 4px;font-size:12.5px;font-weight:800;color:var(--ink)}
+.tabs button.on{background:var(--ink);color:#fff}.tabs button.y.on{background:var(--yellow);color:#000}
+main{padding:12px 12px 40px}
+.hero{border-radius:26px;background:#fff;border:1px solid var(--line);padding:18px;box-shadow:0 10px 30px rgba(180,130,0,.08)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips span{border-radius:999px;padding:4px 10px;font-size:11.5px;font-weight:800}
+.hero h1{margin:12px 0 0;font-size:25px;line-height:1.2;font-weight:900;letter-spacing:-.03em}
+.hero p{margin:10px 0 0;font-size:14px;line-height:1.65;color:#475467}
+.hb{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.b1{border:0;border-radius:999px;background:var(--ink);color:#fff;padding:11px 16px;font-weight:800;font-size:13.5px}
+.b2{border:0;border-radius:999px;background:var(--yellow);color:#000;padding:11px 16px;font-weight:800;font-size:13.5px}
+.st3{margin-top:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+.st3 div{border-radius:16px;background:var(--paper);padding:10px 4px}.st3 b{display:block;font-size:14px;font-weight:900}.st3 small{display:block;margin-top:2px;font-size:11px;color:var(--muted);line-height:1.35}
+.dark{margin-top:12px;border-radius:26px;background:var(--ink);color:#fff;padding:16px}
+.dark .h{display:flex;align-items:center;gap:6px;color:var(--yellow);font-weight:800;font-size:13.5px}
+.dark p{margin:8px 0 0;font-size:13.5px;line-height:1.6;opacity:.92}
+.dark .ex{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px}.dark .ex span{border-radius:999px;background:rgba(255,255,255,.12);padding:5px 10px;font-size:12px;font-weight:700}
+h2{margin:24px 0 0;font-size:22px;font-weight:900;letter-spacing:-.03em}
+.sub{margin:4px 0 0;font-size:13px;color:var(--muted);line-height:1.55}
+.box{margin-top:12px;border-radius:24px;background:#fff;border:1px solid var(--line);padding:14px}
+.box label{display:block;margin-top:12px;font-size:13px;font-weight:800}.box label:first-child{margin-top:0}
+.box textarea,.box input,.box select{width:100%;margin-top:5px;border:1px solid #E5E7EB;border-radius:12px;padding:11px 12px;font-size:14px;outline:none;background:#fff;color:var(--ink);resize:vertical}
+.box textarea:focus,.box input:focus{border-color:var(--ink)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ex2{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px}.ex2 button{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:6px 10px;font-size:12px;font-weight:800;color:var(--ink)}
+.go{margin-top:14px;width:100%;border:0;border-radius:999px;background:var(--yellow);padding:13px;font-size:15px;font-weight:900;color:#000}
+.go:disabled{opacity:.55}
+.msg{margin:8px 0 0;font-size:13px;font-weight:700}.msg.ok{color:#067647}.msg.no{color:#B42318}
+.out{margin-top:12px;display:grid;gap:10px}
+.doc{border-radius:18px;padding:12px}.doc.a{background:#E0F2FF}.doc.b{background:var(--paper);border:1px solid var(--line)}
+.doc .dh{display:flex;align-items:center;justify-content:space-between;gap:8px}.doc .dh b{font-size:13px}
+.doc .dh button{border:0;border-radius:999px;background:#fff;padding:5px 10px;font-size:12px;font-weight:800}
+.doc pre{margin:8px 0 0;white-space:pre-wrap;word-break:break-word;font-family:inherit;font-size:13.5px;line-height:1.65}
+.warn{margin-top:10px;border-radius:14px;background:#FFF2CC;padding:10px 12px;font-size:12px;line-height:1.55;color:#6B4E00}
+.plan{margin-top:12px;display:grid;gap:8px}
+.plan div{display:flex;align-items:center;gap:10px;border-radius:16px;background:#fff;border:1px solid var(--line);padding:11px 12px;font-size:13.5px;font-weight:700}
+.plan .n{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;font-size:12.5px;font-weight:900}
+.plan em{margin-left:auto;flex:none;font-style:normal;border-radius:999px;padding:3px 8px;font-size:11px;font-weight:800}
+.plan em.on{background:var(--mint);color:#067647}.plan em.soon{background:#EEF1F7;color:#6B7590}
+.cards3{margin-top:12px;display:grid;gap:10px}
+.cards3>div{border-radius:22px;padding:14px}.cards3 h3{margin:0;font-size:17px;font-weight:900}.cards3 p,.cards3 li{font-size:13px;line-height:1.6}.cards3 ul{margin:6px 0 0;padding-left:18px}
+.price{margin-top:12px;display:grid;gap:8px}.price div{display:flex;justify-content:space-between;gap:8px;border-radius:14px;border:1px solid var(--line);background:#fff;padding:11px 12px;font-size:13.5px}.price b{white-space:nowrap}
+footer{border-top:1px solid var(--line);padding:16px 12px 26px;text-align:center;font-size:11.5px;color:var(--muted)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="top"><span class="lg" aria-hidden="true">W</span><div class="tt"><b>coverfo.com/world/job</b><small>World Job · 외국 일 지원 AI 비서</small></div><button type="button" class="xb" id="x" aria-label="닫기"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+    <div class="tabs" id="tabs"><button type="button" data-tab="cover" class="on">✍️ AI 지원서</button><button type="button" data-tab="contract">📄 AI 계약서</button><button type="button" data-tab="board" class="y">💼 일자리</button></div>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="chips"><span style="background:var(--mint);color:#067647">프리랜서 · 알바</span><span style="background:#FFE9F0;color:#C2275A">의뢰인 언어로</span><span style="background:#E0F2FF;color:#1D5FD1">AI 비서</span></div>
+      <h1>서울에서 디자인 잘하는 학생이<br>파리 카페 로고를 맡을 때</h1>
+      <p>외국 의뢰에 지원할 때 AI 비서가 <b>지원서를 의뢰인 언어로</b> 써 주고, <b>약속할 내용을 두 언어로</b> 정리해 줘요. 내가 쓴 사실만 넣고, 지어내지 않아요.</p>
+      <div class="hb"><button type="button" class="b1" data-tab="cover">✍️ 지원서 만들기</button><button type="button" class="b2" data-tab="contract">📄 계약서 초안</button></div>
+      <div class="st3"><div><b>✍️ 0.5</b><small>지원서 한 번</small></div><div><b>📄 0.5</b><small>계약서 초안 한 번</small></div><div><b>10개</b><small>의뢰인 언어</small></div></div>
+    </section>
+    <div class="dark">
+      <div class="h">🌍 어디서 찾은 일에 쓰나요?</div>
+      <p>지금은 coverfo 밖의 프리랜서·알바 사이트에서 찾은 외국 의뢰에 지원하거나 약속을 정할 때 써요. coverfo 안에서 일을 올리고 지원하는 일자리 보드는 준비 중이에요.</p>
+      <div class="ex"><span>예) 크몽</span><span>숨고</span><span>Upwork</span><span>Fiverr</span><span>지인 소개</span></div>
+    </div>
+
+    <section id="pCover">
+      <h2>✍️ AI 지원서 — 의뢰인 언어로</h2>
+      <p class="sub">의뢰 글을 붙여 넣고 내 소개를 적으면, 의뢰인 언어로 지원서를 쓰고 한국어 뜻도 같이 보여 줘요.</p>
+      <div class="box">
+        <label>의뢰 내용 (붙여 넣기)<textarea id="cJob" rows="4" maxlength="800" placeholder="예) Small cafe in Paris needs a warm, hand-drawn logo and 2 versions for cups."></textarea></label>
+        <label>내 소개 — 사실만 (기술 · 경험 · 포트폴리오 · 가격 · 일정)<textarea id="cMe" rows="3" maxlength="600" placeholder="예) 시각디자인 3학년, 손글씨 로고 작업 5건, 포트폴리오 링크 있음, 5일 안에 시안 2개"></textarea></label>
+        <label>의뢰인 언어<select id="cLang"></select></label>
+        <div class="ex2"><button type="button" data-cex="1">예시 채우기</button></div>
+        <button type="button" class="go" id="cGo">✍️ 지원서 만들기 · 0.5 크레딧</button>
+        <p class="msg" id="cMsg" hidden></p>
+        <div class="out" id="cOut" hidden></div>
+        <div class="warn">AI 는 내가 쓴 사실만 넣어요. 비어 있는 곳은 [포트폴리오 링크]처럼 괄호로 남기니 직접 채워 주세요. 보내기 전에 꼭 읽어 보세요.</div>
+      </div>
+    </section>
+
+    <section id="pContract" hidden>
+      <h2>📄 AI 계약서 초안 — 두 언어로</h2>
+      <p class="sub">무엇을 · 언제까지 · 얼마에 · 수정 몇 번을 적으면, 한국어와 의뢰인 언어로 같은 약속서 초안을 만들어 줘요.</p>
+      <div class="box">
+        <label>무슨 일인가요?<input id="kJob" maxlength="200" placeholder="예) 파리 카페 로고 디자인"></label>
+        <label>작업 범위 · 납품물<textarea id="kScope" rows="3" maxlength="400" placeholder="예) 로고 1종 + 컵 패키지용 변형 2종, AI·PNG 파일"></textarea></label>
+        <div class="g2"><label>마감<input id="kDue" maxlength="60" placeholder="예) 12월 27일"></label><label>금액 · 지급<input id="kPay" maxlength="60" placeholder="예) 150,000원, 완료 후"></label></div>
+        <div class="g2"><label>수정 횟수<input id="kRev" maxlength="30" placeholder="예) 2회"></label><label>의뢰인 언어<select id="kLang"></select></label></div>
+        <button type="button" class="go" id="kGo">📄 계약서 초안 만들기 · 0.5 크레딧</button>
+        <p class="msg" id="kMsg" hidden></p>
+        <div class="out" id="kOut" hidden></div>
+        <div class="warn">⚖️ 참고용 초안이에요 — 법률 자문이 아니에요. 적지 않은 조건은 [ ] 빈칸으로 남겨요. 큰 금액이나 중요한 일은 전문가에게 확인하세요.</div>
+      </div>
+    </section>
+
+    <section id="pBoard" hidden>
+      <h2>💼 일자리 보드 — 준비 중</h2>
+      <p class="sub">coverfo 안에서 일을 올리고, 전세계에서 지원하고, 안전하게 결제·정산하는 기능은 아직 없어요. 돈이 오가고 구인 정보를 다루는 일이라 법적 확인이 끝난 뒤에 열어요.</p>
+      <div class="plan">
+        <div><span class="n">1</span>일 올리기<em class="soon">준비 중</em></div>
+        <div><span class="n">2</span>전세계에서 지원<em class="soon">준비 중</em></div>
+        <div><span class="n">3</span>AI 지원서 · 계약서 · 번역<em class="on">지금 가능</em></div>
+        <div><span class="n">4</span>에스크로 결제<em class="soon">준비 중</em></div>
+        <div><span class="n">5</span>완료 후 정산<em class="soon">준비 중</em></div>
+      </div>
+      <div class="hb"><button type="button" class="b1" data-tab="cover">✍️ 지금은 지원서 만들기</button><a class="b2" href="/world/task/" style="text-decoration:none">🤝 World Task 부탁 게시판</a></div>
+    </section>
+
+    <h2>안전하게 일하기</h2>
+    <div class="cards3">
+      <div style="background:var(--yellow)"><h3>📝 약속부터 글로</h3><p>일 범위 · 마감 · 금액 · 수정 횟수를 먼저 글로 정하고 시작하세요. AI 계약서 초안을 쓰면 두 언어로 같은 내용을 맞출 수 있어요.</p></div>
+      <div style="background:#fff;border:1px solid var(--line)"><h3>🚩 이런 건 조심</h3><ul><li>일 시작 전에 내가 먼저 돈을 보내라는 요구</li><li>사이트 밖 메신저로만 이야기하자는 요구</li><li>신분증 · 계좌 비밀번호 같은 정보 요구</li></ul></div>
+      <div style="background:var(--mint)"><h3>💳 결제는 사이트 안에서</h3><p>프리랜서 사이트를 통해 찾은 일이면, 그 사이트의 결제·보호 기능을 쓰는 게 안전해요. coverfo 는 지금 결제를 맡지 않아요.</p></div>
+    </div>
+
+    <h2>요금</h2>
+    <div class="price"><div><span>✍️ AI 지원서 한 번</span><b>0.5 크레딧</b></div><div><span>📄 AI 계약서 초안 한 번</span><b>0.5 크레딧</b></div><div><span>💼 일자리 보드 · 수수료</span><b>준비 중</b></div></div>
+    <p class="sub">만들지 못하면 크레딧은 돌려드려요. 쓴 글은 저장하지 않아요 — 복사해 두세요.</p>
+  </main>
+  <footer>coverfo.com/world/job · World Job — 외국 일에 지원할 때 AI 비서 · 일자리 보드는 준비 중</footer>
+</div>
+<script>
+(function(){
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(m){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]; }); }
+  var LG=[["EN","🇺🇸 영어"],["FR","🇫🇷 프랑스어"],["JA","🇯🇵 일본어"],["ZH","🇨🇳 중국어"],["VI","🇻🇳 베트남어"],["TH","🇹🇭 태국어"],["ES","🇪🇸 스페인어"],["DE","🇩🇪 독일어"],["ID","🇮🇩 인도네시아어"],["KO","🇰🇷 한국어"]];
+  var LN={}; LG.forEach(function(x){ LN[x[0]]=x[1]; });
+  var opts=LG.map(function(x){ return '<option value="'+x[0]+'">'+x[1]+'</option>'; }).join(""); $("cLang").innerHTML=opts; $("kLang").innerHTML=opts;
+  function token(){
+    try{ var P=window.parent, c=P&&P!==window&&P.__cfSbClient; if(c&&c.auth&&c.auth.getSession) return c.auth.getSession().then(function(r){ var s=r&&r.data&&r.data.session; return s?s.access_token:null; }); }catch(e){}
+    try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var t=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)); if(t) return Promise.resolve(t); } } }catch(e){}
+    return Promise.resolve(null);
+  }
+  function api(body){ return token().then(function(t){ if(!t) throw {login:1}; return fetch("/api/world",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify(body)}); })
+    .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok||!j.ok) throw {msg:j.error||("오류 "+r.status)}; return j; }); }); }
+  function msg(id,ok,t){ var m=$(id); m.hidden=!t; m.className="msg "+(ok?"ok":"no"); m.textContent=t||""; }
+  function show(id,lang,d,kind){
+    var o=$(id); o.hidden=false;
+    o.innerHTML=(lang!=="KO"?'<div class="doc a"><div class="dh"><b>'+esc(LN[lang])+' — '+kind+'</b><button type="button" data-copy="a">📋 복사</button></div><pre data-t="a">'+esc(d.doc)+'</pre></div>':'')
+      +'<div class="doc b"><div class="dh"><b>🇰🇷 한국어'+(lang!=="KO"?" 뜻":"")+'</b><button type="button" data-copy="b">📋 복사</button></div><pre data-t="b">'+esc(lang==="KO"?(d.ko||d.doc):d.ko)+'</pre></div>';
+    setTimeout(function(){ try{ o.scrollIntoView({block:"start",behavior:"smooth"}); }catch(e){} },60);
+  }
+  var busy=false;
+  function run(kind){
+    if(busy) return; var C=kind==="cover";
+    var body=C?{op:"cover",job:$("cJob").value,me:$("cMe").value,lang:$("cLang").value}:{op:"contract",job:$("kJob").value,scope:$("kScope").value,due:$("kDue").value,pay:$("kPay").value,rev:$("kRev").value,lang:$("kLang").value};
+    var mid=C?"cMsg":"kMsg", oid=C?"cOut":"kOut", bt=$(C?"cGo":"kGo");
+    if(String(body.job||"").trim().length<5){ msg(mid,false,C?"의뢰 내용을 적어 주세요":"어떤 일인지 적어 주세요"); return; }
+    busy=true; bt.disabled=true; msg(mid,true,"만드는 중… (10~20초)"); $(oid).hidden=true;
+    api(body).then(function(d){ busy=false; bt.disabled=false; msg(mid,true,""); show(oid,body.lang,d,C?"지원서":"계약서 초안"); },
+      function(er){ busy=false; bt.disabled=false; msg(mid,false,er.login?"로그인이 필요해요 — coverfo 홈에서 로그인한 뒤 다시 열어 주세요":(er.msg||"만들지 못했어요")); });
+  }
+  $("cGo").addEventListener("click",function(){ run("cover"); });
+  $("kGo").addEventListener("click",function(){ run("contract"); });
+  function tab(t){ [].forEach.call(document.querySelectorAll("#tabs [data-tab]"),function(b){ b.classList.toggle("on",b.getAttribute("data-tab")===t); });
+    $("pCover").hidden=t!=="cover"; $("pContract").hidden=t!=="contract"; $("pBoard").hidden=t!=="board";
+    var s=$(t==="cover"?"pCover":t==="contract"?"pContract":"pBoard"); setTimeout(function(){ try{ s.scrollIntoView({block:"start",behavior:"smooth"}); }catch(e){} },40); }
+  document.addEventListener("click",function(e){
+    var b=e.target.closest&&e.target.closest("button"); if(!b) return;
+    if(b.hasAttribute("data-tab")){ tab(b.getAttribute("data-tab")); return; }
+    if(b.hasAttribute("data-cex")){ $("cJob").value="Small cafe in Paris (Le Marais) needs a warm, hand-drawn style logo and 2 variations for cups and packaging. Deadline in about a week."; $("cMe").value="시각디자인 전공 3학년, 손글씨 느낌 로고 작업 경험 있음, 포트폴리오 링크 있음, 5일 안에 시안 2개 가능"; $("cLang").value="FR"; return; }
+    if(b.hasAttribute("data-copy")){ var pre=b.closest(".doc").querySelector("pre"); var t=pre?pre.textContent:""; (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){ b.textContent="✓ 복사됨"; setTimeout(function(){ b.textContent="📋 복사"; },1500); },function(){ b.textContent="복사 안 됨"; }); return; }
+    if(b.id==="x"){ try{ if(window.parent!==window&&window.parent.cfPageClose&&history.length<=1){ window.parent.cfPageClose(); return; } }catch(x){} if(history.length>1) history.back(); else location.href="/world/"; return; }
+  });
+})();
+</script>
+</body>
+</html>
