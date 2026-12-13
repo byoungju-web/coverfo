@@ -93,7 +93,7 @@
     var r=pick(text); if(!r) return false;
     if(!PAGE_ONLY[r.p]) return window.cfStepOpen(text);   /* v674 비서 일 18개 + 웨이팅·티켓팅·반려동물 → chat 단계 모드 (실행은 카드의 단추로 비서 화면) */
     toast("🤖 "+r.n+" 비서가 시작해요 · 채팅으로 물으려면 💬");
-    var u="/"+r.p+"/"+(r.q?"?q="+encodeURIComponent(r.t):"");
+    var u="/"+(r.p==="world"?"world-battle":r.p)+"/"+(r.q?"?q="+encodeURIComponent(r.t):"");
     setTimeout(function(){ open(u); },250);
     return true;
   };

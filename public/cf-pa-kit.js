@@ -14,7 +14,8 @@
    · 결제·충전·크레딧 코드는 건드리지 않음. 지어낸 숫자·결과는 보여 주지 않음 (기록은 이용자가 누른 것만) */
 (function(){
   if(window.__cfPaKit) return; window.__cfPaKit=1;
-  var PATH=(location.pathname.split("/")[1]||"").toLowerCase();
+  var PATH=(location.pathname.split("/")[1]||"").toLowerCase(); if(PATH==="world-battle") PATH="world";
+  function pdir(k){ return k==="world"?"world-battle":k; }   /* v687 🌍 세계 배틀은 /world-battle/ 로 옮김 (/world/ 는 🌐 포도야 world 비서) — 키는 그대로 world */
   var D=10;   /* 며칠 뒤 알림의 기본 시각: 오전 10시 */
   /* t: 단추 글자 · x: 알림 문구(60자 안) · d: 며칠 뒤 · h: 시각 · chk: 누르면 "됐어요?" · k: 반복(daily|weekly|yearly) · ask: time|date|dt · pre: 그 날 며칠 전 · preM: 몇 분 전 */
   var CFG={
@@ -126,7 +127,7 @@
   function plan(){ var p=rd("cf_pa_plan",null); return p&&p.items&&Date.now()-p.at<2*86400e3?p:null; }
   function planDone(){ var p=plan(); if(!p) return; var ch=0; p.items.forEach(function(x){ if(x.p===PATH&&!x.done){ x.done=1; ch=1; } }); if(ch) wr("cf_pa_plan",p); }
   function planNext(){ var p=plan(); if(!p) return null; var mine=p.items.some(function(x){ return x.p===PATH; }); if(!mine) return null; for(var i=0;i<p.items.length;i++) if(!p.items[i].done&&p.items[i].p!==PATH) return p.items[i]; return null; }
-  function urlOf(x){ if(x.p==="call") return "/call/?ask="+encodeURIComponent(x.say||""); return "/"+x.p+"/"+(QOK[x.p]&&x.say?"?q="+encodeURIComponent(x.say):""); }
+  function urlOf(x){ if(x.p==="call") return "/call/?ask="+encodeURIComponent(x.say||""); return "/"+pdir(x.p)+"/"+(QOK[x.p]&&x.say?"?q="+encodeURIComponent(x.say):""); }
   function nav(u){ try{ if(window.parent!==window&&window.parent.pageGo){ window.parent.pageGo(u); return; } }catch(e){} location.href=u; }
 
   /* ── 로그인 열쇠 (비서 화면들과 같은 방식) ── */
@@ -174,7 +175,7 @@
     var at=when(p,val); if(!at){ toast("⏰ 앞으로 올 날짜·시각을 골라 주세요"); return; }
     var kind=p.k||"once";
     if(btn) btn.disabled=true;
-    api("/api/hub",{op:"remind_add",text:p.x,kind:kind,at:at.toISOString(),off:-new Date().getTimezoneOffset(),hh:at.getHours(),mm:at.getMinutes(),dow:at.getDay(),dom:at.getDate(),url:"/"+PATH+"/"+(p.chk?"?chk=1":"")})
+    api("/api/hub",{op:"remind_add",text:p.x,kind:kind,at:at.toISOString(),off:-new Date().getTimezoneOffset(),hh:at.getHours(),mm:at.getMinutes(),dow:at.getDay(),dom:at.getDate(),url:"/"+pdir(PATH)+"/"+(p.chk?"?chk=1":"")})
       .then(function(j){
         var mine=rd("cf_pa_rem",[]); mine.unshift({p:PATH,x:p.x,at:at.getTime(),k:kind,id:j&&j.item&&j.item.id}); wr("cf_pa_rem",mine.slice(0,40));
         var rep=kind==="daily"?"매일 ":kind==="weekly"?"매주 ":kind==="yearly"?"매년 ":"";
@@ -285,7 +286,7 @@
         h+='<h4>🤝 친구 포도야에게</h4><p class="sub">친구가 "알려 줘도 된다"고 한 일반적인 것(빈 시간·좋아하는 것)만 답해요. 전화·주소·돈·건강 같은 건 묻지도 답하지도 않아요. 한 건 0.5크레딧.</p>'
           +'<p class="sub" style="margin:6px 0 4px;font-weight:800;color:#241A45">'+esc(C.pal.t)+'</p><div class="mem"><input id="cfk-pal" maxlength="150" value="'+esc(C.pal.a)+'" aria-label="'+esc(C.pal.t)+'"><button type="button" class="go" data-k="pal">🤝 물어보기</button></div>';
       }
-      if(C.nx&&C.nx.length) h+='<h4>➡️ 이어서 할 비서</h4><div class="row">'+C.nx.map(function(x){ return '<a class="chip" href="/'+x[0]+'/">'+esc(x[1])+'</a>'; }).join("")+'</div>';
+      if(C.nx&&C.nx.length) h+='<h4>➡️ 이어서 할 비서</h4><div class="row">'+C.nx.map(function(x){ return '<a class="chip" href="/'+pdir(x[0])+'/">'+esc(x[1])+'</a>'; }).join("")+'</div>';
       if(C.lk&&C.lk.length) h+='<h4>🔗 공식 사이트</h4><div class="row">'+C.lk.map(function(x){ return '<a class="chip" href="'+esc(x[0])+'" target="_blank" rel="noopener">'+esc(x[1])+'</a>'; }).join("")+'</div>';
       h+='<p class="sub" style="margin-top:12px"><a href="/tasks/" style="color:#6C4DFF;font-weight:800;text-decoration:none">📋 맡긴 일 모두 보기 ›</a></p>';   /* v664 */
       var L2=logs().slice(0,3);

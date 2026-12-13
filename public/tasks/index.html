@@ -67,7 +67,8 @@ function wr(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
 function toast(m){ var t=$("toast"); t.textContent=m; t.className="toast on"; clearTimeout(t.__t); t.__t=setTimeout(function(){ t.className="toast"; },3000); }
 function hm(ts){ var d=new Date(ts); return (d.getMonth()+1)+"/"+d.getDate()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); }
 var QOK={waiting:1,gift:1,clinic:1,haggle:1,work:1,fix:1,lang:1,fridge:1,wear:1,go:1,move:1,pet:1,tz:1,pay:1,sleep:1,manner:1,lost:1,ticket:1,fan:1,kortrip:1,abroad:1};
-function urlOf(x){ if(x.p==="call") return "/call/?ask="+encodeURIComponent(x.say||""); return "/"+x.p+"/"+(QOK[x.p]&&x.say?"?q="+encodeURIComponent(x.say):""); }
+function pdir(k){ return k==="world"?"world-battle":k; }   /* v687 세계 배틀 주소 /world-battle/ */
+function urlOf(x){ if(x.p==="call") return "/call/?ask="+encodeURIComponent(x.say||""); return "/"+pdir(x.p)+"/"+(QOK[x.p]&&x.say?"?q="+encodeURIComponent(x.say):""); }
 function nav(u){ try{ if(window.parent!==window&&window.parent.pageGo){ window.parent.pageGo(u); return; } }catch(e){} location.href=u; }
 
 function token(){
@@ -118,7 +119,7 @@ function draw(){
 document.addEventListener("click",function(e){
   var b=e.target.closest&&e.target.closest("button"); if(!b) return;
   if(b.id==="close"){ try{ if(window.parent!==window&&window.parent.cfPageClose){ window.parent.cfPageClose(); return; } }catch(x){} if(history.length>1) history.back(); else location.href="/"; return; }
-  var o=b.getAttribute("data-open"); if(o){ nav("/"+o+"/"); return; }
+  var o=b.getAttribute("data-open"); if(o){ nav("/"+pdir(o)+"/"); return; }
   var d=b.getAttribute("data-del"); if(d){ if(!confirm("이 기록을 지울까요?")) return; wr("cf_pa_tasks",tasks().filter(function(t){ return t.id!==d; })); toast("🗑 지웠어요"); draw(); return; }
   var pl=b.getAttribute("data-pl"); if(pl!=null){ var p=rd("cf_pa_plan",null); if(p&&p.items[+pl]) nav(urlOf(p.items[+pl])); return; }
   if(b.getAttribute("data-a")==="plx"){ try{ localStorage.removeItem("cf_pa_plan"); }catch(x){} draw(); return; }

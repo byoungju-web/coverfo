@@ -198,6 +198,7 @@ function toggleKind(key,btn){
 /* ── ⏰ 내가 맞춘 알림 ── */
 var PG={money:"💰 돈 찾아주기",waiting:"⏳ 기다림 + 예약",gift:"🎁 기념일 + 선물",clinic:"🩺 병원 / 약",haggle:"💬 흥정 / 문의",work:"📚 업무",fix:"🔧 차 / 집수리",lang:"🗣 외국어",fridge:"🍳 냉장고 + 요리",wear:"👕 날씨 + 옷",go:"🚌 교통 + 약속",move:"🏃 운동 + 건강",pet:"🐾 반려동물",tz:"🌐 시차 비서",pay:"💳 해외 결제",sleep:"🌙 잠 비서",manner:"🤝 글로벌 매너",lost:"🔎 잃어버린 물건",ticket:"🎟️ 티켓팅",fan:"💜 덕질 / 취미",home1:"🏠 첫 자취",due:"⏰ 마감 비서",brag:"🏆 자랑 배틀",roulette:"🎡 챌린지 룰렛","short":"🎬 숏폼 자동",ootd:"👗 코디 배틀",meme:"😂 밈 비서",taste:"🍇 취향 친구",cheer:"💌 익명 응원",duet:"🎤 듀엣",room:"🛋️ 방 자랑 배틀",playlist:"🎧 플레이리스트",abroad:"🧳 해외여행",world:"🌍 세계 배틀",kortrip:"🇰🇷 한국 여행"};
 var R={items:[],tab:"on",max:30};
+PG["world-battle"]=PG.world;   /* v687 세계 배틀 주소 /world-battle/ */
 function srcOf(r){ var m=/^\/([a-z0-9-]+)\//.exec(r.url||""); return m&&PG[m[1]]?PG[m[1]]:"⏰ 직접 맞춘 알림"; }
 function when(r){
   var d=new Date(r.next_at); if(isNaN(d)) return "";
