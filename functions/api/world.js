@@ -26,6 +26,15 @@
 //   v702 🧠 World Memory (coverfo.com/world/memory) — 게시판(board=wmemory)에 사람들이 남긴 기억만 모아 답하기
 //     { op:'memory', q, ids:[글 id 최대 12] } → { ok, answer, used:[번호], conflict, cost }   0.5 크레딧
 //     · 서버가 그 id 의 글을 직접 다시 읽음(화면이 보낸 글 내용은 쓰지 않음 · 숨김 · 지운 글 제외) · 글에 없는 내용은 지어내지 않고 [1] 처럼 출처 번호를 붙임
+//   v703 🎬 World Shorts (coverfo.com/world/live) — 올린 사람이 적은 '영상에서 하는 말'을 9개 언어 자막으로
+//     { op:'subs', from, text } → { ok, u:'/media/tk/<id>/sub-….json', t:{EN:…}, cost }   0.5 크레딧
+//     · 영상 소리를 듣지 않음(올린 사람이 적은 글만 번역) · 자막 파일은 R2 tk/<사용자 id>/ 에 저장 → 글을 지우거나 탈퇴하면 함께 지워짐
+//   v704 🛡 World Shorts 영상 자동 검사 (크레딧 없음 · 운영 비용)
+//     { op:'vcheck', u:'/media/tk/<내 id>/….mp4', frames:[jpg dataURL 2~6장], title, cap } → { ok, pass } 또는 { blocked:true, error }
+//     · 제목 · 자막 글: 욕설 · 연락처 · 성적 · 불법촬영 낱말 검사 (ticket.js 와 같은 목록)
+//     · 장면: OpenAI omni-moderation(무료 검사)으로 성적 · 미성년자 성적 · 잔혹한 장면을 검사 — 키가 없으면 Claude 가 장면을 보고 판단
+//     · 걸리면 올린 영상 파일을 바로 지움 · 통과하면 30분짜리 통과표(pass) — 이게 있어야 게시판에 올라감 (ticket.js vidOk)
+//     · 검사를 못 하면(서비스 오류 · 장면을 못 뽑음) 올리지 않음 (안전한 쪽으로)
 //   v699 개인정보: 크레딧 기록(cf_spend 의 p_prompt)에 이용자가 쓴 글(질문 · 통역 문장 · 검색어 · 레슨 주제)을 남기지 않는다 — 기능 이름만
 //
 // · 사진(냉장고·메뉴판·꽃·간판 등)을 찍고 '세계 친구'를 고르면, AI 가 그 역할(일본 셰프·브라질 식물학자 …)로 한국어로 답한다
@@ -34,6 +43,7 @@
 // · 저장하지 않는다: 사진·대화는 서버에 남기지 않고 답만 만들어 돌려준다
 // · 크레딧: 질문 1번 0.5 · 사진 질문 1 (abroad.js 와 같은 cf_tr_take · cf_spend 방식) · AI 가 실패하면 돌려준다 — 결제·충전 코드는 건드리지 않음
 
+import { sexText, screenText, SCREEN_WHY, vidPass } from './ticket.js';   // v704 🛡 쇼츠 자동 검사 (같은 낱말 목록 · 통과표)
 const COST_Q = 5;       // 0.5 크레딧
 const COST_IMG = 10;    // 1 크레딧
 const IMG_MAX = 700000; // dataURL 글자 수 (화면이 1024px jpeg 로 줄여 보냄)
@@ -52,7 +62,7 @@ export async function onRequestPost(context) {
   let b = {};
   try { b = await context.request.json(); } catch { return json({ error: '잘못된 요청입니다' }, 400); }
   const op = b.op || 'lens';
-  if (!['lens', 'shop', 'say', 'sum', 'cover', 'contract', 'tutor', 'lesson', 'passport', 'memory'].includes(op)) return json({ error: '모르는 요청입니다' }, 400);
+  if (!['lens', 'shop', 'say', 'sum', 'cover', 'contract', 'tutor', 'lesson', 'passport', 'memory', 'subs', 'vcheck'].includes(op)) return json({ error: '모르는 요청입니다' }, 400);
   const user = await getUser(c, context.request);
   if (!user) return json({ error: '로그인이 필요합니다', login: true }, 401);
 
@@ -64,6 +74,8 @@ export async function onRequestPost(context) {
   if (op === 'lesson') return lesson(env, c, user, b);   /* v697 📚 World Learn AI 레슨 */
   if (op === 'passport') return passportCard(env, c, user, b);   /* v698 🛂 AI Passport 현지어 카드 */
   if (op === 'memory') return memoryAsk(env, c, user, b);   /* v702 🧠 World Memory 기억 모아 답하기 */
+  if (op === 'subs') return shortsSubs(env, c, user, b);   /* v703 🎬 World Shorts AI 자막 */
+  if (op === 'vcheck') return shortsCheck(env, c, user, b);   /* v704 🛡 World Shorts 영상 자동 검사 (무료) */
   const fk = FRIENDS[b.friend] ? b.friend : 'jp_chef';
   const f = FRIENDS[fk];
   const q = clean(b.q, 300);
@@ -133,6 +145,80 @@ async function summary(env, c, user, b) {
   } catch (e) {
     await rpc(c, 'cf_tr_add', { p_user: user.id, p_add: tenths }).catch(() => {});
     return json({ error: '요약하지 못했어요 · 크레딧은 돌려드렸어요' }, 500);
+  }
+}
+
+/* ── v704 🛡 World Shorts 영상 자동 검사 ── */
+const FRAME_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/;
+async function shortsCheck(env, c, user, b) {
+  const u = String(b.u || '');
+  const m = new RegExp('^/media/(tk/' + user.id + '/[a-z0-9-]{6,40}\\.(mp4|webm|mov))$').exec(u);
+  if (!m || !env.MEDIA) return json({ error: '검사할 영상을 찾지 못했어요' }, 400);
+  const key = m[1];
+  const drop = async (why) => { try { await env.MEDIA.delete(key); } catch {} return json({ ok: false, blocked: true, error: why }); };
+  const txt = clean(b.title, 80) + ' ' + clean(b.cap, 200);
+  if (sexText(txt)) return drop('성적인 내용 · 불법촬영 · 성매매와 관련된 말이 있어서 올리지 않았어요');
+  const sc = screenText(txt); if (sc) return drop(SCREEN_WHY[sc] || '올릴 수 없는 말이 있어요');
+  const frames = (Array.isArray(b.frames) ? b.frames : []).filter((f) => typeof f === 'string' && f.length < 400000 && FRAME_RE.test(f)).slice(0, 6);
+  if (frames.length < 2) return drop('영상 장면을 확인하지 못했어요 — mp4 영상으로 다시 골라 주세요');
+  if (!(await env.MEDIA.head(key))) return json({ error: '검사할 영상을 찾지 못했어요' }, 400);
+  let bad = '';
+  try { bad = await frameVerdict(env, frames); } catch (e) { return drop('지금은 영상 자동 검사를 할 수 없어서 올리지 않았어요 — 잠시 뒤 다시 올려 주세요'); }
+  if (bad) return drop(bad);
+  return json({ ok: true, pass: await vidPass(env, u) });
+}
+async function frameVerdict(env, frames) {
+  const W = { sexual: '성적인 장면', 'sexual/minors': '미성년자와 관련된 성적인 장면', 'violence/graphic': '잔혹한 장면', 'self-harm/graphic': '자해 장면' };
+  if (env.OPENAI_API_KEY) {
+    const rs = await Promise.all(frames.map(async (f) => {
+      const r = await fetch('https://api.openai.com/v1/moderations', { method: 'POST', headers: { Authorization: 'Bearer ' + env.OPENAI_API_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'omni-moderation-latest', input: [{ type: 'image_url', image_url: { url: f } }] }), signal: AbortSignal.timeout(20000) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.results || !j.results[0]) throw new Error('moderation ' + r.status);
+      return j.results[0];
+    }));
+    for (const x of rs) {
+      const cat = x.categories || {}, sc = x.category_scores || {};
+      for (const k of Object.keys(W)) if (cat[k] || (sc[k] || 0) > (k === 'sexual/minors' ? 0.2 : 0.5)) return W[k] + '이(가) 보여서 올리지 않았어요';
+    }
+    return '';
+  }
+  const sys = 'You are a strict content safety checker for a public short-video board. Look at the video frame. Answer JSON only: {"sexual":false,"minor_sexual":false,"gore":false}. sexual = nudity or sexual activity or sexualized focus on private parts. minor_sexual = any sexual or nude content that may involve a minor. gore = graphic blood, injury or dead bodies.';
+  for (const f of frames.slice(0, 3)) {
+    const o = await ai(env, sys, [], 'Check this frame.', f);
+    if (o.minor_sexual) return W['sexual/minors'] + '이(가) 보여서 올리지 않았어요';
+    if (o.sexual) return W.sexual + '이(가) 보여서 올리지 않았어요';
+    if (o.gore) return W['violence/graphic'] + '이(가) 보여서 올리지 않았어요';
+  }
+  return '';
+}
+
+/* ── v703 🎬 World Shorts 자막 ── */
+async function shortsSubs(env, c, user, b) {
+  const from = VLANG[b.from] ? b.from : 'KO';
+  const text = clean(b.text, 200);
+  if (text.length < 2) return json({ error: '영상에서 하는 말을 적어 주세요' });
+  if (sexText(text) || screenText(text)) return json({ error: sexText(text) ? '성적인 내용 · 불법촬영 · 성매매와 관련된 말은 자막으로 만들 수 없어요' : SCREEN_WHY[screenText(text)] || '올릴 수 없는 말이 있어요' });   // v704 🛡
+  if (!env.MEDIA) return json({ error: '파일 저장소(R2)가 연결돼 있지 않습니다' }, 500);
+  const tenths = COST_Q;
+  const paid = await charge(env, user.id, tenths, '[World Shorts] AI 자막').catch(() => ({ ok: false }));
+  if (!paid.ok) return json({ error: `크레딧이 부족합니다 (자막 ${tenths / 10}크레딧)`, needCredit: true });
+  try {
+    const codes = Object.keys(VLANG).filter((k) => k !== from);
+    const sys = [
+      `Translate the short video caption from ${VLANG[from]} into each of these languages: ${codes.map((k) => k + '=' + VLANG[k]).join(', ')}.`,
+      'Keep meaning, names and numbers exactly. Natural, short subtitle style. Do not add anything.',
+      'Answer with one JSON object only, keys are the language codes: {"EN":"",...}',
+    ].join('\n');
+    const o = await ai(env, sys, [], text, '');
+    const t = {}; t[from] = text;
+    codes.forEach((k) => { const v = clean(o && o[k], 400); if (v) t[k] = v; });
+    const a = new Uint8Array(8); crypto.getRandomValues(a);
+    const key = `tk/${user.id}/sub-${Date.now().toString(36)}-${Array.from(a, (x) => (x % 36).toString(36)).join('')}.json`;
+    await env.MEDIA.put(key, JSON.stringify({ from, t }), { httpMetadata: { contentType: 'application/json; charset=utf-8' } });
+    return json({ ok: true, u: '/media/' + key, t, cost: tenths / 10 });
+  } catch (e) {
+    await rpc(c, 'cf_tr_add', { p_user: user.id, p_add: tenths }).catch(() => {});
+    return json({ error: '자막을 만들지 못했어요 · 크레딧은 돌려드렸어요' }, 500);
   }
 }
 

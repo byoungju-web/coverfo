@@ -31,7 +31,8 @@
 //   · 결제·크레딧 코드는 건드리지 않음 (댓글은 무료)
 
 const PAGE = 30, HIDE_AT = 3, MAX_LEN = 120, GAP_SEC = 20, MAX_DAY = 30;
-const BOARDS = ['ticket', 'fan', 'home1', 'due', 'brag', 'short', 'ootd', 'meme', 'taste', 'roulette', 'duet', 'cheer', 'room', 'playlist', 'kortrip', 'world', 'wtask', 'wshop', 'wlearn', 'wmemory'];
+const BOARDS = ['ticket', 'fan', 'home1', 'due', 'brag', 'short', 'ootd', 'meme', 'taste', 'roulette', 'duet', 'cheer', 'room', 'playlist', 'kortrip', 'world', 'wtask', 'wshop', 'wlearn', 'wmemory', 'wlive'];
+// v703 🎬 board=wlive World Shorts (/world/live/) — 짧은 영상 + 올린 사람이 적은 말의 AI 자막(json) · 글은 '[KO] 제목' · 신고 3번이면 숨김
 // v702 🧠 board=wmemory World Memory (/world/memory/) — '[나라 · 주제 · ★별점] 장소 · 팁' 한 줄 · 다녀온 사람의 기억 · 연락처·링크·판매 막기 그대로
 // v697 📚 board=wlearn World Learn 언어 교환 친구 찾기 (/world/learn/) — '가르칠 언어 · 배울 언어 · 한 줄 소개' · 연락처·링크·돈 막기 그대로 (댓글로만 이야기)
 // v695 🛍 board=wshop World Shop 같이 사기 제안 (/world/shop/) — 사고 싶은 물건을 올리고 ♥ = '나도 살래' 관심 표시 · 돈·주문·대행 없음 · 판매·연락처·링크·계좌 막기 그대로
@@ -44,10 +45,34 @@ const WORLD = 'world', TOPICS = ['fashion', 'room', 'food', 'view', 'talent'];
 function topicOf(v) { return TOPICS.includes(String(v || '')) ? String(v) : ''; }
 const PHOTO = new Set(['ootd', 'room', 'brag', 'world', 'roulette', 'kortrip', 'meme']);   // v657 📷 사진 올리는 게시판 (최대 5장)
 const MAX_PHOTOS = 5, MAX_IMG = 6 * 1024 * 1024, REPLY_GAP_SEC = 8;
-function mediaOf(v, uid) {   // 이 사람이 방금 올린 사진 주소만 받음
+function mediaOf(v, uid, board) {   // 이 사람이 방금 올린 사진 주소만 받음
   if (!Array.isArray(v)) return [];
+  if (VIDEO.has(board)) {   /* v703 🎬 쇼츠: 영상 1개 + AI 자막 파일(json) 1개 */
+    const vr = new RegExp('^/media/tk/' + uid + '/[a-z0-9-]{6,40}\\.(mp4|webm|mov)$'), jr = new RegExp('^/media/tk/' + uid + '/sub-[a-z0-9-]{6,40}\\.json$');
+    const a = v.map((x) => String(x || ''));
+    return [a.find((x) => vr.test(x)), a.find((x) => jr.test(x))].filter(Boolean);
+  }
   const re = new RegExp('^/media/tk/' + uid + '/[a-z0-9-]{6,40}\\.(jpg|webp)$');
   return v.map((x) => String(x || '')).filter((x) => re.test(x)).slice(0, MAX_PHOTOS);
+}
+/* v703 🎬 board=wlive World Shorts — 60초 안쪽 영상 1개(30MB까지) · 하루 5개까지 · 영상이 꼭 있어야 글이 올라감 */
+const VIDEO = new Set(['wlive']), MAX_VID = 30 * 1024 * 1024, MAX_VID_DAY = 5;
+const VID_EXT = { 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov' };
+/* v704 🛡 쇼츠 자동 차단 — ① 제목 · 자막 글의 성적 · 불법촬영 · 성매매 낱말 막기  ② 영상 장면을 AI 가 검사해 통과한 영상만 올림 (functions/api/world.js op=vcheck)
+   · 통과표(pass) = 서버만 아는 키로 서명한 '영상 주소 + 만료 시각' (30분) — 화면이 지어낼 수 없음 */
+const SEX_SUB = ['몰카', '몰래카메라', '몰래 카메라', '도촬', '불법촬영', '불법 촬영', '불촬', '유출영상', '유출 영상', '야동', '19금', '성인방송', '벗방', '노출방', '몸캠', '섹스', '섹시댄스 노출', '자위', '야한', '음란', '포르노', 'porn', 'porno', 'xxx', 'nsfw', 'onlyfans', '온리팬스', '지인능욕', '능욕', '딥페이크', '딥페', '지인합성', 'n번방', '조건만남', '원나잇', '성매매', '스폰서 구함', '룸살롱', '노출사진', '나체', '누드', 'nude', 'sex'];
+const SEX_WHY = '성적인 내용 · 불법촬영 · 성매매와 관련된 말은 올릴 수 없어요';
+export function sexText(t) { const s = norm(t), q = squeeze(t), w = words(t); return SEX_SUB.some((x) => (/^[a-z]+$/.test(x) ? w.includes(x) : s.includes(x) || q.includes(squeeze(x)))); }
+async function vidSig(env, msg) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(String(env.SUPABASE_SERVICE_ROLE_KEY || '') + ':wlive-pass'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const s = await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(msg));
+  return Array.from(new Uint8Array(s), (x) => x.toString(16).padStart(2, '0')).join('').slice(0, 40);
+}
+export async function vidPass(env, u) { const exp = Date.now() + 30 * 60e3; return exp + '.' + (await vidSig(env, u + '|' + exp)); }
+async function vidOk(env, u, pass) {
+  const m = /^(\d{12,14})\.([0-9a-f]{40})$/.exec(String(pass || ''));
+  if (!u || !m || +m[1] < Date.now() || !env.SUPABASE_SERVICE_ROLE_KEY) return false;
+  return (await vidSig(env, u + '|' + m[1])) === m[2];
 }
 function rand(n) { const a = new Uint8Array(n); crypto.getRandomValues(a); return Array.from(a, (x) => (x % 36).toString(36)).join(''); }
 const ANYLANG = new Set(['kortrip']);   // v645 ✈️ 한국 여행 후기 — 한국에 온 외국인이 쓰므로 접속 나라 언어 대신 어느 언어든(욕설·부정적인 말·판매 막기는 그대로)
@@ -208,7 +233,13 @@ export async function onRequestPost(context) {
       if (!par) return json({ error: '없거나 내려간 글이에요' }, 404);
       b.board = par.board;
     }
-    const media = pid || !PHOTO.has(boardOf(b.board)) ? [] : mediaOf(b.media, uid);
+    const media = pid || !(PHOTO.has(boardOf(b.board)) || VIDEO.has(boardOf(b.board))) ? [] : mediaOf(b.media, uid, boardOf(b.board));
+    if (!pid && VIDEO.has(boardOf(b.board)) && !media.some((u) => /\.(mp4|webm|mov)$/.test(u))) return json({ error: '영상을 먼저 올려 주세요' }, 400);   // v703
+    if (!pid && VIDEO.has(boardOf(b.board))) {   /* v704 🛡 자동 검사를 통과한 영상만 (서버가 만든 통과표 확인) · 제목의 성적 · 불법촬영 낱말 막기 */
+      const vu = media.find((u) => /\.(mp4|webm|mov)$/.test(u));
+      if (!(await vidOk(env, vu, b.pass))) return json({ error: '영상 자동 검사를 먼저 통과해야 올릴 수 있어요' }, 400);
+      if (sexText(b.body)) return json({ error: SEX_WHY }, 400);
+    }
     const body = cleanText(b.body, MAX_LEN + 1);
     if (!body && !media.length) return json({ error: pid ? '댓글을 적어 주세요' : '사진이나 글을 넣어 주세요' }, 400);
     if (body.length > MAX_LEN) return json({ error: `${MAX_LEN}글자까지 쓸 수 있어요` }, 400);
@@ -264,14 +295,16 @@ export async function onRequestPost(context) {
 
   if (op === 'report') {
     const id = num(b.id); if (!id) return json({ error: 'id 가 없습니다' }, 400);
-    const row = ((await get(c, `cf_ticket_comments?id=eq.${id}&select=id,user_id`)) || [])[0];
+    const row = ((await get(c, `cf_ticket_comments?id=eq.${id}&select=id,user_id,board`)) || [])[0];
     if (!row) return json({ error: '없는 댓글이에요' }, 404);
     if (row.user_id === uid) return json({ error: '내 댓글은 신고할 수 없어요' }, 400);
+    /* v704 🛡 쇼츠를 '불법 · 성적인 영상'으로 신고하면 1번만으로 바로 숨김 (관리자가 확인할 때까지) */
+    const urgent = VIDEO.has(row.board) && /불법|성적/.test(String(b.reason || ''));
     await fetch(`${c.url}/rest/v1/cf_ticket_reports`, { method: 'POST', headers: hdr(c, { Prefer: 'resolution=ignore-duplicates,return=minimal' }), body: JSON.stringify({ comment_id: id, user_id: uid, reason: clean(b.reason, 40) }) });
     const n = await count(c, `cf_ticket_reports?comment_id=eq.${id}`);
-    const upd = { reports: n }; if (n >= HIDE_AT) upd.status = 'hidden';
+    const upd = { reports: n }; if (n >= HIDE_AT || urgent) upd.status = 'hidden';
     await patch(c, `cf_ticket_comments?id=eq.${id}&status=neq.removed`, upd);
-    return json({ ok: true, hidden: n >= HIDE_AT });
+    return json({ ok: true, hidden: n >= HIDE_AT || urgent });
   }
 
   return json({ error: '알 수 없는 요청입니다' }, 400);
@@ -310,8 +343,21 @@ export async function onRequestPut(context) {
   if (!p) return json({ error: '닉네임을 먼저 정해 주세요', profile: true }, 403);
   if (!p.age_ok) return json({ error: '만 14세 미만은 사진을 올릴 수 없어요', age: true }, 403);
   const board = boardOf(new URL(request.url).searchParams.get('board'));
-  if (!PHOTO.has(board)) return json({ error: '이 게시판은 사진을 올리지 않아요' }, 400);
   const ct = String(request.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
+  if (VIDEO.has(board)) {   /* v703 🎬 쇼츠 영상 올리기 */
+    const vx = VID_EXT[ct]; if (!vx) return json({ error: '영상(mp4 · webm · mov)만 올릴 수 있어요' }, 415);
+    const vl = Number(request.headers.get('Content-Length') || 0);
+    if (vl && vl > MAX_VID) return json({ error: '영상이 너무 커요 (30MB까지)' }, 413);
+    const vday = new Date(Date.now() - 864e5).toISOString();
+    if ((await count(c, `cf_ticket_comments?user_id=eq.${uid}&board=eq.${board}&parent_id=is.null&created_at=gte.${vday}`)) >= MAX_VID_DAY) return json({ error: `쇼츠는 하루 ${MAX_VID_DAY}개까지 올릴 수 있어요` }, 429);
+    const vb = await request.arrayBuffer();
+    if (!vb.byteLength) return json({ error: '빈 파일이에요' }, 400);
+    if (vb.byteLength > MAX_VID) return json({ error: '영상이 너무 커요 (30MB까지)' }, 413);
+    const vk = `tk/${uid}/${Date.now().toString(36)}-${rand(8)}.${vx}`;
+    await env.MEDIA.put(vk, vb, { httpMetadata: { contentType: ct } });
+    return json({ ok: true, u: '/media/' + vk });
+  }
+  if (!PHOTO.has(board)) return json({ error: '이 게시판은 사진을 올리지 않아요' }, 400);
   const ext = ct === 'image/jpeg' ? 'jpg' : ct === 'image/webp' ? 'webp' : '';
   if (!ext) return json({ error: '사진(jpg)만 올릴 수 있어요' }, 415);
   const len = Number(request.headers.get('Content-Length') || 0);
@@ -337,7 +383,7 @@ const BOARD_PAGE = {
   ticket: ['/ticket/', '🎟️ 티켓팅'], fan: ['/fan/', '💜 덕질'], home1: ['/home1/', '🏠 첫 자취'], due: ['/due/', '⏰ 마감'],
   brag: ['/brag/', '🏆 자랑 배틀'], short: ['/short/', '🎬 숏폼'], ootd: ['/ootd/', '👗 코디 배틀'], meme: ['/meme/', '😂 밈'],
   taste: ['/taste/', '🍇 취향 친구'], roulette: ['/roulette/', '🎡 챌린지 룰렛'], duet: ['/duet/', '🎤 듀엣'], cheer: ['/cheer/', '💌 익명 응원'],
-  room: ['/room/', '🛋️ 방 자랑'], playlist: ['/playlist/', '🎧 플레이리스트'], kortrip: ['/kortrip/', '🇰🇷 Korea trip'], world: ['/world-battle/', '🌍 세계 배틀'], wtask: ['/world/task/', '🤝 World Task'], wshop: ['/world/shop/', '🛍 World Shop'], wlearn: ['/world/learn/', '📚 World Learn'], wmemory: ['/world/memory/', '🧠 World Memory'],
+  room: ['/room/', '🛋️ 방 자랑'], playlist: ['/playlist/', '🎧 플레이리스트'], kortrip: ['/kortrip/', '🇰🇷 Korea trip'], world: ['/world-battle/', '🌍 세계 배틀'], wtask: ['/world/task/', '🤝 World Task'], wshop: ['/world/shop/', '🛍 World Shop'], wlearn: ['/world/learn/', '📚 World Learn'], wmemory: ['/world/memory/', '🧠 World Memory'], wlive: ['/world/live/', '🎬 World Shorts'],
 };
 async function notify(c, owner, me, board, what) {
   try {
