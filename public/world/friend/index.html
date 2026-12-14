@@ -106,7 +106,7 @@ footer{padding:0 12px 96px;text-align:center;font-size:11px;color:var(--muted)}
 <body>
 <div class="app">
   <header>
-    <div class="top"><button type="button" class="lg" data-tab="home" aria-label="home">C</button><div class="tt"><b>coverfo</b><small>💌 World Friend</small></div><button type="button" class="lb" id="lb">🌐</button><button type="button" class="xb" id="x" aria-label="close"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+    <div class="top"><button type="button" class="lg" data-tab="home" aria-label="home">C</button><div class="tt"><b>coverfo</b><small>💌 World Friend</small></div><button type="button" class="xb" id="x" aria-label="close"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
   </header>
   <main>
     <section id="pHome"></section>
@@ -146,7 +146,7 @@ footer{padding:0 12px 96px;text-align:center;font-size:11px;color:var(--muted)}
   function ls(k,d){ try{ var v=localStorage.getItem(k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); return true; }catch(e){ return false; } }
   var nl=String(navigator.language||"ko").slice(0,2).toLowerCase();
-  var U=ls("cf_wf_ui",null); if(!T[U]) U=nl==="ko"?"ko":nl==="ja"?"ja":"en";
+  var U="ko";   /* v722 화면 언어 단추 없앰 — 홈과 같은 말로 cf-ui-lang.js 가 자동 번역 (원문은 한국어) */
   var CL=ls("cf_wf_lang",null); if(!LM[CL]){ CL=nl.toUpperCase(); if(!LM[CL]) CL="EN"; }
   function t(k){ return T[U][k]!=null?T[U][k]:(T.ko[k]||k); }
   function fn(x){ return x.n[U]||x.n.en; }
@@ -170,7 +170,7 @@ footer{padding:0 12px 96px;text-align:center;font-size:11px;color:var(--muted)}
   if(S.joinCode) S.tab="rooms";
 
   /* ── 공통 그리기 ── */
-  function drawChrome(){ document.documentElement.lang=U; $("lb").textContent="🌐 "+(U==="ko"?"한국어":U==="en"?"English":"日本語");
+  function drawChrome(){ document.documentElement.lang=U;
     $("tabs").innerHTML=[["home","🏠"],["rooms","👫"],["pals","🤖"],["me","👤"]].map(function(x){ return '<button type="button" data-tab="'+x[0]+'"'+(S.tab===x[0]?' class="on" aria-current="page"':'')+'><span>'+x[1]+'</span>'+esc(t(x[0]))+'</button>'; }).join("");
     ["Home","Rooms","Pals","Me"].forEach(function(n){ $("p"+n).hidden=S.tab!==n.toLowerCase(); }); }
   function langOpts(sel){ return LG.map(function(l){ return '<option value="'+l[0]+'"'+(l[0]===sel?" selected":"")+'>'+l[1]+' '+l[2]+'</option>'; }).join(""); }
@@ -219,7 +219,7 @@ footer{padding:0 12px 96px;text-align:center;font-size:11px;color:var(--muted)}
     if(!d){ $("pRooms").innerHTML='<div class="rh"><button type="button" class="bkb" id="rBack">‹</button><div><b>…</b></div></div>'+(S.rmsg?'<p class="msg no">'+esc(S.rmsg)+'</p>':'<p class="sub">…</p>'); return; }
     var h='<div class="rh"><button type="button" class="bkb" id="rBack" aria-label="back">‹</button><div><b>'+esc(d.room.title)+'</b><small>'+d.members.length+'/6 · '+esc(memLine(d.members))+'</small></div><button type="button" class="mn" id="rMenu">'+esc(t("menu"))+'</button></div>'
       +'<div class="inv"><button type="button" class="by" id="rShare">💌 '+esc(t("share"))+'</button><button type="button" class="bw" id="rCopy">'+esc(d.room.code)+' · '+esc(t("copy"))+'</button></div>'
-      +'<div class="chat" id="chat"><p class="c">ⓘ '+esc(t("real"))+'<br>'+esc(t("cost"))+'</p>'+R.msgs.map(bubble).join("")+(R.pending?'<div class="bu wait">'+esc(R.pending)+'</div>':'')+'</div>'
+      +'<div class="chat" id="chat"><p class="c">ⓘ '+esc(t("real"))+'<br>'+esc(t("cost"))+'</p><div data-cf-noui="1" style="display:contents">'+R.msgs.map(bubble).join("")+'</div>'+(R.pending?'<div class="bu wait">'+esc(R.pending)+'</div>':'')+'</div>'
       +'<div class="helper"><b>'+esc(t("helper"))+'</b><small>'+esc(t("helperS"))+'</small><small>✍️ '+esc(t("helperQ"))+'</small><div class="hs">'+F.map(function(x){ return '<button type="button" data-help="'+x.k+'"'+(R.busy?" disabled":"")+'>'+x.e+' '+x.f+' '+esc(fn(x))+'</button>'; }).join("")+'</div></div>'
       +(R.img?'<div class="pv"><img src="'+R.img+'" alt=""><span>'+esc(t("photoCap"))+'</span><button type="button" id="pvX" aria-label="x">✕</button></div>':'')
       +'<form class="bar" id="rForm"><label for="fImg" aria-label="'+esc(t("photoSend"))+'">📷</label><input class="t" id="rIn" maxlength="300" placeholder="'+esc(R.img?t("photoCap"):t("say"))+'" autocomplete="off"><button type="submit" aria-label="send"'+(R.busy?" disabled":"")+'>➤</button></form>'
@@ -278,7 +278,7 @@ footer{padding:0 12px 96px;text-align:center;font-size:11px;color:var(--muted)}
   /* ── 내 정보 ── */
   function drawMe(){ $("pMe").innerHTML='<h1 style="font-size:28px">👤 '+esc(t("me"))+'</h1>'
     +(S.me&&S.me.login&&S.me.nick?'<div class="dk" style="display:flex;align-items:center;gap:12px"><span style="font-size:30px">🌍</span><div><b style="font-size:17px">'+esc(S.me.nick)+'</b><p class="s" style="margin:2px 0 0">👫 '+((S.rooms||[]).length)+' · 🤖 '+S.pals.length+'</p></div></div>':'')
-    +'<div class="box"><b>🌐 '+esc(t("uiLang"))+'</b><div class="l3">'+[["ko","한국어"],["en","English"],["ja","日本語"]].map(function(x){ return '<button type="button" data-ui="'+x[0]+'"'+(U===x[0]?' class="on"':'')+'>'+x[1]+'</button>'; }).join("")+'</div><label class="fl">💬 '+esc(t("chatLang"))+'</label><select class="in" id="clSel">'+langOpts(CL)+'</select></div>'
+    +'<div class="box"><label class="fl" style="margin-top:0">💬 '+esc(t("chatLang"))+'</label><select class="in" id="clSel">'+langOpts(CL)+'</select></div>'
     +'<div class="box"><b>💳 '+esc(t("costT"))+'</b><p class="sub">'+esc(t("costB"))+'</p></div>'
     +'<div class="box"><b>🛡 '+esc(t("rules"))+'</b><ol class="rl"><li>'+esc(t("r1"))+'</li><li>'+esc(t("r2"))+'</li><li>'+esc(t("r3"))+'</li><li>'+esc(t("r4"))+'</li><li>'+esc(t("r5"))+'</li></ol></div>'; }
 
@@ -333,8 +333,6 @@ footer{padding:0 12px 96px;text-align:center;font-size:11px;color:var(--muted)}
     if(b.hasAttribute("data-pog")){ R.showO["p"+b.getAttribute("data-pog")]=1; drawPals(); return; }
     if(b.hasAttribute("data-tts")){ var pp=S.pals.filter(function(z){ return z.id===S.pal; })[0], mm=pp&&pp.hist[+b.getAttribute("data-tts")], fx=pp&&FK[pp.fk]; if(!mm||!fx) return; try{ speechSynthesis.cancel(); var ut=new SpeechSynthesisUtterance(mm.o); ut.lang=fx.tts; ut.rate=.95; speechSynthesis.speak(ut); }catch(er){} return; }
     /* 내 정보 */
-    if(b.hasAttribute("data-ui")){ U=b.getAttribute("data-ui"); lsSet("cf_wf_ui",U); draw(); return; }
-    if(id==="lb"){ U=U==="ko"?"en":U==="en"?"ja":"ko"; lsSet("cf_wf_ui",U); draw(); return; }
     if(id==="x"){ stopPoll(); try{ if(window.parent!==window&&window.parent.cfPageClose&&history.length<=1){ window.parent.cfPageClose(); return; } }catch(er){} if(history.length>1) history.back(); else location.href="/world/"; return; }
   });
   $("sheet").addEventListener("click",function(e){ if(e.target.id==="sheet") shClose(); });
@@ -344,5 +342,6 @@ footer{padding:0 12px 96px;text-align:center;font-size:11px;color:var(--muted)}
   loadMe().then(function(){ draw(); return loadRooms(); }).then(function(){ draw(); });
 })();
 </script>
+<script src="/cf-ui-lang.js?v=12"></script>   <!-- v722 🌐 홈과 같은 화면 언어로 자동 번역 (설정·🌐 에서 고른 말 · 자동이면 시간대) -->
 </body>
 </html>
