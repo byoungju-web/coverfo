@@ -135,6 +135,7 @@
     ["park",/주차|parking|car\s*park|駐車場|停车场|停車場|ที่จอดรถ|bãi\s*đỗ|parkir|estacionamiento|stationnement|parkplatz|otopark|парковк|موقف|पार्किंग/i],
     ["mart",/편의점|마트|슈퍼|convenience|supermarket|grocery|コンビニ|スーパー|便利店|便利商店|超市|ร้านสะดวกซื้อ|ซูเปอร์|tiện\s*lợi|siêu\s*thị|minimarket|supermercado|supermarch|supermarkt|market|магазин|سوبرماركت|सुपरमार्केट/i],
     ["cafe",/카페|커피|cafe|café|coffee|カフェ|喫茶|咖啡|คาเฟ่|กาแฟ|cà\s*phê|kopi|cafetería|kaffee|kahve|кофе|кафе|مقهى|कैफे/i],
+    ["event",/축제|행사|공연|콘서트|events?\b|festival|concert|show\s*tonight|イベント|祭り|ライブ|コンサート|活动|活動|节日|節慶|演唱会|演唱會|เทศกาล|คอนเสิร์ต|sự\s*kiện|lễ\s*hội|acara|konser|evento|concierto|événement|concert|veranstaltung|konzert|etkinlik|фестивал|концерт|فعالية|مهرجان|उत्सव|कार्यक्रम/i],
     ["spot",/가볼|명소|관광|볼거리|attraction|sightseeing|sights|things\s*to\s*do|観光|名所|景点|景點|ที่เที่ยว|địa\s*điểm|tham\s*quan|wisata|turismo|tourist|sehensw|turistik|достопримеч|معالم|पर्यटन/i],
     ["food",/맛집|식당|음식점|밥집|restaurant|food|\beat\b|レストラン|飲食|ご飯|グルメ|餐厅|餐廳|美食|饭店|好吃|吃的|食べ|ร้านอาหาร|nhà\s*hàng|quán\s*ăn|makan|restoran|comida|restaurante|essen|ristorante|lokanta|ресторан|еда|مطعم|रेस्टोरेंट|खाना/i]
   ];

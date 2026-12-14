@@ -1,7 +1,8 @@
 // functions/api/near-world.js — coverfo 📍 내주변 (해외) · v723 → v724 (2026-12-14: 공식 안내 나라·도시 늘림 · 제재 대상 나라 제외)
 // © 2026 coverfo All Rights Reserved
 //
-//   POST /api/near-world  { kind, x?, y?, lang? }   (로그인 필요 — 장소 검색 비용 때문에)
+//   POST /api/near-world  { kind, x?, y?, lang?, cc?, city? }   (로그인 필요 — 장소 검색 비용 때문에)
+//     v725 kind 'event': 🎪 행사·축제 — Ticketmaster(비밀값 TICKETMASTER_KEY) + 공식 관광청 행사 안내 · cc·city 는 화면이 방금 받은 나라·도시
 //     kind: food 맛집 · cafe 카페 · spot 가볼 만한 곳 · pharm 약국 · hosp 병원 · mart 마트·편의점 · atm ATM·은행 · gas 주유소 · park 주차장
 //     x·y: 휴대폰 위치(경도·위도). 없으면 접속 위치(Cloudflare 가 알려 주는 도시 좌표 · approx:true)
 //   → { ok, kind, approx, area:{ country, countryName, city, label }, items:[…], links:[{t,u,k}], src:'google' }
@@ -149,6 +150,7 @@ export async function onRequestPost(context) {
   const ipc = String((request.cf && request.cf.country) || '').toUpperCase();
   if (approx && BLOCK.has(ipc)) return json(blocked(ipc));
   const lg = String(b.lang || 'ko'), lang = LANGS[lg] || LANGS[lg.split('-')[0]] || (lg === 'tw' ? 'zh-TW' : 'en');
+  if (b.kind === 'event') return json(await events(env, b, request, x, y, approx));   /* v725 🎪 행사·축제 */
   try {
     const r = await fetch('https://places.googleapis.com/v1/places:searchNearby', {
       method: 'POST',
@@ -216,6 +218,78 @@ function linksOf(area, kind, x, y) {
   const o = OFFICIAL[area.country];
   if (o && o[1]) { out.push({ k: 'country', t: o[0], u: o[1] }); if (o[2] && !(cc && cc[4])) out.push({ k: 'event', t: o[0] + ' · 행사·축제', u: o[2] }); }
   return out;
+}
+/* ── v725 🎪 행사·축제 (3단계) ──
+   · 비밀값 TICKETMASTER_KEY 가 있으면 Ticketmaster Discovery API(무료 키 · 하루 5,000번)로 내 주변 30일 안 행사를 날짜 순으로
+     (사용자가 누를 때만 부르고 저장하지 않음 · 취소된 행사는 뺌 · 출처 Ticketmaster 표시 · 표 사기는 Ticketmaster 화면으로)
+   · 키가 없거나 그 나라 행사가 없으면: 나라·도시 공식 관광청 행사 안내 + Google 검색 링크만 (지어낸 행사 없음) */
+async function events(env, b, request, x, y, approx) {
+  let cc = String(b.cc || '').toUpperCase();
+  if (!/^[A-Z]{2}$/.test(cc)) cc = String((request.cf && request.cf.country) || '').toUpperCase();
+  if (!/^[A-Z]{2}$/.test(cc)) cc = '';
+  if (BLOCK.has(cc)) return blocked(cc);
+  const city = str(b.city, 40), countryName = CNAME[cc] || cc;
+  const area = { country: cc, countryName, city, admin: str(b.admin, 40), label: [city, countryName].filter(Boolean).join(', ') };
+  const links = eventLinks(area);
+  const tk = String(env.TICKETMASTER_KEY || '').trim();
+  let items = [];
+  if (tk) {
+    const fmt = (d) => d.toISOString().slice(0, 19) + 'Z';
+    const u = 'https://app.ticketmaster.com/discovery/v2/events.json?apikey=' + encodeURIComponent(tk) + '&geoPoint=' + geohash(y, x, 6) +
+      '&radius=' + (approx ? 50 : 30) + '&unit=km&size=40&sort=date,asc&startDateTime=' + fmt(new Date()) + '&endDateTime=' + fmt(new Date(Date.now() + 30 * 864e5)) + '&locale=*';
+    try {
+      const r = await fetch(u, { signal: AbortSignal.timeout(10000) });
+      const d = r.ok ? await r.json().catch(() => ({})) : {};
+      const evs = d && d._embedded && Array.isArray(d._embedded.events) ? d._embedded.events : [];
+      const seen = new Set();
+      for (const e of evs) {
+        const st = String((e.dates && e.dates.status && e.dates.status.code) || '');
+        if (st === 'canceled' || st === 'cancelled') continue;
+        const url = String(e.url || '');
+        let host = ''; try { host = new URL(url).hostname; } catch {}
+        if (!/^https:/.test(url) || !/(^|\.)(ticketmaster|livenation|universe|frontgatetickets)\.[a-z.]+$/.test(host)) continue;
+        const s0 = (e.dates && e.dates.start) || {}, v = (e._embedded && Array.isArray(e._embedded.venues) && e._embedded.venues[0]) || {};
+        const lat = Number(v.location && v.location.latitude), lng = Number(v.location && v.location.longitude);
+        const lt = typeof s0.localTime === 'string' ? s0.localTime.slice(0, 5) : (s0.localTime && isFinite(s0.localTime.hourOfDay) ? String(s0.localTime.hourOfDay).padStart(2, '0') + ':' + String(s0.localTime.minuteOfHour || 0).padStart(2, '0') : '');
+        const seg = str(e.classifications && e.classifications[0] && e.classifications[0].segment && e.classifications[0].segment.name, 30);
+        const it = {
+          name: str(e.name, 100), date: /^\d{4}-\d{2}-\d{2}$/.test(s0.localDate || '') ? s0.localDate : '',
+          time: s0.timeTBA || s0.noSpecificTime ? '' : /^\d{2}:\d{2}$/.test(lt) ? lt : '',
+          status: st === 'postponed' || st === 'rescheduled' ? st : '',
+          cat: seg === 'Undefined' ? '' : seg, venue: str(v.name, 80), addr: str([v.address && v.address.line1, v.city && v.city.name].filter(Boolean).join(', '), 120),
+          lat: isFinite(lat) ? lat : null, lng: isFinite(lng) ? lng : null, url,
+        };
+        it.dist = it.lat != null && it.lng != null ? Math.round(km(y, x, it.lat, it.lng) * 1000) : null;
+        const key = it.name + '|' + it.date;
+        if (!it.name || seen.has(key)) continue;
+        seen.add(key); items.push(it);
+        if (items.length >= 20) break;
+      }
+    } catch { items = []; }
+  }
+  return { ok: true, kind: 'event', approx, area, items, links, src: tk ? 'ticketmaster' : '', setup: !tk };
+}
+function eventLinks(area) {
+  const out = [];
+  const cc = CITY.find((c) => c[1] === area.country && (c[0].test(String(area.city || '').trim()) || c[0].test(String(area.admin || '').trim())));
+  const o = OFFICIAL[area.country];
+  if (cc && cc[4]) out.push({ k: 'event', t: cc[2] + ' · 행사·축제', u: cc[4] });
+  if (o && o[2]) out.push({ k: 'event', t: o[0] + ' · 행사·축제', u: o[2] });
+  if (cc) out.push({ k: 'city', t: cc[2], u: cc[3] });
+  if (o && o[1]) out.push({ k: 'country', t: o[0], u: o[1] });
+  const where = area.city || area.countryName || '';
+  out.push({ k: 'google', t: 'Google에서 ' + (where ? where + ' ' : '') + '이번 주 행사 찾기', u: 'https://www.google.com/search?q=' + encodeURIComponent((where ? where + ' ' : '') + 'events this week') });
+  return out;
+}
+function geohash(lat, lng, n) {
+  const B = '0123456789bcdefghjkmnpqrstuvwxyz'; let la = [-90, 90], lo = [-180, 180], h = '', bit = 0, ch = 0, even = true;
+  while (h.length < n) {
+    const r = even ? lo : la, v = even ? lng : lat, mid = (r[0] + r[1]) / 2;
+    if (v >= mid) { ch = (ch << 1) | 1; r[0] = mid; } else { ch = ch << 1; r[1] = mid; }
+    even = !even;
+    if (++bit === 5) { h += B[ch]; bit = 0; ch = 0; }
+  }
+  return h;
 }
 function blocked(cc) { return { ok: false, blocked: true, area: { country: cc, countryName: CNAME[cc] || cc, city: '', label: CNAME[cc] || cc }, note: '이 나라에서는 내주변 장소 안내를 제공하지 않아요 (제재 대상 나라)' }; }
 function inKorea(x, y) { return x > 124 && x < 132 && y > 33 && y < 39.5 && !(x < 126 && y > 38); }
