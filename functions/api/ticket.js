@@ -30,8 +30,14 @@
 //   · 필요한 것: sql/cf_ticket.sql 1회 실행 · SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY (이미 있음)
 //   · 결제·크레딧 코드는 건드리지 않음 (댓글은 무료)
 
+import { charge as wCharge, rpc as wRpc, sb as wSb, frameVerdict } from './world.js';   // v729 🧳 영상 1크레딧 · 사진 자동 검사 (world.js 와 같은 함수)
 const PAGE = 30, HIDE_AT = 3, MAX_LEN = 120, GAP_SEC = 20, MAX_DAY = 30;
-const BOARDS = ['ticket', 'fan', 'home1', 'due', 'brag', 'short', 'ootd', 'meme', 'taste', 'roulette', 'duet', 'cheer', 'room', 'playlist', 'kortrip', 'world', 'wtask', 'wshop', 'wlearn', 'wmemory', 'wlive', 'wfriend'];
+const BOARDS = ['ticket', 'fan', 'home1', 'due', 'brag', 'short', 'ootd', 'meme', 'taste', 'roulette', 'duet', 'cheer', 'room', 'playlist', 'kortrip', 'world', 'wtask', 'wshop', 'wlearn', 'wmemory', 'wlive', 'wfriend', 'tripk', 'tripo', 'visit'];
+// v729 🧳 여행 커뮤니티 (/tripc/ · 홈 🧳 여행 비서 · 🛬 Visit Korea 창의 📸 사진·영상 탭) — board=tripk 국내여행 · tripo 해외여행 · visit Visit Korea
+//   · 글 하나 = 사진(최대 5장) 또는 영상 1개(30초 · 50MB · 1크레딧 = 누리트립 쇼츠와 같은 규칙) · 글은 '[P] 📍장소 | 한 줄' / '[V] …'
+//   · 사진도 올릴 때 AI 자동 검사(성적 · 미성년자 · 잔혹) · 영상은 World Shorts 와 같은 자동 검사 통과표 · AI 자막(선택)은 World Shorts 와 같은 /api/world op=subs
+//   · 어느 언어든 올라감(여행 중에 쓰므로) · 욕설 · 연락처 · 링크 · 판매 막기 그대로 · '불법 · 성적' 신고 1번이면 바로 숨김 · 탈퇴하면 자동 삭제(기존)
+//   · GET ?op=list&board=tripall (= 국내+해외 같이) &kind=photo|video · GET ?op=one&id= (공유 링크로 글 하나)
 // v707 💌 board=wfriend World Friend (/world/friend/) — 세계 친구(AI 비서)마다 남기는 한마디 '[친구 키] 글' · 연락처 · 링크 · 판매 막기 그대로
 // v703 🎬 board=wlive World Shorts (/world/live/) — 짧은 영상 + 올린 사람이 적은 말의 AI 자막(json) · 글은 '[KO] 제목' · 신고 3번이면 숨김
 // v702 🧠 board=wmemory World Memory (/world/memory/) — '[나라 · 주제 · ★별점] 장소 · 팁' 한 줄 · 다녀온 사람의 기억 · 연락처·링크·판매 막기 그대로
@@ -48,7 +54,7 @@ const PHOTO = new Set(['ootd', 'room', 'brag', 'world', 'roulette', 'kortrip', '
 const MAX_PHOTOS = 5, MAX_IMG = 6 * 1024 * 1024, REPLY_GAP_SEC = 8;
 function mediaOf(v, uid, board) {   // 이 사람이 방금 올린 사진 주소만 받음
   if (!Array.isArray(v)) return [];
-  if (VIDEO.has(board)) {   /* v703 🎬 쇼츠: 영상 1개 + AI 자막 파일(json) 1개 */
+  if (VIDEO.has(board) || (MIX.has(board) && v.some((x) => /\.(mp4|webm|mov)$/.test(String(x || ''))))) {   /* v703 🎬 쇼츠: 영상 1개 + AI 자막 파일(json) 1개 · v729 여행 커뮤니티 영상 글도 */
     const vr = new RegExp('^/media/tk/' + uid + '/[a-z0-9-]{6,40}\\.(mp4|webm|mov)$'), jr = new RegExp('^/media/tk/' + uid + '/sub-[a-z0-9-]{6,40}\\.json$');
     const a = v.map((x) => String(x || ''));
     return [a.find((x) => vr.test(x)), a.find((x) => jr.test(x))].filter(Boolean);
@@ -58,6 +64,7 @@ function mediaOf(v, uid, board) {   // 이 사람이 방금 올린 사진 주소
 }
 /* v703 🎬 board=wlive World Shorts — 60초 안쪽 영상 1개(30MB까지) · 하루 5개까지 · 영상이 꼭 있어야 글이 올라감 */
 const VIDEO = new Set(['wlive']), MAX_VID = 30 * 1024 * 1024, MAX_VID_DAY = 5;
+const MIX = new Set(['tripk', 'tripo', 'visit']), MIX_VID = 50 * 1024 * 1024, MIX_VID_DAY = 5, MIX_VID_TENTHS = 10;   // v729 🧳 사진 또는 영상 · 영상 1개 1크레딧(누리트립 규칙)
 const VID_EXT = { 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov' };
 /* v704 🛡 쇼츠 자동 차단 — ① 제목 · 자막 글의 성적 · 불법촬영 · 성매매 낱말 막기  ② 영상 장면을 AI 가 검사해 통과한 영상만 올림 (functions/api/world.js op=vcheck)
    · 통과표(pass) = 서버만 아는 키로 서명한 '영상 주소 + 만료 시각' (30분) — 화면이 지어낼 수 없음 */
@@ -76,9 +83,10 @@ async function vidOk(env, u, pass) {
   return (await vidSig(env, u + '|' + m[1])) === m[2];
 }
 function rand(n) { const a = new Uint8Array(n); crypto.getRandomValues(a); return Array.from(a, (x) => (x % 36).toString(36)).join(''); }
-const ANYLANG = new Set(['kortrip']);   // v645 ✈️ 한국 여행 후기 — 한국에 온 외국인이 쓰므로 접속 나라 언어 대신 어느 언어든(욕설·부정적인 말·판매 막기는 그대로)
+const ANYLANG = new Set(['kortrip', 'tripk', 'tripo', 'visit']);   // v645 ✈️ 한국 여행 후기 — 한국에 온 외국인이 쓰므로 접속 나라 언어 대신 어느 언어든(욕설·부정적인 말·판매 막기는 그대로)
 const ANON = new Set(['cheer']);   // v642 💌 익명 응원 — 다른 사람에게는 닉네임 대신 '익명' (서버에는 신고·삭제 확인용으로 그대로 저장)   // v632 · v633 🏠 자취 후기 · v634 ⏰ 마감 후기 · v635 🏆 자랑 배틀판 · v636 🎬 숏폼 후기 · v637 👗 코디 배틀판 · v638 😂 밈 게시판 · v639 🍇 취향 게시판 · v640 🎡 챌린지 후기 · v641 🎤 듀엣 게시판 · v642 💌 익명 응원(닉네임 대신 '익명')
 function boardOf(v) { return BOARDS.includes(String(v || '')) ? String(v) : 'ticket'; }
+function mixCore(s) { return String(s || '').replace(/^\[(P|V)\]\s*/, ''); }   // v729 여행 커뮤니티 글의 표시([P] 사진 · [V] 영상)를 뺀 본문
 
 /* ── 나라 → 써야 하는 글자 ── */
 const LANGS = {
@@ -164,16 +172,19 @@ export async function onRequestGet(context) {
   const country = countryOf(request);
   if (url.searchParams.get('op') === 'rank') return json(await worldRank(c));   // v656 🌍 나라별 순위
   if (url.searchParams.get('op') === 'replies') return json(await replies(c, num(url.searchParams.get('id')), uid));   // v657 💬 글의 댓글
-  if (url.searchParams.get('op') === 'notify') return json(await notifyGet(c, uid));   // v663 🔔 알림 관리: 게시판 반응 알림 켜짐·꺼짐
+  if (url.searchParams.get('op') === 'notify') return json(await notifyGet(c, uid));
+  if (url.searchParams.get('op') === 'one') return json(await oneMix(c, num(url.searchParams.get('id')), uid));   // v729 🧳 공유 링크로 글 하나   // v663 🔔 알림 관리: 게시판 반응 알림 켜짐·꺼짐
   const need = ANYLANG.has(boardOf(url.searchParams.get('board'))) ? '' : (COUNTRY[country] || '');
   const p = uid ? await profile(c, uid) : null;
   const me = { login: !!uid, nick: p ? p.nick : '', has_profile: !!p, age_ok: p ? !!p.age_ok : null, country, country_name: CNAME[country] || '', need: need ? { code: need, label: LANGS[need] } : null };
   const view = url.searchParams.get('view') === 'all' || !need ? 'all' : 'me';
   const sort = url.searchParams.get('sort') === 'top' ? 'top' : 'new';
   const before = num(url.searchParams.get('before'));
-  const board = boardOf(url.searchParams.get('board'));
+  const ALL = url.searchParams.get('board') === 'tripall';   // v729 🧳 국내 + 해외 같이
+  const board = ALL ? 'tripk' : boardOf(url.searchParams.get('board'));
   const W = board === WORLD;
-  let q = `cf_ticket_comments?status=eq.live&board=eq.${board}&select=id,user_id,nick,lang,body,likes,created_at${W ? ',country,topic' : ''}`;
+  let q = `cf_ticket_comments?status=eq.live&board=${ALL ? 'in.(tripk,tripo)' : 'eq.' + board}&select=id,user_id,nick,lang,body,likes,created_at,board${W ? ',country,topic' : ''}`;
+  if (MIX.has(board)) { const kd = url.searchParams.get('kind'); if (kd === 'video') q += '&body=like.' + encodeURIComponent('[V]*'); else if (kd === 'photo') q += '&body=like.' + encodeURIComponent('[P]*'); }
   if (W && topicOf(url.searchParams.get('topic'))) q += `&topic=eq.${topicOf(url.searchParams.get('topic'))}`;
   if (W && url.searchParams.get('mine') === '1') { if (!uid) return json({ ok: true, items: [], me, view, sort, board, more: false }); q += `&user_id=eq.${uid}`; }
   if (url.searchParams.get('span') === 'week') q += `&created_at=gte.${new Date(Date.now() - 7 * 864e5).toISOString()}`;   // v656 최근 7일
@@ -192,8 +203,8 @@ export async function onRequestGet(context) {
   if (v4 && rows.length) ((await get(c, `cf_ticket_comments?status=eq.live&parent_id=in.(${rows.map((r) => r.id).join(',')})&select=parent_id&limit=5000`)) || []).forEach((x) => { cm[x.parent_id] = (cm[x.parent_id] || 0) + 1; });
   let liked = new Set();
   if (uid && rows.length) { const l = (await get(c, `cf_ticket_likes?user_id=eq.${uid}&comment_id=in.(${rows.map((r) => r.id).join(',')})&select=comment_id`)) || []; liked = new Set(l.map((x) => x.comment_id)); }
-  const items = rows.map((r) => Object.assign({ id: r.id, nick: ANON.has(board) ? '익명' : r.nick, lang: r.lang, body: r.body, likes: r.likes, at: r.created_at, mine: !!uid && r.user_id === uid, liked: liked.has(r.id), media: Array.isArray(r.media) ? r.media : [], cmts: cm[r.id] || 0 }, W ? { country: r.country || '', topic: r.topic || '' } : {}));
-  return json({ ok: true, items, me, view, sort, board, more: rows.length === PAGE, photos: PHOTO.has(board) ? MAX_PHOTOS : 0, v4 });
+  const items = rows.map((r) => Object.assign({ id: r.id, nick: ANON.has(board) ? '익명' : r.nick, lang: r.lang, body: r.body, likes: r.likes, at: r.created_at, mine: !!uid && r.user_id === uid, liked: liked.has(r.id), media: Array.isArray(r.media) ? r.media : [], cmts: cm[r.id] || 0 }, MIX.has(board) ? { board: r.board } : {}, W ? { country: r.country || '', topic: r.topic || '' } : {}));
+  return json({ ok: true, items, me, view, sort, board: ALL ? 'tripall' : board, more: rows.length === PAGE, photos: PHOTO.has(board) || MIX.has(board) ? MAX_PHOTOS : 0, v4 });
 }
 
 export async function onRequestPost(context) {
@@ -234,7 +245,14 @@ export async function onRequestPost(context) {
       if (!par) return json({ error: '없거나 내려간 글이에요' }, 404);
       b.board = par.board;
     }
-    const media = pid || !(PHOTO.has(boardOf(b.board)) || VIDEO.has(boardOf(b.board))) ? [] : mediaOf(b.media, uid, boardOf(b.board));
+    const media = pid || !(PHOTO.has(boardOf(b.board)) || VIDEO.has(boardOf(b.board)) || MIX.has(boardOf(b.board))) ? [] : mediaOf(b.media, uid, boardOf(b.board));
+    const MX = !pid && MIX.has(boardOf(b.board)), MXV = MX && media.some((u) => /\.(mp4|webm|mov)$/.test(u));   // v729 🧳
+    if (MX && !media.length) return json({ error: '사진이나 영상을 먼저 올려 주세요' }, 400);
+    if (MXV) {   /* v729 영상 글: 자동 검사 통과표 · 성적 낱말 막기 */
+      if (!(await vidOk(env, media.find((u) => /\.(mp4|webm|mov)$/.test(u)), b.pass))) return json({ error: '영상 자동 검사를 먼저 통과해야 올릴 수 있어요' }, 400);
+      if (sexText(b.body)) return json({ error: SEX_WHY }, 400);
+    }
+    if (MX) b.body = (MXV ? '[V] ' : '[P] ') + mixCore(cleanText(b.body, MAX_LEN)).replace(/^\[(P|V)\]\s*/, '');
     if (!pid && VIDEO.has(boardOf(b.board)) && !media.some((u) => /\.(mp4|webm|mov)$/.test(u))) return json({ error: '영상을 먼저 올려 주세요' }, 400);   // v703
     if (!pid && VIDEO.has(boardOf(b.board))) {   /* v704 🛡 자동 검사를 통과한 영상만 (서버가 만든 통과표 확인) · 제목의 성적 · 불법촬영 낱말 막기 */
       const vu = media.find((u) => /\.(mp4|webm|mov)$/.test(u));
@@ -245,7 +263,8 @@ export async function onRequestPost(context) {
     if (!body && !media.length) return json({ error: pid ? '댓글을 적어 주세요' : '사진이나 글을 넣어 주세요' }, 400);
     if (body.length > MAX_LEN) return json({ error: `${MAX_LEN}글자까지 쓸 수 있어요` }, 400);
     const country = countryOf(request);
-    const L = body ? langOk(ANYLANG.has(boardOf(b.board)) ? '' : country, body) : { ok: true, got: COUNTRY[country] || 'xx' };
+    const core = MIX.has(boardOf(b.board)) ? mixCore(body).trim() : body;   // v729 표시만 있고 글이 없으면 글자 검사 안 함
+    const L = core ? langOk(ANYLANG.has(boardOf(b.board)) ? '' : country, core) : { ok: true, got: COUNTRY[country] || 'xx' };
     if (!L.ok) {
       const nm = CNAME[country] || '이 나라';
       const msg = L.why === 'letters' ? '글자로 된 댓글만 올릴 수 있어요'
@@ -253,7 +272,7 @@ export async function onRequestPost(context) {
           : `${nm}에서는 ${LANGS[L.need]}로 써야 올라가요`;
       return json({ error: msg, lang: true, need: L.need }, 400);
     }
-    const bad = body ? screen(body) : '';
+    const bad = core ? screen(core) : '';
     if (bad) return json({ error: WHY[bad], blocked: bad }, 400);
     const since = new Date(Date.now() - (pid ? REPLY_GAP_SEC : GAP_SEC) * 1000).toISOString(), day = new Date(Date.now() - 864e5).toISOString();
     if (await count(c, `cf_ticket_comments?user_id=eq.${uid}&created_at=gte.${since}`)) return json({ error: `${pid ? REPLY_GAP_SEC : GAP_SEC}초 뒤에 다시 써 주세요` }, 429);
@@ -263,6 +282,12 @@ export async function onRequestPost(context) {
     const ins = { user_id: uid, nick: p.nick, lang: L.got, body, board: boardOf(b.board) };
     if (W && !pid) { ins.country = country; ins.topic = tp; }   // v656 🌍 세계 배틀만 나라·주제 저장
     if (media.length) ins.media = media;   // v657 📷
+    let paidMix = false;
+    if (MXV) {   /* v729 영상 1개 = 1크레딧 (누리트립 쇼츠와 같은 값 · 기존 크레딧 차감만 부름) */
+      const pd = await wCharge(env, uid, MIX_VID_TENTHS, '[여행 커뮤니티] 영상 올리기').catch(() => ({ ok: false }));
+      if (!pd.ok) return json({ error: '크레딧이 부족해요 (영상 1개 1크레딧)', needCredit: true }, 402);
+      paidMix = true;
+    }
     let rto = 0, rtoUid = '';
     if (pid) {   // v657 💬 답글은 같은 글의 댓글에만
       ins.parent_id = pid;
@@ -272,13 +297,16 @@ export async function onRequestPost(context) {
       if (rto) ins.reply_to = rto;
     }
     const r = await fetch(`${c.url}/rest/v1/cf_ticket_comments`, { method: 'POST', headers: hdr(c, { Prefer: 'return=representation' }), body: JSON.stringify(ins) });
-    if (!r.ok) return json({ error: '댓글을 올리지 못했어요 (' + r.status + ')' }, 500);
+    if (!r.ok) {
+      if (paidMix) { try { await wRpc(wSb(env), 'cf_tr_add', { p_user: uid, p_add: MIX_VID_TENTHS }); } catch {} }   // v729 못 올렸으면 크레딧 돌려줌
+      return json({ error: '댓글을 올리지 못했어요 (' + r.status + ')' }, 500);
+    }
     const row = (await r.json())[0];
     if (pid) {   // v662 🔔 글쓴이에게 '댓글이 달렸어요' · 답글이면 그 댓글 쓴 사람에게도
       wait(notify(c, par.user_id, uid, par.board, 'cmt'));
       if (rto && rtoUid && rtoUid !== par.user_id) wait(notify(c, rtoUid, uid, par.board, 'reply'));
     }
-    return json({ ok: true, item: Object.assign({ id: row.id, nick: ANON.has(boardOf(b.board)) ? '익명' : p.nick, lang: L.got, body, likes: 0, at: row.created_at, mine: true, liked: false, media, cmts: 0 }, pid ? { parent: pid, reply_to: rto || null } : {}, W && !pid ? { country, topic: tp } : {}) });
+    return json({ ok: true, cost: paidMix ? MIX_VID_TENTHS / 10 : 0, item: Object.assign({ id: row.id, nick: ANON.has(boardOf(b.board)) ? '익명' : p.nick, lang: L.got, body, likes: 0, at: row.created_at, mine: true, liked: false, media, cmts: 0 }, pid ? { parent: pid, reply_to: rto || null } : {}, MX ? { board: boardOf(b.board) } : {}, W && !pid ? { country, topic: tp } : {}) });
   }
 
   if (op === 'like') {
@@ -300,7 +328,7 @@ export async function onRequestPost(context) {
     if (!row) return json({ error: '없는 댓글이에요' }, 404);
     if (row.user_id === uid) return json({ error: '내 댓글은 신고할 수 없어요' }, 400);
     /* v704 🛡 쇼츠를 '불법 · 성적인 영상'으로 신고하면 1번만으로 바로 숨김 (관리자가 확인할 때까지) */
-    const urgent = VIDEO.has(row.board) && /불법|성적/.test(String(b.reason || ''));
+    const urgent = (VIDEO.has(row.board) || MIX.has(row.board)) && /불법|성적/.test(String(b.reason || ''));   // v729 여행 커뮤니티도
     await fetch(`${c.url}/rest/v1/cf_ticket_reports`, { method: 'POST', headers: hdr(c, { Prefer: 'resolution=ignore-duplicates,return=minimal' }), body: JSON.stringify({ comment_id: id, user_id: uid, reason: clean(b.reason, 40) }) });
     const n = await count(c, `cf_ticket_reports?comment_id=eq.${id}`);
     const upd = { reports: n }; if (n >= HIDE_AT || urgent) upd.status = 'hidden';
@@ -358,6 +386,7 @@ export async function onRequestPut(context) {
     await env.MEDIA.put(vk, vb, { httpMetadata: { contentType: ct } });
     return json({ ok: true, u: '/media/' + vk });
   }
+  if (MIX.has(board)) return putMix(env, c, uid, board, ct, request);   // v729 🧳
   if (!PHOTO.has(board)) return json({ error: '이 게시판은 사진을 올리지 않아요' }, 400);
   const ext = ct === 'image/jpeg' ? 'jpg' : ct === 'image/webp' ? 'webp' : '';
   if (!ext) return json({ error: '사진(jpg)만 올릴 수 있어요' }, 415);
@@ -371,6 +400,45 @@ export async function onRequestPut(context) {
   const key = `tk/${uid}/${Date.now().toString(36)}-${rand(8)}.${ext}`;
   await env.MEDIA.put(key, buf, { httpMetadata: { contentType: ct } });
   return json({ ok: true, u: '/media/' + key });
+}
+
+/* v729 🧳 여행 커뮤니티 올리기 — 영상: 30초(화면에서 확인) · 50MB · 하루 5개 / 사진: jpg 만 · 올리기 전에 AI 자동 검사(통과 못 하면 저장 안 함) */
+async function putMix(env, c, uid, board, ct, request) {
+  const day = new Date(Date.now() - 864e5).toISOString();
+  if (VID_EXT[ct]) {
+    const vl = Number(request.headers.get('Content-Length') || 0);
+    if (vl && vl > MIX_VID) return json({ error: '영상이 너무 커요 (50MB까지)' }, 413);
+    if ((await count(c, `cf_ticket_comments?user_id=eq.${uid}&board=in.(tripk,tripo,visit)&parent_id=is.null&body=like.${encodeURIComponent('[V]*')}&created_at=gte.${day}`)) >= MIX_VID_DAY) return json({ error: `영상은 하루 ${MIX_VID_DAY}개까지 올릴 수 있어요` }, 429);
+    const vb = await request.arrayBuffer();
+    if (!vb.byteLength) return json({ error: '빈 파일이에요' }, 400);
+    if (vb.byteLength > MIX_VID) return json({ error: '영상이 너무 커요 (50MB까지)' }, 413);
+    const vk = `tk/${uid}/${Date.now().toString(36)}-${rand(8)}.${VID_EXT[ct]}`;
+    await env.MEDIA.put(vk, vb, { httpMetadata: { contentType: ct } });
+    return json({ ok: true, u: '/media/' + vk });
+  }
+  if (ct !== 'image/jpeg') return json({ error: '사진(jpg) · 영상(mp4 · webm · mov)만 올릴 수 있어요' }, 415);
+  const len = Number(request.headers.get('Content-Length') || 0);
+  if (len && len > MAX_IMG) return json({ error: '사진이 너무 커요' }, 413);
+  if ((await count(c, `cf_ticket_comments?user_id=eq.${uid}&created_at=gte.${day}`)) >= MAX_DAY) return json({ error: `하루 ${MAX_DAY}개까지 쓸 수 있어요` }, 429);
+  const buf = await request.arrayBuffer();
+  if (!buf.byteLength) return json({ error: '빈 파일이에요' }, 400);
+  if (buf.byteLength > MAX_IMG) return json({ error: '사진이 너무 커요' }, 413);
+  let bad = '';
+  try { bad = await frameVerdict(env, ['data:image/jpeg;base64,' + b64(buf)]); } catch { return json({ error: '지금은 사진 자동 검사를 할 수 없어서 올리지 않았어요 — 잠시 뒤 다시 올려 주세요', blocked: true }, 503); }
+  if (bad) return json({ error: '🛡 ' + bad, blocked: true }, 400);
+  const key = `tk/${uid}/${Date.now().toString(36)}-${rand(8)}.jpg`;
+  await env.MEDIA.put(key, buf, { httpMetadata: { contentType: ct } });
+  return json({ ok: true, u: '/media/' + key });
+}
+function b64(buf) { const a = new Uint8Array(buf); let s = ''; for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); }
+/* v729 🧳 공유 링크로 연 글 하나 (여행 커뮤니티 게시판만) */
+async function oneMix(c, id, uid) {
+  if (!id) return { error: 'id 가 없습니다' };
+  const r = ((await get(c, `cf_ticket_comments?id=eq.${id}&status=eq.live&parent_id=is.null&board=in.(tripk,tripo,visit)&select=id,user_id,nick,lang,body,likes,created_at,board,media`)) || [])[0];
+  if (!r) return { ok: true, gone: true };
+  const liked = uid ? (((await get(c, `cf_ticket_likes?user_id=eq.${uid}&comment_id=eq.${id}&select=comment_id`)) || []).length > 0) : false;
+  const cm = await count(c, `cf_ticket_comments?status=eq.live&parent_id=eq.${id}`);
+  return { ok: true, item: { id: r.id, nick: r.nick, lang: r.lang, body: r.body, likes: r.likes, at: r.created_at, mine: !!uid && r.user_id === uid, liked, media: Array.isArray(r.media) ? r.media : [], cmts: cm, board: r.board } };
 }
 
 /* ── 도우미 (trip.js 와 같은 방식) ── */
