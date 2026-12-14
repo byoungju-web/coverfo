@@ -158,8 +158,8 @@ export async function onRequestPost(context) {
   { const a = ALIAS[region.toLowerCase()] || ALIAS[region]; if (a) region = a; }
   const page = Math.max(1, Math.min(10, parseInt(b.page, 10) || 1));
   try {
-    /* v461 🏞 가볼 만한 곳: 지역 없이 휴대폰 위치(x·y)만 오면 내 주변 */
-    const px = +b.x, py = +b.y, nearMe = (op === 'spot' || op === 'trip') && !region && isFinite(px) && isFinite(py) && px > 124 && px < 132 && py > 33 && py < 39.5;
+    /* v461 🏞 가볼 만한 곳: 지역 없이 휴대폰 위치(x·y)만 오면 내 주변 · v720 📍 내주변: 축제·반려동물·휠체어·캠핑장도 (위치를 보낼 때만 · 안 보내면 축제는 예전대로 전국) */
+    const px = +b.x, py = +b.y, nearMe = ['spot', 'trip', 'festival', 'pet', 'free', 'camp'].includes(op) && !region && isFinite(px) && isFinite(py) && px > 124 && px < 132 && py > 33 && py < 39.5;
     if (op !== 'festival' && !region && !nearMe) return json({ ok: false, need: 'region', note: '어느 지역인지 알려 주세요 (예: 속초, 경주, 제주)' });
     const geo = nearMe ? await revGeo(env, px, py) : region ? await where(env, region) : null;
     if (region && !geo) return json({ ok: false, notFound: true, note: '"' + region + '" 지역을 찾지 못했어요' });

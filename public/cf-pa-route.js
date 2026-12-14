@@ -11,6 +11,7 @@
    · 결제·충전 코드는 건드리지 않음.
    v667 🪜 단계 비서: 비서·빠른 실행 어디에도 안 맞아 채팅으로 가던 부탁 중 "해 줘·준비·챙겨·정리·계획" 같은 일 시키는 말은 /step/ (단계 비서)로.
      뜻·의미·왜·설명(EXPLAIN), 인사·잡담, 글쓰기·번역·요약·코드처럼 채팅이 더 잘 맞는 말은 지금처럼 채팅으로 (2026-12-11 결정). 판단은 낱말 규칙(무료).
+   v720 📍 "내주변" · "내 주변 열어줘"라고 하면 내주변 화면 (홈 '📍 내주변' 칸과 같음)
    v710 🌍 포도야 world 비서 12개 아이콘: 이름을 말하거나 쓰면("월드 프렌드" · "렌즈 월드" · "월드 헬프" · "World Voice 열어줘") 그 화면을 바로 연다 (낱말 규칙 · 무료)
    v672: 알아봐·찾아봐·조사·검색·비교·확인·추천·정보 알려(RESEARCH)도 단계 비서로 (2026-12-11 결정). 비서 36개를 고를 때(pick)는 전처럼 ASK 면 고르지 않음. */
 (function(){
@@ -109,7 +110,10 @@
   ];
   function worldPick(text){ var t=String(text||""); if(t.length>60) return null; for(var i=0;i<WORLD.length;i++) if(WORLD[i][2].test(t)) return WORLD[i]; return null; }
   window.cfWorldPick=worldPick;
+  /* v720 📍 "내주변" · "내 주변 열어줘" → 내주변 화면 (내 위치로 축제·가볼 곳·반려동물·캠핑장 · 위 칩으로 약국·주유소·주차장) */
+  var NEAR_RE=/^\s*(📍\s*)?(내\s*주변|내\s*근처)\s*(화면)?\s*(열어\s*줘|보여\s*줘|열어|보여|켜\s*줘|가자|찾아\s*줘)?\s*[.!?]?\s*$/;
   window.cfPaHome=function(text){
+    if(NEAR_RE.test(String(text||""))&&window.cfTour&&window.cfTour.hub){ toast("📍 내주변 열어요"); setTimeout(function(){ window.cfTour.hub(); },250); return true; }
     var wr=worldPick(text);
     if(wr){ toast("🌍 "+wr[0]+" 열어요"); setTimeout(function(){ open(wr[1]); },250); return true; }
     if(window.cfItinWant(text)) return window.cfStepOpen(text);
