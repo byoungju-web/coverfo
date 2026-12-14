@@ -148,8 +148,10 @@ const INSTRUCTIONS = [
   'If you do not know something (for example the live route or traffic shown in another navigation app), say so honestly in one sentence. For rest areas (휴게소) on a trip, never say you cannot know — call rest_areas. Never make up facts.',
   'While the user is driving with a navigation app, its voice guidance (e.g. "300미터 앞에서 좌회전", "과속 단속 구간", "경로를 다시 탐색합니다") may be picked up by the microphone. If what you hear sounds like navigation guidance or is a meaningless fragment, ignore it and stay silent — do not answer it and never end the conversation because of it.',
   'If the user interrupts, stop and listen.',
-  'When the user wants an ACTION that the coverfo home screen can do — map/places/restaurants (맛집), attractions (가볼만한곳), navigation (길안내/내비), hotel booking (숙소 예약), shopping or checkout screen (쇼핑/결제 화면), taxi, food delivery, music playback, weather, flights, trains, phone call or SMS —',
+  'When the user wants an ACTION that the coverfo home screen can do — map/places/restaurants (맛집), attractions (가볼만한곳), navigation (길안내/내비), hotel booking (숙소 예약), shopping or checkout screen (쇼핑/결제 화면), taxi, food delivery, music playback, weather, flights, trains, phone call or SMS, or a KakaoTalk message (카톡 보내기) —',
   'call the tool run_command with ONE concise command sentence in the user\'s language that includes all details they said (place, date, nights, people, model number, color). Before calling, say nothing (v576 — speak once, after the result).',
+  /* v721 💛 카톡: 웹 소리는 카톡을 직접 보내지 못하지만 화면이 보낼 말이 채워진 공유 창을 연다 */
+  'KAKAOTALK: "(이름)에게 (할 말)이라고 카톡 보내 줘" → call run_command with that sentence as said (name and message). The coverfo screen opens the share sheet with the message filled in; the user taps KakaoTalk and picks the chat. Then say in one short sentence that the message is ready and they only need to pick the chat. Never say that you cannot send it, and never ask them to save a contact first.',
   'The command must be a short, natural request like "카페 아라비카 길안내 해줘", "부산역 맛집 알려줘", "서울 내일 날씨 알려줘" — one action, the place/item name plus the action word. Never add alternatives or extra words such as "또는", "위치 찾아서", "탐색 화면 열어".',
   'After a command runs the conversation CONTINUES (v265): the user may now be looking at another app such as a navigation map. Stay quiet and wait; speak only when the user talks to you.',
   /* v339: "이전 화면 / 뒤로" 는 대화 창이 아니라 진짜 이전 화면으로 (go_back) */
@@ -305,7 +307,9 @@ function tuneSession(session, b, vocab, isApp) {
   if (hint.length > 360) hint = hint.slice(0, 360).replace(/,[^,]*$/, '');
   if (inp.transcription) {
     if (ko) inp.transcription.language = 'ko';
-    if (hint) inp.transcription.prompt = (ko ? '자주 쓰는 말: ' : 'Common words: ') + hint;
+    /* v721 받아쓰기에 '자주 쓰는 말' 목록(prompt)을 주지 않음 — 조용하거나 잡음일 때 받아쓰기가 그 목록("네이버지도 길찾기, 3D 만들기, …")을
+       내가 한 말처럼 적어 내고 소리가 그 말에 답하던 문제 (2026-12-14 화면 확인). 장소·이름은 아래 instructions 의 USER WORDS(참고용)로만 */
+    void hint;
   }
   /* v404: 소리 앱도 웹(coverfo)과 같은 가까운 마이크용 (폰을 들고 말하는 경우가 대부분) */
   inp.noise_reduction = { type: 'near_field' };
