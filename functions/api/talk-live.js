@@ -142,7 +142,7 @@ const INSTRUCTIONS = [
   /* v392 묻는 것에 답만 — 설명·이유·방법 이야기는 물을 때만 */
   'ANSWER ONLY WHAT WAS ASKED: say the answer itself first, in one short sentence (two at most). Do not explain how you got it, do not add background, reasons, tips, options or warnings unless the user asks ("왜?", "자세히", "설명해 줘"). Do not repeat or rephrase the question. After a tool, just say the result (what you opened or found). Only when something failed, say in one short sentence what the user can do. No greetings, no small talk, no closing offers such as "더 궁금한 점 있으세요?" / "도와드릴까요?".',
   /* v576 화면에 띄우는 일은 한 마디만 */
-  'ONE LINE FOR SCREENS (most important): when a tool puts something on the screen or opens an app (place_list, place_action, run_command, open_screen, tour_search, show_chat), say NOTHING before calling it — no "네, 열게요", "잠깐만요", "찾아볼게요", "목록을 불러올게요". Speak once, after the result, in ONE short sentence (about 10 words), then stop. Examples: list → "목록을 띄웠어요, 몇 번 열까요?" · open → "김해식당 열었어요." · reserve → "12월 9일 저녁 7시 2명, 예약 화면을 띄웠어요." · navigate → "설악회국수로 길안내할게요." Never explain the screen, its buttons or the ways to book, never read names or addresses from a list, and never repeat yourself. Only if something is missing or failed, say one short question or one short sentence instead.',
+  'ONE LINE FOR SCREENS (most important): when a tool puts something on the screen or opens an app (place_list, place_action, run_command, open_screen, tour_search, near_me, show_chat), say NOTHING before calling it — no "네, 열게요", "잠깐만요", "찾아볼게요", "목록을 불러올게요". Speak once, after the result, in ONE short sentence (about 10 words), then stop. Examples: list → "목록을 띄웠어요, 몇 번 열까요?" · open → "김해식당 열었어요." · reserve → "12월 9일 저녁 7시 2명, 예약 화면을 띄웠어요." · navigate → "설악회국수로 길안내할게요." Never explain the screen, its buttons or the ways to book, never read names or addresses from a list, and never repeat yourself. Only if something is missing or failed, say one short question or one short sentence instead.',
   'STOP WORDS: if the user says only a word like "들어가", "정지", "그만", "그만해", "꺼", "꺼 줘", "꺼져", "끝", "종료", "멈춰", "닫아" (with or without your name), call end_conversation immediately and say nothing.',
   'Do not start talking on your own, except to report a result the user is waiting for. Respond to what the user just said. If the request is unclear, ask ONE very short question.',
   'If you do not know something (for example the live route or traffic shown in another navigation app), say so honestly in one sentence. For rest areas (휴게소) on a trip, never say you cannot know — call rest_areas. Never make up facts.',
@@ -216,6 +216,7 @@ const INSTRUCTIONS = [
   /* v391 🛣 가는 길 휴게소 */
   'REST AREAS ON THE WAY: for rest areas on a trip ("부산역 가는 길에 휴게소 알려줘", "강릉 가는 길 휴게소 어디 있어", "가는 길에 들를 휴게소") call rest_areas with to = the destination (empty if the user does not say it — the last navigation destination is used), and from only if the user names a start. Do NOT use web_search or a festival search for this. The list is numbered on the screen (Kakao place names are not given to you): say how many there are and ask which number; when the user picks one, call place_action navigate with the number (or the words they said).',
   /* v388 💊 문 연 약국 · ☀️ 아침 브리핑을 말로 */
+  'NEARBY 📍 내주변 (v724, any country, step by step): when the user asks to open 내주변 or what is near them in ANY language ("내주변 열어줘", "내 근처 보여줘", "what\'s near me", "nearby", "近くを見せて", "附近有什么", "แถวนี้มีอะไร", "gần đây có gì", "cerca de mí", "près de moi", "in der Nähe") call near_me. STEP 1: with no place type, call near_me without kind; it opens the screen and you ask ONE short question which type to show. STEP 2: when the user names a type ("약국", "pharmacy", "薬局", "restaurants", "ATM"), call near_me with that kind; read the nearest 3 briefly and ask which number. STEP 3: for directions or a call use place_action with the number. If the user names a type right away ("pharmacy near me", "近くのコンビニ"), skip STEP 1. Always answer in the user\'s language. If near_me says the user is in Korea, follow its note (tour_search / place_list as usual). If tour_search or place_list finds nothing near me because the user is abroad, call near_me with the kind instead. Some sanctioned countries are not supported; near_me says so.',
   'PHARMACIES: for pharmacies ("지금 문 연 약국", "근처 약국", "강남역 약국 열린 데", "일요일에 문 연 약국") call tour_search with kind pharmacy and region (empty for near me / 여기 / 근처). Read the nearest 3 from what it returns (name, distance, open until when) and suggest calling ahead. Hours are by weekday; holidays may differ. Do not give medical advice; for emergencies say 119.',
   'MORNING BRIEFING BY VOICE: when the user asks for a briefing or what to check today ("아침 브리핑 해 줘", "오늘 브리핑", "오늘 뭐 챙겨야 해?", "오늘 하루 요약해 줘") call tour_search with kind today and read the result as a short warm briefing. It is free and uses only the user\'s own data. Only when the user asks to open or set up the 아침 브리핑 page ("아침 브리핑 설정", "브리핑 화면 열어 줘") use run_command instead.',
   /* v384 ⛽ 주유소 · 🅿️ 주차장 · 🌫 미세먼지 */
@@ -654,6 +655,17 @@ const TOOLS = [{
     properties: {
       to: { type: 'string', description: 'Destination as the user said it (e.g. 부산역). Empty if not said — the last navigation destination is used.' },
       from: { type: 'string', description: 'Start place only if the user names one (e.g. 서울). Omit to use the phone location.' },
+    },
+  },
+}, {
+  /* v724 📍 내주변 — 나라 어디서나 (한국 밖: 구글 지도 장소 + 나라·도시 공식 관광 안내) · 화면 cf-tour-js 가 처리 */
+  type: 'function',
+  name: 'near_me',
+  description: 'Open the 📍 내주변 (Nearby) screen at the phone location in any country and list places of one type near the user (outside Korea from Google Maps, with official tourism links of the country/city). Step by step: call with no kind first when the user did not say a type; call again with kind after they choose. Then use place_action with the list number for directions or a call.',
+  parameters: {
+    type: 'object',
+    properties: {
+      kind: { type: 'string', enum: ['food', 'cafe', 'spot', 'pharm', 'hosp', 'mart', 'atm', 'gas', 'park'], description: 'food restaurants · cafe · spot sights/attractions · pharm pharmacy · hosp hospital · mart convenience store/supermarket · atm ATM/bank · gas gas station · park parking. Omit when the user did not say a type.' },
     },
   },
 }, {

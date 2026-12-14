@@ -1,4 +1,4 @@
-/* coverfo 🤖 홈 입력칸 → 포도야 비서 바로 실행 — public/cf-pa-route.js (v666 · v667 · v671 · v672 · v674)
+/* coverfo 🤖 홈 입력칸 → 포도야 비서 바로 실행 — public/cf-pa-route.js (v666 · v667 · v671 · v672 · v674 · v724 여러 나라 말 📍 내주변)
    © 2026 coverfo All Rights Reserved
 
    홈 입력칸(무엇이든 시켜만 주세요!!)에 글로 쓰거나 🎙 말로 한 부탁이 비서가 할 일이면 채팅 대신 그 비서를 열어 첫 단계부터 시작한다.
@@ -112,8 +112,48 @@
   window.cfWorldPick=worldPick;
   /* v720 📍 "내주변" · "내 주변 열어줘" → 내주변 화면 (내 위치로 축제·가볼 곳·반려동물·캠핑장 · 위 칩으로 약국·주유소·주차장) */
   var NEAR_RE=/^\s*(📍\s*)?(내\s*주변|내\s*근처)\s*(화면)?\s*(열어\s*줘|보여\s*줘|열어|보여|켜\s*줘|가자|찾아\s*줘)?\s*[.!?]?\s*$/;
+  /* v724 🌍 여러 나라 말로 "내 주변" · 종류("pharmacy near me" · "近くの薬局" · "附近的药店") → 그 종류로 바로 (나라 밖이면 구글 지도 · 한국이면 한국 내주변)
+     · 한국어 "근처 약국" 같은 말은 지금처럼 (한국 약국·주유소 화면) — 다만 이 폰이 한국 밖(시간대·접속 나라)이면 내주변으로 */
+  var NEAR_W=new RegExp("("+[
+    "내\\s*주변","내\\s*근처","근처","주변",
+    "near\\s*me","nearby","near\\s*here","around\\s*me","around\\s*here","close\\s*by",
+    "近く","周辺","近所","付近","附近","周边","周邊","旁边",
+    "ใกล้ฉัน","ใกล้ๆ","ใกล้ที่นี่","แถวนี้","ใกล้",
+    "gần\\s*đây","gần\\s*tôi","gần\\s*nhất","quanh\\s*đây","xung\\s*quanh",
+    "terdekat","dekat\\s*sini","di\\s*sekitar","berhampiran","malapit",
+    "cerca\\s*de\\s*m[ií]","cerca\\s*de\\s*aqu[ií]","cercan[oa]s?","perto\\s*de\\s*mim","por\\s*perto",
+    "pr[eè]s\\s*de\\s*moi","à\\s*proximit[ée]","autour\\s*de\\s*moi",
+    "in\\s*der\\s*n[äa]he","in\\s*meiner\\s*n[äa]he","vicino\\s*a\\s*me","nelle\\s*vicinanze",
+    "yak[ıi]n[ıi]mda","yak[ıi]ndaki","рядом","поблизости",
+    "بالقرب\\s*مني","قريب\\s*مني","मेरे\\s*पास","आस\\s*पास","आसपास","نزدیک"
+  ].join("|")+")","i");
+  var NEAR_K=[
+    ["pharm",/약국|pharmac|drug\s*store|chemist|薬局|ドラッグストア|药店|藥局|藥房|ร้านขายยา|nhà\s*thuốc|apotek|farmacia|farm[aá]cia|pharmacie|apotheke|eczane|аптек|صيدلية|फार्मेसी|दवा/i],
+    ["hosp",/병원|응급실|hospital|clinic|病院|クリニック|医院|醫院|診所|诊所|โรงพยาบาล|bệnh\s*viện|rumah\s*sakit|hospital|h[ôo]pital|krankenhaus|ospedale|hastane|больниц|مستشفى|अस्पताल/i],
+    ["atm",/\batm\b|은행|bank|銀行|银行|ธนาคาร|ngân\s*hàng|banco|banque|банк|بنك|बैंक/i],
+    ["gas",/주유소|gas\s*station|petrol|fuel|ガソリン|加油站|ปั๊มน้ำมัน|cây\s*xăng|pom\s*bensin|gasolinera|station[-\s]service|tankstelle|benzin|заправк|محطة\s*وقود|पेट्रोल/i],
+    ["park",/주차|parking|car\s*park|駐車場|停车场|停車場|ที่จอดรถ|bãi\s*đỗ|parkir|estacionamiento|stationnement|parkplatz|otopark|парковк|موقف|पार्किंग/i],
+    ["mart",/편의점|마트|슈퍼|convenience|supermarket|grocery|コンビニ|スーパー|便利店|便利商店|超市|ร้านสะดวกซื้อ|ซูเปอร์|tiện\s*lợi|siêu\s*thị|minimarket|supermercado|supermarch|supermarkt|market|магазин|سوبرماركت|सुपरमार्केट/i],
+    ["cafe",/카페|커피|cafe|café|coffee|カフェ|喫茶|咖啡|คาเฟ่|กาแฟ|cà\s*phê|kopi|cafetería|kaffee|kahve|кофе|кафе|مقهى|कैफे/i],
+    ["spot",/가볼|명소|관광|볼거리|attraction|sightseeing|sights|things\s*to\s*do|観光|名所|景点|景點|ที่เที่ยว|địa\s*điểm|tham\s*quan|wisata|turismo|tourist|sehensw|turistik|достопримеч|معالم|पर्यटन/i],
+    ["food",/맛집|식당|음식점|밥집|restaurant|food|\beat\b|レストラン|飲食|ご飯|グルメ|餐厅|餐廳|美食|饭店|好吃|吃的|食べ|ร้านอาหาร|nhà\s*hàng|quán\s*ăn|makan|restoran|comida|restaurante|essen|ristorante|lokanta|ресторан|еда|مطعم|रेस्टोरेंट|खाना/i]
+  ];
+  function nearKind(t){ for(var i=0;i<NEAR_K.length;i++) if(NEAR_K[i][1].test(t)) return NEAR_K[i][0]; return ""; }
+  function abroad(){ try{ var c=window.cfUiLang&&window.cfUiLang.country?String(window.cfUiLang.country()||""):""; return !!c&&c!=="KR"; }catch(e){ return false; } }
+  function nearAsk(text){
+    var t=String(text||"").trim(); if(!t||t.length>60) return null;
+    if(NEAR_RE.test(t)) return {k:""};
+    if(!NEAR_W.test(t)) return null;
+    if(/(방법|뜻|이란|창업|레시피|만드는|번역|how\s+to|what\s+is|meaning)/i.test(t)) return null;   /* 물어보는 말은 채팅으로 */
+    var ko=/[가-힣]/.test(t), k=nearKind(t);
+    if(ko&&!abroad()) return null;   /* 한국 안의 한국어 "근처 약국" 등은 지금 흐름 그대로 */
+    if(ko&&!k&&!/(내\s*주변|내\s*근처)/.test(t)) return null;
+    return {k:k};
+  }
+  window.cfNearAsk=nearAsk;
   window.cfPaHome=function(text){
-    if(NEAR_RE.test(String(text||""))&&window.cfTour&&window.cfTour.hub){ toast("📍 내주변 열어요"); setTimeout(function(){ window.cfTour.hub(); },250); return true; }
+    var na=nearAsk(text);
+    if(na&&window.cfTour&&window.cfTour.hub){ toast("📍 내주변 열어요"); setTimeout(function(){ window.cfTour.hub(na.k); },250); return true; }
     var wr=worldPick(text);
     if(wr){ toast("🌍 "+wr[0]+" 열어요"); setTimeout(function(){ open(wr[1]); },250); return true; }
     if(window.cfItinWant(text)) return window.cfStepOpen(text);

@@ -1,4 +1,4 @@
-// functions/api/near-world.js — coverfo 📍 내주변 (해외) · v723 (2026-12-14)
+// functions/api/near-world.js — coverfo 📍 내주변 (해외) · v723 → v724 (2026-12-14: 공식 안내 나라·도시 늘림 · 제재 대상 나라 제외)
 // © 2026 coverfo All Rights Reserved
 //
 //   POST /api/near-world  { kind, x?, y?, lang? }   (로그인 필요 — 장소 검색 비용 때문에)
@@ -50,7 +50,47 @@ const OFFICIAL = {
   ES: ['스페인관광청', 'https://www.spain.info/', ''],
   DE: ['독일관광청', 'https://www.germany.travel/', ''],
   GU: ['괌정부관광청', 'https://www.visitguam.com/', ''],
+  /* v724 2단계 — 아시아 · 중동 */
+  MP: ['마리아나관광청 (사이판)', 'https://www.mymarianas.com/', ''],
+  KH: ['캄보디아 관광부', 'https://tourism.gov.kh/', ''],
+  LA: ['라오스 관광청', 'https://www.tourismlaos.org/', ''],
+  MN: ['몽골 관광 (Go Mongolia)', 'https://gomongolia.gov.mn/', ''],
+  IN: ['인도 관광부 (Incredible India)', 'https://www.incredibleindia.gov.in/', ''],
+  NP: ['네팔관광청', 'https://ntb.gov.np/', ''],
+  LK: ['스리랑카 관광청', 'https://www.srilanka.travel/', ''],
+  MV: ['몰디브 관광청', 'https://visitmaldives.com/', ''],
+  UZ: ['우즈베키스탄 공식 관광', 'https://uzbekistan.travel/', ''],
+  KZ: ['카자흐스탄 관광청', 'https://kazakhstan.travel/', ''],
+  TR: ['튀르키예 공식 관광 (GoTürkiye)', 'https://goturkiye.com/', ''],
+  AE: ['두바이 관광청', 'https://www.visitdubai.com/', ''],
+  SA: ['사우디 관광청', 'https://www.visitsaudi.com/', ''],
+  QA: ['카타르 관광청', 'https://www.visitqatar.com/', ''],
+  /* 유럽 */
+  NL: ['네덜란드관광청', 'https://www.holland.com/', ''],
+  CH: ['스위스관광청', 'https://www.myswitzerland.com/', ''],
+  AT: ['오스트리아관광청', 'https://www.austria.info/', ''],
+  PT: ['포르투갈관광청', 'https://www.visitportugal.com/', ''],
+  GR: ['그리스관광청', 'https://www.visitgreece.gr/', ''],
+  CZ: ['체코관광청', 'https://www.visitczechia.com/', ''],
+  HR: ['크로아티아관광청', 'https://croatia.hr/', ''],
+  HU: ['헝가리관광청', 'https://visithungary.com/', ''],
+  IE: ['아일랜드관광청', 'https://www.ireland.com/', ''],
+  DK: ['덴마크관광청', 'https://www.visitdenmark.com/', ''],
+  SE: ['스웨덴관광청', 'https://visitsweden.com/', ''],
+  NO: ['노르웨이관광청', 'https://www.visitnorway.com/', ''],
+  FI: ['핀란드관광청', 'https://www.visitfinland.com/', ''],
+  IS: ['아이슬란드관광청', 'https://www.visiticeland.com/', ''],
+  /* 아메리카 · 오세아니아 · 아프리카 */
+  MX: ['멕시코 관광 (Visit México)', 'https://www.visitmexico.com/', ''],
+  BR: ['브라질 관광청 (Visit Brasil)', 'https://visitbrasil.com/', ''],
+  PE: ['페루 관광청', 'https://www.peru.travel/', ''],
+  CL: ['칠레 관광청', 'https://chile.travel/', ''],
+  AR: ['아르헨티나 관광청', 'https://www.argentina.travel/', ''],
+  FJ: ['피지 관광청', 'https://www.fiji.travel/', ''],
+  ZA: ['남아프리카공화국 관광청', 'https://www.southafrica.net/', ''],
 };
+/* v724 제재 대상 나라 — 장소 · 공식 안내를 보여 주지 않는다 (북한 · 이란 · 시리아 · 쿠바 · 러시아 · 벨라루스) */
+const BLOCK = new Set(['KP', 'IR', 'SY', 'CU', 'RU', 'BY']);
 /* 도시 공식 관광 안내 — 구글 주소의 도시 이름(영어)으로 찾는다 */
 const CITY = [   /* 이름은 화면 언어로 오므로 영어 · 한국어 · 일본어 · 중국어로 맞춘다 */
   [/^(los angeles|로스앤젤레스|ロサンゼルス|洛杉矶|洛杉磯)$/i, 'US', '로스앤젤레스 관광청', 'https://www.discoverlosangeles.com/', 'https://www.discoverlosangeles.com/events'],
@@ -63,8 +103,31 @@ const CITY = [   /* 이름은 화면 언어로 오므로 영어 · 한국어 · 
   [/^(paris|파리|パリ|巴黎)$/i, 'FR', '파리 관광안내소', 'https://parisjetaime.com/', ''],
   [/^(london|런던|ロンドン|伦敦|倫敦)$/i, 'GB', '런던 관광 (Visit London)', 'https://www.visitlondon.com/', ''],
   [/^(sydney|시드니|シドニー|悉尼)$/i, 'AU', '시드니 관광청', 'https://www.sydney.com/', ''],
+  /* v724 2단계 도시 */
+  [/^(seattle|시애틀|シアトル|西雅图|西雅圖)$/i, 'US', '시애틀 관광청', 'https://visitseattle.org/', ''],
+  [/^(chicago|시카고|シカゴ|芝加哥)$/i, 'US', '시카고 관광청', 'https://www.choosechicago.com/', ''],
+  [/^(washington|워싱턴|ワシントン|华盛顿|華盛頓)$/i, 'US', '워싱턴 DC 관광청', 'https://washington.org/', ''],
+  [/^(boston|보스턴|ボストン|波士顿|波士頓)$/i, 'US', '보스턴 관광청', 'https://www.meetboston.com/', ''],
+  [/^(san diego|샌디에이고|サンディエゴ|圣地亚哥|聖地牙哥)$/i, 'US', '샌디에이고 관광청', 'https://www.sandiego.org/', ''],
+  [/^(orlando|올랜도|オーランド|奥兰多|奧蘭多)$/i, 'US', '올랜도 관광청', 'https://www.visitorlando.com/', ''],
+  [/^(miami|miami beach|마이애미|マイアミ|迈阿密|邁阿密)$/i, 'US', '마이애미 관광청', 'https://www.miamiandbeaches.com/', ''],
+  [/^(vancouver|밴쿠버|バンクーバー|温哥华|溫哥華)$/i, 'CA', '밴쿠버 관광청', 'https://www.destinationvancouver.com/', ''],
+  [/^(toronto|토론토|トロント|多伦多|多倫多)$/i, 'CA', '토론토 관광청', 'https://www.destinationtoronto.com/', ''],
+  [/^(kyoto|교토|京都)(市|府)?$/i, 'JP', '교토시 공식 관광', 'https://kyoto.travel/', 'https://kyoto.travel/en/events/'],
+  [/^(okinawa|오키나와|沖縄|冲绳)(県|县)?$/i, 'JP', '오키나와 관광 (OCVB)', 'https://visitokinawajapan.com/', ''],
+  [/^(hokkaido|홋카이도|北海道)$/i, 'JP', '홋카이도 관광', 'https://www.visit-hokkaido.jp/', ''],
+  [/^(da nang|đà nẵng|danang|다낭|ダナン|岘港|峴港)$/i, 'VN', '다낭시 관광', 'https://danangfantasticity.com/', ''],
+  [/^(berlin|베를린|ベルリン|柏林)$/i, 'DE', '베를린 관광청', 'https://www.visitberlin.de/', ''],
+  [/^(rome|roma|로마|ローマ|罗马|羅馬)$/i, 'IT', '로마시 관광', 'https://www.turismoroma.it/', ''],
+  [/^(barcelona|바르셀로나|バルセロナ|巴塞罗那|巴塞隆納)$/i, 'ES', '바르셀로나 관광청', 'https://www.barcelonaturisme.com/', ''],
+  [/^(madrid|마드리드|マドリード|马德里|馬德里)$/i, 'ES', '마드리드 관광', 'https://www.esmadrid.com/', ''],
+  [/^(amsterdam|암스테르담|アムステルダム|阿姆斯特丹)$/i, 'NL', '암스테르담 관광 (I amsterdam)', 'https://www.iamsterdam.com/', ''],
+  [/^(vienna|wien|빈|비엔나|ウィーン|维也纳|維也納)$/i, 'AT', '빈 관광청', 'https://www.wien.info/', ''],
+  [/^(prague|praha|프라하|プラハ|布拉格)$/i, 'CZ', '프라하 관광', 'https://prague.eu/', ''],
+  [/^(abu dhabi|아부다비|アブダビ|阿布扎比|阿布達比)$/i, 'AE', '아부다비 관광청', 'https://visitabudhabi.ae/', ''],
+  [/^(melbourne|멜버른|メルボルン|墨尔本|墨爾本)$/i, 'AU', '멜버른 관광 (Visit Melbourne)', 'https://www.visitmelbourne.com/', ''],
 ];
-const CNAME = { US: '미국', CA: '캐나다', JP: '일본', CN: '중국', TW: '대만', HK: '홍콩', MO: '마카오', TH: '태국', VN: '베트남', PH: '필리핀', SG: '싱가포르', MY: '말레이시아', ID: '인도네시아', AU: '호주', NZ: '뉴질랜드', GB: '영국', FR: '프랑스', IT: '이탈리아', ES: '스페인', DE: '독일', GU: '괌', KR: '한국', MN: '몽골', KH: '캄보디아', LA: '라오스', MM: '미얀마', IN: '인도', NP: '네팔', UZ: '우즈베키스탄', RU: '러시아', TR: '튀르키예', AE: '아랍에미리트', MX: '멕시코', BR: '브라질' };
+const CNAME = { US: '미국', CA: '캐나다', JP: '일본', CN: '중국', TW: '대만', HK: '홍콩', MO: '마카오', TH: '태국', VN: '베트남', PH: '필리핀', SG: '싱가포르', MY: '말레이시아', ID: '인도네시아', AU: '호주', NZ: '뉴질랜드', GB: '영국', FR: '프랑스', IT: '이탈리아', ES: '스페인', DE: '독일', GU: '괌', KR: '한국', MN: '몽골', KH: '캄보디아', LA: '라오스', MM: '미얀마', IN: '인도', NP: '네팔', UZ: '우즈베키스탄', KP: '북한', IR: '이란', SY: '시리아', CU: '쿠바', BY: '벨라루스', RU: '러시아', TR: '튀르키예', MP: '사이판(북마리아나)', LK: '스리랑카', MV: '몰디브', KZ: '카자흐스탄', SA: '사우디아라비아', QA: '카타르', NL: '네덜란드', CH: '스위스', AT: '오스트리아', PT: '포르투갈', GR: '그리스', CZ: '체코', HR: '크로아티아', HU: '헝가리', IE: '아일랜드', DK: '덴마크', SE: '스웨덴', NO: '노르웨이', FI: '핀란드', IS: '아이슬란드', PE: '페루', CL: '칠레', AR: '아르헨티나', FJ: '피지', ZA: '남아프리카공화국', AE: '아랍에미리트', MX: '멕시코', BR: '브라질' };
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -83,6 +146,8 @@ export async function onRequestPost(context) {
     if (!(isFinite(x) && isFinite(y) && (x || y))) return json({ ok: false, need: 'pos', note: '위치를 알 수 없어요. 휴대폰 위치를 허용해 주세요.' });
   }
   if (inKorea(x, y)) return json({ ok: false, korea: true });
+  const ipc = String((request.cf && request.cf.country) || '').toUpperCase();
+  if (approx && BLOCK.has(ipc)) return json(blocked(ipc));
   const lg = String(b.lang || 'ko'), lang = LANGS[lg] || LANGS[lg.split('-')[0]] || (lg === 'tw' ? 'zh-TW' : 'en');
   try {
     const r = await fetch('https://places.googleapis.com/v1/places:searchNearby', {
@@ -118,6 +183,7 @@ export async function onRequestPost(context) {
     }).filter((it) => it.name && it.url);
     if (K.rank === 'DISTANCE') items.sort((a, c) => (a.dist == null ? 9e9 : a.dist) - (c.dist == null ? 9e9 : c.dist));
     const area = areaOf(rows[0], request);
+    if (BLOCK.has(area.country)) return json(blocked(area.country));
     return json({ ok: true, kind, approx, area, items, links: linksOf(area, kind, x, y), src: 'google' });
   } catch (e) {
     return json({ ok: false, error: '장소를 찾지 못했어요' });
@@ -151,6 +217,7 @@ function linksOf(area, kind, x, y) {
   if (o && o[1]) { out.push({ k: 'country', t: o[0], u: o[1] }); if (o[2] && !(cc && cc[4])) out.push({ k: 'event', t: o[0] + ' · 행사·축제', u: o[2] }); }
   return out;
 }
+function blocked(cc) { return { ok: false, blocked: true, area: { country: cc, countryName: CNAME[cc] || cc, city: '', label: CNAME[cc] || cc }, note: '이 나라에서는 내주변 장소 안내를 제공하지 않아요 (제재 대상 나라)' }; }
 function inKorea(x, y) { return x > 124 && x < 132 && y > 33 && y < 39.5 && !(x < 126 && y > 38); }
 function km(a, b, c, d) { const R = 6371, r = Math.PI / 180, dl = (c - a) * r, dg = (d - b) * r; const h = Math.sin(dl / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin(dg / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
 function str(v, n) { return String(v || '').replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n); }
