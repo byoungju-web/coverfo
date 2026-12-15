@@ -104,6 +104,7 @@ table.co{width:100%;border-collapse:collapse;font-size:12.5px}table.co td{border
 .sum .ic img{display:block;width:40px;height:40px}
 /* 여행 후기 · Reviews */
 .cm{margin-top:36px;border-top:1px solid #EEE;padding-top:24px}
+.cm[hidden]{display:none}
 .cm .hd2{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
 .cm h2{margin:0;font-size:20px;font-weight:900}.cm .hd2 p{margin:4px 0 0;font-size:12px;color:#999}
 .cnt{flex:none;font-size:12px;font-weight:800;color:#999}
@@ -279,6 +280,8 @@ function drawSteps(){
   h+=phrHtml(phrase(s));
   if(cur==="back") h+='<div class="sos">🚨 <b>경찰 Police 112</b> · <b>구급·화재 Ambulance/Fire 119</b> · <b>관광안내 Travel Hotline 1330</b> (24h · 외국어 통역 · interpretation)</div>';
   $("stg").innerHTML=h;
+  /* v732 ✍️ 여행 후기는 8. 출국(leave) 단계에서만 보여 줌 */
+  var bd=$("board"); if(bd) bd.hidden=cur!=="leave";
   try{ var on=$("steps").querySelector(".on"); if(on) on.scrollIntoView({inline:"center",block:"nearest"}); }catch(e){}
 }
 var MI={taxi:"🚕",bus:"🚌",train:"🚆",subway:"🚇",walk:"🚶",car:"🚗",ferry:"⛴"};
