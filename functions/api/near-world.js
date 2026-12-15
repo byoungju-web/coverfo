@@ -215,7 +215,7 @@ function linksOf(area, kind, x, y) {
   const out = [];
   const K = KINDS[kind];
   out.push({ k: 'google', t: 'Google 지도에서 더 보기', u: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(K.w + ' near ' + y.toFixed(5) + ',' + x.toFixed(5)) });
-  if (area.country === 'CN') out.push({ k: 'amap', t: '가오더 지도(高德地图)에서 보기 — 중국 본토', u: 'https://uri.amap.com/search?keyword=' + encodeURIComponent(K.zh) + '&center=' + x.toFixed(6) + ',' + y.toFixed(6) + '&view=map&src=coverfo&callnative=1' });
+  if (false && area.country === 'CN') out.push({ k: 'amap',   /* v736 구글 장소 목록 옆에 구글이 아닌 지도 링크를 두지 않음 (구글 지도 약관 3.2.3(e)) */ t: '가오더 지도(高德地图)에서 보기 — 중국 본토', u: 'https://uri.amap.com/search?keyword=' + encodeURIComponent(K.zh) + '&center=' + x.toFixed(6) + ',' + y.toFixed(6) + '&view=map&src=coverfo&callnative=1' });
   const cc = CITY.find((c) => c[1] === area.country && (c[0].test(String(area.city || '').trim()) || c[0].test(String(area.admin || '').trim())));
   if (cc) { out.push({ k: 'city', t: cc[2], u: cc[3] }); if (cc[4]) out.push({ k: 'event', t: cc[2] + ' · 행사·축제', u: cc[4] }); }
   const o = OFFICIAL[area.country];
