@@ -45,7 +45,8 @@ export async function onRequestPost(context) {
   if (b.img && !img) return json({ error: 'The photo could not be read — please take it again · 사진을 읽을 수 없어요' });
   const t = b.trip || {};
   const trip = {
-    home: clean(t.home, 40), air: AIRPORT[t.air] ? t.air : 'ICN', dep: day(t.dep), ret: day(t.ret), hotel: clean(t.hotel, 80),
+    home: clean(t.home, 40), air: AIRPORT[t.air] ? t.air : '',   /* v738 공항을 안 정했으면 비워 둠 (인천으로 넘겨짚지 않음) */
+    dep: day(t.dep), ret: day(t.ret), hotel: clean(t.hotel, 80),
     people: Math.min(20, Math.max(0, parseInt(t.people, 10) || 0)), lang: LANG[t.lang] ? t.lang : 'en',
   };
   const stage = STAGES[b.stage] ? b.stage : '';
@@ -79,7 +80,7 @@ function system(trip, stage, loc, found) {
     'You are "Podo" (포도야), coverfo\'s Korea travel assistant for FOREIGN visitors coming to South Korea. You walk with them from their home airport, through arrival in Korea, to the hotel, around the city, and back to the airport. Be friendly, short and practical.',
     `Write "say", "text", "tip", "why", "checks", "warn", "label" and "show.tr" in ${lang}. Place names: give the English name and the Korean name, e.g. "Gyeongbokgung Palace (경복궁)".`,
     `Now (Korea time): ${now.toISOString().slice(0, 16).replace('T', ' ')}`,
-    `Trip: from ${trip.home || '(unknown country/city)'} · arriving at ${AIRPORT[trip.air]} · arrive ${trip.dep || '?'} · leave ${trip.ret || '?'} · hotel ${trip.hotel || '(not set)'} · ${trip.people || '?'} people`,
+    `Trip: from ${trip.home || '(unknown country/city)'} · arriving at ${AIRPORT[trip.air] || '(airport not set — use the airport named in the question; if none is named and it matters, say which airport the answer is for)'} · arrive ${trip.dep || '?'} · leave ${trip.ret || '?'} · hotel ${trip.hotel || '(not set)'} · ${trip.people || '?'} people`,
     stage ? `Current step: ${STAGES[stage]}` : '',
     loc ? `The user's current location is given. Answer "from here" questions around it and use "${loc.lat},${loc.lng}" as maps.from.` : '',
     'How to answer:',
