@@ -91,7 +91,7 @@ table.co{width:100%;border-collapse:collapse;font-size:12.5px}table.co td{border
   <div class="top"><button class="x" id="close" aria-label="닫기">✕</button><div><b>🧳 해외여행 AI 동반자</b><small>출국 준비부터 귀국까지, 말로 물으면 바로 알려 줘요</small></div></div>
 
   <div class="card" id="tripCard">
-    <div class="sum"><span class="ic">✈️</span><div><b id="tSum">어디로 가세요?</b><span class="sm mu" id="tSub">여행지·날짜·호텔을 넣으면 단계마다 맞춰 알려 줘요</span></div><button class="chip" id="tEdTg">여행 정보</button></div>
+    <div class="sum"><span class="ic">✈️</span><div><b id="tSum">어디로 가세요?</b><span class="sm mu" id="tSub">여행지·날짜·호텔을 넣으면 단계마다 맞춰 알려 줘요</span></div><button class="chip" id="tEdTg" aria-expanded="false">여행 정보 <span id="tArw">▼</span></button></div>
     <div id="tEd" hidden>
       <div class="f"><label for="tDest">여행지 (도시)</label><input id="tDest" maxlength="40" placeholder="예) 오사카, 방콕, 다낭"></div>
       <div class="g2"><div class="f"><label for="tDep">출국일</label><input id="tDep" type="date"></div><div class="f"><label for="tRet">귀국일</label><input id="tRet" type="date"></div></div>
@@ -303,6 +303,8 @@ $("locTg").onclick=function(){ ST.loc=!ST.loc; save(); drawTg(); if(ST.loc) getP
 $("ttsTg").onclick=function(){ ST.tts=!ST.tts; save(); drawTg(); if(!ST.tts) try{ speechSynthesis.cancel(); }catch(e){} else toast("🔊 답을 소리로 읽어 줘요"); };
 
 /* ── 이벤트 ── */
+/* v740 여행 정보 ▼ / ▲ — 펼침·접힘 화살표 (입력칸을 열고 닫을 때 늘 맞춤) */
+(function(){ var e=$("tEd"); function sync(){ var op=!e.hidden; $("tArw").textContent=op?"▲":"▼"; $("tEdTg").setAttribute("aria-expanded",op?"true":"false"); } try{ new MutationObserver(sync).observe(e,{attributes:true,attributeFilter:["hidden"]}); }catch(x){} setTimeout(sync,0); })();
 $("tEdTg").onclick=function(){ $("tEd").hidden=!$("tEd").hidden; };
 $("tSave").onclick=function(){
   var dep=$("tDep").value, ret=$("tRet").value;
