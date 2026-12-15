@@ -427,7 +427,7 @@ body.cf-live{padding-bottom:84px}
     <div><b>거절하면 다시 안 걸기</b>상대가 AI 전화를 받지 않겠다고 하면 그 번호에는 다시 걸지 않아요. 112·119 같은 긴급 번호에는 걸지 않아요.</div>
     <div><b>내가 정하기</b>여러 곳에 물어볼 때도 한 곳이 끝날 때마다 결과를 보여 드리고, 다음 곳에 걸지는 내가 정해요.</div>
     <div><b>ARS 번호는 메뉴만</b>자동 안내에서는 메뉴 번호(1~2자리)만 눌러요. 주민번호·카드·생년월일 같은 숫자는 누르지 않아요. 상담원 연결은 확인된 내 휴대폰으로만 걸어요.</div>
-    <div><b>외국 전화</b>일본·미국·태국·베트남·중국의 가게·업체 번호만, 그 나라 밤 9시~아침 8시에는 걸지 않아요.</div>
+    <div><b>외국 전화</b>coverfo 에 등록된 나라의 가게·업체 <b>유선 번호</b>만 (휴대폰·개인 번호는 안 돼요), 그 나라 밤 9시~아침 8시에는 걸지 않아요. 요금은 걸기 전에 화면에 보여 드려요.</div>
     <div><b>하루 한도</b>한 사람이 하루 20통까지 걸 수 있어요. 다시 걸려 온 전화는 48시간 안, 최대 5분만 받아요.</div>
     <div><b>예약 전화</b>지금부터 11시간 안, 밤 9시~아침 8시가 아닌 시간에만 걸어요. 여러 곳 비교는 예약하지 않아요 (내가 정해야 해서요).</div>
     <div><a href="/trust/" style="color:#7c3aed;font-weight:800;text-decoration:none">🔐 늘 켜진 안전장치 · 🚦 자율 단계 보기 ›</a></div>
@@ -1241,6 +1241,7 @@ drawP1=(function(orig){ return function(){
 $("p1body").addEventListener("input",function(e){ if(e.target.id==="kWho"){ store.who=String(e.target.value||"").trim().slice(0,12); save(store); } });
 $("aiGo").onclick=(function(orig){ return function(){
   if(night()){ toast(nightMsg()); return; }
+  var o0=cur(); if(o0&&ixOf(o0.phone)){ var q0=IXQ[ixNorm(o0.phone)]; if(!q0||q0.wait){ toast("요금을 확인하는 중이에요. 잠시 뒤 다시 눌러 주세요"); ixCheck(o0.phone); return; } if(!q0.ok){ toast(q0.error); return; } }   /* v735 외국은 유선 확인 · 요금 확인 뒤에만 */
   if(isBook()) return orig();
   if((S.kind==="change"||S.kind==="cs")&&!who()){ toast("내 이름을 적어 주세요"); var w=$("kWho"); if(w) w.focus(); return; }
   var m=kValid(); if(m){ toast(m); go(0); return; }
@@ -1387,10 +1388,36 @@ drawKinds();
    · 거절 목록·내 번호는 서버에만 (이 기기에 저장 안 함) · 카카오 장소 이름은 서버로 보내지 않음 */
 var IX=[{cc:"86",f:"🇨🇳",n:"중국",l:"중국어",tz:["Asia/Shanghai"],cd:12},{cc:"84",f:"🇻🇳",n:"베트남",l:"베트남어",tz:["Asia/Ho_Chi_Minh"],cd:13},
   {cc:"81",f:"🇯🇵",n:"일본",l:"일본어",tz:["Asia/Tokyo"],cd:7,mob:/^\+81[789]0/,cdMob:12},{cc:"66",f:"🇹🇭",n:"태국",l:"태국어",tz:["Asia/Bangkok"],cd:8},
-  {cc:"1",f:"🇺🇸",n:"미국",l:"영어",tz:["America/New_York","America/Los_Angeles"],cd:6}];
+  {cc:"1",f:"🇺🇸",n:"미국·캐나다",l:"영어",tz:["America/New_York","America/Los_Angeles"],cd:6},
+  /* v735 🌏 coverfo 에 등록된 나라로 넓힘 (제재 대상 제외) — 통화 서버 podolang-realtime v7.9 와 같은 표 · 요금은 통화 전에 서버가 Twilio 가격으로 계산(ixq) · 외국은 유선(가게 대표번호)만 */
+  {cc:"44",f:"🇬🇧",n:"영국",l:"영어",tz:["Europe/London"]},{cc:"353",f:"🇮🇪",n:"아일랜드",l:"영어",tz:["Europe/Dublin"]},{cc:"61",f:"🇦🇺",n:"호주",l:"영어",tz:["Australia/Sydney","Australia/Perth"]},{cc:"64",f:"🇳🇿",n:"뉴질랜드",l:"영어",tz:["Pacific/Auckland"]},
+  {cc:"65",f:"🇸🇬",n:"싱가포르",l:"영어",tz:["Asia/Singapore"]},{cc:"91",f:"🇮🇳",n:"인도",l:"영어",tz:["Asia/Kolkata"]},{cc:"27",f:"🇿🇦",n:"남아프리카",l:"영어",tz:["Africa/Johannesburg"]},{cc:"63",f:"🇵🇭",n:"필리핀",l:"영어",tz:["Asia/Manila"]},
+  {cc:"60",f:"🇲🇾",n:"말레이시아",l:"영어",tz:["Asia/Kuala_Lumpur"]},{cc:"62",f:"🇮🇩",n:"인도네시아",l:"인도네시아어",tz:["Asia/Jakarta"]},{cc:"49",f:"🇩🇪",n:"독일",l:"독일어",tz:["Europe/Berlin"]},{cc:"43",f:"🇦🇹",n:"오스트리아",l:"독일어",tz:["Europe/Vienna"]},
+  {cc:"41",f:"🇨🇭",n:"스위스",l:"독일어",tz:["Europe/Zurich"]},{cc:"33",f:"🇫🇷",n:"프랑스",l:"프랑스어",tz:["Europe/Paris"]},{cc:"32",f:"🇧🇪",n:"벨기에",l:"프랑스어",tz:["Europe/Brussels"]},{cc:"34",f:"🇪🇸",n:"스페인",l:"스페인어",tz:["Europe/Madrid"]},
+  {cc:"52",f:"🇲🇽",n:"멕시코",l:"스페인어",tz:["America/Mexico_City"]},{cc:"57",f:"🇨🇴",n:"콜롬비아",l:"스페인어",tz:["America/Bogota"]},{cc:"54",f:"🇦🇷",n:"아르헨티나",l:"스페인어",tz:["America/Argentina/Buenos_Aires"]},{cc:"56",f:"🇨🇱",n:"칠레",l:"스페인어",tz:["America/Santiago"]},
+  {cc:"51",f:"🇵🇪",n:"페루",l:"스페인어",tz:["America/Lima"]},{cc:"39",f:"🇮🇹",n:"이탈리아",l:"이탈리아어",tz:["Europe/Rome"],keep0:1},{cc:"31",f:"🇳🇱",n:"네덜란드",l:"네덜란드어",tz:["Europe/Amsterdam"]},{cc:"351",f:"🇵🇹",n:"포르투갈",l:"포르투갈어",tz:["Europe/Lisbon"]},
+  {cc:"55",f:"🇧🇷",n:"브라질",l:"포르투갈어",tz:["America/Sao_Paulo"]},{cc:"48",f:"🇵🇱",n:"폴란드",l:"폴란드어",tz:["Europe/Warsaw"]},{cc:"46",f:"🇸🇪",n:"스웨덴",l:"스웨덴어",tz:["Europe/Stockholm"]},{cc:"45",f:"🇩🇰",n:"덴마크",l:"덴마크어",tz:["Europe/Copenhagen"]},
+  {cc:"358",f:"🇫🇮",n:"핀란드",l:"핀란드어",tz:["Europe/Helsinki"]},{cc:"36",f:"🇭🇺",n:"헝가리",l:"헝가리어",tz:["Europe/Budapest"]},{cc:"359",f:"🇧🇬",n:"불가리아",l:"불가리아어",tz:["Europe/Sofia"]},{cc:"373",f:"🇲🇩",n:"몰도바",l:"루마니아어",tz:["Europe/Chisinau"]},
+  {cc:"90",f:"🇹🇷",n:"튀르키예",l:"튀르키예어",tz:["Europe/Istanbul"]},{cc:"7",f:"🇰🇿",n:"카자흐스탄",l:"러시아어",tz:["Asia/Almaty"],only:/^\+7[67]/},{cc:"886",f:"🇹🇼",n:"대만",l:"중국어",tz:["Asia/Taipei"]},{cc:"853",f:"🇲🇴",n:"마카오",l:"중국어",tz:["Asia/Macau"]},
+  {cc:"852",f:"🇭🇰",n:"홍콩",l:"영어",tz:["Asia/Hong_Kong"]},{cc:"47",f:"🇳🇴",n:"노르웨이",l:"영어",tz:["Europe/Oslo"]},{cc:"30",f:"🇬🇷",n:"그리스",l:"영어",tz:["Europe/Athens"]},{cc:"420",f:"🇨🇿",n:"체코",l:"체코어",tz:["Europe/Prague"]},
+  {cc:"421",f:"🇸🇰",n:"슬로바키아",l:"영어",tz:["Europe/Bratislava"]},{cc:"385",f:"🇭🇷",n:"크로아티아",l:"영어",tz:["Europe/Zagreb"]},{cc:"381",f:"🇷🇸",n:"세르비아",l:"영어",tz:["Europe/Belgrade"]},{cc:"386",f:"🇸🇮",n:"슬로베니아",l:"영어",tz:["Europe/Ljubljana"]},
+  {cc:"387",f:"🇧🇦",n:"보스니아",l:"영어",tz:["Europe/Sarajevo"]},{cc:"355",f:"🇦🇱",n:"알바니아",l:"영어",tz:["Europe/Tirane"]},{cc:"389",f:"🇲🇰",n:"북마케도니아",l:"영어",tz:["Europe/Skopje"]},{cc:"971",f:"🇦🇪",n:"아랍에미리트",l:"영어",tz:["Asia/Dubai"]},
+  {cc:"966",f:"🇸🇦",n:"사우디아라비아",l:"영어",tz:["Asia/Riyadh"]},{cc:"20",f:"🇪🇬",n:"이집트",l:"영어",tz:["Africa/Cairo"]},{cc:"92",f:"🇵🇰",n:"파키스탄",l:"영어",tz:["Asia/Karachi"]},{cc:"880",f:"🇧🇩",n:"방글라데시",l:"영어",tz:["Asia/Dhaka"]},
+  {cc:"94",f:"🇱🇰",n:"스리랑카",l:"영어",tz:["Asia/Colombo"]},{cc:"977",f:"🇳🇵",n:"네팔",l:"영어",tz:["Asia/Kathmandu"]},{cc:"855",f:"🇰🇭",n:"캄보디아",l:"영어",tz:["Asia/Phnom_Penh"]},{cc:"856",f:"🇱🇦",n:"라오스",l:"영어",tz:["Asia/Vientiane"]},
+  {cc:"95",f:"🇲🇲",n:"미얀마",l:"영어",tz:["Asia/Yangon"]},{cc:"976",f:"🇲🇳",n:"몽골",l:"영어",tz:["Asia/Ulaanbaatar"]},{cc:"998",f:"🇺🇿",n:"우즈베키스탄",l:"영어",tz:["Asia/Tashkent"]}];
+IX.sort(function(a,b){ return b.cc.length-a.cc.length; });   /* v735 긴 나라번호부터 (+852 · +886 …) */
 function ixNorm(v){ var s=String(v||"").trim().replace(/[^\d+]/g,""); if(s.indexOf("00")===0) s="+"+s.slice(2); return s; }
-function ixOf(ph){ var s=ixNorm(ph); if(s.charAt(0)!=="+"||s.indexOf("+82")===0) return null; for(var i=0;i<IX.length;i++) if(s.indexOf("+"+IX[i].cc)===0) return IX[i]; return null; }
-function ixRate(ph){ var x=ixOf(ph); if(!x) return 6; return x.mob&&x.mob.test(ixNorm(ph))?x.cdMob:x.cd; }
+function ixOf(ph){ var s=ixNorm(ph); if(s.charAt(0)!=="+"||s.indexOf("+82")===0) return null; for(var i=0;i<IX.length;i++) if(s.indexOf("+"+IX[i].cc)===0){ if(IX[i].only&&!IX[i].only.test(s)) return null; return IX[i]; } return null; }
+/* v735 외국 번호: 통화 전에 서버(/api/ai/rate)가 유선인지 · 1분 요금을 알려 줌 → IXQ[번호] = {ok, rate, error} */
+var IXQ={};
+function ixRate(ph){ var q=IXQ[ixNorm(ph)]; return q&&q.ok?q.rate:0; }
+function ixCheck(ph){
+  var k=ixNorm(ph); if(!ixOf(k)||IXQ[k]) return;
+  IXQ[k]={wait:1};
+  ticket().then(function(tk){ return fetch(RT+"/api/ai/rate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({uid:tk,to:k})}).then(function(r){ return r.json().catch(function(){ return {}; }); }); })
+    .then(function(j){ IXQ[k]=j&&j.ok?{ok:true,rate:+j.rate||0}:{ok:false,error:(j&&j.error)||"이 번호는 확인하지 못했어요"}; try{ drawP1(); }catch(e){} },
+      function(){ IXQ[k]={ok:false,error:"요금을 확인하지 못했어요. 잠시 뒤 다시 열어 주세요."}; try{ drawP1(); }catch(e){} });
+}
 function hourIn(z){ try{ return parseInt(new Intl.DateTimeFormat("en-US",{timeZone:z,hour:"numeric",hourCycle:"h23"}).format(new Date()),10); }catch(e){ return 12; } }
 night=function(){ var o=cur(), x=o&&ixOf(o.phone); if(x) return x.tz.some(function(z){ var h=hourIn(z); return h>=21||h<8; }); var h=new Date().getHours(); return h>=21||h<8; };
 function nightMsg(){ var o=cur(), x=o&&ixOf(o.phone); return x?"지금 "+x.n+"은(는) 밤 9시~아침 8시라 AI가 전화하지 않아요. 그 나라 낮 시간에 걸어 주세요.":NIGHT_MSG; }
@@ -1436,16 +1463,16 @@ function kApply(t){
   }
 }catch(e){} })();
 
-/* ── ☎ 번호로 걸기: 한국 + 🌏 외국(일본·미국·태국·베트남·중국) ── */
+/* ── ☎ 번호로 걸기: 한국 + 🌏 외국(v735 등록된 나라 · 유선만) ── */
 $("manNo").placeholder="1588-0000 · 02-123-4567 · 외국은 +81 3-1234-5678";
 $("manNo").maxLength=22;
 $("manGo").onclick=function(){
   var nm=String($("manName").value||"").trim().slice(0,30), raw=String($("manNo").value||"").trim(), n=raw.replace(/[^0-9]/g,""), ph="";
   var intl=/^\s*(\+|00)/.test(raw);
   if(intl){
-    var x=ixOf(raw); if(!x){ toast("외국은 일본(+81)·미국(+1)·태국(+66)·베트남(+84)·중국(+86) 번호만 걸 수 있어요"); return; }
-    var s=ixNorm(raw), rest=s.slice(1+x.cc.length); if(x.cc!=="1"&&rest.charAt(0)==="0") rest=rest.slice(1);
-    if(x.cc==="1"?!/^[2-9]\d{9}$/.test(rest):!/^\d{7,12}$/.test(rest)){ toast(x.n+" 번호 자리 수가 맞지 않아요"); return; }
+    var x=ixOf(raw); if(!x){ toast("coverfo 에 등록된 나라의 번호(+나라번호)만 걸 수 있어요"); return; }
+    var s=ixNorm(raw), rest=s.slice(1+x.cc.length); if(x.cc!=="1"&&!x.keep0&&rest.charAt(0)==="0") rest=rest.slice(1);
+    if(x.cc==="1"?!/^[2-9]\d{9}$/.test(rest):!/^\d{6,13}$/.test(rest)){ toast(x.n+" 번호 자리 수가 맞지 않아요"); return; }
     ph="+"+x.cc+rest;
   } else {
     if(/^(1\d\d|0\d{0,2})$/.test(n)||n.length<8){ toast("112·119 같은 긴급·특수 번호는 직접 걸어 주세요. 대표번호(1588…)나 지역번호까지 넣어 주세요"); return; }
@@ -1499,9 +1526,11 @@ callBody=(function(orig){ return function(tk,o){ var b=orig(tk,o); if(S.bridge&&
 drawP1=(function(orig){ return function(){
   orig();
   var o=cur(), x=o&&ixOf(o.phone), el=$("ixNote");
+  if(x) ixCheck(o.phone);
+  var xq=x?IXQ[ixNorm(o.phone)]||{wait:1}:null;
   if(!el){ $("nightNote").insertAdjacentHTML("beforebegin",'<div class="note v" id="ixNote" hidden></div>'); el=$("ixNote"); }
   var h="";
-  if(x) h='<b>'+x.f+' '+x.n+' 번호 — 포도야가 '+x.l+'로 통화해요</b>첫마디는 '+x.l+'로 "AI 비서가 손님 대신 전화했다"고 밝히고, 용건은 다음 말부터 말해요. 화면 자막과 결과는 한국어로 보여 드려요. 요금: <b>1분 '+ixRate(o.phone)+'크레딧</b> (그 나라 회선 요금 때문에 달라요) · 그 나라 밤 9시~아침 8시에는 걸지 않아요.';
+  if(x) h='<b>'+x.f+' '+x.n+' 번호 — 포도야가 '+x.l+'로 통화해요</b>첫마디는 '+x.l+'로 "AI 비서가 손님 대신 전화했다"고 밝히고, 용건은 다음 말부터 말해요. 화면 자막과 결과는 한국어로 보여 드려요. '+(xq.ok?'요금: <b>1분 '+xq.rate+'크레딧</b> (그 나라 회선 요금 때문에 달라요)':xq.wait?'요금 확인 중… (유선 번호인지도 함께 확인해요)':'<span style="color:var(--bad);font-weight:800">⚠️ '+esc(xq.error)+'</span>')+' · 그 나라 밤 9시~아침 8시에는 걸지 않아요.';
   else if(S.bridge&&bridgeOk()) h='<b>🎧 포도야가 자동 안내부터 들어요</b>메뉴 번호를 골라 누르고, 대기는 최대 1분 기다려요. 상담원이 받으면 "손님을 연결해 드릴게요"라고 하고 <b>'+esc(meMask(ME.tel))+'</b>으로 전화를 걸어요. 발신 번호는 해외 번호(+1)로 보일 수 있어요. 연결된 뒤 요금 1분 8크레딧.';
   el.innerHTML=h; el.hidden=!h;
   if(x&&!isBook()) { var k=$("kSum").querySelector("p.mu.sm:last-child"); if(k) k.textContent='“'+AI_GREET[x.l]+'” (뜻: 안녕하세요, coverfo AI 비서 포도야예요. 손님 대신 전화드렸어요.)'; }
@@ -1509,7 +1538,7 @@ drawP1=(function(orig){ return function(){
   $("nightNote").hidden=!night();
   if(night()) $("nightNote").innerHTML="<b>지금은 AI가 전화하지 않는 시간이에요</b>"+esc(nightMsg());
 }; })(drawP1);
-var AI_GREET={"중국어":"您好，我是coverfo的AI助理Podoya，代表一位客人打电话来咨询。","베트남어":"Xin chào, tôi là Podoya, trợ lý AI của coverfo, gọi thay cho một khách hàng.","일본어":"お忙しいところ失礼します。coverfoのAIアシスタント、ポドヤと申します。お客様の代わりにお電話しました。","태국어":"สวัสดีค่ะ ดิฉันคือโพโดยา ผู้ช่วย AI ของ coverfo โทรมาแทนลูกค้าค่ะ","영어":"Hello, this is Podoya, an AI assistant from coverfo, calling on behalf of a customer."};
+var AI_GREET={"독일어":"Guten Tag, hier ist Podoya, eine KI-Assistentin von coverfo. Ich rufe im Auftrag eines Kunden an.","프랑스어":"Bonjour, ici Podoya, une assistante IA de coverfo. Je vous appelle de la part d'un client.","스페인어":"Hola, soy Podoya, una asistente de IA de coverfo. Llamo en nombre de un cliente.","이탈리아어":"Buongiorno, sono Podoya, un'assistente IA di coverfo. Chiamo per conto di un cliente.","네덜란드어":"Goedendag, u spreekt met Podoya, een AI-assistent van coverfo. Ik bel namens een klant.","포르투갈어":"Olá, aqui é a Podoya, uma assistente de IA da coverfo. Estou ligando em nome de um cliente.","폴란드어":"Dzień dobry, tu Podoya, asystentka AI firmy coverfo. Dzwonię w imieniu klienta.","스웨덴어":"Hej, det här är Podoya, en AI-assistent från coverfo. Jag ringer för en kunds räkning.","덴마크어":"Hej, det er Podoya, en AI-assistent fra coverfo. Jeg ringer på vegne af en kunde.","핀란드어":"Hei, täällä Podoya, coverfon tekoälyavustaja. Soitan asiakkaan puolesta.","헝가리어":"Jó napot, Podoya vagyok, a coverfo MI-asszisztense. Egy ügyfél nevében telefonálok.","불가리아어":"Здравейте, обажда се Podoya, AI асистент на coverfo, от името на клиент.","루마니아어":"Bună ziua, sunt Podoya, asistentul AI al coverfo. Vă sun în numele unui client.","튀르키예어":"Merhaba, ben coverfo'nun yapay zekâ asistanı Podoya. Bir müşteri adına arıyorum.","인도네시아어":"Halo, saya Podoya, asisten AI dari coverfo. Saya menelepon atas nama seorang pelanggan.","러시아어":"Здравствуйте, это Podoya, ИИ-ассистент coverfo. Звоню от имени клиента.","체코어":"Dobrý den, tady Podoya, AI asistentka společnosti coverfo. Volám jménem zákazníka.","중국어":"您好，我是coverfo的AI助理Podoya，代表一位客人打电话来咨询。","베트남어":"Xin chào, tôi là Podoya, trợ lý AI của coverfo, gọi thay cho một khách hàng.","일본어":"お忙しいところ失礼します。coverfoのAIアシスタント、ポドヤと申します。お客様の代わりにお電話しました。","태국어":"สวัสดีค่ะ ดิฉันคือโพโดยา ผู้ช่วย AI ของ coverfo โทรมาแทนลูกค้าค่ะ","영어":"Hello, this is Podoya, an AI assistant from coverfo, calling on behalf of a customer."};
 
 /* ── ③ 통화 중: 한국어 자막 · ARS 진행 ── */
 onMsg=(function(orig){ return function(d){
@@ -1861,8 +1890,11 @@ csDraw();
     setTimeout(function(){
       if(step!==1) return;
       if(!who()){ toast("예약자 이름을 적고 [📞 포도야에게 전화 맡기기]를 눌러 주세요"); try{ $("sWho").focus(); }catch(e){} return; }
-      var o=cur(), k=5, stop=false;
-      $("aiGo").insertAdjacentHTML("beforebegin",'<div class="note v" id="goCd"><b>✅ 최종 승인한 예약 전화예요</b><span id="goN">5</span>초 뒤 포도야가 <b>'+esc(o.name)+'</b>에 전화해요. 가게·조건이 다르면 취소해 주세요. <button type="button" class="chip" id="goX" style="margin-top:6px">취소</button></div>');
+      /* v735 저절로 걸지 않음 — 확인하고 [📞 포도야에게 전화 맡기기]를 눌러야 걸어요 */
+      var o=cur();
+      $("aiGo").insertAdjacentHTML("beforebegin",'<div class="note v" id="goCd"><b>✅ 최종 승인한 예약 전화예요</b>가게 <b>'+esc(o.name)+'</b> · 조건을 확인하고 아래 <b>[📞 포도야에게 전화 맡기기]</b>를 누르면 전화해요. 누르기 전에는 걸지 않아요.</div>');
+      return;
+      var k=5, stop=false;
       $("goX").onclick=function(){ stop=true; var c=$("goCd"); if(c) c.remove(); toast("자동 전화를 취소했어요 — 확인하고 직접 눌러 주세요"); };
       var t=setInterval(function(){ if(stop){ clearInterval(t); return; } k--; var g=$("goN"); if(g) g.textContent=k; if(k<=0){ clearInterval(t); var c=$("goCd"); if(c) c.remove(); if(step===1) $("aiGo").click(); } },1000);
     },500);
