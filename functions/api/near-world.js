@@ -25,6 +25,9 @@ const KINDS = {
   atm:   { t: ['atm', 'bank'], rad: 3000, rank: 'DISTANCE', w: 'ATM', zh: 'ATM' },
   gas:   { t: ['gas_station'], rad: 8000, rank: 'DISTANCE', w: 'gas station', zh: '加油站' },
   park:  { t: ['parking'], rad: 3000, rank: 'DISTANCE', w: 'parking', zh: '停车场' },
+  /* v731 🎟 여행 비서 · Visit Korea 의 체험하기 탭 — 구글 장소 종류(Places API (New) Table A · 2026-12-15 확인) */
+  exp:   { t: ['art_studio', 'cultural_center', 'farm', 'ranch', 'planetarium', 'botanical_garden', 'observation_deck'], rad: 20000, rank: 'POPULARITY', w: 'experiences things to do', zh: '体验' },
+  play:  { t: ['amusement_park', 'amusement_center', 'water_park', 'aquarium', 'zoo', 'wildlife_park', 'bowling_alley', 'video_arcade', 'go_karting_venue', 'adventure_sports_center', 'ferris_wheel'], rad: 20000, rank: 'POPULARITY', w: 'amusement parks', zh: '游乐' },
 };
 const LANGS = { ko: 'ko', en: 'en', ja: 'ja', zh: 'zh-CN', 'zh-TW': 'zh-TW', th: 'th', vi: 'vi', id: 'id', ms: 'ms', tl: 'fil', es: 'es', fr: 'fr', de: 'de', it: 'it', pt: 'pt', ru: 'ru', ar: 'ar', tr: 'tr', hi: 'hi' };
 

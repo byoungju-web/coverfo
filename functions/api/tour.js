@@ -15,6 +15,7 @@
 //        키: KMA_API_KEY (없으면 TOUR_API_KEY 같은 공공데이터포털 인증키) · '기상청_단기예보 조회서비스' [활용신청] 필요 · 1시간 캐시
 //   v585 🧳 여행 앱(/yeohaeng/): { op:"trip", kind, region? | x, y, page? } → 관광공사 목록 (kind: spot 관광지+문화시설 · food 음식점 · stay 숙박 · course 여행코스 · activity 레포츠·체험 · shop 쇼핑)
 //        · 지역·장소(예: 속초 동명항)는 카카오로 좌표만 찾고 반경 20km 가까운 순 · 시·도 이름만이면 그 시·도 전체
+//        v731 🎟 kind: exp 체험(관광공사 분류 '체험관광' + 이름에 체험·공방·농장 등) · play 놀이·레저(레포츠 전부 + 테마파크·아쿠아리움·동물원 등) — 여행 비서 · Visit Korea 의 🎟 체험하기 탭
 //        { op:"tdetail", id, ct } → 그곳 상세 (공통·소개·사진·코스 순서·객실) — 카드를 누를 때만
 //   { op:"wx", region? | x, y }               → v387 🌤 날씨·🌫 미세먼지만 { ok, label, wx:{ days, hours, dust } } (홈 입력칸 날씨 질문)
 //   v384 🌫 wx.dust = 미세먼지 { st 측정소, p10, p25, g10, g25 (1 좋음~4 매우나쁨), t } · 에어코리아 '한국환경공단_에어코리아_대기오염정보' [활용신청]
@@ -370,7 +371,16 @@ async function places(env, key, geo, svc, type) {
   return list.filter((x) => x.img).concat(list.filter((x) => !x.img));
 }
 /* ── v585 🧳 여행 앱 목록: 관광공사 국문 관광정보(KorService2)만 · 반경 20km 가까운 순 (장소를 말하면 그 장소 기준) ── */
-const TRIP_CT = { spot: ['12', '14'], food: ['39'], stay: ['32'], course: ['25'], activity: ['28'], shop: ['38'] };
+const TRIP_CT = { spot: ['12', '14'], food: ['39'], stay: ['32'], course: ['25'], activity: ['28'], shop: ['38'], exp: ['12', '14', '28'], play: ['28', '12'] };
+/* v731 🎟 체험 · 놀이 거르기 — 관광공사 분류(신분류 lclsSystm1 'EX' 체험관광 · 예전 분류 cat2 'A0203' 체험관광)가 있으면 그것으로, 없으면 이름으로 */
+const EXP_RE = /체험|공방|만들기|농장|목장|다도|도예|템플스테이|전통마을|민속마을|쿠킹|클래스|학교/;
+const PLAY_RE = /테마파크|랜드|월드|어드벤처|아쿠아|수족관|동물원|놀이|워터파크|레일바이크|루지|짚라인|집라인|케이블카|카트|썰매|스키|서핑|래프팅|패러글라이딩|번지/;
+function tripKeep(kind, r) {
+  const ex = String(r.lclsSystm1 || '') === 'EX' || String(r.cat2 || '') === 'A0203', t = String(r.title || '');
+  if (kind === 'exp') return ex || EXP_RE.test(t);
+  if (kind === 'play') return String(r.contenttypeid) === '28' || PLAY_RE.test(t);
+  return true;
+}
 async function tripList(env, key, geo, kind) {
   const cts = TRIP_CT[kind] || TRIP_CT.spot;
   const one = async (ct) => {
@@ -382,7 +392,7 @@ async function tripList(env, key, geo, kind) {
   };
   const rows = [].concat(...(await Promise.all(cts.map((ct) => one(ct).catch(() => [])))));
   const seen = new Set(), list = [];
-  for (const r of rows) { const n = Object.assign(norm(r), { type: typeName(r.contenttypeid) }); if (!n.id || seen.has(n.id) || !n.title) continue; seen.add(n.id); list.push(n); }
+  for (const r of rows) { if (!tripKeep(kind, r)) continue; const n = Object.assign(norm(r), { type: typeName(r.contenttypeid) }); if (!n.id || seen.has(n.id) || !n.title) continue; seen.add(n.id); list.push(n); }
   if (geo.x && geo.y) { list.forEach((o) => { if (!o.dist && o.x && o.y) o.dist = Math.round(km(geo, o) * 1000); }); list.sort((a, b) => a.dist - b.dist); return list; }
   return list.filter((x) => x.img).concat(list.filter((x) => !x.img));
 }
