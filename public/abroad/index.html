@@ -87,6 +87,7 @@ table.co{width:100%;border-collapse:collapse;font-size:12.5px}table.co td{border
 </head>
 <body>
 <div class="wrap">
+  <script>/* v739 coverfo 여행 비서 창 안(embed=1)에서는 위 제목 줄을 숨김 — 창에 제목·닫기가 있음 */ try{ if(new URLSearchParams(location.search).get("embed")==="1") document.write('<style>.wrap>.top{display:none}</style>'); }catch(e){}</script>
   <div class="top"><button class="x" id="close" aria-label="닫기">✕</button><div><b>🧳 해외여행 AI 동반자</b><small>출국 준비부터 귀국까지, 말로 물으면 바로 알려 줘요</small></div></div>
 
   <div class="card" id="tripCard">
@@ -329,7 +330,7 @@ $("close").onclick=function(){
 
 drawTrip(); drawSteps(); drawChat(); drawTg();
 if(ST.costSeen) $("costNote").hidden=true;   /* v607 크레딧 안내는 처음 한 번만 */
-if(!ST.trip.dest) $("tEd").hidden=false;
+if(!ST.trip.dest&&new URLSearchParams(location.search).get("embed")!=="1") $("tEd").hidden=false;   /* v739 여행 비서 창 안에서는 입력칸을 자동으로 펼치지 않음 (8단계 칸이 바로 보이게 · "여행 정보" 단추로 열 수 있음) */
 if(ST.loc) getPos();
 /* ?q=물을 말 (AI 예약·홈 입력칸·소리에서 열 때) */
 try{ var Q=new URLSearchParams(location.search).get("q"); if(Q){ history.replaceState(null,"",location.pathname); Q=String(Q).trim().slice(0,300); if(Q){ guessDest(Q); if(ST.trip.dest) $("tEd").hidden=true; setTimeout(function(){ ask(Q); },300); } } }catch(e){}
