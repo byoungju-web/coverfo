@@ -863,11 +863,16 @@ export async function onRequestPost(context) {
     applyVoice(session, wvp);   /* v544 고른 목소리 · 스타일 */
     /* v741 🟦 소리 엔진 전환: Cloudflare 설정 SORI_ENGINE=gemini (+ GEMINI_API_KEY) 이고 새 화면(gem:1)이면 Gemini Live 로.
        설정을 지우거나 openai 로 바꾸면 예전(OpenAI) 그대로. 크레딧은 OpenAI 와 똑같이 시작할 때 한 번 · 실패하면 돌려줌 */
+    let gemErr = '';
     if (gemOn(env, b)) {
       const g = await gemStart(env, uid, session);
-      if (!g.ok) { await refund(env, job); return json({ error: g.error, refunded: true }, 502); }
-      await done(env, job);
-      return json({ engine: 'gemini', token: g.token, setup: g.setup, gt: g.gt, model: g.model, cost });
+      if (g.ok) {
+        await done(env, job);
+        return json({ engine: 'gemini', token: g.token, setup: g.setup, gt: g.gt, model: g.model, cost });
+      }
+      /* v743 Gemini 준비가 실패하면 그 자리에서 OpenAI 로 이어서 연결 (이유는 화면 기록 칸 · Cloudflare 실시간 로그에) */
+      gemErr = String(g.error || 'Gemini 준비 실패').slice(0, 300);
+      console.log('[sori-gem] start failed, fallback to OpenAI:', gemErr, '| colo:', (context.request.cf && context.request.cf.colo) || '?');
     }
     let r = await create(session);
     let answer = await r.text();
@@ -895,7 +900,7 @@ export async function onRequestPost(context) {
     await done(env, job);
     const loc = r.headers.get('Location') || '';
     const id = (loc.match(/calls\/([A-Za-z0-9_-]+)/) || [])[1] || '';
-    return json({ sdp: answer, call: id, cost });
+    return json(gemErr ? { sdp: answer, call: id, cost, gem_error: gemErr } : { sdp: answer, call: id, cost });
   } catch (e) {
     await refund(env, job);
     return json({ error: `음성 연결 오류: ${e.message}`, refunded: true }, 500);
@@ -992,6 +997,7 @@ async function gemToken(env, model) {
     let j = null; try { j = JSON.parse(t); } catch {}
     if (r.ok && j && j.name) return { ok: true, token: String(j.name) };
     last = `(${ver} ${r.status}) ${t.slice(0, 200)}`;
+    console.log('[sori-gem] auth_tokens', ver, r.status, t.slice(0, 300));
     if (r.status !== 404) break;
   }
   return { ok: false, error: 'Gemini 임시 키를 받지 못했어요 ' + last };
@@ -1008,7 +1014,7 @@ async function gemTokenOp(env, uid, b) {
   if (!env.GEMINI_API_KEY) return json({ error: 'GEMINI_API_KEY 가 설정되지 않았습니다' }, 500);
   if (!(await gemTicketOk(env, uid, b.gt))) return json({ error: '다시 연결할 수 없어요. 대화를 새로 시작해 주세요' }, 403);
   const model = 'models/' + String(env.GEMINI_LIVE_MODEL || GEM_MODEL).replace(/^models\//, '');
-  try { const tk = await gemToken(env, model); return tk.ok ? json({ ok: true, token: tk.token }) : json({ error: tk.error }, 502); }
+  try { const tk = await gemToken(env, model); return tk.ok ? json({ ok: true, token: tk.token }) : json({ error: tk.error }, 424); }   /* v743 502 는 Cloudflare 오류 화면으로 바뀔 수 있어 424 */
   catch (e) { return json({ error: 'Gemini 임시 키 오류: ' + String(e.message || e).slice(0, 200) }, 500); }
 }
 
