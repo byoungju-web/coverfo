@@ -818,6 +818,7 @@ export async function onRequestPost(context) {
     if (!device) return json({ error: '기기 키를 만들 수 없습니다' }, 500);
     return json({ ok: true, device, days: DEVICE_DAYS });
   }
+  if (op === 'gem_token') return gemTokenOp(env, uid, b);   /* v741 🟦 Gemini: 다시 연결(10분마다·실패 시) 할 때 새 임시 키 */
   if (op !== 'start') return json({ error: '잘못된 요청입니다' }, 400);
   const sdp = String(b.sdp || '');
   if (!/^v=0/.test(sdp) || sdp.length > 20000) return json({ error: '연결 정보(SDP)가 올바르지 않습니다' }, 400);
@@ -860,6 +861,14 @@ export async function onRequestPost(context) {
     };
     tuneSession(session, b, wvv, false);
     applyVoice(session, wvp);   /* v544 고른 목소리 · 스타일 */
+    /* v741 🟦 소리 엔진 전환: Cloudflare 설정 SORI_ENGINE=gemini (+ GEMINI_API_KEY) 이고 새 화면(gem:1)이면 Gemini Live 로.
+       설정을 지우거나 openai 로 바꾸면 예전(OpenAI) 그대로. 크레딧은 OpenAI 와 똑같이 시작할 때 한 번 · 실패하면 돌려줌 */
+    if (gemOn(env, b)) {
+      const g = await gemStart(env, uid, session);
+      if (!g.ok) { await refund(env, job); return json({ error: g.error, refunded: true }, 502); }
+      await done(env, job);
+      return json({ engine: 'gemini', token: g.token, setup: g.setup, gt: g.gt, model: g.model, cost });
+    }
     let r = await create(session);
     let answer = await r.text();
     if (r.status === 400) {
@@ -891,6 +900,116 @@ export async function onRequestPost(context) {
     await refund(env, job);
     return json({ error: `음성 연결 오류: ${e.message}`, refunded: true }, 500);
   }
+}
+
+/* ── v741 🟦 Gemini Live (웹 소리 · 시험) ─────────────────────────────
+   · 진짜 Gemini 키는 서버에만. 화면에는 한 번 쓰는 임시 키(ephemeral token)만 준다.
+   · 소리 지시문·도구는 OpenAI 와 같은 것을 Gemini 형식으로 바꿔서 쓴다 (도구 처리는 화면이 예전처럼 함).
+   · 모델: 설정 GEMINI_LIVE_MODEL (없으면 gemini-3.8-live) */
+const GEM_MODEL = 'gemini-3.8-live';
+const GEM_VOICE = { coral: 'Kore', shimmer: 'Aoede', sage: 'Leda', alloy: 'Zephyr', marin: 'Aoede', cedar: 'Charon', ash: 'Puck', echo: 'Orus', verse: 'Fenrir', ballad: 'Charon' };
+function gemOn(env, b) { return String(env.SORI_ENGINE || '').trim().toLowerCase() === 'gemini' && !!env.GEMINI_API_KEY && String((b && b.gem) || '') === '1'; }
+function gemSchema(s) {
+  if (!s || typeof s !== 'object') return null;
+  const o = {};
+  let t = s.type;
+  if (Array.isArray(t)) { if (t.includes('null')) o.nullable = true; t = t.find((x) => x !== 'null'); }
+  o.type = String(t || 'string').toUpperCase();
+  if (s.description) o.description = String(s.description);
+  if (Array.isArray(s.enum) && o.type === 'STRING') o.enum = s.enum.map(String);
+  for (const k of ['minimum', 'maximum', 'minItems', 'maxItems']) if (typeof s[k] === 'number') o[k] = s[k];
+  if (o.type === 'OBJECT') {
+    const props = {};
+    for (const [k, v] of Object.entries(s.properties || {})) props[k] = gemSchema(v) || { type: 'STRING' };
+    if (!Object.keys(props).length) return { type: 'STRING', description: ((o.description || '') + ' (JSON text)').trim() };
+    o.properties = props;
+    if (Array.isArray(s.required)) { const req = s.required.filter((k) => props[k]); if (req.length) o.required = req; }
+  }
+  if (o.type === 'ARRAY') o.items = gemSchema(s.items) || { type: 'STRING' };
+  return o;
+}
+function gemTools(tools) {
+  const fds = [];
+  for (const t of tools || []) {
+    if (!t || t.type !== 'function' || !t.name) continue;
+    const fd = { name: t.name, description: String(t.description || '') };
+    const p = t.parameters && t.parameters.properties && Object.keys(t.parameters.properties).length ? gemSchema(t.parameters) : null;
+    if (p && p.type === 'OBJECT') fd.parameters = p;
+    fds.push(fd);
+  }
+  return fds.length ? [{ functionDeclarations: fds }] : [];
+}
+function gemSetup(env, session) {
+  const model = String(env.GEMINI_LIVE_MODEL || GEM_MODEL).replace(/^models\//, '');
+  const voice = GEM_VOICE[(session.audio && session.audio.output && session.audio.output.voice) || ''] || 'Kore';
+  return {
+    model: 'models/' + model,
+    generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } },
+    systemInstruction: { parts: [{ text: String(session.instructions || '') + ' Keep every spoken answer short (1-3 sentences) unless the user asks for more.' }] },
+    tools: gemTools(session.tools),
+    inputAudioTranscription: {},
+    outputAudioTranscription: {},
+    sessionResumption: {},
+    contextWindowCompression: { slidingWindow: {} },
+  };
+}
+async function gemKey(env) {
+  const base = env.SUPABASE_SERVICE_ROLE_KEY || '';
+  if (!base) return null;
+  return crypto.subtle.importKey('raw', new TextEncoder().encode('coverfo-sori-gem:' + base), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+}
+/* 다시 연결용 표(gt): 시작할 때 크레딧을 낸 사람만 · 60분 동안만 새 임시 키를 받을 수 있음 */
+async function gemTicket(env, uid) {
+  const k = await gemKey(env); if (!k) return '';
+  const body = b64uText(JSON.stringify({ u: uid, e: Date.now() + 60 * 60e3 }));
+  const sig = await crypto.subtle.sign('HMAC', k, new TextEncoder().encode('gt1.' + body));
+  return 'gt1.' + body + '.' + b64u(sig);
+}
+async function gemTicketOk(env, uid, gt) {
+  try {
+    const parts = String(gt || '').split('.'); if (parts.length !== 3 || parts[0] !== 'gt1') return false;
+    const k = await gemKey(env); if (!k) return false;
+    const sig = Uint8Array.from(atob(parts[2].replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((parts[2].length + 3) % 4)), (c) => c.charCodeAt(0));
+    if (!(await crypto.subtle.verify('HMAC', k, sig, new TextEncoder().encode('gt1.' + parts[1])))) return false;
+    const p = JSON.parse(fromB64u(parts[1]));
+    return !!(p && p.u === uid && p.e > Date.now());
+  } catch { return false; }
+}
+async function gemToken(env, model) {
+  const now = Date.now();
+  const body = JSON.stringify({
+    uses: 1,
+    expireTime: new Date(now + 15 * 60e3).toISOString(),
+    newSessionExpireTime: new Date(now + 2 * 60e3).toISOString(),
+    liveConnectConstraints: { model: model, config: { responseModalities: ['AUDIO'], sessionResumption: {} } },
+  });
+  let last = '';
+  for (const ver of ['v1beta', 'v1alpha']) {
+    const r = await fetch(`https://generativelanguage.googleapis.com/${ver}/auth_tokens`, {
+      method: 'POST', headers: { 'x-goog-api-key': env.GEMINI_API_KEY, 'Content-Type': 'application/json' }, body,
+    });
+    const t = await r.text();
+    let j = null; try { j = JSON.parse(t); } catch {}
+    if (r.ok && j && j.name) return { ok: true, token: String(j.name) };
+    last = `(${ver} ${r.status}) ${t.slice(0, 200)}`;
+    if (r.status !== 404) break;
+  }
+  return { ok: false, error: 'Gemini 임시 키를 받지 못했어요 ' + last };
+}
+async function gemStart(env, uid, session) {
+  try {
+    const setup = gemSetup(env, session);
+    const tk = await gemToken(env, setup.model);
+    if (!tk.ok) return tk;
+    return { ok: true, token: tk.token, setup, gt: await gemTicket(env, uid), model: setup.model };
+  } catch (e) { return { ok: false, error: 'Gemini 연결 준비 오류: ' + String(e.message || e).slice(0, 200) }; }
+}
+async function gemTokenOp(env, uid, b) {
+  if (!env.GEMINI_API_KEY) return json({ error: 'GEMINI_API_KEY 가 설정되지 않았습니다' }, 500);
+  if (!(await gemTicketOk(env, uid, b.gt))) return json({ error: '다시 연결할 수 없어요. 대화를 새로 시작해 주세요' }, 403);
+  const model = 'models/' + String(env.GEMINI_LIVE_MODEL || GEM_MODEL).replace(/^models\//, '');
+  try { const tk = await gemToken(env, model); return tk.ok ? json({ ok: true, token: tk.token }) : json({ error: tk.error }, 502); }
+  catch (e) { return json({ error: 'Gemini 임시 키 오류: ' + String(e.message || e).slice(0, 200) }, 500); }
 }
 
 /* ── v267 안드로이드 앱용 임시 키 (OpenAI POST /v1/realtime/client_secrets → value) ──
