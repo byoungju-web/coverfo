@@ -699,7 +699,7 @@ const TOOLS = [{
   parameters: {
     type: 'object',
     properties: {
-      place: { type: 'string', description: 'List number ("2"), the place name as said (optionally with area, e.g. "등대샤브칼국수 속초"), or "here" for the place open now' },
+      place: { type: 'string', description: 'List number ("2"), the place name exactly as the user said it (optionally with area, e.g. "등대샤브칼국수 속초"), or "here" for the place open now. You are not told the names on the list, so never guess or make up a place name: if the user did not say a number or a name, ask which number.' },   /* v747 */
       action: { type: 'string', enum: ['open', 'call', 'text', 'navigate', 'reserve', 'ai_call', 'result'] },   /* v503 ai_call */
       purpose: { type: 'string', description: 'ai_call only, when the call is NOT a booking: what the AI should ask or do on the call, in the user\'s words (e.g. "주차 되는지 물어봐 줘", "토요일 예약 7시로 바꿔 줘", "견적 받아 줘")' },   /* v591 */
       when: { type: 'string', description: 'reserve/result: date and time in the user\'s words, e.g. "토요일 저녁 6시", "11월 15일 18:00"' },
