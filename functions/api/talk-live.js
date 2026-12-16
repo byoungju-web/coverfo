@@ -922,7 +922,7 @@ function gemSchema(s) {
   if (Array.isArray(t)) { if (t.includes('null')) o.nullable = true; t = t.find((x) => x !== 'null'); }
   o.type = String(t || 'string').toUpperCase();
   if (s.description) o.description = String(s.description);
-  if (Array.isArray(s.enum) && o.type === 'STRING') o.enum = s.enum.map(String);
+  if (Array.isArray(s.enum) && o.type === 'STRING') { const ev = s.enum.map(String).filter((x) => x !== ''); if (ev.length) o.enum = ev; }   /* v746 Gemini 는 빈 글자 선택지를 거절 (앱 run_routine.when 의 "") */
   for (const k of ['minimum', 'maximum', 'minItems', 'maxItems']) if (typeof s[k] === 'number') o[k] = s[k];
   if (o.type === 'OBJECT') {
     const props = {};
