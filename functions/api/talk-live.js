@@ -980,32 +980,37 @@ async function gemTicketOk(env, uid, gt) {
     return !!(p && p.u === uid && p.e > Date.now());
   } catch { return false; }
 }
-async function gemToken(env, model) {
+/* v744 임시 키 만들기 — REST 이름은 bidiGenerateContentSetup (v743 까지 SDK 이름 liveConnectConstraints 를 보내서 구글이 400 으로 거절했음, 2026-12-16 화면 확인)
+   1) 소리 설정 전체를 임시 키에 넣어 만들기 → 거절(400)이면 2) 설정 없이(모델만 화면이 보냄) 만들기 */
+async function gemToken(env, model, setup) {
   const now = Date.now();
-  const body = JSON.stringify({
-    uses: 1,
-    expireTime: new Date(now + 15 * 60e3).toISOString(),
-    newSessionExpireTime: new Date(now + 2 * 60e3).toISOString(),
-    liveConnectConstraints: { model: model, config: { responseModalities: ['AUDIO'], sessionResumption: {} } },
-  });
+  const base = { uses: 1, expireTime: new Date(now + 15 * 60e3).toISOString(), newSessionExpireTime: new Date(now + 2 * 60e3).toISOString() };
+  const bodies = [];
+  if (setup) { bodies.push(Object.assign({}, base, { bidiGenerateContentSetup: setup })); bodies.push(base); }
+  else { bodies.push(base); bodies.push(Object.assign({}, base, { bidiGenerateContentSetup: { model: model } })); }   /* 다시 연결: 화면이 보내는 설정(이어 하기 표 포함)이 그대로 쓰이게 설정 없는 키 먼저 */
   let last = '';
   for (const ver of ['v1beta', 'v1alpha']) {
-    const r = await fetch(`https://generativelanguage.googleapis.com/${ver}/auth_tokens`, {
-      method: 'POST', headers: { 'x-goog-api-key': env.GEMINI_API_KEY, 'Content-Type': 'application/json' }, body,
-    });
-    const t = await r.text();
-    let j = null; try { j = JSON.parse(t); } catch {}
-    if (r.ok && j && j.name) return { ok: true, token: String(j.name) };
-    last = `(${ver} ${r.status}) ${t.slice(0, 200)}`;
-    console.log('[sori-gem] auth_tokens', ver, r.status, t.slice(0, 300));
-    if (r.status !== 404) break;
+    let notFound = false;
+    for (const bd of bodies) {
+      const r = await fetch(`https://generativelanguage.googleapis.com/${ver}/auth_tokens`, {
+        method: 'POST', headers: { 'x-goog-api-key': env.GEMINI_API_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(bd),
+      });
+      const t = await r.text();
+      let j = null; try { j = JSON.parse(t); } catch {}
+      if (r.ok && j && j.name) return { ok: true, token: String(j.name) };
+      last = `(${ver} ${r.status}) ${t.slice(0, 200)}`;
+      console.log('[sori-gem] auth_tokens', ver, r.status, bd.bidiGenerateContentSetup ? 'with-setup' : 'plain', t.slice(0, 300));
+      if (r.status === 404) { notFound = true; break; }
+      if (r.status !== 400) return { ok: false, error: 'Gemini 임시 키를 받지 못했어요 ' + last };   /* 키·권한·지역 문제는 다시 해도 같음 */
+    }
+    if (!notFound) break;
   }
   return { ok: false, error: 'Gemini 임시 키를 받지 못했어요 ' + last };
 }
 async function gemStart(env, uid, session) {
   try {
     const setup = gemSetup(env, session);
-    const tk = await gemToken(env, setup.model);
+    const tk = await gemToken(env, setup.model, setup);
     if (!tk.ok) return tk;
     return { ok: true, token: tk.token, setup, gt: await gemTicket(env, uid), model: setup.model };
   } catch (e) { return { ok: false, error: 'Gemini 연결 준비 오류: ' + String(e.message || e).slice(0, 200) }; }
