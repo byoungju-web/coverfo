@@ -639,7 +639,8 @@ function shopHtml(o,i,sel){
 }
 function drawShops(){
   var b=$("shops");
-  b.innerHTML='<div class="ai"><span class="av"><i class="pgr"></i></span><p>어디로 할까요? 전화 가능한 '+S.shops.filter(function(o){return o.phone;}).length+'곳을 먼저 보여 드려요</p></div>'+
+  var kk=S.shops.some(function(o){ return o.phone&&kakaoNum(o); });   /* v749 */
+  b.innerHTML='<div class="ai"><span class="av"><i class="pgr"></i></span><p>어디로 할까요? 전화 가능한 '+S.shops.filter(function(o){return o.phone;}).length+'곳을 먼저 보여 드려요'+(kk?'<br><small style="color:#8a84a3">카카오에서 찾은 가게는 📞 직접 전화로 해 주세요 · AI 전화는 번호를 직접 넣을 때만 (카카오 이용정책)</small>':'')+'</p></div>'+
     S.shops.map(function(o,i){ return shopHtml(o,i,i===S.sel); }).join("");
 }
 $("shops").addEventListener("click",function(e){
@@ -651,11 +652,17 @@ $("shops").addEventListener("click",function(e){
 });
 $("go1").onclick=function(){
   if(S.sel<0){ toast("전화할 가게를 먼저 골라 주세요"); return; }
+  if(kakaoNum(cur())){ go(0); kakaoStop(); return; }   /* v749 */
   go(1);
 };
 
 /* ── ② 가게 확인 ── */
 function cur(){ return S.sel>=0?S.shops[S.sel]:null; }
+/* v749 카카오 이용정책: 카카오 장소 검색으로 받은 가게 번호는 통화 서버(Twilio · 타사 API)로 보내지 않는다.
+   AI 전화는 내가 직접 넣은 번호(☎ 번호를 알고 있어요 · 📒 연락처) · 운영자 시험 · 해외(구글) 가게 번호만. 카카오 가게는 📞 직접 전화 */
+function kakaoNum(o){ if(!o) return false; if(o.src==="manual"||o.src==="g"||o.id==="test"||o.id==="man") return false; return !/^\+(?!82)/.test(String(o.phone||"")); }
+var KMSG="카카오에서 찾은 가게 번호로는 AI가 전화하지 않아요 (카카오 이용정책). 📞 직접 전화하거나, '☎ 번호를 알고 있어요'에 번호를 직접 넣으면 AI 전화가 돼요.";
+function kakaoStop(){ toast(KMSG); try{ $("manBody").hidden=false; $("manCard").scrollIntoView({behavior:"smooth",block:"center"}); }catch(e){} }
 function optTxt(){ return S.opts.length?" · "+S.opts.join("·"):""; }
 function telHref(o){ return o&&o.phone?"tel:"+o.phone.replace(/[^0-9]/g,""):"#"; }
 function drawP1(){
@@ -750,6 +757,7 @@ function setRun(on){
 }
 function startCall(){
   var o=cur(); if(!o){ toast("가게를 먼저 골라 주세요"); go(0); return; }
+  if(kakaoNum(o)){ go(0); kakaoStop(); return; }   /* v749 */
   if(night()){ toast(nightMsg()); $("cTtl").textContent="지금은 걸지 않는 시간이에요"; $("cSt").textContent=nightMsg(); return; }   /* v590 · v591 외국은 그 나라 시각 */
   stopCall(true);
   aiRes=null; nLines=0; sec=0; room=""; END.n++; hoAutoOff();
@@ -1739,7 +1747,8 @@ $("schBox").addEventListener("click",function(e){
 function schAdd(at,btn){
   var m=goCheck(); if(m){ toast(m); return; }
   var e=schErr(at); if(e){ toast(e); return; }
-  var o=cur(); if(btn) btn.disabled=true;
+  var o=cur(); if(kakaoNum(o)){ kakaoStop(); return; }   /* v749 */
+  if(btn) btn.disabled=true;
   ticket().then(function(tk){
     var c=callBody(tk,o);
     if(c.task&&c.task.kind==="book"){ c.task.date=spokenAt(at); }
@@ -2069,6 +2078,8 @@ csDraw();
   $("cfLiveEnd").onclick=function(){ if(!running){ show(false); return; } $("hang").onclick(); };
 })();
 S.date=ymd(today());
+/* v749 ?man=1 (홈 예약 창 '번호를 직접 넣을 때만') → ☎ 번호 넣는 칸을 펼쳐 둔다 */
+(function(){ try{ if(new URLSearchParams(location.search).get("man")==="1") setTimeout(function(){ try{ $("manBody").hidden=false; $("manCard").scrollIntoView({block:"center"}); $("manNo").focus(); }catch(e){} },300); }catch(e){} })();
 /* v556 ?ask=문장 (소리 "끝까지 맡겨" · 홈) → 그 문장으로 바로 찾기 · &auto=1 → 끝까지 맡기기 켜기 */
 (function(){ try{ var Q=new URLSearchParams(location.search), a=String(Q.get("ask")||"").trim().slice(0,120); if(Q.get("auto")==="1") END.on=true; if(a&&!Q.get("shop")) setTimeout(function(){ ask(a); },200); }catch(e){} })();
 /* v503 홈 🗓 예약 창의 [🤖 AI가 대신 전화로 예약]·소리 "AI로 해 줘"에서 열 때:
@@ -2078,7 +2089,7 @@ S.date=ymd(today());
     var Q=new URLSearchParams(location.search), nm=String(Q.get("shop")||"").trim(), ph=String(Q.get("phone")||"").replace(/[^0-9\-+]/g,"");   /* v591 🌏 +나라번호 */
     if(!nm||ph.replace(/[^0-9]/g,"").length<7) return;
     S.q=nm; S.tried=[];
-    S.shops=[{ id:"rv", name:nm.slice(0,40), cat:String(Q.get("cat")||"").slice(0,20), phone:ph.slice(0,20), addr:String(Q.get("addr")||"").slice(0,80), dist:null, url:"", x:null, y:null }];
+    S.shops=[{ id:"rv", name:nm.slice(0,40), cat:String(Q.get("cat")||"").slice(0,20), phone:ph.slice(0,20), addr:String(Q.get("addr")||"").slice(0,80), dist:null, url:"", x:null, y:null, src:Q.get("src")==="g"?"g":"" }];   /* v749 src=g 해외 구글 가게만 AI 전화 */
     S.sel=0;
     var d=String(Q.get("date")||""), tm=String(Q.get("time")||""), pp=+Q.get("ppl");
     if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&d>=ymd(today())) S.date=d;
