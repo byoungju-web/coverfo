@@ -660,8 +660,9 @@ $("go1").onclick=function(){
 function cur(){ return S.sel>=0?S.shops[S.sel]:null; }
 /* v749 카카오 이용정책: 카카오 장소 검색으로 받은 가게 번호는 통화 서버(Twilio · 타사 API)로 보내지 않는다.
    AI 전화는 내가 직접 넣은 번호(☎ 번호를 알고 있어요 · 📒 연락처) · 운영자 시험 · 해외(구글) 가게 번호만. 카카오 가게는 📞 직접 전화 */
-function kakaoNum(o){ if(!o) return false; if(o.src==="manual"||o.src==="g"||o.id==="test"||o.id==="man") return false; return !/^\+(?!82)/.test(String(o.phone||"")); }
-var KMSG="카카오에서 찾은 가게 번호로는 AI가 전화하지 않아요 (카카오 이용정책). 📞 직접 전화하거나, '☎ 번호를 알고 있어요'에 번호를 직접 넣으면 AI 전화가 돼요.";
+function kakaoNum(o){ if(!o) return false; if(o.src==="manual"||o.id==="test"||o.id==="man") return false; if(o.id==="rv") return true;   /* v753 지도(카카오·구글)에서 넘어온 가게 번호는 모두 */
+  return !/^\+(?!82)/.test(String(o.phone||"")); }
+var KMSG="지도(카카오·구글)에서 찾은 가게 번호로는 AI가 전화하지 않아요 (각 지도 이용정책). 📞 직접 전화하거나, '☎ 번호를 알고 있어요'에 번호를 직접 넣으면 AI 전화가 돼요.";
 function kakaoStop(){ toast(KMSG); try{ $("manBody").hidden=false; $("manCard").scrollIntoView({behavior:"smooth",block:"center"}); }catch(e){} }
 function optTxt(){ return S.opts.length?" · "+S.opts.join("·"):""; }
 function telHref(o){ return o&&o.phone?"tel:"+o.phone.replace(/[^0-9]/g,""):"#"; }
@@ -2089,7 +2090,7 @@ S.date=ymd(today());
     var Q=new URLSearchParams(location.search), nm=String(Q.get("shop")||"").trim(), ph=String(Q.get("phone")||"").replace(/[^0-9\-+]/g,"");   /* v591 🌏 +나라번호 */
     if(!nm||ph.replace(/[^0-9]/g,"").length<7) return;
     S.q=nm; S.tried=[];
-    S.shops=[{ id:"rv", name:nm.slice(0,40), cat:String(Q.get("cat")||"").slice(0,20), phone:ph.slice(0,20), addr:String(Q.get("addr")||"").slice(0,80), dist:null, url:"", x:null, y:null, src:Q.get("src")==="g"?"g":"" }];   /* v749 src=g 해외 구글 가게만 AI 전화 */
+    S.shops=[{ id:"rv", name:nm.slice(0,40), cat:String(Q.get("cat")||"").slice(0,20), phone:ph.slice(0,20), addr:String(Q.get("addr")||"").slice(0,80), dist:null, url:"", x:null, y:null, src:Q.get("src")==="g"?"g":"" }];   /* v753 지도 가게 번호는 AI 전화 안 함 (카카오 v749 · 구글 v753) */
     S.sel=0;
     var d=String(Q.get("date")||""), tm=String(Q.get("time")||""), pp=+Q.get("ppl");
     if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&d>=ymd(today())) S.date=d;
