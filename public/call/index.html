@@ -430,7 +430,7 @@ body.cf-live{padding-bottom:84px}
     <div><b>거절하면 다시 안 걸기</b>상대가 AI 전화를 받지 않겠다고 하면 그 번호에는 다시 걸지 않아요. 112·119 같은 긴급 번호에는 걸지 않아요.</div>
     <div><b>내가 정하기</b>여러 곳에 물어볼 때도 한 곳이 끝날 때마다 결과를 보여 드리고, 다음 곳에 걸지는 내가 정해요.</div>
     <div><b>ARS 번호는 메뉴만</b>자동 안내에서는 메뉴 번호(1~2자리)만 눌러요. 주민번호·카드·생년월일 같은 숫자는 누르지 않아요. 상담원 연결은 확인된 내 휴대폰으로만 걸어요.</div>
-    <div><b>한국 번호만</b>AI 전화는 지금 한국 번호로만 걸어요. 해외 번호는 📞 직접 전화해 주세요.</div>
+    <div><b>해외는 33개 나라만</b>해외는 일본·대만·베트남·싱가포르·필리핀·아랍에미리트·튀르키예, 유럽 21개 나라(영국·독일·프랑스·이탈리아·스페인 등), 호주·뉴질랜드·멕시코·브라질·콜롬비아의 가게·회사 유선 번호에만 걸어요. 미국·캐나다·중국 등 다른 나라 번호는 📞 직접 전화해 주세요.</div>
     <div><b>하루 한도</b>한 사람이 하루 20통까지 걸 수 있어요. 다시 걸려 온 전화는 48시간 안, 최대 5분만 받아요.</div>
     <div><a href="/trust/" style="color:#7c3aed;font-weight:800;text-decoration:none">🔐 늘 켜진 안전장치 · 🚦 자율 단계 보기 ›</a></div>
   </div>
@@ -1397,7 +1397,7 @@ drawKinds();
 /* ════════ v591 📞 AI 전화 넓히기 2 — 🚫 다시 걸지 않는 번호(다시 걸 수 있게) · 🎙 목적 자동 고르기 · 🎧 ARS·대기 대신 + 나 연결 · 🌏 외국어 전화 ════════
    · 통화 서버 podolang-realtime v7.6 (/api/ai/optout · /api/ai/me · task + bridge · 외국 번호)
    · 거절 목록·내 번호는 서버에만 (이 기기에 저장 안 함) · 카카오 장소 이름은 서버로 보내지 않음 */
-var IX=[{cc:"86",f:"🇨🇳",n:"중국",l:"중국어",tz:["Asia/Shanghai"],cd:12},{cc:"84",f:"🇻🇳",n:"베트남",l:"베트남어",tz:["Asia/Ho_Chi_Minh"],cd:13},
+var IX=[{cc:"86",f:"🇨🇳",n:"중국",l:"중국어",tz:["Asia/Shanghai"],cd:12,no:"중국(+86) 번호는 AI 전화를 하지 않아요 — 통화 회사(Twilio)가 중국 본토로 전화를 걸지 못해서예요. 📞 직접 전화해 주세요"},{cc:"84",f:"🇻🇳",n:"베트남",l:"베트남어",tz:["Asia/Ho_Chi_Minh"],cd:13},
   {cc:"81",f:"🇯🇵",n:"일본",l:"일본어",tz:["Asia/Tokyo"],cd:7,mob:/^\+81[789]0/,cdMob:12},{cc:"66",f:"🇹🇭",n:"태국",l:"태국어",tz:["Asia/Bangkok"],cd:8},
   {cc:"1",f:"🇺🇸",n:"미국·캐나다",l:"영어",tz:["America/New_York","America/Los_Angeles"],cd:6,no:"미국·캐나다(+1) 번호는 AI 전화를 하지 않아요 — 미국·캐나다는 AI 음성 전화에 상대 동의가 필요해서예요. 📞 직접 전화해 주세요"},   /* v758 미국·캐나다 AI 전화 안 함 (TCPA) */
   /* v735 🌏 coverfo 에 등록된 나라로 넓힘 (제재 대상 제외) — 통화 서버 podolang-realtime v7.9 와 같은 표 · 요금은 통화 전에 서버가 Twilio 가격으로 계산(ixq) · 외국은 유선(가게 대표번호)만 */
@@ -1408,7 +1408,7 @@ var IX=[{cc:"86",f:"🇨🇳",n:"중국",l:"중국어",tz:["Asia/Shanghai"],cd:1
   {cc:"52",f:"🇲🇽",n:"멕시코",l:"스페인어",tz:["America/Mexico_City"]},{cc:"57",f:"🇨🇴",n:"콜롬비아",l:"스페인어",tz:["America/Bogota"]},{cc:"54",f:"🇦🇷",n:"아르헨티나",l:"스페인어",tz:["America/Argentina/Buenos_Aires"]},{cc:"56",f:"🇨🇱",n:"칠레",l:"스페인어",tz:["America/Santiago"]},
   {cc:"51",f:"🇵🇪",n:"페루",l:"스페인어",tz:["America/Lima"]},{cc:"39",f:"🇮🇹",n:"이탈리아",l:"이탈리아어",tz:["Europe/Rome"],keep0:1},{cc:"31",f:"🇳🇱",n:"네덜란드",l:"네덜란드어",tz:["Europe/Amsterdam"]},{cc:"351",f:"🇵🇹",n:"포르투갈",l:"포르투갈어",tz:["Europe/Lisbon"]},
   {cc:"55",f:"🇧🇷",n:"브라질",l:"포르투갈어",tz:["America/Sao_Paulo"]},{cc:"48",f:"🇵🇱",n:"폴란드",l:"폴란드어",tz:["Europe/Warsaw"]},{cc:"46",f:"🇸🇪",n:"스웨덴",l:"스웨덴어",tz:["Europe/Stockholm"]},{cc:"45",f:"🇩🇰",n:"덴마크",l:"덴마크어",tz:["Europe/Copenhagen"]},
-  {cc:"358",f:"🇫🇮",n:"핀란드",l:"핀란드어",tz:["Europe/Helsinki"]},{cc:"36",f:"🇭🇺",n:"헝가리",l:"헝가리어",tz:["Europe/Budapest"]},{cc:"359",f:"🇧🇬",n:"불가리아",l:"불가리아어",tz:["Europe/Sofia"]},{cc:"373",f:"🇲🇩",n:"몰도바",l:"루마니아어",tz:["Europe/Chisinau"]},
+  {cc:"358",f:"🇫🇮",n:"핀란드",l:"핀란드어",tz:["Europe/Helsinki"],no:"핀란드(+358) 번호는 AI 전화를 하지 않아요 — 통화 회사(Twilio)가 핀란드로 자동 전화를 허용하지 않아서예요. 📞 직접 전화해 주세요"},{cc:"36",f:"🇭🇺",n:"헝가리",l:"헝가리어",tz:["Europe/Budapest"]},{cc:"359",f:"🇧🇬",n:"불가리아",l:"불가리아어",tz:["Europe/Sofia"]},{cc:"373",f:"🇲🇩",n:"몰도바",l:"루마니아어",tz:["Europe/Chisinau"]},
   {cc:"90",f:"🇹🇷",n:"튀르키예",l:"튀르키예어",tz:["Europe/Istanbul"]},{cc:"7",f:"🇰🇿",n:"카자흐스탄",l:"러시아어",tz:["Asia/Almaty"],only:/^\+7[67]/},{cc:"886",f:"🇹🇼",n:"대만",l:"중국어",tz:["Asia/Taipei"]},{cc:"853",f:"🇲🇴",n:"마카오",l:"중국어",tz:["Asia/Macau"]},
   {cc:"852",f:"🇭🇰",n:"홍콩",l:"영어",tz:["Asia/Hong_Kong"]},{cc:"47",f:"🇳🇴",n:"노르웨이",l:"영어",tz:["Europe/Oslo"]},{cc:"30",f:"🇬🇷",n:"그리스",l:"영어",tz:["Europe/Athens"]},{cc:"420",f:"🇨🇿",n:"체코",l:"체코어",tz:["Europe/Prague"]},
   {cc:"421",f:"🇸🇰",n:"슬로바키아",l:"영어",tz:["Europe/Bratislava"]},{cc:"385",f:"🇭🇷",n:"크로아티아",l:"영어",tz:["Europe/Zagreb"]},{cc:"381",f:"🇷🇸",n:"세르비아",l:"영어",tz:["Europe/Belgrade"]},{cc:"386",f:"🇸🇮",n:"슬로베니아",l:"영어",tz:["Europe/Ljubljana"]},
@@ -1416,7 +1416,10 @@ var IX=[{cc:"86",f:"🇨🇳",n:"중국",l:"중국어",tz:["Asia/Shanghai"],cd:1
   {cc:"966",f:"🇸🇦",n:"사우디아라비아",l:"영어",tz:["Asia/Riyadh"]},{cc:"20",f:"🇪🇬",n:"이집트",l:"영어",tz:["Africa/Cairo"]},{cc:"92",f:"🇵🇰",n:"파키스탄",l:"영어",tz:["Asia/Karachi"]},{cc:"880",f:"🇧🇩",n:"방글라데시",l:"영어",tz:["Asia/Dhaka"]},
   {cc:"94",f:"🇱🇰",n:"스리랑카",l:"영어",tz:["Asia/Colombo"]},{cc:"977",f:"🇳🇵",n:"네팔",l:"영어",tz:["Asia/Kathmandu"]},{cc:"855",f:"🇰🇭",n:"캄보디아",l:"영어",tz:["Asia/Phnom_Penh"]},{cc:"856",f:"🇱🇦",n:"라오스",l:"영어",tz:["Asia/Vientiane"]},
   {cc:"95",f:"🇲🇲",n:"미얀마",l:"영어",tz:["Asia/Yangon"],no:"미얀마(+95) 번호는 AI 전화를 하지 않아요 — 통신이 끊긴 지역이 많고 제재 관련 위험이 있어서예요. 📞 직접 전화해 주세요"},{cc:"976",f:"🇲🇳",n:"몽골",l:"영어",tz:["Asia/Ulaanbaatar"]},{cc:"998",f:"🇺🇿",n:"우즈베키스탄",l:"영어",tz:["Asia/Tashkent"]}];
-IX.sort(function(a,b){ return b.cc.length-a.cc.length; });   /* v735 긴 나라번호부터 (+852 · +886 …) */
+IX.sort(function(a,b){ return b.cc.length-a.cc.length; });
+/* v762 🌏 해외 AI 전화 1차 33개 나라만 (통화 서버 v8.5 AI_ON 과 같음) — 나머지 나라는 화면에서 바로 안내 */
+var IXON=",81,886,84,65,63,971,90,48,420,36,359,385,386,44,49,33,39,34,31,32,43,41,351,353,46,45,47,30,61,64,52,55,57,";
+function ixNo(x){ if(!x) return ""; if(x.no) return x.no; return IXON.indexOf(","+x.cc+",")<0?x.n+" 번호는 아직 AI 전화를 하지 않아요 (한국과 33개 나라만 돼요) · 📞 직접 전화해 주세요":""; }   /* v735 긴 나라번호부터 (+852 · +886 …) */
 function ixNorm(v){ var s=String(v||"").trim().replace(/[^\d+]/g,""); if(s.indexOf("00")===0) s="+"+s.slice(2); return s; }
 function ixOf(ph){ var s=ixNorm(ph); if(s.charAt(0)!=="+"||s.indexOf("+82")===0) return null; for(var i=0;i<IX.length;i++) if(s.indexOf("+"+IX[i].cc)===0){ if(IX[i].only&&!IX[i].only.test(s)) return null; return IX[i]; } return null; }
 /* v735 외국 번호: 통화 전에 서버(/api/ai/rate)가 유선인지 · 1분 요금을 알려 줌 → IXQ[번호] = {ok, rate, error} */
@@ -1424,7 +1427,7 @@ var IXQ={};
 function ixRate(ph){ var q=IXQ[ixNorm(ph)]; return q&&q.ok?q.rate:0; }
 function ixCheck(ph){
   var k=ixNorm(ph); if(!ixOf(k)||IXQ[k]) return;
-  IXQ[k]={ok:false,error:"해외 번호는 AI 전화를 하지 않아요 (지금은 한국 번호만 돼요) · 📞 직접 전화해 주세요"}; try{ drawP1(); }catch(e){} return;   /* v760 해외 번호는 모두 AI 전화 안 함 (v758 미국·캐나다 · v759 인도·미얀마 → v760 해외 전체) */
+  var no0=ixNo(ixOf(k)); if(no0){ IXQ[k]={ok:false,error:no0}; try{ drawP1(); }catch(e){} return; }   /* v762 33개 나라만 (v760 해외 전체 끔 → 다시 켬) · 미국·캐나다·인도·미얀마·중국·핀란드는 이유와 함께 */
   IXQ[k]={wait:1};
   ticket().then(function(tk){ return fetch(RT+"/api/ai/rate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({uid:tk,to:k})}).then(function(r){ return r.json().catch(function(){ return {}; }); }); })
     .then(function(j){ IXQ[k]=j&&j.ok?{ok:true,rate:+j.rate||0}:{ok:false,error:(j&&j.error)||"이 번호는 확인하지 못했어요"}; try{ drawP1(); }catch(e){} },
@@ -1476,20 +1479,20 @@ function kApply(t){
 }catch(e){} })();
 
 /* ── ☎ 번호로 걸기: 한국 + 🌏 외국(v735 등록된 나라 · 유선만) ── */
-$("manNo").placeholder="1588-0000 · 02-123-4567 (한국 번호만)";
+$("manNo").placeholder="02-123-4567 · 해외는 +81 3-1234-5678";
 $("manNo").maxLength=22;
 $("manGo").onclick=function(){
   var nm=String($("manName").value||"").trim().slice(0,30), raw=String($("manNo").value||"").trim(), n=raw.replace(/[^0-9]/g,""), ph="";
   var intl=/^\s*(\+|00)/.test(raw);
-  if(intl){ toast("해외 번호는 AI 전화를 하지 않아요 (지금은 한국 번호만 돼요) · 📞 직접 전화해 주세요"); return; }   /* v760 해외 AI 전화 숨김 */
   if(intl){
-    var x=ixOf(raw); if(!x){ toast("coverfo 에 등록된 나라의 번호(+나라번호)만 걸 수 있어요"); return; }
-    var s=ixNorm(raw), rest=s.slice(1+x.cc.length); if(x.cc!=="1"&&!x.keep0&&rest.charAt(0)==="0") rest=rest.slice(1);
+    var x=ixOf(raw); if(!x){ toast("한국과 해외 33개 나라의 번호(+나라번호)만 걸 수 있어요"); return; }
+    if(ixNo(x)){ toast(ixNo(x)); return; }   /* v762 */
+    var s=ixNorm(raw), rest=s.slice(1+x.cc.length); if(x.cc!=="1"&&!x.keep0&&rest.charAt(0)==="0") rest=rest.slice(1); if(x.cc==="52"&&/^1\d{10}$/.test(rest)) rest=rest.slice(1);   /* v762 멕시코 옛 형식 +52 1… (서버 v8.5 와 같음) */
     if(x.cc==="1"?!/^[2-9]\d{9}$/.test(rest):!/^\d{6,13}$/.test(rest)){ toast(x.n+" 번호 자리 수가 맞지 않아요"); return; }
     ph="+"+x.cc+rest;
   } else {
     if(/^(1\d\d|0\d{0,2})$/.test(n)||n.length<8){ toast("112·119 같은 긴급·특수 번호는 직접 걸어 주세요. 대표번호(1588…)나 지역번호까지 넣어 주세요"); return; }
-    if(!/^(0\d{8,10}|1[5-8]\d{6})$/.test(n)){ toast("한국 번호는 0이나 15~18로 시작해요 (AI 전화는 한국 번호만 돼요)"); return; }
+    if(!/^(0\d{8,10}|1[5-8]\d{6})$/.test(n)){ toast("한국 번호는 0이나 15~18로 시작해요 (해외 번호는 +나라번호로 넣어 주세요)"); return; }
     ph=n.length===8?n.replace(/^(\d{4})(\d{4})$/,"$1-$2"):n.replace(/^(02)(\d{3,4})(\d{4})$/,"$1-$2-$3").replace(/^(0\d{2})(\d{3,4})(\d{4})$/,"$1-$2-$3");
   }
   if(!$("manBiz").checked){ toast("가게·회사·기관의 공개된 대표 번호인지 확인해 주세요"); return; }
