@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F7F4FF">
+<title>⚡ 실행비서 · coverfo</title>
+<!-- coverfo ⚡ 실행비서 — public/run/index.html (v765)
+     © 2026 coverfo All Rights Reserved
+     🌏 포도야 — "어느 나라에서든, 그 나라 말로 끝까지 해 주는 비서" · 홈 '나의 AI 비서' 카드의 ⚡ 실행비서 줄에서 열림
+     7단계: ① 듣기(아무 나라 말 · 글/목소리) → ② 나누기(AI 계획) → ③ 찾기(웹 검색 → AI 정리) → ④ 고르기(답 + 할 일 고르기)
+            → ⑤ 승인(무엇을 할지 확인) → ⑥ 실행(고른 화면 열기: 📞 AI 전화 · 비서 · 앱 엔진) → ⑦ 챙기기(📋 맡긴 일 · ⏰ 알림)
+     · 서버는 기존 단계 비서 서버(functions/api/step.js: plan·research·think·answer)를 그대로 씀 — 새 서버·새 결제 없음
+     · 웹 검색 = 채팅과 같은 검색(/api/brave-search) · 크레딧은 AI를 쓰는 칸만 칸마다(서버 값, 기본 1) · 실패하면 서버가 돌려줌
+     · 포도야는 전화·예약·결제·메시지를 스스로 하지 않음 — ⑥에서 이용자가 누른 화면만 열림. AI 전화는 그 화면에서 번호·1분 요금을 확인하고 직접 눌러야 걸림
+     · 출처(검색 결과 주소)가 없는 사실은 "확인한 것"에 넣지 않음 · 기록은 이 폰에만(localStorage cf-run-cur · cf-run-history) · 결제·충전 코드는 건드리지 않음 -->
+<style>
+:root{--ink:#241A45;--mu:#61587F;--mu2:#8C82AD;--ln:#ECE6F8;--bg:#F7F4FF;--pu:#6C4DFF;--ok:#1E9E62;--warn:#C77700;--bad:#D14343}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;-webkit-text-size-adjust:100%}
+button,textarea,input{font:inherit;color:inherit}
+.app{max-width:480px;margin:0 auto;padding:14px 14px calc(40px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:flex-start;gap:10px}
+.top h1{margin:4px 0 0;font-size:21px;line-height:1.3}
+.top .k{margin:0;font-size:11.5px;font-weight:800;letter-spacing:.04em;color:var(--pu)}
+.x{border:0;background:#fff;border-radius:999px;padding:10px 14px;font-weight:800;font-size:13.5px;box-shadow:0 2px 8px rgba(36,26,69,.08);cursor:pointer;flex:none}
+.lead{margin:8px 0 0;font-size:13.5px;line-height:1.6;color:var(--mu)}
+.bar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:14px;text-align:center}
+.bar div{font-size:10.5px;font-weight:800;color:var(--mu2)}
+.bar i{display:grid;place-items:center;width:28px;height:28px;margin:0 auto 4px;border-radius:50%;background:#EEE9FF;color:var(--pu);font-style:normal;font-size:12.5px}
+.bar .dn i{background:#CFC3FF;color:#3B2A8F}.bar .dn{color:#6D5FB0}
+.bar .on i{background:var(--pu);color:#fff;transform:scale(1.08)}.bar .on{color:var(--pu)}
+.bar .sk i{background:#F1F0F4;color:#B9B5C6}
+.card{background:#fff;border-radius:20px;padding:14px;margin-top:12px;box-shadow:0 2px 10px rgba(36,26,69,.05)}
+.card h2{margin:0 0 8px;font-size:15.5px}
+textarea{width:100%;min-height:80px;border:1.5px solid var(--ln);border-radius:14px;padding:11px 12px;font-size:15px;line-height:1.5;resize:vertical;background:#FCFBFF}
+textarea:focus,input:focus{outline:none;border-color:var(--pu)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.btn{border:0;border-radius:12px;background:var(--ink);color:#fff;font-weight:800;font-size:13.5px;padding:10px 14px;cursor:pointer;flex:none;text-decoration:none}
+.btn.p{background:var(--pu)}
+.btn.s{background:#F3EEFF;color:var(--ink)}
+.btn.on{background:#D14343;color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.hint{font-size:12px;color:var(--mu2);line-height:1.55}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chip{border:1.5px solid var(--ln);background:#fff;border-radius:999px;padding:7px 11px;font-size:12.5px;cursor:pointer;text-align:left}
+.ls{list-style:none;margin:0;padding:0}
+.ls li{display:flex;gap:10px;align-items:flex-start;border-top:1px solid var(--ln);padding:10px 0;font-size:13.5px}
+.ls li:first-child{border-top:0}
+.ls .ic{flex:none;width:28px;height:28px;border-radius:9px;background:#F3EEFF;display:grid;place-items:center;font-size:15px}
+.ls .tx{flex:1;min-width:0}
+.ls .tx b{display:block}
+.ls .tx small{display:block;color:var(--mu);font-size:12px;line-height:1.45;margin-top:2px;word-break:break-word;white-space:pre-wrap}
+.ls .tx small a{color:var(--pu)}
+.pill{flex:none;font-size:11px;font-weight:800;border-radius:999px;padding:4px 8px;background:#F4F2F8;color:var(--mu2)}
+.pill.run{background:#EEE9FF;color:var(--pu)}.pill.done{background:#E7F7EF;color:var(--ok)}.pill.bad{background:#FDECEC;color:var(--bad)}.pill.skip{background:#F4F4F6;color:#B5B5B5}
+.del{border:0;background:none;color:var(--mu2);font-size:16px;cursor:pointer;padding:2px 6px;flex:none}
+.ck{flex:none;width:22px;height:22px;margin-top:3px;accent-color:var(--pu)}
+.ans h3{margin:12px 0 6px;font-size:13.5px}
+.ans p{margin:0;font-size:14.5px;line-height:1.65}
+.ans ul{margin:0;padding-left:18px}
+.ans li{font-size:13.5px;line-height:1.6;margin:3px 0}
+.ans li a{color:var(--pu);font-size:12px;word-break:break-all}
+.tag{display:inline-block;font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:#FFF3E0;color:var(--warn);margin-left:4px;vertical-align:1px}
+.okb{border:1.5px solid #CFC3FF;background:#FBFAFF}
+.note{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:#fff;font-size:12px;line-height:1.6;color:var(--mu)}
+input[type=datetime-local],.in{border:1.5px solid var(--ln);border-radius:12px;padding:9px 10px;font-size:14px;background:#FCFBFF;flex:1;min-width:0}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(16px);opacity:0;z-index:50;max-width:calc(100% - 28px);width:max-content;background:#1b1631;color:#fff;border-radius:14px;padding:11px 14px;font-size:13.5px;transition:.2s;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%)}
+</style>
+</head>
+<body>
+<main class="app">
+  <div class="top"><div style="flex:1;min-width:0"><p class="k">🌏 포도야 · ⚡ 실행비서</p><h1>어느 나라에서든, 그 나라 말로 끝까지</h1></div><button type="button" class="x" id="close" aria-label="닫기">✕ 닫기</button></div>
+  <p class="lead">말하거나 쓰면 포도야가 7단계로 나눠 찾고, 고르고, 확인받은 뒤 실행 화면까지 열어 드려요. 해외 가게에는 📞 AI 전화가 그 나라 말로 물어봐요.</p>
+  <div class="bar" id="bar" aria-label="7단계"></div>
+
+  <section class="card" id="c1">
+    <h2>① 듣기 — 무엇을 맡길까요?</h2>
+    <textarea id="q" maxlength="400" placeholder="어느 나라 말로 써도 돼요 · 예) 도쿄 시부야 라멘집 내일 7시 2명 되는지 물어봐 줘" aria-label="맡길 일"></textarea>
+    <div class="chips" id="ex"></div>
+    <div class="row"><button type="button" class="btn s" id="mic">🎤 말하기</button><button type="button" class="btn p" id="go">② 나누기 ›</button></div>
+    <p class="hint" id="costHint" style="margin:8px 0 0">AI가 쓰는 칸(나누기·찾기·정리·답)만 칸마다 크레딧이 들어요. 찾기 전에 합계를 보여 드려요. 실패한 칸은 돌려받아요.</p>
+  </section>
+
+  <section class="card" id="cRes" hidden></section>
+  <section class="card" id="cAsk" hidden></section>
+  <section class="card" id="c2" hidden></section>
+  <section class="card" id="c3" hidden></section>
+  <section class="card ans" id="c4" hidden></section>
+  <section class="card okb" id="c5" hidden></section>
+  <section class="card" id="c6" hidden></section>
+  <section class="card" id="c7" hidden></section>
+  <section class="card" id="cHist" hidden></section>
+
+  <p class="note">🔒 포도야는 전화·예약·결제·메시지를 스스로 하지 않아요. ⑤ 승인에서 고른 화면만 ⑥ 실행에서 열리고, 📞 AI 전화는 그 화면에서 번호와 1분 요금을 확인한 뒤 직접 눌러야 걸려요. 출처가 없는 정보는 "확인한 것"에 넣지 않아요. 기록은 이 폰에만 남아요.</p>
+  <p style="margin:18px 0 0;text-align:center;font-size:11px;color:#9A94AE">coverfo.com All Rights Reserved</p>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script src="/cf-ui-lang.js?v=6" defer></script>
+<script>
+(function(){
+"use strict";
+function $(i){ return document.getElementById(i); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); }
+function rd(k,d){ try{ var v=JSON.parse(localStorage.getItem(k)||"null"); return v==null?d:v; }catch(e){ return d; } }
+function wr(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+function toast(m){ var t=$("toast"); t.textContent=m; t.className="toast on"; clearTimeout(t.__t); t.__t=setTimeout(function(){ t.className="toast"; },3200); }
+function host(u){ try{ return new URL(u).hostname.replace(/^www\./,""); }catch(e){ return ""; } }
+function nav(u){ save(); try{ speechSynthesis.cancel(); }catch(e){} try{ if(window.parent!==window&&window.parent.pageGo){ window.parent.pageGo(u); return; } }catch(e){} location.href=u; }
+var QOK={waiting:1,gift:1,clinic:1,haggle:1,work:1,fix:1,lang:1,fridge:1,wear:1,go:1,move:1,pet:1,tz:1,pay:1,sleep:1,manner:1,lost:1,ticket:1,fan:1,kortrip:1,abroad:1};
+function paUrl(k,say){ return "/"+k+"/"+(QOK[k]&&say?"?q="+encodeURIComponent(say):""); }
+var COST={plan:1,research:1,think:1,check:1,answer:1};
+try{ fetch("/api/step").then(function(r){ return r.json(); }).then(function(j){ if(j&&j.costs) COST=j.costs; }).catch(function(){}); }catch(e){}
+
+/* 로그인 키 — /step/ · /pa/ 와 같은 방식 */
+function token(){
+  try{ var c=window.__cfSbClient||(window.parent&&window.parent!==window?window.parent.__cfSbClient:null); if(c&&c.auth&&c.auth.getSession) return c.auth.getSession().then(function(r){ var s=r&&r.data&&r.data.session; return s?s.access_token:null; }); }catch(e){}
+  try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var t=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)); if(t) return Promise.resolve(t); } } }catch(e){}
+  return Promise.resolve(null);
+}
+function post(path,body){
+  return token().then(function(t){ if(!t) throw {login:1};
+    return fetch(path,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify(body)})
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){
+        if(r.status===401) throw {login:1};
+        if(r.status===402) throw {credit:1,msg:"크레딧이 부족해요 ("+(j.need||1)+"크레딧 필요)"};
+        if(!r.ok||j.error) throw {msg:j.error||("오류 "+r.status)};
+        return j; }); });
+  });
+}
+function api(op,body){ body.op=op; body.text=S.text; return post("/api/step",body).then(function(j){ if(j.cost) S.spent+=j.cost; return j; }); }
+function search(q){ return post("/api/brave-search",{q:q,count:6}).then(function(j){ return (j&&j.results)||[]; }); }
+function errMsg(e){ return e&&e.login?"로그인이 필요해요":(e&&e.msg)||"연결이 안 됐어요"; }
+
+/* ── 7단계 표시 ── */
+var NAMES=["듣기","나누기","찾기","고르기","승인","실행","챙기기"];
+function bar(){ var b=$("bar"); b.innerHTML=NAMES.map(function(n,i){ var k=i+1, c=S&&S.skip&&S.skip[k]?"sk":S&&k<S.stage?"dn":(S?S.stage:1)===k?"on":""; return '<div class="'+c+'"><i>'+(c==="dn"?"✓":k)+'</i>'+n+'</div>'; }).join(""); }
+function go(k){ S.stage=k; bar(); save(); }
+
+/* ── 상태 (이 폰에만 · 실행 화면에 다녀와도 이어서) ── */
+var CK="cf-run-cur", HK="cf-run-history", S=null;
+function fresh(text){ return {id:Date.now().toString(36),at:Date.now(),text:text,stage:1,skip:{},plan:null,ex:[],ans:null,acts:[],spent:0,when:"",fin:0}; }
+function save(){ if(S&&S.stage>1&&!S.fin) wr(CK,S); }
+var ICON={pa:"🤖",search:"🔍",think:"📝",call:"📞",make:"🧊"}, KIND={pa:"비서",search:"찾기",think:"정리",call:"AI 전화",make:"앱 만들기"};
+function isAct(x){ return x.t==="pa"||x.t==="call"||x.t==="make"; }
+function actName(x){ return x.t==="pa"?(x.n||x.k):x.t==="call"?"📞 AI 전화 (그 나라 말로)":"🧊 앱 엔진"; }
+function hide(ids){ ids.forEach(function(i){ $(i).hidden=true; }); }
+
+/* ① 듣기 */
+var EX=["도쿄 시부야 라멘집에 내일 저녁 7시 2명 되는지 물어봐 줘","다음 주 오사카 2박 3일 준비해 줘","Find a pharmacy near Gangnam station open late","방콕 호텔에 공항 픽업 되는지 물어봐 줘"];
+$("ex").innerHTML=EX.map(function(t,i){ return '<button type="button" class="chip" data-ex="'+i+'">'+esc(t)+'</button>'; }).join("");
+function start(text){
+  text=String(text||"").replace(/\s+/g," ").trim().slice(0,400);
+  if(text.length<2){ toast("무엇을 맡길지 말하거나 써 주세요"); return; }
+  if(S&&S.busy){ toast("진행 중이에요 · 잠시만 기다려 주세요"); return; }
+  S=fresh(text); S.busy=1; hide(["cRes","cAsk","c2","c3","c4","c5","c6","c7","cHist"]);
+  go(2); plan(false);
+}
+/* ② 나누기 — AI 계획 (기존 단계 비서 서버) */
+function plan(noask){
+  var C=$("c2"); C.innerHTML='<h2>② 나누기</h2><p class="hint" style="margin:0">⏳ 포도야가 할 일을 단계로 나누는 중…</p>'; C.hidden=false;
+  api("plan",{noask:!!noask}).then(function(j){
+    S.when=j.when||"";
+    if(j.ask&&!noask){ S.busy=0; showAsk(j); return; }
+    S.plan=j; S.busy=0;
+    if(j.kind==="quick"&&j.answer){ S.skip[3]=S.skip[5]=S.skip[6]=1; C.innerHTML='<h2>② 나누기</h2><p class="hint" style="margin:0">'+esc(j.understood||"")+' · 바로 답할 수 있는 일반 정보라 찾기·실행 없이 답해요</p>';
+      S.ans={conclusion:j.answer,confirmed:[],made:[],unconfirmed:["최신 정보(가격·일정·규정 등)는 확인하지 않았어요"],next:[]}; go(4); pick(); return; }
+    if(!j.steps||!j.steps.length){ S.skip[3]=S.skip[5]=S.skip[6]=1; C.innerHTML='<h2>② 나누기</h2><p class="hint" style="margin:0">'+esc(j.reply||"단계로 나눌 일이 없었어요")+'</p><div class="row"><button type="button" class="btn s" id="toChat">💬 채팅으로 이야기하기</button></div>'; go(7); follow(); return; }
+    drawPlan();
+  },function(e){ S.busy=0; C.innerHTML='<h2>② 나누기</h2><p class="hint" style="margin:0;color:var(--bad)">'+esc(errMsg(e))+'</p>'+(e&&e.login?'<p class="hint">로그인하면 실행비서를 쓸 수 있어요.</p>':'')+'<div class="row"><button type="button" class="btn s" id="again">다시 하기</button></div>'; });
+}
+function showAsk(j){
+  var A=$("cAsk");
+  A.innerHTML='<h2>🤔 '+esc(j.ask)+'</h2>'+(j.choices&&j.choices.length?'<div class="chips">'+j.choices.map(function(c,i){ return '<button type="button" class="chip" data-ch="'+i+'">'+esc(c)+'</button>'; }).join("")+'</div>':'')
+    +'<div class="row"><input class="in" id="askIn" maxlength="80" placeholder="직접 쓰기" aria-label="대답"><button type="button" class="btn p" id="askGo">보내기</button></div><p class="hint" style="margin:8px 0 0">한 번만 여쭤봐요 · 묻는 동안 크레딧은 안 들어요</p>';
+  A.hidden=false; A.__ch=j.choices||[]; $("c2").hidden=true;
+}
+function answerAsk(v){ v=String(v||"").trim(); if(!v){ toast("대답을 골라 주시거나 써 주세요"); return; } $("cAsk").hidden=true; S.text=(S.text+" — "+v).slice(0,400); S.busy=1; plan(true); }
+function costOf(x){ return x.t==="search"?COST.research:x.t==="think"?COST.think:0; }
+function findSteps(){ return S.plan.steps.filter(function(x){ return x.t==="search"||x.t==="think"; }); }
+function total(){ var n=0; S.plan.steps.forEach(function(x){ n+=costOf(x); }); if(findSteps().length) n+=COST.answer; return n; }
+function drawPlan(){
+  var st=S.plan.steps, C=$("c2");
+  C.innerHTML='<h2>② 나누기 — 이렇게 할게요</h2><p class="hint" style="margin:0 0 6px">'+esc(S.plan.understood||"")+'</p><ul class="ls">'+st.map(function(x,i){ var c=costOf(x);
+      return '<li><span class="ic">'+ICON[x.t]+'</span><span class="tx"><b>'+esc(x.t==="pa"?(x.n||x.k):KIND[x.t])+'</b><small>'+esc(x.t==="search"?x.q:x.say)+'</small></span><span class="pill">'+(c?c+"크레딧":isAct(x)?"⑥ 실행":"무료")+'</span>'+(st.length>1?'<button type="button" class="del" data-px="'+i+'" aria-label="'+(i+1)+'번 빼기">✕</button>':'')+'</li>'; }).join("")+'</ul>'
+    +'<p class="hint" style="margin:8px 0 0">나누기 '+(S.spent||0)+'크레딧은 썼어요 · 남은 AI 칸 합계 <b>'+total()+'크레딧</b>'+(findSteps().length?' (답 정리 '+COST.answer+' 포함)':'')+' · 📞 AI 전화 요금은 걸기 전에 그 화면에서 따로 보여 드려요</p>'
+    +'<div class="row"><button type="button" class="btn p" id="find">'+(findSteps().length?"③ 찾기 시작 ›":"④ 고르기 ›")+'</button><button type="button" class="btn s" id="quit">그만두기</button></div>';
+  C.hidden=false; save();
+}
+/* ③ 찾기 — 웹 검색(무료) → AI 정리(칸마다 크레딧) · 정리 */
+function find(){
+  var F=findSteps();
+  if(!F.length){ S.skip[3]=1; go(4); answer(); return; }
+  go(3); S.busy=1;
+  S.ex=F.map(function(x){ return {x:x,st:"wait",sub:x.t==="search"?x.q:x.say,out:""}; });
+  var i=0; drawFind();
+  (function next(){
+    if(i>=S.ex.length){ S.busy=0; go(4); answer(); return; }
+    var r=S.ex[i++]; r.st="run"; drawFind();
+    one(r).then(function(){ drawFind(); next(); },function(e){ r.st="bad"; r.out=errMsg(e); drawFind(); if(e&&(e.login||e.credit)){ S.ex.slice(i).forEach(function(z){ z.st="skip"; }); i=S.ex.length; } next(); });
+  })();
+}
+var PL={wait:["","대기"],run:["run","진행 중"],done:["done","완료"],bad:["bad","막힘"],skip:["skip","건너뜀"]};
+function drawFind(){
+  var C=$("c3"); C.innerHTML='<h2>③ 찾기</h2><ul class="ls">'+S.ex.map(function(r){ var p=PL[r.st];
+    return '<li><span class="ic">'+ICON[r.x.t]+'</span><span class="tx"><b>'+esc(r.sub)+'</b>'+(r.out?'<small>'+r.out+'</small>':'')+'</span><span class="pill '+p[0]+'">'+p[1]+'</span></li>'; }).join("")+'</ul>'; C.hidden=false;
+}
+function ctx(){ return S.ex.filter(function(r){ return r.res; }).map(function(r){ var x=r.res; return "- "+r.sub+": "+(x.summary||"")+(x.facts?x.facts.map(function(f){ return " / "+f.t; }).join(""):"")+(x.out?" / "+x.out:""); }).join("\n").slice(0,2500); }
+function shortQ(q){ return String(q).replace(/(알아\s*봐\s*줘?|검색해\s*줘?|조사해\s*줘?|찾아\s*줘|알려\s*줘|해\s*줘)/g," ").replace(/\s+/g," ").trim().split(" ").slice(0,5).join(" "); }
+function one(r){
+  var x=r.x;
+  if(x.t==="think") return api("think",{say:x.say,ctx:ctx()}).then(function(j){ r.res={out:j.out}; r.st="done"; r.out=esc(j.out)+(j.guess?' <span class="tag">추측 포함</span>':''); });
+  var q=x.q;
+  return search(q).then(function(rs){ if(rs.length) return rs; var q2=shortQ(q); if(!q2||q2===q) return rs; q=q2; r.sub=q2; return search(q2); }).then(function(rs){
+    if(!rs.length){ r.res={summary:"",facts:[],none:1}; r.st="bad"; r.out="검색 결과가 없어 정리하지 않았어요 (크레딧 안 씀)"; return; }
+    return api("research",{q:q,results:rs}).then(function(j){
+      r.res={summary:j.summary,facts:j.facts||[],found:j.found}; r.st=j.found?"done":"bad";
+      r.out=esc(j.summary||"")+(j.facts&&j.facts.length?"\n"+j.facts.map(function(f){ return "· "+esc(f.t)+' <a href="'+esc(f.src)+'" target="_blank" rel="noopener">'+esc(host(f.src))+'</a>'; }).join("\n"):"");
+    });
+  });
+}
+function items(){ return S.ex.map(function(r){ var x=r.res||{}; return {t:r.x.t,say:r.x.t==="search"?r.x.q:r.x.say,st:r.st==="done"?"done":r.st==="bad"?"blocked":"skipped",summary:x.summary||"",facts:x.facts||[],out:x.out||""}; }); }
+/* ④ 고르기 — 답(확인한 것·정리한 것·확인 못 한 것) + 실행할 일 고르기 */
+function answer(){
+  var C=$("c4"), ai=S.ex.some(function(r){ return r.res&&!r.res.none; });
+  if(!ai){ S.ans=local(); pick(); return; }
+  C.innerHTML='<h2>④ 고르기</h2><p class="hint" style="margin:0">⏳ 찾은 것을 정리하는 중…</p>'; C.hidden=false; S.busy=1;
+  api("answer",{items:items()}).then(function(j){ S.busy=0; S.ans=j; pick(); },function(e){ S.busy=0; S.ans=local(); S.ans.unconfirmed.push("답 정리를 못 했어요 ("+errMsg(e)+") · 찾은 그대로 보여 드려요"); pick(); });
+}
+function local(){
+  var conf=[], made=[], unc=[];
+  S.ex.forEach(function(r){ var x=r.res; if(x){ (x.facts||[]).forEach(function(f){ conf.push(f); }); if(x.out) made.push(x.out); } if(r.st==="bad"||r.st==="skip") unc.push((r.x.q||r.x.say)+" — 확인 못 함"); });
+  return {conclusion:S.plan.steps.some(isAct)?"아래에서 실행할 일을 골라 주세요.":"찾은 것을 정리했어요.",confirmed:conf,made:made,unconfirmed:unc,next:[]};
+}
+function pick(){
+  var j=S.ans||{}, C=$("c4"), acts=(S.plan&&S.plan.steps||[]).filter(isAct);
+  if(!S.acts.length) S.acts=acts.map(function(x){ return {t:x.t,k:x.k||"",n:x.n||"",say:x.say||"",on:1,opened:0}; });
+  var h='<h2>④ 고르기</h2><p>'+esc(j.conclusion||"")+'</p>';
+  if(j.confirmed&&j.confirmed.length) h+='<h3>✅ 확인한 것</h3><ul>'+j.confirmed.map(function(c){ return '<li>'+esc(c.t)+' <a href="'+esc(c.src)+'" target="_blank" rel="noopener">'+esc(host(c.src))+'</a></li>'; }).join("")+'</ul>';
+  if(j.made&&j.made.length) h+='<h3>📝 포도야가 정리한 것 <span class="tag">확인한 사실 아님</span></h3><ul>'+j.made.map(function(c){ return '<li style="white-space:pre-wrap">'+esc(c)+'</li>'; }).join("")+'</ul>';
+  if(j.unconfirmed&&j.unconfirmed.length) h+='<h3>⚠️ 확인 못 한 것</h3><ul>'+j.unconfirmed.map(function(c){ return '<li>'+esc(c)+'</li>'; }).join("")+'</ul>';
+  if(j.next&&j.next.length) h+='<h3>➡️ 더 할 수 있는 것</h3><ul>'+j.next.map(function(c){ return '<li>'+esc(c)+'</li>'; }).join("")+'</ul>';
+  if(S.acts.length){
+    h+='<h3>⚡ 실행할 일 고르기</h3><ul class="ls">'+S.acts.map(function(a,i){ return '<li><input type="checkbox" class="ck" data-ac="'+i+'"'+(a.on?" checked":"")+' aria-label="'+esc(actName(a))+' 고르기"><span class="tx"><b>'+esc(actName(a))+'</b><small>'+esc(a.say)+'</small></span></li>'; }).join("")+'</ul>'
+      +'<div class="row"><button type="button" class="btn p" id="toOk">⑤ 승인으로 ›</button><button type="button" class="btn s" id="say">🔊 읽어 주기</button></div>';
+  } else { S.skip[5]=S.skip[6]=1; h+='<div class="row"><button type="button" class="btn p" id="toFol">⑦ 챙기기 ›</button><button type="button" class="btn s" id="say">🔊 읽어 주기</button></div>'; }
+  if(S.spent) h+='<p class="hint" style="margin:8px 0 0">지금까지 쓴 크레딧: '+S.spent+'</p>';
+  C.innerHTML=h; C.hidden=false; if(S.stage<4) go(4); else save(); try{ C.scrollIntoView({block:"start",behavior:"smooth"}); }catch(e){}
+}
+/* ⑤ 승인 — 무엇을 할지 한 번에 확인 */
+function approve(){
+  var on=S.acts.filter(function(a){ return a.on; });
+  if(!on.length){ toast("실행할 일을 하나 이상 골라 주세요 · 없으면 ⑦ 챙기기로 가요"); S.skip[5]=S.skip[6]=1; go(7); follow(); return; }
+  var C=$("c5");
+  C.innerHTML='<h2>⑤ 승인 — 이렇게 할게요</h2><ul class="ls">'+on.map(function(a){ return '<li><span class="ic">'+ICON[a.t]+'</span><span class="tx"><b>'+esc(actName(a))+'</b><small>'+esc(a.t==="call"?"AI 전화 화면이 열려요 · 가게·기관 번호와 1분 요금을 확인하고 [전화 걸기]를 직접 눌러야 걸려요 · 상대 나라 말로 말하고 자막은 내 말로":a.t==="pa"?"비서 화면이 열려요 · 이어서 진행은 그 화면에서":"7단계 앱 엔진이 열려요")+'</small></span></li>'; }).join("")+'</ul>'
+    +'<p class="hint" style="margin:8px 0 0">포도야는 결제·예약 확정·메시지 보내기를 하지 않아요. 열린 화면에서 직접 확인하고 진행해요.</p>'
+    +'<div class="row"><button type="button" class="btn p" id="okGo">승인하고 ⑥ 실행 ›</button><button type="button" class="btn s" id="okBack">고치기</button></div>';
+  C.hidden=false; go(5); try{ C.scrollIntoView({block:"start",behavior:"smooth"}); }catch(e){}
+}
+/* ⑥ 실행 — 고른 화면을 하나씩 열기 (다녀오면 ✓) */
+function run(){
+  var on=S.acts.filter(function(a){ return a.on; }), C=$("c6");
+  C.innerHTML='<h2>⑥ 실행</h2><ul class="ls">'+on.map(function(a){ var i=S.acts.indexOf(a); return '<li><span class="ic">'+ICON[a.t]+'</span><span class="tx"><b>'+esc(actName(a))+'</b><small>'+esc(a.say)+'</small></span><button type="button" class="btn '+(a.opened?"s":"p")+'" data-run="'+i+'">'+(a.opened?"✓ 다시 열기":"열기")+'</button></li>'; }).join("")+'</ul>'
+    +'<p class="hint" style="margin:8px 0 0">다녀오면 이 화면에서 이어서 할 수 있어요.</p><div class="row"><button type="button" class="btn s" id="toFol">⑦ 챙기기 ›</button></div>';
+  C.hidden=false; $("c5").hidden=true; if(S.stage<6) go(6); else save(); try{ C.scrollIntoView({block:"start",behavior:"smooth"}); }catch(e){}
+}
+function openAct(a){
+  a.opened=1; save();
+  if(a.t==="pa") nav(paUrl(a.k,a.say)); else if(a.t==="call") nav("/call/?ask="+encodeURIComponent(String(a.say).slice(0,120))); else nav("/engine?mode=app&prompt="+encodeURIComponent(S.text));
+}
+/* ⑦ 챙기기 — 📋 맡긴 일(이 폰) · ⏰ 알림(원할 때만 · 기존 /api/hub remind_add · 무료) · 기록 */
+function follow(){
+  var open=S.acts.filter(function(a){ return a.on&&!a.opened; }).length;
+  if(!S.logged){ var a=rd("cf_pa_tasks",[]); if(!Array.isArray(a)) a=[];
+    a.unshift({id:S.id,p:"run",n:"⚡ "+S.text.slice(0,24),st:1,last:1,at:S.at,up:Date.now(),done:open?0:1,end:open?0:Date.now(),log:NAMES.map(function(n,i){ return [Date.now(),(i+1)+". "+n+(S.skip[i+1]?" — 건너뜀":" — 완료")]; })});
+    wr("cf_pa_tasks",a.slice(0,40)); S.logged=1; }
+  var w=S.when&&S.when.length>=10?S.when.slice(0,16):""; if(w.length===10) w+="T09:00";
+  var C=$("c7");
+  C.innerHTML='<h2>⑦ 챙기기</h2><p class="hint" style="margin:0">📋 맡긴 일에 적어 뒀어요'+(open?' · 아직 열지 않은 실행 '+open+'개는 ⑥에서 열 수 있어요':'')+'.</p>'
+    +'<div class="row"><input type="datetime-local" id="remAt" value="'+esc(w)+'" aria-label="알림 시각"><button type="button" class="btn s" id="remGo">⏰ 이때 알려줘</button></div>'
+    +'<div class="row"><button type="button" class="btn p" id="fin">✓ 끝내기</button><button type="button" class="btn s" id="new">＋ 새로 맡기기</button></div>';
+  C.hidden=false; if(S.stage<7) go(7); else save(); saveHist(); try{ C.scrollIntoView({block:"start",behavior:"smooth"}); }catch(e){}
+}
+function remind(){
+  var v=String(($("remAt")||{}).value||""), at=new Date(v);
+  if(!v||isNaN(at)||at<Date.now()){ toast("⏰ 앞으로의 날짜·시각을 골라 주세요"); return; }
+  post("/api/hub",{op:"remind_add",text:"⚡ "+S.text.slice(0,60),kind:"once",at:at.toISOString(),off:-new Date().getTimezoneOffset(),hh:at.getHours(),mm:at.getMinutes(),dow:at.getDay(),dom:at.getDate(),url:"/run/"})
+    .then(function(){ toast("⏰ 알림을 맞췄어요 · 🔔 알림 관리에서 끌 수 있어요"); },function(e){ toast("⏰ "+errMsg(e)); });
+}
+function hist(){ var a=rd(HK,[]); return Array.isArray(a)?a:[]; }
+function saveHist(){ if(!S) return; var a=hist().filter(function(x){ return x&&x.id!==S.id; }); a.unshift({id:S.id,at:S.at,text:S.text,spent:S.spent,ans:S.ans,acts:S.acts,skip:S.skip}); wr(HK,a.slice(0,30)); }
+function finish(){ if(S){ S.fin=1; saveHist(); } try{ localStorage.removeItem(CK); }catch(e){} S=null; reset(); toast("✓ 끝냈어요 · 📋 맡긴 일에 남아 있어요"); }
+function reset(){ hide(["cRes","cAsk","c2","c3","c4","c5","c6","c7"]); $("q").value=""; bar(); showHist(); }
+function ago(t){ var d=new Date(t); return (d.getMonth()+1)+"/"+d.getDate()+" "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2); }
+function showHist(){ var a=hist().slice(0,5), H=$("cHist"); if(!a.length){ H.hidden=true; return; }
+  H.innerHTML='<h2>🕘 최근 맡긴 일</h2><ul class="ls">'+a.map(function(x){ return '<li><span class="tx"><b>'+esc(x.text)+'</b><small>'+esc(ago(x.at))+(x.spent?" · "+x.spent+"크레딧":"")+'</small></span><button type="button" class="btn s" data-hq="'+esc(x.id)+'">다시 맡기기</button></li>'; }).join("")+'</ul><p class="hint" style="margin:8px 0 0">이 폰에만 보관돼요</p>'; H.hidden=false; }
+
+/* 실행 화면에 다녀오면 이어서 */
+function resume(){
+  var c=rd(CK,null); if(!c||!c.id||c.fin||Date.now()-c.at>24*3600e3) return false;
+  var R=$("cRes"); R.innerHTML='<h2>⏯ 하던 일이 있어요</h2><p class="hint" style="margin:0">'+esc(c.text)+' · '+NAMES[(c.stage||1)-1]+' 단계</p><div class="row"><button type="button" class="btn p" id="resGo">이어서 하기</button><button type="button" class="btn s" id="resX">새로 시작</button></div>'; R.hidden=false; R.__c=c; return true;
+}
+function doResume(c){
+  S=c; S.busy=0; $("cRes").hidden=true; $("q").value=S.text; bar();
+  if(S.plan&&S.plan.steps&&S.plan.steps.length){ drawPlan(); }
+  if(S.ex&&S.ex.length) drawFind();
+  if(S.stage>=4&&S.ans) pick();
+  if(S.stage===5) approve();
+  if(S.stage>=6) run();
+  if(S.stage>=7) follow();
+}
+
+/* 🎤 말하기 — 기기 음성 인식 (이 폰의 언어로) */
+var REC=null;
+function mic(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition, b=$("mic");
+  if(!SR){ toast("이 브라우저는 말하기를 못 해요 · 글로 써 주세요"); return; }
+  if(REC){ try{ REC.stop(); }catch(e){} return; }
+  REC=new SR(); REC.lang=navigator.language||"ko-KR"; REC.interimResults=true;
+  REC.onresult=function(e){ var t=""; for(var i=0;i<e.results.length;i++) t+=e.results[i][0].transcript; $("q").value=t; };
+  REC.onend=REC.onerror=function(){ REC=null; b.textContent="🎤 말하기"; b.className="btn s"; };
+  try{ REC.start(); b.textContent="⏹ 듣는 중 · 누르면 끝"; b.className="btn on"; }catch(e){ REC=null; }
+}
+
+/* ── 이벤트 ── */
+$("go").addEventListener("click",function(){ start($("q").value); });
+$("mic").addEventListener("click",mic);
+$("q").addEventListener("keydown",function(e){ if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){ e.preventDefault(); start($("q").value); } });
+document.addEventListener("change",function(e){ var c=e.target; if(c&&c.hasAttribute&&c.hasAttribute("data-ac")&&S){ S.acts[+c.getAttribute("data-ac")].on=c.checked?1:0; save(); } });
+document.addEventListener("click",function(e){
+  var b=e.target&&e.target.closest?e.target.closest("button"):null; if(!b) return;
+  if(b.id==="close"){ save(); try{ if(window.parent!==window&&window.parent.cfPageClose){ window.parent.cfPageClose(); return; } }catch(x){} if(history.length>1) history.back(); else location.href="/"; return; }
+  if(b.hasAttribute("data-ex")){ $("q").value=EX[+b.getAttribute("data-ex")]; $("q").focus(); return; }
+  if(b.hasAttribute("data-ch")){ answerAsk(($("cAsk").__ch||[])[+b.getAttribute("data-ch")]); return; }
+  if(b.id==="askGo"){ answerAsk(($("askIn")||{}).value); return; }
+  if(b.id==="again"){ if(S){ S.busy=1; plan(false); } return; }
+  if(b.hasAttribute("data-px")){ S.plan.steps.splice(+b.getAttribute("data-px"),1); drawPlan(); return; }
+  if(b.id==="find"){ if(S.busy) return; find(); return; }
+  if(b.id==="quit"){ finish(); return; }
+  if(b.id==="toOk"){ approve(); return; }
+  if(b.id==="okBack"){ $("c5").hidden=true; go(4); return; }
+  if(b.id==="okGo"){ run(); return; }
+  if(b.hasAttribute("data-run")){ var a=S.acts[+b.getAttribute("data-run")]; if(a) openAct(a); return; }
+  if(b.id==="toFol"){ follow(); return; }
+  if(b.id==="remGo"){ remind(); return; }
+  if(b.id==="fin"){ finish(); return; }
+  if(b.id==="new"){ finish(); try{ $("q").focus(); }catch(x){} return; }
+  if(b.id==="resGo"){ doResume($("cRes").__c); return; }
+  if(b.id==="resX"){ try{ localStorage.removeItem(CK); }catch(x){} $("cRes").hidden=true; return; }
+  if(b.hasAttribute("data-hq")){ var h=hist().filter(function(x){ return x.id===b.getAttribute("data-hq"); })[0]; if(h){ $("q").value=h.text; try{ window.scrollTo(0,0); $("q").focus(); }catch(x){} } return; }
+  if(b.id==="toChat"){ var u="/chat?prompt="+encodeURIComponent(S?S.text:"")+"&mode=discuss"; try{ if(window.top!==window){ window.top.location.href=u; return; } }catch(x){} location.href=u; return; }
+  if(b.id==="say"){ try{ if(speechSynthesis.speaking){ speechSynthesis.cancel(); b.textContent="🔊 읽어 주기"; return; } var j=S.ans||{}; var u2=new SpeechSynthesisUtterance([j.conclusion].concat((j.confirmed||[]).map(function(c){ return c.t; })).filter(Boolean).join(". ")); u2.lang=navigator.language||"ko-KR"; u2.onend=function(){ b.textContent="🔊 읽어 주기"; }; speechSynthesis.speak(u2); b.textContent="⏹ 그만 읽기"; }catch(x){ toast("이 기기는 읽어 주기를 못 해요"); } return; }
+});
+window.addEventListener("pagehide",save);
+bar();
+try{ var q0=new URLSearchParams(location.search).get("q"); if(q0) $("q").value=String(q0).slice(0,400); }catch(e){}
+if(!resume()) showHist(); else showHist();
+})();
+</script>
+</body>
+</html>
