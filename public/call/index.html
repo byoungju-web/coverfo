@@ -430,7 +430,7 @@ body.cf-live{padding-bottom:84px}
     <div><b>거절하면 다시 안 걸기</b>상대가 AI 전화를 받지 않겠다고 하면 그 번호에는 다시 걸지 않아요. 112·119 같은 긴급 번호에는 걸지 않아요.</div>
     <div><b>내가 정하기</b>여러 곳에 물어볼 때도 한 곳이 끝날 때마다 결과를 보여 드리고, 다음 곳에 걸지는 내가 정해요.</div>
     <div><b>ARS 번호는 메뉴만</b>자동 안내에서는 메뉴 번호(1~2자리)만 눌러요. 주민번호·카드·생년월일 같은 숫자는 누르지 않아요. 상담원 연결은 확인된 내 휴대폰으로만 걸어요.</div>
-    <div><b>외국 전화</b>coverfo 에 등록된 나라의 가게·업체 <b>유선 번호</b>만 (휴대폰·개인 번호는 안 돼요), 그 나라 밤 9시~아침 8시에는 걸지 않아요. 요금은 걸기 전에 화면에 보여 드려요.</div>
+    <div><b>한국 번호만</b>AI 전화는 지금 한국 번호로만 걸어요. 해외 번호는 📞 직접 전화해 주세요.</div>
     <div><b>하루 한도</b>한 사람이 하루 20통까지 걸 수 있어요. 다시 걸려 온 전화는 48시간 안, 최대 5분만 받아요.</div>
     <div><a href="/trust/" style="color:#7c3aed;font-weight:800;text-decoration:none">🔐 늘 켜진 안전장치 · 🚦 자율 단계 보기 ›</a></div>
   </div>
@@ -1424,7 +1424,7 @@ var IXQ={};
 function ixRate(ph){ var q=IXQ[ixNorm(ph)]; return q&&q.ok?q.rate:0; }
 function ixCheck(ph){
   var k=ixNorm(ph); if(!ixOf(k)||IXQ[k]) return;
-  if(ixOf(k).no){ IXQ[k]={ok:false,error:ixOf(k).no}; try{ drawP1(); }catch(e){} return; }   /* v758 */
+  IXQ[k]={ok:false,error:"해외 번호는 AI 전화를 하지 않아요 (지금은 한국 번호만 돼요) · 📞 직접 전화해 주세요"}; try{ drawP1(); }catch(e){} return;   /* v760 해외 번호는 모두 AI 전화 안 함 (v758 미국·캐나다 · v759 인도·미얀마 → v760 해외 전체) */
   IXQ[k]={wait:1};
   ticket().then(function(tk){ return fetch(RT+"/api/ai/rate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({uid:tk,to:k})}).then(function(r){ return r.json().catch(function(){ return {}; }); }); })
     .then(function(j){ IXQ[k]=j&&j.ok?{ok:true,rate:+j.rate||0}:{ok:false,error:(j&&j.error)||"이 번호는 확인하지 못했어요"}; try{ drawP1(); }catch(e){} },
@@ -1476,11 +1476,12 @@ function kApply(t){
 }catch(e){} })();
 
 /* ── ☎ 번호로 걸기: 한국 + 🌏 외국(v735 등록된 나라 · 유선만) ── */
-$("manNo").placeholder="1588-0000 · 02-123-4567 · 외국은 +81 3-1234-5678";
+$("manNo").placeholder="1588-0000 · 02-123-4567 (한국 번호만)";
 $("manNo").maxLength=22;
 $("manGo").onclick=function(){
   var nm=String($("manName").value||"").trim().slice(0,30), raw=String($("manNo").value||"").trim(), n=raw.replace(/[^0-9]/g,""), ph="";
   var intl=/^\s*(\+|00)/.test(raw);
+  if(intl){ toast("해외 번호는 AI 전화를 하지 않아요 (지금은 한국 번호만 돼요) · 📞 직접 전화해 주세요"); return; }   /* v760 해외 AI 전화 숨김 */
   if(intl){
     var x=ixOf(raw); if(!x){ toast("coverfo 에 등록된 나라의 번호(+나라번호)만 걸 수 있어요"); return; }
     var s=ixNorm(raw), rest=s.slice(1+x.cc.length); if(x.cc!=="1"&&!x.keep0&&rest.charAt(0)==="0") rest=rest.slice(1);
@@ -1488,7 +1489,7 @@ $("manGo").onclick=function(){
     ph="+"+x.cc+rest;
   } else {
     if(/^(1\d\d|0\d{0,2})$/.test(n)||n.length<8){ toast("112·119 같은 긴급·특수 번호는 직접 걸어 주세요. 대표번호(1588…)나 지역번호까지 넣어 주세요"); return; }
-    if(!/^(0\d{8,10}|1[5-8]\d{6})$/.test(n)){ toast("한국 번호는 0이나 15~18로 시작해요. 외국 번호는 +나라번호로 넣어 주세요"); return; }
+    if(!/^(0\d{8,10}|1[5-8]\d{6})$/.test(n)){ toast("한국 번호는 0이나 15~18로 시작해요 (AI 전화는 한국 번호만 돼요)"); return; }
     ph=n.length===8?n.replace(/^(\d{4})(\d{4})$/,"$1-$2"):n.replace(/^(02)(\d{3,4})(\d{4})$/,"$1-$2-$3").replace(/^(0\d{2})(\d{3,4})(\d{4})$/,"$1-$2-$3");
   }
   if(!$("manBiz").checked){ toast("가게·회사·기관의 공개된 대표 번호인지 확인해 주세요"); return; }
