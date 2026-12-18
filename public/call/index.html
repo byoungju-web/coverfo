@@ -26,7 +26,7 @@
          - 🚫 AI가 걸지 않는 번호: 거절한 번호 목록(서버) · 번호 주인이 다시 받겠다고 한 경우 체크하고 [🔓 다시 걸 수 있게]
          - 🎙 목적 자동 고르기: 종류를 안 누르고 말하면 문장으로 예약·변경·물어보기·견적·고객센터·기관을 고름 · ?kind= · ?shop=…&ask=문장
          - 🎧 ARS·대기 대신 + 상담원 받으면 나 연결 (고객센터·기관): 메뉴 번호 누르기 · 대기 최대 1분 · 내 휴대폰 확인(확인 전화 숫자 2자리) · 연결 뒤 1분 8크레딧
-         - 🌏 외국어 전화: +81 일본 · +1 미국 · +66 태국 · +84 베트남 · +86 중국 — 그 나라 말로 통화, 자막·결과는 한국어, 나라별 크레딧/분
+         - 🌏 외국어 전화: +81 일본 · +66 태국 (v758 +1 미국·캐나다 안 함) · +84 베트남 · +86 중국 — 그 나라 말로 통화, 자막·결과는 한국어, 나라별 크레딧/분
      · v592 화면 속 포도(🍇 그림 글자) → 포도랑 포도 모양(podolang.kr 로고 그림) · 문자·공유 글에는 그림을 넣을 수 없어 🍇 그대로
      · v593 (통화 서버 podolang-realtime v7.7) 📩 다시 걸려 온 전화(내 휴대폰 연결·전할 말) · 🕘 최근 결과(이 기기 · 가게 이름·번호 없이)
          · 👥 비교 결과 가격 싼 순·빠른 날짜 순 · 🔊 결과 듣기(소리가 켜져 있으면 소리가 말함) · 한 사람 하루 20통
@@ -1399,7 +1399,7 @@ drawKinds();
    · 거절 목록·내 번호는 서버에만 (이 기기에 저장 안 함) · 카카오 장소 이름은 서버로 보내지 않음 */
 var IX=[{cc:"86",f:"🇨🇳",n:"중국",l:"중국어",tz:["Asia/Shanghai"],cd:12},{cc:"84",f:"🇻🇳",n:"베트남",l:"베트남어",tz:["Asia/Ho_Chi_Minh"],cd:13},
   {cc:"81",f:"🇯🇵",n:"일본",l:"일본어",tz:["Asia/Tokyo"],cd:7,mob:/^\+81[789]0/,cdMob:12},{cc:"66",f:"🇹🇭",n:"태국",l:"태국어",tz:["Asia/Bangkok"],cd:8},
-  {cc:"1",f:"🇺🇸",n:"미국·캐나다",l:"영어",tz:["America/New_York","America/Los_Angeles"],cd:6},
+  {cc:"1",f:"🇺🇸",n:"미국·캐나다",l:"영어",tz:["America/New_York","America/Los_Angeles"],cd:6,no:"미국·캐나다(+1) 번호는 AI 전화를 하지 않아요 — 미국·캐나다는 AI 음성 전화에 상대 동의가 필요해서예요. 📞 직접 전화해 주세요"},   /* v758 미국·캐나다 AI 전화 안 함 (TCPA) */
   /* v735 🌏 coverfo 에 등록된 나라로 넓힘 (제재 대상 제외) — 통화 서버 podolang-realtime v7.9 와 같은 표 · 요금은 통화 전에 서버가 Twilio 가격으로 계산(ixq) · 외국은 유선(가게 대표번호)만 */
   {cc:"44",f:"🇬🇧",n:"영국",l:"영어",tz:["Europe/London"]},{cc:"353",f:"🇮🇪",n:"아일랜드",l:"영어",tz:["Europe/Dublin"]},{cc:"61",f:"🇦🇺",n:"호주",l:"영어",tz:["Australia/Sydney","Australia/Perth"]},{cc:"64",f:"🇳🇿",n:"뉴질랜드",l:"영어",tz:["Pacific/Auckland"]},
   {cc:"65",f:"🇸🇬",n:"싱가포르",l:"영어",tz:["Asia/Singapore"]},{cc:"91",f:"🇮🇳",n:"인도",l:"영어",tz:["Asia/Kolkata"]},{cc:"27",f:"🇿🇦",n:"남아프리카",l:"영어",tz:["Africa/Johannesburg"]},{cc:"63",f:"🇵🇭",n:"필리핀",l:"영어",tz:["Asia/Manila"]},
@@ -1424,6 +1424,7 @@ var IXQ={};
 function ixRate(ph){ var q=IXQ[ixNorm(ph)]; return q&&q.ok?q.rate:0; }
 function ixCheck(ph){
   var k=ixNorm(ph); if(!ixOf(k)||IXQ[k]) return;
+  if(ixOf(k).no){ IXQ[k]={ok:false,error:ixOf(k).no}; try{ drawP1(); }catch(e){} return; }   /* v758 */
   IXQ[k]={wait:1};
   ticket().then(function(tk){ return fetch(RT+"/api/ai/rate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({uid:tk,to:k})}).then(function(r){ return r.json().catch(function(){ return {}; }); }); })
     .then(function(j){ IXQ[k]=j&&j.ok?{ok:true,rate:+j.rate||0}:{ok:false,error:(j&&j.error)||"이 번호는 확인하지 못했어요"}; try{ drawP1(); }catch(e){} },
