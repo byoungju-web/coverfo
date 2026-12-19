@@ -1217,9 +1217,9 @@ function placeCountry(b, request) {
    · 한글이 없는 말은 고치지 않고 그대로 구글에 묻는다 (구글이 그 말을 알아들음) · 결과 이름·주소는 화면 언어(b.lang)로
    · 약국·병원 낱말은 여러 나라 말로도 알아봐 화면이 응급 번호를 함께 보여 줄 수 있게 kind 만 붙인다
    · 결과 나라(cc)는 첫 장소의 주소 칸에서 (Text Search 같은 요금 등급의 칸) — 화면이 그 나라 공식 안내·앱 링크를 고르는 데만 씀 */
-const GLANG = { ko: 'ko', en: 'en', ja: 'ja', vi: 'vi', th: 'th', fr: 'fr', de: 'de', es: 'es', hi: 'hi', it: 'it', tr: 'tr', id: 'id', ms: 'ms', pt: 'pt', nl: 'nl', cs: 'cs', el: 'el' };   /* v773 포르투갈어·네덜란드어·체코어·그리스어 */   /* v772 이탈리아어·튀르키예어·인도네시아어·말레이어 */
-const W_PHARM = /(薬局|ドラッグストア|藥局|药店|藥房|nhà thuốc|hiệu thuốc|ร้านขายยา|pharmacy|chemist|drugstore|pharmacie|apotheke|farmacia|farmacie|eczane|apotek|farmasi|farmácia|apotheek|lékárna|φαρμακείο)/i;   /* v772 */
-const W_HOSP = /(病院|クリニック|醫院|医院|bệnh viện|phòng khám|โรงพยาบาล|คลินิก|hospital|clinic|\bA&E\b|emergency|hôpital|urgences|krankenhaus|notaufnahme|arzt|ospedale|pronto soccorso|urgencias|hastane|rumah sakit|klinik|ziekenhuis|nemocnice|νοσοκομείο|spital)/i;   /* v772 */
+const GLANG = { ko: 'ko', en: 'en', ja: 'ja', vi: 'vi', th: 'th', fr: 'fr', de: 'de', es: 'es', hi: 'hi', it: 'it', tr: 'tr', id: 'id', ms: 'ms', pt: 'pt', nl: 'nl', cs: 'cs', el: 'el', hr: 'hr', hu: 'hu', mn: 'mn', km: 'km', lo: 'lo', uz: 'uz' };   /* v774 크로아티아어·헝가리어·몽골어·크메르어·라오어·우즈베크어 */   /* v773 포르투갈어·네덜란드어·체코어·그리스어 */   /* v772 이탈리아어·튀르키예어·인도네시아어·말레이어 */
+const W_PHARM = /(薬局|ドラッグストア|藥局|药店|藥房|nhà thuốc|hiệu thuốc|ร้านขายยา|pharmacy|chemist|drugstore|pharmacie|apotheke|farmacia|farmacie|eczane|apotek|farmasi|farmácia|apotheek|lékárna|φαρμακείο|ljekarna|gyógyszertár|patika|аптек|dorixona|ឱសថស្ថាន|ຮ້ານຂາຍຢາ|फार्मेसी|दवा की दुकान)/i;   /* v774 */   /* v772 */
+const W_HOSP = /(病院|クリニック|醫院|医院|bệnh viện|phòng khám|โรงพยาบาล|คลินิก|hospital|clinic|\bA&E\b|emergency|hôpital|urgences|krankenhaus|notaufnahme|arzt|ospedale|pronto soccorso|urgencias|hastane|rumah sakit|klinik|ziekenhuis|nemocnice|νοσοκομείο|spital|bolnica|kórház|эмнэлэг|kasalxona|shifoxona|មន្ទីរពេទ្យ|ໂຮງໝໍ|अस्पताल)/i;   /* v774 */   /* v772 */
 function gLang(b, cc) { const l = String((b && b.lang) || '').toLowerCase(); if (l === 'zh' || l === 'zh-tw' || l === 'zh-cn') return (cc === 'TW' || cc === 'HK' || cc === 'MO' || l === 'zh-tw') ? 'zh-TW' : 'zh-CN'; return GLANG[l] || 'ko'; }
 async function googlePlaces(env, q, page, request, b) {
   const gk = String(env.GOOGLE_PLACES_KEY || '').trim();
@@ -1276,7 +1276,7 @@ async function googlePlaces(env, q, page, request, b) {
   }
   return { ok: true, q, page, items: [], more: false, src: 'google' };
 }
-const FOREIGN_RE = /(일본|도쿄|오사카|교토|후쿠오카|삿포로|오키나와|나고야|요코하마|시부야|신주쿠|긴자|난바|도톤보리|대만|타이베이|타이페이|가오슝|타이중|베트남|다낭|하노이|호치민|나트랑|푸꾸옥|호이안|태국|방콕|파타야|푸켓|치앙마이|필리핀|세부|마닐라|보라카이|싱가포르|영국|런던|맨체스터|에든버러|프랑스|파리|니스|리옹|독일|베를린|뮌헨|프랑크푸르트|함부르크|호주|시드니|멜버른|브리즈번|골드코스트|홍콩|마카오|말레이시아|쿠알라룸푸르|코타키나발루|발리|인도네시아|이탈리아|로마|밀라노|베네치아|피렌체|스페인|바르셀로나|마드리드|스위스|튀르키예|이스탄불|두바이|괌|사이판|하와이|뉴욕|미국|캐나다|뉴질랜드|로스앤젤레스|샌프란시스코|라스베이거스|시애틀|자카르타|페낭|세비야|나폴리|베니스|토론토|밴쿠버|몬트리올|퀸스타운|카파도키아|안탈리아|터키|아부다비|아랍에미리트|포르투갈|리스본|네덜란드|암스테르담|오스트리아|잘츠부르크|할슈타트|프라하|체스키크룸로프|아테네|칸쿤|멕시코시티|상파울루|리우데자네이루|취리히|인터라켄|제네바|루체른)/;   /* v773 (멕시코·브라질·그리스·체코·비엔나는 국내 가게·음식 이름과 겹쳐서 나라 이름은 넣지 않음) */   /* v772 2차 10개 나라 지명 추가 */   /* v767 해외 지명 (한국어) */
+const FOREIGN_RE = /(일본|도쿄|오사카|교토|후쿠오카|삿포로|오키나와|나고야|요코하마|시부야|신주쿠|긴자|난바|도톤보리|대만|타이베이|타이페이|가오슝|타이중|베트남|다낭|하노이|호치민|나트랑|푸꾸옥|호이안|태국|방콕|파타야|푸켓|치앙마이|필리핀|세부|마닐라|보라카이|싱가포르|영국|런던|맨체스터|에든버러|프랑스|파리|니스|리옹|독일|베를린|뮌헨|프랑크푸르트|함부르크|호주|시드니|멜버른|브리즈번|골드코스트|홍콩|마카오|말레이시아|쿠알라룸푸르|코타키나발루|발리|인도네시아|이탈리아|로마|밀라노|베네치아|피렌체|스페인|바르셀로나|마드리드|스위스|튀르키예|이스탄불|두바이|괌|사이판|하와이|뉴욕|미국|캐나다|뉴질랜드|로스앤젤레스|샌프란시스코|라스베이거스|시애틀|자카르타|페낭|세비야|나폴리|베니스|토론토|밴쿠버|몬트리올|퀸스타운|카파도키아|안탈리아|터키|아부다비|아랍에미리트|포르투갈|리스본|네덜란드|암스테르담|오스트리아|잘츠부르크|할슈타트|프라하|체스키크룸로프|아테네|칸쿤|멕시코시티|상파울루|리우데자네이루|취리히|인터라켄|제네바|루체른|캄보디아|씨엠립|시엠립|시엠레아프|앙코르와트|프놈펜|라오스|비엔티안|방비엥|루앙프라방|울란바토르|테를지|뉴델리|뭄바이|자이푸르|바라나시|우즈베키스탄|타슈켄트|사마르칸트|부하라|크로아티아|두브로브니크|자그레브|스플리트|헝가리|부다페스트|더블린)/;   /* v774 (몽골·인도·몰디브·아일랜드는 국내 가게·말과 겹쳐서 나라 이름은 넣지 않음: 인도=보도, 몽골리안 바베큐, 카페 몰디브, ○○아일랜드) */   /* v773 (멕시코·브라질·그리스·체코·비엔나는 국내 가게·음식 이름과 겹쳐서 나라 이름은 넣지 않음) */   /* v772 2차 10개 나라 지명 추가 */   /* v767 해외 지명 (한국어) */
 async function placeSearch(env, b, request) {
   const q = String((b && b.q) || '').replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100);
   const page0 = Math.max(1, Math.min(3, Number(b && b.page) || 1));
