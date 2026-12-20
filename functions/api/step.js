@@ -19,6 +19,7 @@
 // · 이 서버는 전화·예약·결제·주문·메시지 보내기를 하지 않는다 (그런 칸은 화면에서 이용자가 눌러서 기존 화면으로 감).
 // · 문장·결과는 저장하지 않는다. 건강·고민 내용을 진단하지 않는다.
 
+import { withFallback } from './ai-router.js';   // v789 🔀 AI 라우터 — 원래 AI 가 실패하면 다른 AI 로 자동 전환 (화면 그대로)
 const MODEL_DEFAULT = 'claude-sonnet-5-5';
 const EXEC_MAX = 11;
 const PA = [
@@ -294,7 +295,10 @@ const OPS = {
   answer: { tool: ANSWER_TOOL, max: 1500, system: () => ['You write 포도야\'s final answer card from the step results only. Current date/time: ' + nowKst() + '.', ...HONEST, 'Call answer exactly once.'].join('\n'), input: answerInput, clean: answerClean },
 };
 
-async function askAI(env, sys, user, tool, max) {
+async function askAI(env, sys, user, tool, max) {   /* v789 먼저 원래대로(Claude) → 실패하면 GPT·Gemini 로 */
+  return withFallback(env, 'plan', 'anthropic', () => askAI0(env, sys, user, tool, max), { system: sys, user, tool, maxTokens: max });
+}
+async function askAI0(env, sys, user, tool, max) {
   const r = await anthropicFetch(env, '/v1/messages', {
     method: 'POST',
     /* v669: 이 모델은 tool_choice 로 도구를 강제하는 것(type tool·any)을 받지 않는다 (AI 오류 400 실측 — plan.js v293 과 같음) → 기본(auto) + 지시문으로 부르게 하고, 글로 답하면 그 안의 JSON 을 읽는다 */

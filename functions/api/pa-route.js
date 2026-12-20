@@ -12,6 +12,7 @@
 // · AI: Anthropic (HUB_MODEL, 기본 claude-sonnet-5-5) — plan.js 와 같은 경유 방식.
 // · 문장·결과는 저장하지 않는다. 건강·고민 이야기를 판단·진단하지 않는다 (비서 이름만 고름).
 
+import { withFallback } from './ai-router.js';   // v789 🔀 AI 라우터 — 원래 AI 가 실패하면 다른 AI 로 자동 전환 (화면 그대로)
 const MODEL_DEFAULT = 'claude-sonnet-5-5';
 const ROUTE_COST = 1;
 const PA = [
@@ -136,7 +137,10 @@ function system() {
   ].join('\n');
 }
 
-async function askAI(env, text) {
+async function askAI(env, text) {   /* v789 먼저 원래대로(Claude) → 실패하면 GPT·Gemini 로 */
+  return withFallback(env, 'plan', 'anthropic', () => askAI0(env, text), { system: system(), user: text, tool: ROUTE_TOOL, maxTokens: 600 });
+}
+async function askAI0(env, text) {
   const r = await anthropicFetch(env, '/v1/messages', {
     method: 'POST',
     body: JSON.stringify({ model: env.HUB_MODEL || MODEL_DEFAULT, max_tokens: 600, system: system(), tools: [ROUTE_TOOL], messages: [{ role: 'user', content: text }] }),

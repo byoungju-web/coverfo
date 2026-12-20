@@ -12,6 +12,7 @@
 // · 크레딧: 1번 PLAN_COST(기본 1). AI 가 실패하면 돌려준다 (cf_spend · cf_refund — 결제·충전 코드는 건드리지 않음).
 // · 문장·계획은 저장하지 않는다.
 
+import { withFallback } from './ai-router.js';   // v789 🔀 AI 라우터 — 원래 AI 가 실패하면 다른 AI 로 자동 전환 (화면 그대로)
 const MODEL_DEFAULT = 'claude-sonnet-5-5';
 const PLAN_COST = 1;
 const STEP_KINDS = ['flight', 'train', 'stay', 'rental', 'weather', 'food'];
@@ -108,7 +109,10 @@ function system(country) {
   ].join('\n');
 }
 
-async function askAI(env, text, country) {
+async function askAI(env, text, country) {   /* v789 먼저 원래대로(Claude) → 실패하면 GPT·Gemini 로 */
+  return withFallback(env, 'plan', 'anthropic', () => askAI0(env, text, country), { system: system(country), user: text, tool: PLAN_TOOL, maxTokens: 1200 });
+}
+async function askAI0(env, text, country) {
   const r = await anthropicFetch(env, '/v1/messages', {
     method: 'POST',
     body: JSON.stringify({
