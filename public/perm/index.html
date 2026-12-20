@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F7F4FF">
+<title>🔐 권한 관리 · coverfo</title>
+<!-- coverfo 🔐 권한 관리 — public/perm/index.html (v790)
+     © 2026 coverfo All Rights Reserved
+     "포도야가 나의 무엇을 쓰고, 무엇을 할 수 있는지"를 한 화면에서 보고 끈다. 새 기능이 아니라 이미 있는 설정을 모은 화면.
+       🔗 연결한 앱      : /api/hub apps · disconnect (커넥션 허브와 같음 · 연결은 /hub 에서)
+       🧠 기억하는 것    : /api/memory get · set {on, nudge} (내 비서 기억과 같음) · /api/trail get · set {on} (내 발자취와 같음)
+       📱 이 폰에서 허용 : 브라우저 권한 상태(위치·마이크·카메라·알림)를 읽기만 함 — 웹사이트는 이 권한을 직접 끌 수 없어서 끄는 방법을 안내
+       🔔 알림          : /alarms/ 로 연결
+     · 결제·충전 코드는 건드리지 않음 · 화면의 상태는 서버·브라우저가 돌려준 실제 값만 · 지우기는 이용자가 직접 (이메일 요청 없음) -->
+<style>
+:root{--ink:#241A45;--mu:#61587F;--mu2:#8C82AD;--ln:#ECE6F8;--bg:#F7F4FF;--pu:#6C4DFF;--ok:#0B8A5E;--warn:#B42318}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}
+.app{max-width:480px;margin:0 auto;padding:14px 14px calc(40px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:flex-start;gap:10px}
+.top h1{flex:1;margin:4px 0 0;font-size:22px}
+.top .k{margin:0;font-size:11.5px;font-weight:800;letter-spacing:.06em;color:var(--pu)}
+.x{border:0;background:#fff;border-radius:999px;padding:10px 14px;font-weight:800;font-size:13.5px;box-shadow:0 2px 8px rgba(36,26,69,.08);cursor:pointer}
+.lead{margin:8px 0 0;font-size:14px;line-height:1.6;color:var(--mu)}
+.card{background:#fff;border-radius:20px;padding:14px;margin-top:12px;box-shadow:0 2px 10px rgba(36,26,69,.05)}
+.card h2{margin:0 0 4px;font-size:15.5px}
+.card .sub{margin:0 0 8px;font-size:12.5px;color:var(--mu2);line-height:1.55}
+.row{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--ln)}
+.row:first-of-type{border-top:0}
+.row .ic{flex:none;width:36px;height:36px;border-radius:12px;background:#F3EEFF;display:flex;align-items:center;justify-content:center;font-size:18px}
+.row .t{flex:1;min-width:0}
+.row .t b{display:block;font-size:14.5px}
+.row .t small{display:block;margin-top:2px;font-size:12.5px;color:var(--mu);line-height:1.45;overflow-wrap:anywhere}
+.row .t small.w{color:var(--warn)}
+.sw{flex:none;position:relative;width:50px;height:30px;border:0;border-radius:999px;background:#D8D2E6;cursor:pointer;transition:background .15s;padding:0}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .15s}
+.sw[aria-checked="true"]{background:var(--pu)}.sw[aria-checked="true"]::after{transform:translateX(20px)}
+.sw:disabled{opacity:.5}
+.btn{border:0;border-radius:12px;background:var(--ink);color:#fff;font-weight:800;font-size:13.5px;padding:10px 13px;cursor:pointer;flex:none}
+.btn.s{background:#F3EEFF;color:var(--ink)}.btn.r{background:#FFF0EE;color:var(--warn)}
+.btn:disabled{opacity:.55}
+.del{flex:none;border:0;background:none;color:var(--mu2);font-size:17px;cursor:pointer;padding:6px}
+.tabs{display:flex;gap:6px;margin:4px 0 6px}
+.tabs button{border:1.5px solid var(--ln);background:#fff;border-radius:999px;padding:8px 13px;font-weight:800;font-size:13px;cursor:pointer}
+.tabs button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.empty{padding:14px 0 6px;text-align:center;font-size:13px;color:var(--mu2)}
+.note{margin:8px 0 0;padding:10px 12px;border-radius:12px;background:#F7F4FF;font-size:12.5px;line-height:1.6;color:var(--mu)}
+.note.w{background:#FFF4E5;color:#7A4A00}
+.bar{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(16px);opacity:0;z-index:50;max-width:calc(100% - 28px);width:max-content;background:#1b1631;color:#fff;border-radius:14px;padding:11px 14px;font-size:13.5px;line-height:1.45;transition:.2s;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%)}
+@media (prefers-reduced-motion:reduce){.sw,.sw::after,.toast{transition:none}}
+.st{flex:none;font-size:12.5px;font-weight:800;border-radius:999px;padding:5px 10px;background:#F3EEFF;color:var(--mu)}.st.ok{background:#E8F7EF;color:var(--ok)}.st.no{background:#FFF0EE;color:var(--warn)}
+.lnk{display:flex;align-items:center;gap:10px;width:100%;margin-top:8px;border:0;border-radius:14px;background:#F7F4FF;padding:12px;font-weight:800;font-size:14px;text-align:left;cursor:pointer;color:var(--ink);text-decoration:none}.lnk span{flex:1}
+</style>
+
+</head>
+<body>
+<main class="app">
+  <div class="top"><div style="flex:1"><p class="k">COVERFO 설정</p><h1>🔐 권한 관리</h1></div><button type="button" class="x" id="close" aria-label="닫기">✕ 닫기</button></div>
+  <p class="lead">포도야가 내 무엇을 쓰고, 무엇을 할 수 있는지 여기서 한 번에 보고 끌 수 있어요.</p>
+  <section class="card" id="cApps"><h2>🔗 연결한 앱</h2><p class="sub">연결을 끊으면 포도야가 그 앱을 더 이상 쓰지 못해요. 다시 쓰려면 커넥션 허브에서 다시 연결하면 돼요.</p><div class="empty">불러오는 중…</div></section>
+  <section class="card" id="cMem"><h2>🧠 포도야가 기억하는 것</h2><p class="sub">끄면 새로 기억·기록하지 않아요. 이미 있는 것은 그대로 남아서, 보고 지울 수 있어요.</p><div class="empty">불러오는 중…</div></section>
+  <section class="card" id="cPerm"><h2>📱 이 폰에서 허용한 것</h2><p class="sub">이 폰(브라우저)이 coverfo 에 허락한 것이에요. 웹사이트는 이 허락을 직접 끌 수 없어서, 끄는 방법을 아래에 적어 두었어요.</p><div class="empty">확인하는 중…</div></section>
+  <section class="card"><h2>🔔 알림</h2><p class="sub">아침 브리핑·기념일·내가 맞춘 알림 등은 알림 관리에서 켜고 꺼요.</p><button type="button" class="lnk" id="goAlarms"><b>🔔</b><span>알림 관리 열기</span>›</button></section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function(){
+"use strict";
+function $(i){ return document.getElementById(i); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); }
+function toast(m){ var t=$("toast"); t.textContent=m; t.className="toast on"; clearTimeout(t.__t); t.__t=setTimeout(function(){ t.className="toast"; },3200); }
+
+/* ── 로그인 열쇠 (다른 비서 화면들과 같은 방식) ── */
+function token(){
+  try{ var c=window.__cfSbClient||(window.parent&&window.parent!==window?window.parent.__cfSbClient:null); if(c&&c.auth&&c.auth.getSession) return c.auth.getSession().then(function(r){ var s=r&&r.data&&r.data.session; return s?s.access_token:null; }); }catch(e){}
+  try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var t=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)); if(t) return Promise.resolve(t); } } }catch(e){}
+  return Promise.resolve(null);
+}
+function call(method,path,body){
+  return token().then(function(t){ if(!t) throw {login:1};
+    var o={method:method,headers:{Authorization:"Bearer "+t}}; if(body){ o.headers["Content-Type"]="application/json"; o.body=JSON.stringify(body); }
+    return fetch(path,o).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(r.status===401) throw {login:1}; if(!r.ok||j.error) throw {msg:j.error||("오류 "+r.status),setup:j.setup}; return j; }); });
+  });
+}
+function post(path,body){ return call("POST",path,body); }
+function errMsg(e){ return e&&e.login?"🔑 로그인하면 볼 수 있어요":((e&&e.msg)||"잠깐 문제가 생겼어요. 다시 해 주세요"); }
+function body(id,h){ var c=$(id); var keep=c.querySelector("h2").outerHTML+(c.querySelector(".sub")?c.querySelector(".sub").outerHTML:""); c.innerHTML=keep+h; }
+function sw(on,key,dis){ return '<button type="button" class="sw" role="switch" aria-checked="'+(on?"true":"false")+'" data-k="'+key+'"'+(dis?" disabled":"")+'></button>'; }
+
+/* ── 🔗 연결한 앱 ── */
+var APPS=null;
+function appName(a){ return String(a.name||a.label||a.title||a.app||""); }
+function drawApps(){
+  post("/api/hub",{op:"apps"}).then(function(j){
+    APPS=(j.apps||[]); var on=APPS.filter(function(a){ return a&&a.connected; });
+    var h=on.length?on.map(function(a){ return '<div class="row"><div class="ic">🔗</div><div class="t"><b>'+esc(appName(a))+'</b><small>연결됨 · 포도야가 이 앱을 쓸 수 있어요</small></div><button type="button" class="btn r" data-dis="'+esc(a.app)+'">끊기</button></div>'; }).join("")
+      :'<div class="empty">연결한 앱이 없어요</div>';
+    h+='<a class="lnk" href="/hub" target="_top"><b>🔗</b><span>커넥션 허브에서 앱 연결·관리</span>›</a>';
+    body("cApps",h);
+  },function(e){ body("cApps",'<div class="empty">'+esc(errMsg(e))+'</div>'); });
+}
+function disconnect(app,btn){
+  btn.disabled=true;
+  post("/api/hub",{op:"disconnect",app:app}).then(function(){ toast("✓ 연결을 끊었어요"); drawApps(); },function(e){ btn.disabled=false; toast(errMsg(e)); });
+}
+
+/* ── 🧠 기억 · 먼저 챙기기 · 발자취 ── */
+var MEM=null, TR=null;
+function drawMem(){
+  Promise.all([post("/api/memory",{op:"get"}).catch(function(e){ return {__e:e}; }),post("/api/trail",{op:"get"}).catch(function(e){ return {__e:e}; })]).then(function(r){
+    if(r[0].__e&&r[0].__e.login){ body("cMem",'<div class="empty">'+esc(errMsg(r[0].__e))+'</div>'); return; }
+    MEM=r[0].__e?null:r[0]; TR=r[1].__e?null:r[1];
+    var h="";
+    if(MEM){
+      var n=(MEM.items||[]).length;
+      h+='<div class="row"><div class="ic">🧠</div><div class="t"><b>기억하기</b><small>대화에서 내 취향·사람·장소를 기억해요 · 지금 '+n+'개</small></div>'+sw(!!MEM.on,"mem")+'</div>';
+      h+='<div class="row"><div class="ic">🔔</div><div class="t"><b>먼저 챙기기</b><small>기억한 일정·기념일을 먼저 알려 줘요'+(MEM.nudgeCost?' · 알림을 보낼 때만 '+esc(MEM.nudgeCost)+'크레딧':'')+'</small></div>'+sw(!!MEM.nudge,"nudge")+'</div>';
+    } else h+='<div class="empty">기억 설정을 불러오지 못했어요</div>';
+    if(TR) h+='<div class="row"><div class="ic">👣</div><div class="t"><b>내 발자취</b><small>빠른 실행·사진 질문·만들기 요청을 짧게 남겨 "이어서 하기"에 써요 · 전화·문자·번호는 남기지 않아요</small></div>'+sw(!!TR.on,"trail")+'</div>';
+    h+='<button type="button" class="lnk" id="goMem"><b>🧠</b><span>기억 보기 · 고치기 · 지우기</span>›</button>';
+    body("cMem",h);
+  });
+}
+function toggle(k,b){
+  var want=b.getAttribute("aria-checked")!=="true"; b.disabled=true;
+  var p=k==="trail"?post("/api/trail",{op:"set",on:want}):post("/api/memory",k==="mem"?{op:"set",on:want}:{op:"set",nudge:want});
+  p.then(function(j){
+    var v=k==="trail"?want:(k==="mem"?!!j.on:!!j.nudge); if(k==="trail"&&typeof j.on==="boolean") v=j.on;
+    b.setAttribute("aria-checked",v?"true":"false"); b.disabled=false;
+    toast(k==="mem"?(v?"✓ 기억하기를 켰어요":"✓ 기억하기를 껐어요 · 있던 기억은 그대로예요"):k==="nudge"?(v?"✓ 먼저 챙기기를 켰어요":"✓ 먼저 챙기기를 껐어요"):(v?"✓ 내 발자취를 켰어요":"✓ 내 발자취를 껐어요 · 남은 기록은 그대로예요"));
+  },function(e){ b.disabled=false; toast(errMsg(e)); });
+}
+
+/* ── 📱 이 폰에서 허용한 것 (읽기만) ── */
+var PERMS=[["geolocation","📍","위치","내주변·길안내·체험 찾기에 써요 · 찾는 데만 쓰고 저장하지 않아요"],["microphone","🎤","마이크","말로 열기·소리 대화·통역에 써요"],["camera","📷","카메라","사진으로 물어보기·사진 번역에 써요"],["notifications","🔔","알림","아침 브리핑·알림을 받을 때 써요"]];
+function permState(name){
+  if(name==="notifications"&&"Notification" in window){ var n=Notification.permission; return Promise.resolve(n==="granted"?"granted":n==="denied"?"denied":"prompt"); }
+  try{ if(navigator.permissions&&navigator.permissions.query) return navigator.permissions.query({name:name}).then(function(r){ return r.state; },function(){ return "?"; }); }catch(e){}
+  return Promise.resolve("?");
+}
+function drawPerm(){
+  Promise.all(PERMS.map(function(p){ return permState(p[0]); })).then(function(st){
+    var L={granted:["허용됨","ok"],denied:["막힘","no"],prompt:["아직 안 물어봄",""],"?":["알 수 없음",""]};
+    var h=PERMS.map(function(p,i){ var s=L[st[i]]||L["?"]; return '<div class="row"><div class="ic">'+p[1]+'</div><div class="t"><b>'+p[2]+'</b><small>'+esc(p[3])+'</small></div><span class="st '+s[1]+'">'+s[0]+'</span></div>'; }).join("");
+    h+='<p class="note">끄는 방법: 주소창 왼쪽 자물쇠(또는 ⓘ) → <b>사이트 설정</b> → 위치·마이크·카메라·알림을 <b>차단</b>으로 바꿔요. 안드로이드 coverfo 소리 앱은 폰 <b>설정 → 애플리케이션 → coverfo 소리 → 권한</b>에서 바꿔요.</p>';
+    body("cPerm",h);
+  });
+}
+
+document.addEventListener("click",function(e){
+  var b=e.target.closest("button"); if(!b) return;
+  if(b.id==="close"){ try{ if(window.parent!==window&&window.parent.cfPageClose){ window.parent.cfPageClose(); return; } }catch(x){} if(history.length>1) history.back(); else location.href="/"; return; }
+  if(b.id==="goAlarms"){ location.href="/alarms/"; return; }
+  if(b.id==="goMem"){ try{ var P=window.parent; if(P!==window&&P.cfMem&&P.cfPageClose){ P.cfPageClose(); setTimeout(function(){ P.cfMem.open(); },150); return; } }catch(x){} location.href="/"; return; }
+  if(b.hasAttribute("data-dis")){ disconnect(b.getAttribute("data-dis"),b); return; }
+  if(b.classList.contains("sw")){ toggle(b.getAttribute("data-k"),b); return; }
+});
+drawApps(); drawMem(); drawPerm();
+})();
+</script>
+<script src="/cf-kmark.js?v=1"></script>
+</body>
+</html>
