@@ -502,5 +502,6 @@ if(ST.loc) getPos();
 try{ var Q=new URLSearchParams(location.search).get("q"); if(Q){ history.replaceState(null,"",location.pathname); Q=String(Q).trim().slice(0,300); if(Q){ $("tEd").hidden=true; setTimeout(function(){ ask(Q); },300); } } }catch(e){}
 })();
 </script>
+<script src="/cf-kmark.js?v=1"></script>
 </body>
 </html>
