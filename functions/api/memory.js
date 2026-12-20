@@ -16,7 +16,7 @@
 // · 저장소: Supabase cf_memory · cf_memory_set (sql/cf_memory.sql 1번 실행). 서버(service_role)만 읽고 쓴다.
 // · 저장하지 않는 것: 건강·병명·약, 긴 숫자(전화·카드·계좌처럼 보이는 것), 비밀번호·주민번호. 다른 표(cf_me·cf_remind·cf_share·cf_parcel·cf_trail)는 읽기만 한다.
 
-const CATS = ['me', 'person', 'place', 'like', 'habit'];
+const CATS = ['me', 'person', 'place', 'like', 'habit', 'goal', 'work'];   /* v791 🎯 목표 · 💼 업무 칸 */
 const SRCS = ['talk', 'home', 'center', 'book', 'habit', 'tour', 'pa'];   /* v381 tour: 🗺 관광 정보 카드의 ⭐ 저장 · v662 pa: 🤖 포도야 비서 마무리의 [🧠 기억하기] */
 const MAX_ITEMS = 200;
 const NUDGE_COST = 1;
@@ -59,6 +59,8 @@ function blockedWhy(t) {
 }
 function guessCat(t) {
   const s = String(t || '');
+  if (/(목표|다짐|계획\s*중|하고\s*싶|되고\s*싶|이루|도전|합격|자격증|올해\s*안|이번\s*달\s*안|모으기|저축\s*목표|읽기\s*목표)/.test(s)) return 'goal';   /* v791 🎯 목표 */
+  if (/(업무|회의|미팅|보고서|프로젝트|거래처|마감|발표|기획|결재|클라이언트|고객사|팀장|부장|담당\s*업무|일정\s*보고)/.test(s)) return 'work';   /* v791 💼 업무 */
   if (/(매일|매주|매달|항상|늘|자주|보통|평일|주말|마다|요일에|출근|퇴근|아침에|저녁에)/.test(s)) return 'habit';
   if (/(엄마|아빠|어머니|아버지|부모님|형|누나|오빠|언니|동생|아내|남편|와이프|신랑|아들|딸|여자\s*친구|남자\s*친구|여친|남친|친구|할머니|할아버지|장모|장인|시어머니|시아버지|삼촌|이모|고모|사장님|팀장|선배|후배|생일|기념일)/.test(s)) return 'person';
   if (/(좋아|싫어|못\s*먹|안\s*먹|선호|취향|입맛|매운|단\s*거|짠\s*거|자리|창가|조용한|비건|채식|할랄|금연|흡연)/.test(s)) return 'like';

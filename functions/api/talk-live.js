@@ -344,7 +344,7 @@ async function memLine(env, uid) {
     const r = await fetch(c.url + '/rest/v1/cf_memory?select=cat,text&user_id=eq.' + encodeURIComponent(uid) + '&order=updated_at.desc&limit=30', h);
     if (!r.ok) return '';
     const rows = await r.json();
-    const L = { me: 'about me', person: 'people', place: 'places', like: 'tastes', habit: 'habits' };
+    const L = { me: 'about me', person: 'people', place: 'places', like: 'tastes', habit: 'habits', goal: 'goals', work: 'work' };   /* v791 */
     const g = {};
     for (const x of Array.isArray(rows) ? rows : []) {
       const t = String(x.text || '').replace(/[\u0000-\u001f"]/g, ' ').trim().slice(0, 120);
@@ -725,7 +725,7 @@ const TOOLS = [{
     type: 'object',
     properties: {
       text: { type: 'string', description: 'The fact in short Korean, e.g. "매운 음식 못 먹음" or "엄마는 회를 좋아함"' },
-      cat: { type: 'string', enum: ['me', 'person', 'place', 'like', 'habit'], description: 'me (about the user), person (someone in their life), place, like (taste/preference), habit (routine)' },
+      cat: { type: 'string', enum: ['me', 'person', 'place', 'like', 'habit', 'goal', 'work'], description: 'me (about the user), person (someone in their life), place, like (taste/preference), habit (routine), goal (a goal the user is working toward), work (the user\'s job/work context: projects, clients, meetings)' },
     },
     required: ['text'],
   },

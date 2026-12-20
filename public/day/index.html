@@ -175,7 +175,7 @@ button{cursor:pointer}
   </div>
   <div class="card">
     <p class="h">＋ 기억 더하기</p>
-    <div class="f"><label for="mCat">종류</label><select id="mCat"><option value="like">좋아하는 것</option><option value="place">자주 가는 곳</option><option value="person">사람·선물</option><option value="habit">습관·예산</option><option value="me">나</option></select></div>
+    <div class="f"><label for="mCat">종류</label><select id="mCat"><option value="like">좋아하는 것</option><option value="place">자주 가는 곳</option><option value="person">사람·선물</option><option value="habit">습관·예산</option><option value="goal">목표</option><option value="work">업무</option><option value="me">나</option></select></div>
     <div class="f"><label for="mTx">내용</label><input id="mTx" maxlength="120" placeholder="예) 좋아하는 커피: 아메리카노 HOT"></div>
     <div class="ex" id="mEx" style="margin-top:8px"><button type="button" data-c="like">좋아하는 커피: 아메리카노 HOT</button><button type="button" data-c="place">자주 가는 곳: 집 / 강남 사무실</button><button type="button" data-c="person">엄마 취향: 꽃 안 좋아함</button><button type="button" data-c="person">엄마 작년 선물: 홍삼 (2025)</button><button type="button" data-c="habit">선물 예산: 3만원</button></div>
     <button class="btn pri" id="mAdd">기억하기</button>
@@ -272,7 +272,7 @@ var tt; function toast(t){ var e=$("toast"); e.textContent=t; e.classList.add("o
 function won(n){ return (Number(n)||0).toLocaleString("ko-KR")+"원"; }
 function pad(n){ return (n<10?"0":"")+n; }
 var IC={taxi:"🚕",coffee:"☕",meeting:"📅",gift:"🎁",food:"🍽",remind:"🔔",other:"✨"};
-var CATN={me:"나",person:"사람",place:"장소",like:"취향",habit:"습관"};
+var CATN={me:"나",person:"사람",place:"장소",like:"취향",habit:"습관",goal:"목표",work:"업무"};   /* v791 */
 
 function go(n){
   [].forEach.call(document.querySelectorAll(".pane"),function(p,i){ p.classList.toggle("on",i===n); });
