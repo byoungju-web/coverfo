@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>🍇 포도야 비서 · coverfo</title>
+<!-- v793 🧾 한 번에 끝내기 결과 카드: 한 마디로 맡긴 일(cf_pa_plan)과 각 비서에서 내가 한 일(cf_pa_tasks)을 한 화면에 모아 보여 줌 · 이 폰 기록만 읽음 · 서버·AI·크레딧 안 씀 · 예약·결제는 각 사이트에서 직접 -->
 <!-- v664 🤖 한 마디로 맡기기: [AI가 나눠서 맡기기] → /api/pa-route (1번에 크레딧) → 비서 순서 → 각 비서에 ?q= 로 넘김 · 📋 맡긴 일(/tasks/) 단추
      · 낱말로 찾기·비서 열기는 서버를 부르지 않아 무료 (찾은 말은 그 비서 첫 단계로 넘김) -->
 <meta name="theme-color" content="#FFF8F0">
@@ -53,7 +54,7 @@ main{flex:1;padding:0 16px 48px;overflow-x:clip}
 .cd{margin:4px 0 0;min-height:32px;font-size:12px;line-height:1.375;color:#6B667D;overflow-wrap:anywhere}
 .none{margin-top:32px;text-align:center;font-size:13px;color:#6B667D}
 .tkb{margin-left:auto;margin-right:8px;border:0;border-radius:999px;background:#fff;padding:9px 12px;font-size:12.5px;font-weight:800;color:#1E1B2E;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08)}
-.aib[hidden],.rts[hidden],.today[hidden],.plan[hidden]{display:none}
+.aib[hidden],.rts[hidden],.today[hidden],.plan[hidden],.res[hidden]{display:none}
 .aib{margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .aib button{border:0;border-radius:999px;background:#1E1B2E;color:#fff;padding:10px 14px;font-size:13px;font-weight:800;cursor:pointer}
 .aib button:disabled{opacity:.6}.aib span{font-size:11.5px;color:#6B667D}
@@ -63,6 +64,19 @@ main{flex:1;padding:0 16px 48px;overflow-x:clip}
 .plan li{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px dashed #EDE6F8;font-size:13.5px}.plan li:first-child{border-top:0}
 .plan li span{flex:1;line-height:1.45}.plan li small{display:block;color:#6B667D;font-size:12px}
 .plan li button,.plan .row button{border:0;border-radius:12px;background:#F3EEFF;color:#1E1B2E;padding:8px 11px;font-size:12.5px;font-weight:800;cursor:pointer;flex:none}
+/* v793 🧾 한 번에 끝내기 결과 카드 */
+.res{margin-top:12px;border-radius:20px;background:linear-gradient(180deg,#F6F1FF,#fff 70px);padding:14px;box-shadow:0 6px 20px rgba(108,43,217,.12);border:1.5px solid #E4D8FB}
+.res .rh{display:flex;align-items:center;gap:8px}.res .rh b{flex:1;font-size:15px}.res .rh .pg{font-size:12px;font-weight:900;color:#6C2BD9;background:#fff;border-radius:999px;padding:4px 9px}
+.res .rq{margin:6px 0 2px;font-size:12.5px;color:#6B667D;line-height:1.45}
+.res .bar{height:6px;border-radius:9px;background:#EDE6F8;overflow:hidden;margin:8px 0 4px}.res .bar i{display:block;height:100%;background:#6C2BD9;border-radius:9px}
+.res ol{margin:6px 0 0;padding:0;list-style:none}
+.res li{padding:10px 0;border-top:1px dashed #EDE6F8}.res li:first-child{border-top:0}
+.res .it{display:flex;align-items:center;gap:8px;font-size:13.5px}.res .it span{flex:1;line-height:1.45}.res .it small{display:block;color:#6B667D;font-size:12px}
+.res .st{flex:none;font-style:normal;font-size:11.5px;font-weight:900;border-radius:999px;padding:3px 8px;background:#F1F0F5;color:#6B667D}.res .st.ok{background:#E7F8EE;color:#15803D}.res .st.on{background:#FFF4DB;color:#B45309}
+.res .it button,.res .row button{border:0;border-radius:12px;background:#F3EEFF;color:#1E1B2E;padding:8px 11px;font-size:12.5px;font-weight:800;cursor:pointer;flex:none}
+.res .lg{margin:6px 0 0 4px;padding:0;list-style:none}.res .lg li{border:0;padding:2px 0;font-size:12.5px;color:#3F3A52;line-height:1.45}
+.res .row{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}.res .row .p{background:#6C2BD9;color:#fff}
+.res .nt2{margin:10px 0 0;font-size:11.5px;color:#8A8599;line-height:1.5}
 .plan .row{display:flex;gap:6px;margin-top:10px}.plan .row .p{background:#6C2BD9;color:#fff}
 .today{margin-top:12px;border-radius:20px;background:#fff;padding:14px;box-shadow:0 6px 20px rgba(108,43,217,.08)}
 .today .h{display:flex;align-items:center;gap:6px;font-size:14.5px;font-weight:800}.today .h small{font-weight:600;color:#6B667D;font-size:12px}
@@ -97,6 +111,7 @@ main{flex:1;padding:0 16px 48px;overflow-x:clip}
   <main>
     <section class="today" id="today" hidden></section>
     <div class="rts" id="rts" hidden></div>
+    <section class="res" id="res" hidden></section>
     <section class="plan" id="plan" hidden></section>
     <div class="tabs ns" id="tabs" role="tablist"></div>
     <div class="cap"><b id="cap">비서 36개</b><span>눌러서 바로 써보기</span></div>
@@ -280,9 +295,58 @@ main{flex:1;padding:0 16px 48px;overflow-x:clip}
     });
   }
 
+  /* ── v793 🧾 한 번에 끝내기 결과 카드 ──
+     한 마디로 맡긴 순서(cf_pa_plan · 이틀 동안)와, 각 비서 화면에서 내가 누른 일(cf_pa_tasks: 단계·🔔 알림·🧠 기억·📞 AI 전화·결과 확인)을 한 곳에 모아 보여 줘요.
+     · 이 폰에 적힌 기록만 읽어요 (서버·AI·크레딧 안 씀). 기록에 없는 결과(가격·예약 완료 등)는 만들어 보여 주지 않아요.
+     · 예약·결제·주문은 각 사이트에서 이용자가 직접 해요 → 여기는 [열기]로 그 비서 화면만 다시 열어요. */
+  function rplan(){ try{ var p=JSON.parse(localStorage.getItem("cf_pa_plan")||"null"); return p&&Array.isArray(p.items)&&p.items.length&&Date.now()-p.at<2*86400e3?p:null; }catch(e){ return null; } }
+  function rtasks(){ try{ var a=JSON.parse(localStorage.getItem("cf_pa_tasks")||"[]"); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+  function rtaskOf(p,x){   /* 이 맡긴 일 뒤에 그 비서에서 생긴 기록 (가장 최근 것) */
+    var a=rtasks(); for(var i=0;i<a.length;i++){ var t=a[i]; if(t&&t.p===x.p&&(t.up||t.at)>=p.at) return t; } return null;
+  }
+  function rlogs(p,t){ return ((t&&t.log)||[]).filter(function(l){ return l&&l[0]>=p.at&&!/^\d+\/\d+ 단계$/.test(String(l[1])); }).map(function(l){ return String(l[1]); }).slice(-4); }
+  function rstate(p,x,t){
+    if(x.done||(t&&t.done)) return ["ok","✅ 끝"];
+    if(t&&t.st>=2) return ["on","▶ "+t.st+"/"+(t.last||"?")+" 단계"];
+    return ["","아직"];
+  }
+  function rclock(ms){ var d=new Date(ms); return (d.getMonth()+1)+"/"+d.getDate()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); }
+  function drawRes(){
+    var R=$("res"), p=rplan(); if(!p||p.hide){ R.hidden=true; return; }
+    var n=0, rows=p.items.map(function(x,i){
+      var t=x.p==="call"?null:rtaskOf(p,x), s=rstate(p,x,t), L=rlogs(p,t); if(s[0]==="ok") n++;
+      return '<li><div class="it"><span><b>'+(i+1)+'. '+esc(x.n||x.p)+'</b>'+(x.say?'<small>'+esc(x.say)+'</small>':'')+'</span><em class="st '+s[0]+'">'+s[1]+'</em><button type="button" data-rs="'+i+'">'+(s[0]==="ok"?"다시 보기":s[0]==="on"?"이어서":"열기")+'</button></div>'
+        +(L.length?'<ul class="lg">'+L.map(function(l){ return '<li>'+esc(l)+'</li>'; }).join("")+'</ul>':'')+'</li>';
+    });
+    var all=p.items.length, pct=Math.round(n*100/all);
+    R.innerHTML='<div class="rh"><b>🧾 한 번에 끝내기</b><span class="pg">'+n+'/'+all+' 끝</span></div>'
+      +'<p class="rq">맡긴 말 · '+esc(p.text||"")+' <span style="white-space:nowrap">('+rclock(p.at)+')</span></p>'
+      +'<div class="bar" aria-hidden="true"><i style="width:'+pct+'%"></i></div>'
+      +'<ol>'+rows.join("")+'</ol>'
+      +'<div class="row">'+(n<all?'<button type="button" class="p" id="rsNext">다음 할 일 열기 ›</button>':'<span style="flex:1;align-self:center;font-size:13px;font-weight:900;color:#15803D">🎉 맡긴 일을 다 끝냈어요</span>')+'<button type="button" id="rsCopy">📋 결과 복사</button><button type="button" id="rsX">닫기</button></div>'
+      +'<p class="nt2">이 폰에 적힌 기록(내가 누른 단계·알림·기억·전화)만 모았어요. 예약·결제·주문은 각 사이트에서 직접 하세요.</p>';
+    R.hidden=false;
+  }
+  function resText(){
+    var p=rplan(); if(!p) return "";
+    var out=["🧾 한 번에 끝내기 · "+(p.text||"")];
+    p.items.forEach(function(x,i){ var t=x.p==="call"?null:rtaskOf(p,x), s=rstate(p,x,t); out.push((i+1)+". "+(x.n||x.p)+" — "+s[1]); rlogs(p,t).forEach(function(l){ out.push("   · "+l); }); });
+    return out.join("\n");
+  }
+  function resCopy(){
+    var t=resText(); if(!t) return;
+    function ok(){ toast("📋 결과를 복사했어요"); }
+    function fb(){ try{ var a=document.createElement("textarea"); a.value=t; a.style.position="fixed"; a.style.opacity="0"; document.body.appendChild(a); a.select(); document.execCommand("copy"); a.remove(); ok(); }catch(e){ toast("복사하지 못했어요"); } }
+    try{ if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok,fb); else fb(); }catch(e){ fb(); }
+  }
+  function resOpen(i){ var p=rplan(); if(!p||!p.items[i]) return; PLAN=p; planOpen(i); }
+  function resNext(){ var p=rplan(); if(!p) return; for(var i=0;i<p.items.length;i++){ var x=p.items[i], t=x.p==="call"?null:rtaskOf(p,x); if(rstate(p,x,t)[0]!=="ok"){ resOpen(i); return; } } }
+  function resHide(){ var p=rplan(); if(p){ p.hide=1; try{ localStorage.setItem("cf_pa_plan",JSON.stringify(p)); }catch(e){} } $("res").hidden=true; }
+  window.addEventListener("pageshow",function(){ try{ drawRes(); }catch(e){} });
+  document.addEventListener("visibilitychange",function(){ if(!document.hidden) try{ drawRes(); }catch(e){} });
   function planOpen(i){
     if(!PLAN||!PLAN.items[i]) return;
-    try{ localStorage.setItem("cf_pa_plan",JSON.stringify(PLAN)); }catch(e){}   /* 각 비서 마무리 창(cf-pa-kit.js)이 "다음 맡긴 일"을 이어 줌 · 📋 맡긴 일에도 보임 */
+    try{ delete PLAN.hide; localStorage.setItem("cf_pa_plan",JSON.stringify(PLAN)); }catch(e){}   /* v793 결과 카드가 다시 보이게 · 각 비서 마무리 창(cf-pa-kit.js)이 "다음 맡긴 일"을 이어 줌 · 📋 맡긴 일에도 보임 */
     var x=PLAN.items[i];
     if(x.p==="call"){ openUrl("/call/?ask="+encodeURIComponent(x.say)); return; }
     var c=bySlug(x.p); if(c) openCard(c,x.say);
@@ -297,6 +361,10 @@ main{flex:1;padding:0 16px 48px;overflow-x:clip}
     if(b.hasAttribute("data-pl")){ planOpen(+b.getAttribute("data-pl")); return; }
     if(b.id==="plGo"){ planOpen(0); return; }
     if(b.id==="plX"){ $("plan").hidden=true; return; }
+    if(b.hasAttribute("data-rs")){ resOpen(+b.getAttribute("data-rs")); return; }   /* v793 */
+    if(b.id==="rsNext"){ resNext(); return; }
+    if(b.id==="rsCopy"){ resCopy(); return; }
+    if(b.id==="rsX"){ resHide(); return; }
     if(b.id==="rtSave"){ rtSave(); return; }
     if(b.id==="rtAlarm"){ rtAlarm(b); return; }
     if(b.hasAttribute("data-rt")){ rtStart(b.getAttribute("data-rt")); return; }
@@ -352,6 +420,7 @@ main{flex:1;padding:0 16px 48px;overflow-x:clip}
   document.addEventListener("touchcancel",function(){ SW=null; var g=$("grid"); g.style.transition="transform .18s ease-out"; g.style.transform=""; },{passive:true});
 
   drawRts(); loadToday();
+  try{ var rs0=new URLSearchParams(location.search).get("res"); if(rs0){ history.replaceState(null,"",location.pathname); var rp=rplan(); if(rp&&rp.hide){ delete rp.hide; try{ localStorage.setItem("cf_pa_plan",JSON.stringify(rp)); }catch(e){} } drawRes(); try{ $("res").scrollIntoView({block:"start"}); }catch(e){} } else drawRes(); }catch(e){ try{ drawRes(); }catch(x){} }   /* v793 🧾 */
   try{ var rq=new URLSearchParams(location.search).get("rt"); if(rq){ history.replaceState(null,"",location.pathname); setTimeout(function(){ rtStart(rq); },100); } }catch(e){}
   try{ var u=new URLSearchParams(location.search), t0=u.get("tab"); if(t0==="소통") t0="놀이"; if(t0&&TABS.indexOf(t0)>=0) tab=t0; }catch(e){}
   draw();

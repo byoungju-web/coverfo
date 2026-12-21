@@ -11,6 +11,7 @@
    · 각 비서 화면은 이 파일을 <script src="/cf-pa-kit.js" defer></script> 한 줄로 부른다. 비서별 설정은 아래 CFG (주소로 찾음)
    · 마지막 단계 알아채기: 각 화면의 단계 함수(go / setStep) 맨 앞의 window.cfPaStep(n) 한 줄 (대화형 화면은 오른쪽 아래 🤖 단추만)
    · v664: 📋 맡긴 일 기록(cf_pa_tasks) · 🤖 한 마디로 맡긴 다음 일(cf_pa_plan) · 🧠 기억 쓰기 제안 · 📞 AI 전화(선물·교통·자취·운동)
+   · v793: 맡긴 일을 다 하면 🧾 한 번에 끝내기 결과 보기 (/pa/?res=1)
    · 결제·충전·크레딧 코드는 건드리지 않음. 지어낸 숫자·결과는 보여 주지 않음 (기록은 이용자가 누른 것만) */
 (function(){
   if(window.__cfPaKit) return; window.__cfPaKit=1;
@@ -127,6 +128,7 @@
   function plan(){ var p=rd("cf_pa_plan",null); return p&&p.items&&Date.now()-p.at<2*86400e3?p:null; }
   function planDone(){ var p=plan(); if(!p) return; var ch=0; p.items.forEach(function(x){ if(x.p===PATH&&!x.done){ x.done=1; ch=1; } }); if(ch) wr("cf_pa_plan",p); }
   function planNext(){ var p=plan(); if(!p) return null; var mine=p.items.some(function(x){ return x.p===PATH; }); if(!mine) return null; for(var i=0;i<p.items.length;i++) if(!p.items[i].done&&p.items[i].p!==PATH) return p.items[i]; return null; }
+  function planMine(){ var p=plan(); return !!(p&&p.items.some(function(x){ return x.p===PATH; })); }   /* v793 */
   function urlOf(x){ if(x.p==="call") return "/call/?ask="+encodeURIComponent(x.say||""); return "/"+pdir(x.p)+"/"+(QOK[x.p]&&x.say?"?q="+encodeURIComponent(x.say):""); }
   function nav(u){ try{ if(window.parent!==window&&window.parent.pageGo){ window.parent.pageGo(u); return; } }catch(e){} location.href=u; }
 
@@ -262,6 +264,7 @@
     } else {
       h+='<div class="hd"><b>✅ 다 됐어요 — 포도야가 더 챙겨 둘까요?</b><button type="button" class="x" data-k="x" aria-label="닫기">✕</button></div>';
       var nx=planNext();
+      if(!nx&&planMine()) h+='<div class="nxt"><span>🧾 한 마디로 맡긴 일을 다 했어요</span><b>한 번에 끝내기 결과를 한 화면에서 볼 수 있어요</b><button type="button" class="go" data-k="res">결과 보기 ›</button></div>';   /* v793 */
       if(nx) h+='<div class="nxt"><span>🤖 한 마디로 맡긴 다음 일</span><b>'+esc(nx.n||nx.p)+(nx.say?' — '+esc(nx.say):'')+'</b><button type="button" class="go" data-k="next">이어서 하기 ›</button></div>';
       if(C.bd) h+='<p class="sub">🔔 내 글에 댓글·답글·응원이 오면 알려 드려요 (알림 받기를 켠 경우)</p>';
       if(C.r.length){
@@ -307,6 +310,7 @@
     if(k==="nd"){ delNote(i); draw(); return; }
     if(k==="pal"){ var pi=$("cfk-pal"), pa=String(pi&&pi.value||"").trim(); if(pa.length<2){ toast("무엇을 물어볼지 적어 주세요"); return; } tlog("🤝 친구 포도야에게: "+pa); close(); nav("/pal/?mode="+C.pal.mode+"&ask="+encodeURIComponent(pa)); return; }
     if(k==="next"){ var nx=planNext(); if(nx){ close(); nav(urlOf(nx)); } return; }
+    if(k==="res"){ close(); nav("/pa/?res=1"); return; }   /* v793 🧾 한 번에 끝내기 결과 카드 */
     if(k==="call"){ var ci=$("cfk-c"+i), q=String(ci&&ci.value||"").trim(); if(q.length<4){ toast("무엇을 물어볼지 적어 주세요"); return; } tlog("📞 AI 전화로 묻기: "+q); close(); nav("/call/?ask="+encodeURIComponent(q)); return; }
     if(k==="push"){ b.disabled=true; pushOn().then(function(){ NEEDPUSH=false; toast("🔔 이제 화면을 닫아도 알림이 와요"); var x=$("cfk-push"); if(x) x.hidden=true; },function(er){ b.disabled=false; toast(er&&er.login?"🔑 로그인하면 알림을 켤 수 있어요":((er&&er.msg)||"알림을 켜지 못했어요")); }); return; }
     if(k==="res"){
