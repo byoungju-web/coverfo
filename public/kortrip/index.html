@@ -13,7 +13,7 @@
      · 단계마다 "직원에게 보여 주기" 한국어 문장(정해 둔 문장) — 크게 보기 · 🔊 한국어로 읽기 (기기 음성)
      · 시안의 "● 실시간 안내 중", 교통 요금 고정값(₩17,000·₩9,500·₩65,000), 지어낸 맛집 이름("김밥천국 스타일 분식집" 등), 고정 소요 시간, 예시 후기는 넣지 않음
        → 이동·요금·맛집은 질문할 때 웹 검색 + AI 로 (단정하지 않고 확인할 곳 안내) · 후기는 실제 게시판
-     · 지도: 구글 지도·네이버 지도 공개 링크(키 없음) · 카카오 장소 정보는 쓰지 않음 · 내 위치(📍)는 켤 때만, 그 질문에만 보냄
+     · 지도: 구글 지도·카카오맵 공개 링크(키 없음 · v794 네이버 지도 뺌) · 카카오 장소 정보는 쓰지 않음 · 내 위치(📍)는 켤 때만, 그 질문에만 보냄
      · 저장: 여행 정보·대화는 이 기기(localStorage cf_kortrip_v1)에만 · 서버는 저장하지 않음
      · 크레딧: 질문 0.5 · 사진 질문 1 (AI 가 실패하면 돌려줌) · 결제·예약은 하지 않음
      · 후기: /api/ticket (board=kortrip) — 한국에 온 외국인이 쓰므로 어느 언어든 올라감 · 욕설·부정적인 말·판매·연락처·링크 막음 · 로그인·닉네임·만 14세 · 신고 3번 숨김 -->
@@ -243,14 +243,14 @@ function phrase(s){ var p=s[7]; if(p[0]==="@AIR"){ var a=air(); return a?airPhr(
 /* ── 지도 (구글 · 네이버 공개 링크 · 키 없음) ── */
 function gSearch(q){ return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q); }
 function gDir(from,to){ return "https://www.google.com/maps/dir/?api=1"+(from?"&origin="+encodeURIComponent(from):"")+"&destination="+encodeURIComponent(to)+"&travelmode=transit"; }
-function nSearch(q){ return "https://map.naver.com/p/search/"+encodeURIComponent(q); }
+function nSearch(q){ return "https://map.kakao.com/?q="+encodeURIComponent(q); }   /* v794 네이버 지도 → 카카오맵 공개 검색 링크 (장소 정보는 받지 않음) */
 var POS=null, POSAT=0;
 function here(){ return ST.loc&&POS&&Date.now()-POSAT<10*60e3?POS.lat+","+POS.lng:""; }
 function stageLinks(id){
   var h=ST.trip.hotel, a=air(), L=[];
   if(id==="arrive"&&a) L.push(["🗺 "+a[2],gSearch(a[2])]);
-  if(id==="hotel"&&h&&a){ L.push(["🚆 Google: "+a[2].replace(/ Int'l Airport.*/,"")+" → hotel",gDir(a[2],h)]); L.push(["🟢 Naver Map: hotel",nSearch(h)]); if(here()) L.push(["📍 Here → hotel",gDir(here(),h)]); }
-  if(id==="near"&&h){ L.push(["🍜 Food near hotel",gSearch("restaurants near "+h)]); L.push(["🟢 Naver Map: 맛집",nSearch(h+" 맛집")]); }
+  if(id==="hotel"&&h&&a){ L.push(["🚆 Google: "+a[2].replace(/ Int'l Airport.*/,"")+" → hotel",gDir(a[2],h)]); L.push(["🟡 Kakao Map: hotel",nSearch(h)]); if(here()) L.push(["📍 Here → hotel",gDir(here(),h)]); }
+  if(id==="near"&&h){ L.push(["🍜 Food near hotel",gSearch("restaurants near "+h)]); L.push(["🟡 Kakao Map: 맛집",nSearch(h+" 맛집")]); }
   if(id==="near"&&!h&&here()) L.push(["🍽 Food near me",gSearch("restaurants near "+here())]);
   if(id==="back"&&h) L.push(["🗺 "+(here()?"Here":"Map")+" → hotel",gDir(here(),h)]);
   if(id==="toair"&&h&&a) L.push(["🗺 Hotel → "+a[2].replace(/ Int'l Airport.*/,""),gDir(h,a[2])]);

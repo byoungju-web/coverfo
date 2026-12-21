@@ -134,7 +134,7 @@ function draw(){
     h='<div class="card"><span class="tag">'+(al?"🔔 알림 켜짐 · "+esc(al.label):"🔕 알림 꺼짐")+'</span>'
       +'<h2 style="text-align:left;font-size:23px;margin-top:12px">'+(p5?(p5.nowLeft!=null?p5.nowLeft+"팀 남았어.<br>":"")+(p5.inMin>1?p5.inMin+"분 뒤 출발하면 딱 맞아":"지금 출발하면 딱 맞아"):"대기 숫자가 없어요")+'</h2>'
       +'<p class="sub" style="text-align:left">'+esc(c.place)+' · '+c.ppl+'명 · 가는 시간 '+c.trav+'분'+(p5?'<br>출발 '+hm(p5.leave):'')+'</p>'
-      +'<a class="btn pri" id="wMap" href="https://map.naver.com/p/search/'+encodeURIComponent(c.place)+'" target="_blank" rel="noopener">📍 가는 길 보기 (네이버 지도)</a>'
+      +'<a class="btn pri" id="wMap" href="https://map.kakao.com/?q='+encodeURIComponent(c.place)+'" target="_blank" rel="noopener">📍 가는 길 보기 (카카오맵)</a>'
       +'<button class="btn wh" id="wRe">📞 지금 몇 팀인지 다시 물어보기</button>'
       +'<button class="btn sk" id="wNew">새 웨이팅 걸기</button></div>'
       +'<p class="note">남은 팀 수는 가게가 말한 숫자로 어림한 예상치예요. 가게 사정에 따라 달라질 수 있어요.</p>';

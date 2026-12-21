@@ -194,7 +194,7 @@ function draw(){
     h='<div class="ok"><div class="c1"><span>'+I("check",28)+'</span></div><h2>'+(c.set?"출발 알림 설정됨":"출발 시간 정했어요")+'</h2><p>'+(a?esc(hmShort(a))+" 약속, 늦지 않게 챙길게요.":"")+'</p>'
      +'<div class="dep"><p class="k">'+I("clock",16)+' 출발 시간</p><p class="v">'+(dp5?esc(hmShort(dp5))+"에 출발해":"-")+'</p><p class="s">'+m5.name+' · '+(c.mins[m5.id]||"-")+'분 · 여유 '+buffer()+'분 포함</p></div>'
      +'<div class="rem"><span>'+I("bell",20)+'</span><div><p>'+(c.set?'늦지 않게 <b>10분 전</b>에 한 번, <b>출발할 때</b> 한 번 더 알릴게요':'알림을 아직 넣지 못했어요')+'</p>'+(c.set?'':'<button id="gRem">🔔 알림 다시 넣기</button>')+'</div></div>'
-     +'<div class="lk"><a href="'+esc(mapUrl())+'" target="_blank" rel="noopener">🗺 카카오맵 길찾기</a><a href="https://map.naver.com/p/search/'+encodeURIComponent(c.place)+'" target="_blank" rel="noopener">🧭 네이버지도</a></div>'
+     +'<div class="lk"><a href="'+esc(mapUrl())+'" target="_blank" rel="noopener" style="grid-column:1/-1">🗺 카카오맵 길찾기</a></div>'
      +(m5.id==="taxi"?'<p class="note">🚕 택시는 출발 알림이 오면 택시 앱에서 직접 불러요.</p>':'')
      +'<button class="dark" id="gNew">'+I("reset",18)+' 처음으로</button></div>';
   }
