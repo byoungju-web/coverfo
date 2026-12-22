@@ -131,6 +131,11 @@ table.co{width:100%;border-collapse:collapse;font-size:12.5px}table.co td{border
 .empty{border-radius:20px;background:#FAF9F8;padding:20px;text-align:center;font-size:13.5px;line-height:1.6;color:#999}
 .foot{margin:16px 0 0;font-size:11.5px;line-height:1.65;color:#999}
 
+/* v798 창 안(embed=1): 입력칸을 위에 붙임 */
+body.etop{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+body.etop .bar{position:sticky;top:0;bottom:auto;border-top:0;border-bottom:1px solid var(--ln);padding:8px 10px;box-shadow:0 4px 12px rgba(30,20,80,.06)}
+body.etop #chat>*{scroll-margin-top:124px}
+body.etop .toast{bottom:calc(24px + env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
@@ -182,6 +187,15 @@ table.co{width:100%;border-collapse:collapse;font-size:12.5px}table.co td{border
 </div></div>
 <div id="ovw"></div>
 <div class="toast" id="toast"></div>
+<script>/* v798 coverfo 여행비서 · Visit Korea 창 안(embed=1)에서는 입력칸을 위로 — 맨 위에서 바로 말·글로 묻고(여행 일정 짜기 포함), 답은 아래로 이어짐 · 입력칸은 화면을 내려도 위에 붙어 있음 */
+(function(){ try{
+  if(new URLSearchParams(location.search).get("embed")!=="1") return;
+  var b=document.querySelector(".bar"), w=document.querySelector(".wrap"); if(!b||!w) return;
+  document.body.classList.add("etop"); w.parentNode.insertBefore(b,w);
+  var q=document.getElementById("q"); if(q) q.setAttribute("placeholder","e.g. Plan 3 days in Seoul");
+}catch(e){} })();
+</script>
+
 
 <script src="/cf-board.js?v=1"></script><!-- v657 📷💬 공용 게시판 -->
 <script>
