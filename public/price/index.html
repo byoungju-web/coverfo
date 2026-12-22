@@ -9,7 +9,9 @@
      © 2026 coverfo All Rights Reserved
      /api/price (네이버 쇼핑 검색 API + 쿠팡 파트너스 API) 결과를 가격 낮은 순 표로 · 무료(크레딧 안 씀) · AI 안 씀
      · "최저가"라고 하지 않음 (검색된 일부 결과) · 배송비·쿠폰은 쇼핑몰에서 달라질 수 있다고 알림 · 조회 시각·출처 표시
-     · 쿠팡 결과가 있으면 쿠팡 파트너스 대가성 문구 · 구매·결제는 그 쇼핑몰에서 직접 · 검색어·결과 저장 안 함 -->
+     · 쿠팡 결과가 있으면 쿠팡 파트너스 대가성 문구 · 구매·결제는 그 쇼핑몰에서 직접 · 검색어·결과 저장 안 함
+     · v802 🛒 쇼핑몰 바로가기: 가격을 불러올 키가 없거나(네이버 쇼핑 검색 API 는 새로 받을 수 없음) 결과가 없어도, 그 상품 검색 결과를 여는 칸을 보여 줌
+       (다나와 · 네이버 검색 · 쿠팡 · Google 쇼핑 — 쇼핑 화면(cf-shop)에서 이미 쓰는 주소와 같음 · 가격은 보여 주지 않음 · 제휴 링크 아님) -->
 <style>
 :root{--ink:#241A45;--mu:#61587F;--mu2:#8C82AD;--ln:#ECE6F8;--bg:#F7F4FF;--pu:#6C4DFF;--warn:#B42318}
 *{box-sizing:border-box}
@@ -40,6 +42,13 @@ button,input{font:inherit;color:inherit}
 .err{background:#FFF1F0;color:var(--warn)}
 .load{text-align:center;padding:24px 6px;color:var(--mu);font-size:14px}
 .note{margin:12px 2px 0;font-size:12px;color:var(--mu2);line-height:1.6}
+/* v802 쇼핑몰 바로가기 */
+.go{margin-top:12px;background:#fff;border-radius:18px;padding:12px;box-shadow:0 2px 10px rgba(36,26,69,.05)}
+.go h2{margin:2px 2px 4px;font-size:15px}.go p{margin:0 2px 10px;font-size:12.5px;color:var(--mu);line-height:1.5}
+.go .gl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.go a{display:flex;align-items:center;gap:8px;padding:12px 10px;border-radius:14px;text-decoration:none;color:#fff;font-weight:900;font-size:14px;line-height:1.25}
+.go a small{display:block;font-weight:700;font-size:11px;opacity:.9}
+.go a i{font-style:normal;font-size:20px}
 </style>
 </head>
 <body>
@@ -47,7 +56,7 @@ button,input{font:inherit;color:inherit}
   <div class="top"><div style="flex:1"><p class="k">COVERFO · 쇼핑</p><h1>💰 가격 비교</h1></div><button type="button" class="x" id="close">닫기</button></div>
   <form class="sbar" id="f"><input id="q" maxlength="60" placeholder="예) 필립스 TAT1109 · 에어팟 프로 2" enterkeyhint="search" autocomplete="off"><button type="submit">찾기</button></form>
   <div id="out"></div>
-  <p class="note">네이버 쇼핑·쿠팡에서 검색된 일부 결과를 가격 낮은 순으로 보여 줘요 (모든 쇼핑몰의 최저가가 아니에요). 배송비·쿠폰·옵션 가격은 쇼핑몰에서 달라질 수 있어요. 구매·결제는 그 쇼핑몰에서 직접 해요. 검색어와 결과는 저장하지 않아요.</p>
+  <p class="note">가격 표는 불러올 수 있는 쇼핑몰(쿠팡 등)에서 검색된 일부 결과를 가격 낮은 순으로 보여 줘요 (모든 쇼핑몰의 최저가가 아니에요). 쇼핑몰 바로가기는 그 쇼핑몰의 검색 결과를 여는 링크예요. 배송비·쿠폰·옵션 가격은 쇼핑몰에서 달라질 수 있어요. 구매·결제는 그 쇼핑몰에서 직접 해요. 검색어와 결과는 저장하지 않아요.</p>
 </div>
 <script>
 (function(){
@@ -60,12 +69,23 @@ var S={q:"",all:false,seq:0};
 function load(q,all){
   q=String(q||"").trim(); if(q.length<2){ $("out").innerHTML='<div class="empty">상품 이름을 2글자 이상 적어 주세요.</div>'; return; }
   S.q=q; S.all=!!all; var my=++S.seq;
-  $("out").innerHTML='<div class="load">🔎 네이버 쇼핑 · 쿠팡에서 찾는 중…</div>';
+  $("out").innerHTML='<div class="load">🔎 찾는 중…</div>';
   fetch("/api/price?q="+encodeURIComponent(q)+(all?"&all=1":"")).then(function(r){ return r.json().catch(function(){ return {}; }); }).then(function(j){
     if(my!==S.seq) return;
-    if(!j||!j.ok){ $("out").innerHTML='<div class="err">'+esc((j&&j.error)||"가격을 불러오지 못했어요. 잠시 뒤 다시 해 주세요.")+'</div>'; return; }
+    if(j&&j.why==="nokey"){ $("out").innerHTML=shortcuts(q,"🛒 쇼핑몰에서 바로 보기","「"+q+"」 검색 결과를 각 쇼핑몰에서 열어요. 가격은 그 쇼핑몰 화면에서 비교해 주세요 (다나와는 여러 쇼핑몰 가격을 한 화면에 보여 줘요)."); return; }   /* v802 */
+    if(!j||!j.ok){ $("out").innerHTML='<div class="err">'+esc((j&&j.error)||"가격을 불러오지 못했어요. 잠시 뒤 다시 해 주세요.")+'</div>'+shortcuts(q,"🛒 쇼핑몰에서 바로 보기","가격을 불러오지 못해서, 각 쇼핑몰 검색 결과로 바로 가요."); return; }
     draw(j);
   },function(){ if(my===S.seq) $("out").innerHTML='<div class="err">연결이 끊겼어요. 다시 해 주세요.</div>'; });
+}
+/* v802 🛒 쇼핑몰 바로가기 — 그 쇼핑몰의 검색 결과로 (가격은 그 쇼핑몰 화면에서) */
+function E(t){ return encodeURIComponent(t); }
+function shortcuts(q,title,sub){
+  var L=[
+    ["📊","다나와","여러 쇼핑몰 가격 비교","https://search.danawa.com/dsearch.php?query="+E(q),"linear-gradient(135deg,#1a57e3,#163f9e)"],
+    ["💰","네이버","네이버 검색 · 쇼핑몰별 가격","https://search.naver.com/search.naver?where=nexearch&query="+E(q+" 최저가"),"linear-gradient(135deg,#04c95c,#019a48)"],
+    ["🛒","쿠팡","쿠팡 검색 결과","https://www.coupang.com/np/search?q="+E(q),"linear-gradient(135deg,#ec5230,#c2371d)"],
+    ["🔎","Google 쇼핑","여러 쇼핑몰 상품","https://www.google.com/search?tbm=shop&q="+E(q),"linear-gradient(135deg,#4285f4,#1a5fd6)"]];
+  return '<div class="go"><h2>'+esc(title)+'</h2><p>'+esc(sub)+'</p><div class="gl">'+L.map(function(x){ return '<a href="'+esc(x[3])+'" target="_blank" rel="noopener" style="background:'+x[4]+'"><i>'+x[0]+'</i><span>'+esc(x[1])+'<small>'+esc(x[2])+'</small></span></a>'; }).join("")+'</div></div>';
 }
 function draw(j){
   var rows=j.rows||[], h="";
@@ -81,16 +101,17 @@ function draw(j){
     }).join("")+'</div>';
   }
   if(!j.all) h+='<button type="button" class="more" id="more">🔍 비슷한 상품도 보기</button>';
+  h+=shortcuts(j.q,"🛒 다른 쇼핑몰에서도 보기","표에 없는 쇼핑몰은 각 쇼핑몰 검색 결과에서 확인해 주세요.");   /* v802 */
   $("out").innerHTML=h;
 }
-$("f").addEventListener("submit",function(e){ e.preventDefault(); $("q").blur(); load($("q").value,false); });
+$("f").addEventListener("submit",function(e){ e.preventDefault(); $("q").blur(); var v=clean($("q").value); $("q").value=v; load(v,false); });   /* v801 직접 쓴 "○○ 가격비교해줘"도 상품 이름만 */
 document.addEventListener("click",function(e){
   var b=e.target.closest("button"); if(!b) return;
   if(b.id==="close"){ try{ if(window.parent!==window&&window.parent.cfPageClose){ window.parent.cfPageClose(); return; } }catch(x){} if(history.length>1) history.back(); else location.href="/"; return; }
   if(b.id==="more"){ load(S.q,true); return; }
 });
-var q0=new URLSearchParams(location.search).get("q")||"";
-q0=q0.replace(/(가격\s*비교|가격비교|최저가|가격|비교|얼마(야|예요|에요)?|찾아\s*줘|찾아|알려\s*줘|알려|보여\s*줘|보여|해\s*줘|해\s*주세요|좀|어디가\s*싸|싼\s*곳|제일|가장)/g," ").replace(/[?!.~]/g," ").replace(/\s+/g," ").trim();
+function clean(t){ return String(t||"").replace(/(가격\s*비교|가격비교|최저가|가격|비교|얼마(야|예요|에요)?|찾아\s*줘|찾아|알려\s*줘|알려|보여\s*줘|보여|해\s*줘|해\s*주세요|좀|어디가\s*싸|싼\s*곳|제일|가장)/g," ").replace(/[?!.~]/g," ").replace(/\s+/g," ").trim(); }
+var q0=clean(new URLSearchParams(location.search).get("q")||"");
 $("q").value=q0; if(q0) load(q0,false); else $("q").focus();
 })();
 </script>
