@@ -707,3 +707,6 @@ async function userId(request, env) {
     return u && u.id ? String(u.id) : '';
   } catch { return ''; }
 }
+
+/* v795 🗺 한 번에 준비(plan.js)의 여행 일정·숙소·맛집 · 🌤 기상청 날씨가 같은 관광공사·기상청 함수를 쓰도록 내보냄 (이 파일의 동작은 그대로) */
+export { where as tourWhere, tripList as tourList, call as tourCall, txt as tourTxt, weather as tourWeather, center as tourCenter, km as tourKm };

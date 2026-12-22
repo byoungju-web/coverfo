@@ -11,8 +11,19 @@
 // · AI: Anthropic (HUB_MODEL, 기본 claude-sonnet-5-5) — hub.js 와 같은 경유 방식(ENGINE_PROXY → Supabase anthropic-relay).
 // · 크레딧: 1번 PLAN_COST(기본 1). AI 가 실패하면 돌려준다 (cf_spend · cf_refund — 결제·충전 코드는 건드리지 않음).
 // · 문장·계획은 저장하지 않는다.
+//
+// v795 🗺 여행 일정 · 🌤 기상청 날씨 (한국 안 여행만)
+//   { op:"wx", to, dep, ret }             → { ok, days:[{ d:"YYYYMMDD", lo, hi, sky, pty, pop, wf, src }], want, label, link }  (무료 · 로그인)
+//        · 기상청 단기예보(오늘~3일 뒤 · tour.js 와 같은 함수) + 기상청 중기예보(4~10일 뒤 · MidFcstInfoService · 같은 공공데이터포털 키, [활용신청] 필요)
+//        · 예보 기간 밖이거나 중기예보 신청이 안 돼 있으면 그날은 빼고 돌려준다 (지어내지 않음) → 화면은 기상청 날씨누리 링크
+//   { op:"itin", p:{ to, area, dep, ret, ppl } } → { ok, days:[{ d, title, stops:[{ id, title, type, addr, img, x, y, slot, about, eat:[…] }] }], stays:[…], src, cost }
+//        · 장소 후보 = 한국관광공사 TourAPI (관광지·문화시설 · 음식점 · 숙박, 사진 포함 · 공공데이터) — 카카오·구글 장소 정보는 쓰지 않는다
+//        · AI 는 받은 후보 id 로 날짜별 순서만 정한다 (없는 곳을 만들지 않음) · 설명은 관광공사 소개글 첫 문장 그대로
+//        · 맛집 = 각 장소에서 가까운 관광공사 음식점 · 숙소 = 고른 장소들 가운데에서 가까운 관광공사 숙박 (거리 계산 · AI 아님)
+//        · 크레딧 ITIN_COST(기본 1) · 실패하면 돌려준다 · 저장하지 않는다
 
-import { withFallback } from './ai-router.js';   // v789 🔀 AI 라우터 — 원래 AI 가 실패하면 다른 AI 로 자동 전환 (화면 그대로)
+import { withFallback } from './ai-router.js';
+import { tourWhere, tourList, tourCall, tourTxt, tourWeather, tourCenter, tourKm } from './tour.js';   // v795 🗺 🌤   // v789 🔀 AI 라우터 — 원래 AI 가 실패하면 다른 AI 로 자동 전환 (화면 그대로)
 const MODEL_DEFAULT = 'claude-sonnet-5-5';
 const PLAN_COST = 1;
 const STEP_KINDS = ['flight', 'train', 'stay', 'rental', 'weather', 'food'];
@@ -27,6 +38,8 @@ export async function onRequestPost(context) {
   if (!uid) return json({ error: '로그인이 필요합니다', login: true }, 401);
   let b = {};
   try { b = await context.request.json(); } catch { return json({ error: '잘못된 요청입니다' }, 400); }
+  if (b.op === 'wx') return wxOp(env, b);          /* v795 🌤 */
+  if (b.op === 'itin') return itinOp(env, uid, b);   /* v795 🗺 */
   const text = String(b.text || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 500);
   if (!text) return json({ error: '무엇을 준비할지 말씀해 주세요' }, 400);
   const country = /^[A-Z]{2}$/.test(String(b.country || '')) ? String(b.country) : 'KR';
@@ -158,9 +171,10 @@ function clean(p, country) {
   let from = s(p.from, 40);
   let fromDefault = false;
   /* 출발지를 말하지 않으면 (한국 이용자): 국내 목적지는 김포, 해외 목적지는 인천 */
-  if (!from && country === 'KR') { from = abroad ? '인천' : '김포'; fromDefault = true; }
   let steps = Array.isArray(p.steps) ? p.steps.filter((k, i, a) => STEP_KINDS.includes(k) && a.indexOf(k) === i) : [];
   if (steps.includes('flight') && steps.includes('train')) steps = steps.filter((k) => k !== 'train');
+  /* 출발지를 말하지 않으면 (한국 이용자): 해외 인천 · 국내 비행기 김포 · v795 국내 기차는 서울 (김포는 기차역이 아님 — '김포 → 부산 기차'로 보였음) */
+  if (!from && country === 'KR') { from = abroad ? '인천' : steps.includes('train') ? '서울' : '김포'; fromDefault = true; }
   if (!ret) steps = steps.filter((k) => k !== 'stay');   /* 당일치기면 숙소 없음 */
   if (!steps.includes('weather')) steps.push('weather');
   const ppl = Math.min(9, Math.max(1, parseInt(p.ppl, 10) || 1));
@@ -180,6 +194,181 @@ function clean(p, country) {
     checklist,
     tip: s(p.tip, 120),
   };
+}
+
+/* ───────────── v795 🌤 기상청 날씨 (여행 날짜) ───────────── */
+
+/* 중기예보 지역 코드 — 육상예보(하늘·비)는 권역, 기온은 도시 (기상청 중기예보 구역) · 목록에 없는 곳은 단기예보만 */
+const MID_LAND = { '서울': '11B00000', '인천': '11B00000', '경기': '11B00000', '수원': '11B00000', '춘천': '11D10000', '강릉': '11D20000', '속초': '11D20000', '대전': '11C20000', '세종': '11C20000', '청주': '11C10000',
+  '광주': '11F20000', '여수': '11F20000', '목포': '11F20000', '전주': '11F10000', '대구': '11H10000', '경주': '11H10000', '포항': '11H10000', '안동': '11H10000', '부산': '11H20000', '울산': '11H20000', '창원': '11H20000', '통영': '11H20000', '거제': '11H20000', '제주': '11G00000', '서귀포': '11G00000' };
+const MID_TA = { '서울': '11B10101', '인천': '11B20201', '춘천': '11D10301', '강릉': '11D20501', '대전': '11C20401', '광주': '11F20501', '전주': '11F10201', '대구': '11H10701', '부산': '11H20201', '울산': '11H20101', '제주': '11G00201', '서귀포': '11G00401', '여수': '11F20401' };
+function midKey(name) { const t = String(name || '').replace(/\s+/g, ''); for (const k of Object.keys(MID_LAND)) if (t.startsWith(k)) return k; return ''; }
+function ymd8(d) { return d.toISOString().slice(0, 10).replace(/-/g, ''); }
+async function midGet(key, op, regId, tmFc) {
+  const q = new URLSearchParams({ pageNo: '1', numOfRows: '10', dataType: 'JSON', regId, tmFc });
+  const ck = new Request('https://cache.coverfo.com/kmamid/' + op + '?' + q.toString());
+  const cache = typeof caches !== 'undefined' && caches.default ? caches.default : null;
+  if (cache) { const h = await cache.match(ck).catch(() => null); if (h) { const j = await h.json().catch(() => null); if (j) return j; } }
+  const r = await fetch('https://apis.data.go.kr/1360000/MidFcstInfoService/' + op + '?serviceKey=' + encodeURIComponent(key) + '&' + q.toString(), { headers: { Accept: 'application/json' } });
+  const t = await r.text();
+  let d; try { d = JSON.parse(t); } catch { return null; }
+  const code = String((d && d.response && d.response.header && d.response.header.resultCode) || '');
+  if (code !== '00' && code !== '0000') return null;
+  let it = d.response.body && d.response.body.items ? d.response.body.items.item : null;
+  if (Array.isArray(it)) it = it[0];
+  if (!it || typeof it !== 'object') return null;
+  if (cache) { try { await cache.put(ck, new Response(JSON.stringify(it), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600' } })); } catch {} }
+  return it;
+}
+async function midWx(env, name) {
+  const key = String(env.KMA_API_KEY || env.TOUR_API_KEY || '').trim(), k = midKey(name);
+  if (!key || !k) return [];
+  /* 발표: 매일 06시·18시 — 가장 최근 발표(아직 안 나왔으면 그 앞 발표) */
+  const n = new Date(Date.now() + 9 * 3600e3), h = n.getUTCHours(), today = ymd8(n), yest = ymd8(new Date(n.getTime() - 864e5));
+  const tries = h >= 18 ? [today + '1800', today + '0600'] : h >= 6 ? [today + '0600', yest + '1800'] : [yest + '1800', yest + '0600'];
+  for (const tm of tries) {
+    const [land, ta] = await Promise.all([midGet(key, 'getMidLandFcst', MID_LAND[k], tm).catch(() => null), MID_TA[k] ? midGet(key, 'getMidTa', MID_TA[k], tm).catch(() => null) : Promise.resolve(null)]);
+    if (!land) continue;
+    const base = new Date(Date.UTC(+tm.slice(0, 4), +tm.slice(4, 6) - 1, +tm.slice(6, 8)));
+    const out = [];
+    for (let i = 3; i <= 10; i++) {
+      const wf = String(land['wf' + i + 'Pm'] || land['wf' + i] || land['wf' + i + 'Am'] || '').trim();
+      if (!wf) continue;
+      const pop = Math.max(+land['rnSt' + i + 'Am'] || 0, +land['rnSt' + i + 'Pm'] || 0, +land['rnSt' + i] || 0);
+      const lo = ta ? +ta['taMin' + i] : NaN, hi = ta ? +ta['taMax' + i] : NaN;
+      out.push({ d: ymd8(new Date(base.getTime() + i * 864e5)), wf, pop, lo: isFinite(lo) ? lo : null, hi: isFinite(hi) ? hi : null, src: '기상청 중기예보' });
+    }
+    if (out.length) return out;
+  }
+  return [];
+}
+function skyOf(wf) { return /눈/.test(wf) ? { sky: 4, pty: 3 } : /비|소나기/.test(wf) ? { sky: 4, pty: 1 } : /흐림/.test(wf) ? { sky: 4, pty: 0 } : /구름/.test(wf) ? { sky: 3, pty: 0 } : { sky: 1, pty: 0 }; }
+async function wxOp(env, b) {
+  const to = s(b.to, 40), dep = String(b.dep || ''), ret = String(b.ret || '');
+  const link = 'https://www.weather.go.kr/w/index.do';
+  if (!to || !isDate(dep)) return json({ ok: false, error: '잘못된 요청입니다' }, 400);
+  const last = isDate(ret) && ret > dep ? ret : dep, want = [];
+  for (let d = dep; want.length < 10 && d <= last; d = addDays(d, 1)) want.push(d.replace(/-/g, ''));
+  let geo = null;
+  try { geo = await tourWhere(env, to); } catch {}
+  const c = geo ? await tourCenter(env, geo).catch(() => null) : null;
+  const [sh, mid] = await Promise.all([c ? tourWeather(env, c).catch(() => null) : null, midWx(env, to).catch(() => [])]);
+  const days = [];
+  for (const d of want) {
+    const a = sh && Array.isArray(sh.days) ? sh.days.find((x) => x.d === d) : null;
+    if (a) { days.push({ d, lo: a.lo, hi: a.hi, sky: a.sky, pty: a.pty, pop: a.pop, src: '기상청 단기예보' }); continue; }
+    const m = mid.find((x) => x.d === d);
+    if (m) days.push(Object.assign({ d }, skyOf(m.wf), { lo: m.lo, hi: m.hi, pop: m.pop, wf: m.wf, src: m.src }));
+  }
+  return json({ ok: true, days, want, label: geo ? geo.label : to, link });
+}
+
+/* ───────────── v795 🗺 여행 일정 · 숙소 · 맛집 (한국관광공사 TourAPI + AI 는 순서만) ───────────── */
+
+const SLOTS = ['오전', '점심 무렵', '오후', '저녁'];
+const ITIN_TOOL = {
+  name: 'make_itinerary',
+  description: 'Arrange the given places into a day-by-day trip.',
+  input_schema: {
+    type: 'object',
+    properties: {
+      days: { type: 'array', items: { type: 'object', properties: {
+        title: { type: 'string', description: 'Short theme in Korean made from the places of that day, e.g. "해운대·광안리 바다"' },
+        stops: { type: 'array', items: { type: 'object', properties: {
+          id: { type: 'string', description: 'id from the list (exactly)' },
+          slot: { type: 'string', enum: SLOTS },
+        }, required: ['id', 'slot'] } },
+      }, required: ['title', 'stops'] } },
+    },
+    required: ['days'],
+  },
+};
+function itinCost(env) { const n = Number(env.ITIN_COST); return Number.isFinite(n) && n >= 0 ? n : 1; }
+function firstSent(t, n) { const x = String(t || ''); const m = x.match(/^.{20,}?[.!?。](\s|$)/); return (m ? m[0] : x).trim().slice(0, n); }
+async function itinOp(env, uid, b) {
+  const p = b.p && typeof b.p === 'object' ? b.p : {};
+  const to = s(p.to, 40), area = s(p.area, 40) || to, dep = String(p.dep || ''), ret = String(p.ret || '');
+  if (!to || !isDate(dep)) return json({ error: '잘못된 요청입니다' }, 400);
+  const key = String(env.TOUR_API_KEY || '').trim();
+  if (!key) return json({ error: '관광정보 설정이 아직 없어요 (TOUR_API_KEY)' }, 500);
+  const nights = isDate(ret) && ret > dep ? Math.round((new Date(ret + 'T00:00:00Z') - new Date(dep + 'T00:00:00Z')) / 864e5) : 0;
+  const nDays = Math.min(5, nights + 1);
+  /* 후보를 먼저 모은다 (크레딧 쓰기 전) — 못 찾으면 크레딧 없이 끝 */
+  let geo = null;
+  try { geo = await tourWhere(env, area); if (!geo && area !== to) geo = await tourWhere(env, to); }
+  catch (e) { return json({ error: String((e && e.message) || e).slice(0, 160) }, (e && e.status) || 502); }
+  if (!geo) return json({ error: '"' + area + '" 지역의 관광정보를 찾지 못했어요' }, 404);
+  const [spots, foods, stays] = await Promise.all(['spot', 'food', 'stay'].map((k) => tourList(env, key, geo, k).catch(() => [])));
+  const pick = (a, n) => a.filter((x) => x.img).concat(a.filter((x) => !x.img)).slice(0, n);
+  const cand = pick(spots.filter((x) => x.x && x.y), 45);
+  if (cand.length < 3) return json({ error: '이 지역의 관광지 정보가 적어서 일정을 짜지 못했어요' }, 404);
+
+  const cost = itinCost(env);
+  let job = null;
+  try { job = await spend(env, uid, cost, '[여행 일정] ' + to); } catch (e) { return json({ error: String((e && e.message) || e).slice(0, 200) }, 500); }
+  if (job === false) return json({ error: '크레딧이 부족합니다', need: cost }, 402);
+  try {
+    const list = cand.map((x) => x.id + ' | ' + x.title + ' | ' + (x.type || '') + ' | ' + x.y.toFixed(4) + ',' + x.x.toFixed(4) + ' | ' + String(x.addr || '').split(' ').slice(0, 3).join(' ')).join('\n');
+    const sys = [
+      'You arrange a Korean domestic trip for coverfo. Trip: ' + to + ', ' + nDays + ' day(s) from ' + dep + '.',
+      'Use ONLY ids from the given list (format: id | name | type | lat,lng | address). Never invent places.',
+      nDays > 1 ? 'Day 1 starts around midday after arrival; the last day ends by mid-afternoon. 2-4 stops per day, no place twice.' : 'One day: 3-4 stops, no place twice.',
+      'Group places that are close to each other (use the coordinates) and order them to avoid back-and-forth. Mix famous sights with culture spots.',
+      'Always answer by calling the make_itinerary tool exactly once (no other text). If you cannot call it, reply with only the same JSON object.',
+    ].join('\n');
+    const user = '여행: ' + to + ' ' + nDays + '일\n장소 목록:\n' + list;
+    const out = await withFallback(env, 'plan', 'anthropic', () => itinAI(env, sys, user), { system: sys, user, tool: ITIN_TOOL, maxTokens: 1400 });
+    const byId = new Map(cand.map((x) => [x.id, x]));
+    const used = new Set(), usedFood = new Set(), days = [];
+    (Array.isArray(out && out.days) ? out.days : []).slice(0, nDays).forEach((d, i) => {
+      const stops = [];
+      (Array.isArray(d && d.stops) ? d.stops : []).forEach((st) => {
+        const x = byId.get(String((st && st.id) || '')); if (!x || used.has(x.id) || stops.length >= 4) return;
+        used.add(x.id);
+        stops.push({ id: x.id, title: x.title, type: x.type, addr: x.addr, img: x.img, x: x.x, y: x.y, slot: SLOTS.includes(st.slot) ? st.slot : '' });
+      });
+      if (stops.length) days.push({ d: addDays(dep, days.length), title: s(d && d.title, 30), stops });
+    });
+    if (!days.length) throw new Error('AI 가 목록에 있는 장소로 일정을 만들지 못했어요');
+    const all = [].concat(...days.map((d) => d.stops));
+    /* 장소 소개: 관광공사 소개글 첫 문장 그대로 (AI 가 쓰지 않음) */
+    await Promise.all(all.map(async (x) => {
+      try { const c = (await tourCall(env, key, 'detailCommon2', { contentId: x.id }))[0] || {}; x.about = firstSent(tourTxt(c.overview, 600), 110); } catch { x.about = ''; }
+    }));
+    /* 근처 맛집: 각 장소에서 3km 안 관광공사 음식점 (사진 있는 곳 먼저 · 가까운 순 · 겹치지 않게) */
+    const fd = foods.filter((f) => f.x && f.y);
+    for (const x of all) {
+      const near = fd.filter((f) => !usedFood.has(f.id)).map((f) => Object.assign({}, f, { km: tourKm(x, f) })).filter((f) => f.km <= 3)
+        .sort((a, b) => (b.img ? 1 : 0) - (a.img ? 1 : 0) || a.km - b.km);
+      x.eat = near.slice(0, 2).map((f) => { usedFood.add(f.id); return { id: f.id, title: f.title, addr: f.addr, img: f.img, km: Math.round(f.km * 10) / 10 }; });
+    }
+    /* 숙소: 고른 장소들의 가운데에서 12km 안 관광공사 숙박 (사진 있는 곳 먼저 · 가까운 순) — 자고 오는 여행만 */
+    const mid = { x: all.reduce((a, x) => a + x.x, 0) / all.length, y: all.reduce((a, x) => a + x.y, 0) / all.length };
+    const sv = nights ? stays.filter((f) => f.x && f.y).map((f) => Object.assign({}, f, { km: tourKm(mid, f) })).filter((f) => f.km <= 12)
+      .sort((a, b) => (b.img ? 1 : 0) - (a.img ? 1 : 0) || a.km - b.km).slice(0, 4)
+      .map((f) => ({ id: f.id, title: f.title, addr: f.addr, img: f.img, km: Math.round(f.km * 10) / 10 })) : [];
+    await doneJob(env, job);
+    return json({ ok: true, days, stays: sv, src: '한국관광공사 TourAPI', cost });
+  } catch (e) {
+    await refund(env, job);
+    return json({ error: '일정을 짜지 못했어요 · 크레딧은 돌려드렸어요 (' + String((e && e.message) || e).slice(0, 140) + ')', refunded: true }, 500);
+  }
+}
+async function itinAI(env, sys, user) {
+  const r = await anthropicFetch(env, '/v1/messages', {
+    method: 'POST',
+    body: JSON.stringify({ model: env.HUB_MODEL || MODEL_DEFAULT, max_tokens: 1400, system: sys, tools: [ITIN_TOOL], messages: [{ role: 'user', content: user }] }),
+  });
+  const t = await r.text();
+  let j = null;
+  try { j = JSON.parse(t); } catch {}
+  if (!r.ok || !j || !Array.isArray(j.content)) throw new Error('AI 오류 ' + r.status + ': ' + ((j && j.error && j.error.message) || t).slice(0, 120));
+  const tu = j.content.find((c) => c && c.type === 'tool_use' && c.name === 'make_itinerary');
+  if (tu && tu.input && typeof tu.input === 'object') return tu.input;
+  const txt = j.content.filter((c) => c && c.type === 'text').map((c) => c.text || '').join('\n');
+  const m = txt.match(/\{[\s\S]*\}/);
+  if (m) { try { const o = JSON.parse(m[0]); if (o && typeof o === 'object') return o; } catch {} }
+  throw new Error('AI 가 일정을 돌려주지 않았어요');
 }
 
 /* ───────────── 공통 (hub.js 와 같은 방식) ───────────── */
