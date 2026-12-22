@@ -310,3 +310,6 @@ async function userId(request, env) {
     return u && u.id ? String(u.id) : '';
   } catch { return ''; }
 }
+
+/* v797 🗺 한 번에 준비(plan.js)의 해외 여행 일정이 같은 공식 관광청 목록 · 제재 대상 나라를 쓰도록 내보냄 (이 파일의 동작은 그대로) */
+export { OFFICIAL as nwOfficial, CITY as nwCity, BLOCK as nwBlock, CNAME as nwCname };

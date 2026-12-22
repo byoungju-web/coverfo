@@ -21,15 +21,18 @@
 //        · AI 는 받은 후보 id 로 날짜별 순서만 정한다 (없는 곳을 만들지 않음) · 설명은 관광공사 소개글 첫 문장 그대로
 //        · 맛집 = 각 장소에서 가까운 관광공사 음식점 · 숙소 = 고른 장소들 가운데에서 가까운 관광공사 숙박 (거리 계산 · AI 아님)
 //        · 크레딧 ITIN_COST(기본 1) · 실패하면 돌려준다 · 저장하지 않는다
+//   v797 해외: p.abroad 이면 Google 지도 장소(인기순) + 거리로 날짜별 묶기(AI 안 씀) + 나라 공식 관광청 링크 · 크레딧 ITIN_WORLD_COST(기본 2)
 
 import { withFallback } from './ai-router.js';
-import { tourWhere, tourList, tourCall, tourTxt, tourWeather, tourCenter, tourKm } from './tour.js';   // v795 🗺 🌤   // v789 🔀 AI 라우터 — 원래 AI 가 실패하면 다른 AI 로 자동 전환 (화면 그대로)
+import { tourWhere, tourList, tourCall, tourTxt, tourWeather, tourCenter, tourKm } from './tour.js';   // v795 🗺 🌤
+import { nwOfficial, nwCity, nwBlock, nwCname } from './near-world.js';   // v797 🗺 해외 일정 · 공식 관광청   // v789 🔀 AI 라우터 — 원래 AI 가 실패하면 다른 AI 로 자동 전환 (화면 그대로)
 const MODEL_DEFAULT = 'claude-sonnet-5-5';
 const PLAN_COST = 1;
 const STEP_KINDS = ['flight', 'train', 'stay', 'rental', 'weather', 'food'];
 
 export async function onRequestGet(context) {
-  return json({ ok: true, cost: costOf(context.env || {}) });
+  const e = context.env || {};
+  return json({ ok: true, cost: costOf(e), itin: itinCost(e), itinWorld: itinWorldCost(e) });   /* v797 일정 크레딧도 화면에 */
 }
 
 export async function onRequestPost(context) {
@@ -289,10 +292,12 @@ async function itinOp(env, uid, b) {
   const p = b.p && typeof b.p === 'object' ? b.p : {};
   const to = s(p.to, 40), area = s(p.area, 40) || to, dep = String(p.dep || ''), ret = String(p.ret || '');
   if (!to || !isDate(dep)) return json({ error: '잘못된 요청입니다' }, 400);
-  const key = String(env.TOUR_API_KEY || '').trim();
-  if (!key) return json({ error: '관광정보 설정이 아직 없어요 (TOUR_API_KEY)' }, 500);
   const nights = isDate(ret) && ret > dep ? Math.round((new Date(ret + 'T00:00:00Z') - new Date(dep + 'T00:00:00Z')) / 864e5) : 0;
   const nDays = Math.min(5, nights + 1);
+  /* v797 해외(또는 한국 밖 이용자의 여행)는 Google 지도 장소 + 나라 공식 관광청 */
+  if (p.abroad || (b.c && b.c !== 'KR')) return itinWorld(env, uid, b, p, to, area, dep, ret, nights, nDays);
+  const key = String(env.TOUR_API_KEY || '').trim();
+  if (!key) return json({ error: '관광정보 설정이 아직 없어요 (TOUR_API_KEY)' }, 500);
   /* 후보를 먼저 모은다 (크레딧 쓰기 전) — 못 찾으면 크레딧 없이 끝 */
   let geo = null;
   try { geo = await tourWhere(env, area); if (!geo && area !== to) geo = await tourWhere(env, to); }
@@ -369,6 +374,129 @@ async function itinAI(env, sys, user) {
   const m = txt.match(/\{[\s\S]*\}/);
   if (m) { try { const o = JSON.parse(m[0]); if (o && typeof o === 'object') return o; } catch {} }
   throw new Error('AI 가 일정을 돌려주지 않았어요');
+}
+
+
+/* ───────────── v797 🗺 해외 여행 일정 · 숙소 · 맛집 (Google 지도 장소 + 나라 공식 관광청) ─────────────
+   · 장소·사진·평점: Google Places API (New) — 내주변(near-world.js)과 같은 비밀값 GOOGLE_PLACES_KEY
+   · 구글 장소 정보는 AI 에 넘기지 않는다 → 날짜별 묶기·순서는 거리 계산으로 (AI 를 쓰지 않음)
+   · 구글 약관대로 결과는 서버에 저장하지 않고(캐시 없음), 장소는 구글 지도 주소로만 연결 (다른 지도 링크를 옆에 두지 않음), '장소·사진: Google 지도'와 사진 올린 사람 이름을 밝힌다
+   · 공식 안내: 나라·도시 공식 관광청 링크 (near-world.js 의 목록 그대로 · 내용을 가져오지 않음) · 제재 대상 나라는 하지 않음
+   · 크레딧 ITIN_WORLD_COST(기본 2) — 구글 장소 검색·사진 호출이 한국(관광공사)보다 많아서 · 실패하면 돌려준다 */
+const GF = 'places.id,places.displayName,places.shortFormattedAddress,places.formattedAddress,places.location,places.googleMapsUri,places.primaryTypeDisplayName,places.rating,places.userRatingCount,places.editorialSummary,places.photos';
+function itinWorldCost(env) { const n = Number(env.ITIN_WORLD_COST); return Number.isFinite(n) && n >= 0 ? n : 2; }
+async function gPost(gk, path, body, mask) {
+  const r = await fetch('https://places.googleapis.com/v1/' + path, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': gk, 'X-Goog-FieldMask': mask },
+    body: JSON.stringify(body), signal: AbortSignal.timeout(10000),
+  });
+  if (!r.ok) throw new Error('구글 장소 ' + r.status);
+  const d = await r.json().catch(() => ({}));
+  return Array.isArray(d.places) ? d.places : [];
+}
+function gItem(p) {
+  const lat = Number(p.location && p.location.latitude), lng = Number(p.location && p.location.longitude);
+  const ph = Array.isArray(p.photos) && p.photos[0] ? p.photos[0] : null;
+  const au = ph && Array.isArray(ph.authorAttributions) ? ph.authorAttributions.map((a) => s(a && a.displayName, 40)).filter(Boolean).join(', ') : '';
+  return {
+    id: /^[\w-]{10,300}$/.test(String(p.id || '')) ? String(p.id) : '',
+    title: s(p.displayName && p.displayName.text, 80), type: s(p.primaryTypeDisplayName && p.primaryTypeDisplayName.text, 40),
+    addr: s(p.shortFormattedAddress || p.formattedAddress, 120), x: lng, y: lat,
+    rating: typeof p.rating === 'number' ? Math.round(p.rating * 10) / 10 : null, count: typeof p.userRatingCount === 'number' ? p.userRatingCount : null,
+    about: s(p.editorialSummary && p.editorialSummary.text, 160),
+    url: /^https:\/\/(maps\.google\.com|www\.google\.com\/maps)/.test(String(p.googleMapsUri || '')) ? String(p.googleMapsUri) : '',
+    _ph: ph && /^places\/[\w-]+\/photos\/[\w-]+$/.test(String(ph.name || '')) ? String(ph.name) : '', by: au,
+  };
+}
+async function gPhoto(gk, name) {
+  if (!name) return '';
+  try {
+    const r = await fetch('https://places.googleapis.com/v1/' + name + '/media?maxWidthPx=400&skipHttpRedirect=true&key=' + encodeURIComponent(gk), { signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return '';
+    const d = await r.json().catch(() => ({}));
+    return /^https:\/\/[\w.-]+\.(googleusercontent|ggpht|google)\.com\//.test(String(d.photoUri || '')) ? String(d.photoUri) : '';
+  } catch { return ''; }
+}
+function gkm(a, b) { const R = 6371, r = Math.PI / 180, dl = (b.y - a.y) * r, dg = (b.x - a.x) * r; const h = Math.sin(dl / 2) ** 2 + Math.cos(a.y * r) * Math.cos(b.y * r) * Math.sin(dg / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
+function nearCircle(c, rad) { return { circle: { center: { latitude: c.y, longitude: c.x }, radius: rad } }; }
+async function itinWorld(env, uid, b, p, to, area, dep, ret, nights, nDays) {
+  const gk = String(env.GOOGLE_PLACES_KEY || '').trim();
+  if (!gk) return json({ error: '해외 장소 검색 설정이 아직 없어요 (GOOGLE_PLACES_KEY)' }, 500);
+  const cost = itinWorldCost(env);
+  let job = null;
+  try { job = await spend(env, uid, cost, '[해외 여행 일정] ' + to); } catch (e) { return json({ error: String((e && e.message) || e).slice(0, 200) }, 500); }
+  if (job === false) return json({ error: '크레딧이 부족합니다', need: cost }, 402);
+  const fail = async (msg, st) => { await refund(env, job); return json({ error: msg + ' · 크레딧은 돌려드렸어요', refunded: true }, st || 500); };
+  try {
+    /* 1) 여행지 위치 · 나라 */
+    const g = await gPost(gk, 'places:searchText', { textQuery: area || to, languageCode: 'ko', maxResultCount: 1 }, 'places.location,places.addressComponents,places.displayName');
+    const g0 = g[0];
+    const c = g0 && g0.location ? { x: Number(g0.location.longitude), y: Number(g0.location.latitude) } : null;
+    if (!c || !isFinite(c.x) || !isFinite(c.y)) return fail('"' + (area || to) + '" 위치를 찾지 못했어요', 404);
+    const comp = Array.isArray(g0.addressComponents) ? g0.addressComponents : [];
+    const ctry = comp.find((x) => Array.isArray(x.types) && x.types.includes('country'));
+    const cc = String((ctry && ctry.shortText) || '').toUpperCase();
+    const cityC = comp.find((x) => Array.isArray(x.types) && (x.types.includes('locality') || x.types.includes('administrative_area_level_1')));
+    if (nwBlock.has(cc)) return fail('이 나라는 coverfo 가 서비스하지 않아요', 403);
+    if (cc === 'KR') return fail('한국 여행은 관광공사 정보로 짜요 — 날짜·장소를 확인해 주세요', 400);
+    /* 2) 가볼 곳 (구글 인기순 20곳) */
+    const spots = (await gPost(gk, 'places:searchNearby', { includedTypes: ['tourist_attraction'], maxResultCount: 20, rankPreference: 'POPULARITY', languageCode: 'ko', locationRestriction: nearCircle(c, 15000) }, GF))
+      .map(gItem).filter((x) => x.title && x.url && isFinite(x.x) && isFinite(x.y));
+    if (spots.length < 3) return fail('이 지역의 가볼 곳 정보가 적어서 일정을 짜지 못했어요', 404);
+    /* 3) 날짜별로 묶기 (거리 계산): 인기 1등부터 씨앗 → 가까운 곳을 붙임 · 첫날 3곳(도착 뒤) · 중간 3곳 · 마지막 날 2곳 */
+    const per = (i) => (nDays === 1 ? 4 : i === nDays - 1 ? 2 : 3);
+    const SL = (i, n) => (nDays === 1 ? ['오전', '점심 무렵', '오후', '저녁'] : i === 0 ? ['점심 무렵', '오후', '저녁'] : i === nDays - 1 ? ['오전', '점심 무렵'] : ['오전', '점심 무렵', '오후']).slice(0, n);
+    const pool = spots.slice(), days = [];
+    for (let i = 0; i < nDays && pool.length; i++) {
+      const seed = pool.shift(), grp = [seed];
+      while (grp.length < per(i) && pool.length) {
+        let bi = -1, bd = 1e9;
+        pool.forEach((q, k) => { const d = Math.min(...grp.map((x) => gkm(x, q))); if (d < bd) { bd = d; bi = k; } });
+        if (bi < 0 || bd > 25) break;
+        grp.push(pool.splice(bi, 1)[0]);
+      }
+      /* 순서: 가까운 곳 차례로 */
+      const ord = [grp.shift()];
+      while (grp.length) { let bi = 0, bd = 1e9; grp.forEach((q, k) => { const d = gkm(ord[ord.length - 1], q); if (d < bd) { bd = d; bi = k; } }); ord.push(grp.splice(bi, 1)[0]); }
+      const sl = SL(i, ord.length);
+      ord.forEach((x, k) => { x.slot = sl[k] || ''; });
+      days.push({ d: addDays(dep, i), title: ord.slice(0, 2).map((x) => x.title).join('·').slice(0, 30), stops: ord });
+    }
+    const all = [].concat(...days.map((d) => d.stops));
+    /* 4) 근처 맛집: 날마다 그날 장소들 가운데에서 구글 인기 음식점 → 장소마다 2km 안 가까운 2곳 (겹치지 않게) */
+    const used = new Set();
+    await Promise.all(days.map(async (d) => {
+      const m = { x: d.stops.reduce((a, x) => a + x.x, 0) / d.stops.length, y: d.stops.reduce((a, x) => a + x.y, 0) / d.stops.length };
+      let fs = [];
+      try { fs = (await gPost(gk, 'places:searchNearby', { includedTypes: ['restaurant'], maxResultCount: 15, rankPreference: 'POPULARITY', languageCode: 'ko', locationRestriction: nearCircle(m, 3000) }, GF)).map(gItem).filter((x) => x.title && x.url && isFinite(x.x)); } catch {}
+      d._fs = fs;
+    }));
+    days.forEach((d) => d.stops.forEach((x) => {
+      x.eat = (d._fs || []).filter((f) => !used.has(f.id)).map((f) => Object.assign({}, f, { km: gkm(x, f) })).filter((f) => f.km <= 2).sort((a, z) => a.km - z.km).slice(0, 2)
+        .map((f) => { used.add(f.id); f.km = Math.round(f.km * 10) / 10; return f; });
+      delete d._fs;
+    }));
+    /* 5) 숙소: 가볼 곳들 가운데에서 구글 인기 숙소 4곳 (자고 오는 여행만) */
+    const mid = { x: all.reduce((a, x) => a + x.x, 0) / all.length, y: all.reduce((a, x) => a + x.y, 0) / all.length };
+    let stays = [];
+    if (nights) {
+      try { stays = (await gPost(gk, 'places:searchNearby', { includedTypes: ['lodging'], maxResultCount: 10, rankPreference: 'POPULARITY', languageCode: 'ko', locationRestriction: nearCircle(mid, 6000) }, GF)).map(gItem).filter((x) => x.title && x.url && isFinite(x.x)).slice(0, 4); } catch {}
+      stays.forEach((f) => { f.km = Math.round(gkm(mid, f) * 10) / 10; });
+    }
+    /* 6) 사진 (구글 · 사진 올린 사람 이름 함께) */
+    const ph = [].concat(all, ...all.map((x) => x.eat), stays);
+    await Promise.all(ph.map(async (x) => { x.img = await gPhoto(gk, x._ph); if (!x.img) x.by = ''; delete x._ph; }));
+    const o = nwOfficial[cc] && nwOfficial[cc][1] ? { t: nwOfficial[cc][0], u: nwOfficial[cc][1] } : null;
+    const cityName = String((cityC && (cityC.longText || cityC.shortText)) || '');
+    const cy = nwCity.find((x) => x[1] === cc && x[0].test(cityName));
+    const links = [];
+    if (cy && cy[3]) links.push({ t: cy[2], u: cy[3] });
+    if (o) links.push(o);
+    await doneJob(env, job);
+    return json({ ok: true, g: 1, cc, country: nwCname[cc] || cc, days, stays, links, src: 'Google 지도', cost });
+  } catch (e) {
+    return fail('일정을 짜지 못했어요 (' + String((e && e.message) || e).slice(0, 120) + ')');
+  }
 }
 
 /* ───────────── 공통 (hub.js 와 같은 방식) ───────────── */
