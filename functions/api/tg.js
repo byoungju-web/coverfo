@@ -1,4 +1,4 @@
-// functions/api/tg.js — coverfo 📨 텔레그램 연결 · 알림 (v803) · 💬 봇과 대화 (v804)
+// functions/api/tg.js — coverfo 📨 텔레그램 연결 · 알림 (v803) · 💬 봇과 대화 (v804) · 📱 미니앱 (v805)
 // © 2026 coverfo All Rights Reserved
 //
 // 하는 일
@@ -12,6 +12,10 @@
 //     (크레딧은 다른 기능과 같은 cf_spend · cf_refund — 결제·충전 코드는 건드리지 않음)
 //     대화는 저장하지 않는다. 봇의 답에 "답장"으로 이어 물으면 그 답 1개만 함께 AI 에 보낸다 (텔레그램이 보내 주는 것 · 서버에 안 남김)
 //     글자만 · 1,500자까지 · 카드·계좌 같은 긴 숫자는 받지 않음 · 웹훅은 바로 200 을 돌려주고 답은 뒤에서(waitUntil) 보낸다
+//   · v805 📱 미니앱(/tg/app/): 봇 대화방 [coverfo] 메뉴 단추로 텔레그램 안에서 열리는 작은 화면
+//     로그인은 텔레그램이 준 initData 를 봇 토큰으로 서명 확인(24시간 안) → 연결한 사람(cf_tg.chat_id = 텔레그램 사용자 id)만
+//     💬 포도야 묻기(앞 대화 6개까지 화면이 보냄 · 서버 저장 안 함) · ⏰ 보낼 일정 알림 보기 · 알림 켜기/끄기 · coverfo 웹 열기
+//     텔레그램 규칙(디지털 상품은 Telegram Stars 로만 판매)에 맞게 미니앱·봇 안에서는 크레딧을 팔거나 충전 화면으로 보내지 않음
 //
 // 환경변수 (Cloudflare Pages → 설정 → 변수)
 //   TG_BOT_TOKEN  @BotFather 가 준 토큰 (비밀)
@@ -28,6 +32,9 @@
 //   { op:'sync', items:[{at,t}] }   → { ok, n, linked, alarm }   (앞으로 50시간 · 40개까지)
 //   { op:'send', text }             → { ok, sent }
 //   { op:'file', name, b64 }        → { ok, sent }       (워드 .docx · 3MB 까지)
+// POST /api/tg   { tgInit, op:'app_me' }                     → { ok, linked, alarm, chatCost, alarms:[{at,t}] }   (v805 미니앱 · initData)
+//                { tgInit, op:'app_chat', text, history }   → { ok, text, cost } | { error, credit }
+//                { tgInit, op:'app_alarm', on }              → { ok, alarm }
 // POST /api/tg   (텔레그램 웹훅 · X-Telegram-Bot-Api-Secret-Token = TG_SECRET)
 // GET  /api/tg?op=due    (헤더 x-tg-key: TG_SECRET) → { ok, sent }
 // GET  /api/tg?op=setup&key=TG_SECRET                → 웹훅 등록 (배포 후 1번)
@@ -50,8 +57,9 @@ export async function onRequestGet(context) {
     if (!keyOk(env, u.searchParams.get('key'))) return json({ error: '열쇠가 맞지 않아요' }, 403);
     const hook = u.origin + '/api/tg';
     const r = await tg(env, 'setWebhook', { url: hook, secret_token: env.TG_SECRET, allowed_updates: ['message'], drop_pending_updates: true });
-    await tg(env, 'setMyCommands', { commands: [{ command: 'help', description: '포도야 쓰는 법' }, { command: 'stop', description: 'coverfo 연결 끊기' }] });
-    return json({ ok: !!(r && r.ok), webhook: hook, telegram: r && (r.description || r.ok) });
+    await tg(env, 'setMyCommands', { commands: [{ command: 'app', description: '📱 coverfo 미니앱 열기' }, { command: 'help', description: '포도야 쓰는 법' }, { command: 'stop', description: 'coverfo 연결 끊기' }] });
+    const mb = await tg(env, 'setChatMenuButton', { menu_button: { type: 'web_app', text: 'coverfo', web_app: { url: u.origin + '/tg/app/' } } });   /* v805 📱 */
+    return json({ ok: !!(r && r.ok), webhook: hook, telegram: r && (r.description || r.ok), miniapp: !!(mb && mb.ok) });
   }
   return json({ ok: true, ready: ready(env), chatCost: chatCost(env) });
 }
@@ -64,16 +72,17 @@ export async function onRequestPost(context) {
     if (!keyOk(env, hookKey)) return new Response('no', { status: 403 });
     let up = {};
     try { up = await req.json(); } catch {}
-    const job = onHook(env, up).catch(() => {});   /* v804 바로 200 을 돌려주고(텔레그램이 다시 보내지 않게) 답은 뒤에서 */
+    const job = onHook(env, up, new URL(req.url).origin).catch(() => {});   /* v804 바로 200 을 돌려주고(텔레그램이 다시 보내지 않게) 답은 뒤에서 */
     if (context.waitUntil) context.waitUntil(job); else await job;
     return new Response('ok');
   }
   const c = sb(env);
   if (!c) return json({ error: '서버 설정이 아직 없어요' }, 500);
-  const uid = await userId(req, env);
-  if (!uid) return json({ error: '로그인이 필요합니다', login: true }, 401);
   let b = {};
   try { b = await req.json(); } catch { return json({ error: '잘못된 요청입니다' }, 400); }
+  if (b && b.tgInit != null) return json(await miniApp(env, c, b));   /* v805 📱 미니앱 — 텔레그램 initData 로 확인 */
+  const uid = await userId(req, env);
+  if (!uid) return json({ error: '로그인이 필요합니다', login: true }, 401);
   const op = String(b.op || '');
   if (!ready(env)) return json({ ok: false, ready: false, error: '텔레그램 봇 설정이 아직 없어요' });
   const me = await linkOf(c, uid);
@@ -140,7 +149,7 @@ export async function onRequestPost(context) {
 }
 
 /* ── 텔레그램 → 서버 (봇 대화방에서 누른 것) ── */
-async function onHook(env, up) {
+async function onHook(env, up, origin) {
   const m = up && up.message;
   if (!m || !m.chat || m.chat.type !== 'private') return;
   const chat = m.chat.id, text = String(m.text || '').trim();
@@ -166,8 +175,11 @@ async function onHook(env, up) {
     if (Array.isArray(a) && a[0]) await unlink(c, a[0].user_id);
     return say(env, chat, 'coverfo 연결을 끊었어요. 이제 알림이 오지 않아요.');
   }
+  if (/^\/app(?:@\w+)?$/.test(text) && origin) {   /* v805 📱 */
+    return tg(env, 'sendMessage', { chat_id: chat, text: '📱 아래 단추를 누르면 텔레그램 안에서 coverfo 미니앱이 열려요.', reply_markup: { inline_keyboard: [[{ text: '📱 coverfo 미니앱 열기', web_app: { url: origin + '/tg/app/' } }]] } });
+  }
   if (/^\/help(?:@\w+)?$/.test(text)) {
-    return say(env, chat, '💬 포도야에게 궁금한 걸 글로 보내 주세요. 답 1번에 ' + chatCost(env) + '크레딧이 들고, 답을 못 만들면 돌려드려요.\n· 이어서 물으려면 포도야의 답을 길게 눌러 [답장]으로 보내세요\n· 대화 내용은 저장하지 않아요\n· 예약·결제는 직접 하셔야 해요 (포도야가 대신 하지 않아요)\n· 연결 끊기: /stop');
+    return say(env, chat, '💬 포도야에게 궁금한 걸 글로 보내 주세요. 답 1번에 ' + chatCost(env) + '크레딧이 들고, 답을 못 만들면 돌려드려요.\n· 이어서 물으려면 포도야의 답을 길게 눌러 [답장]으로 보내세요\n· 대화 내용은 저장하지 않아요\n· 예약·결제는 직접 하셔야 해요 (포도야가 대신 하지 않아요)\n· 📱 미니앱: 아래 [coverfo] 단추 또는 /app\n· 연결 끊기: /stop');
   }
   return chatReply(env, c, m, chat, text);   /* v804 💬 */
 }
@@ -191,23 +203,88 @@ async function chatReply(env, c, m, chat, text) {
   if (text.startsWith('/')) return say(env, chat, '모르는 명령이에요. 도움말은 /help 예요.');
   if (text.length > 1500) return say(env, chat, '글이 너무 길어요. 1,500자 안으로 줄여서 보내 주세요.');
   if (/(?:\d[ -]?){13,19}/.test(text)) return say(env, chat, '카드·계좌 번호 같은 긴 숫자는 보내지 마세요. 그 부분을 빼고 다시 보내 주세요.');
-  const cost = chatCost(env);
-  let job = null;
-  try { job = await spend(env, uid, cost, 'telegram chat'); } catch { return say(env, chat, '크레딧을 확인하지 못했어요. 잠시 뒤 다시 보내 주세요.'); }
-  if (job === false) return say(env, chat, '크레딧이 부족해요. coverfo.com 에서 충전한 뒤 다시 보내 주세요.');
-  await tg(env, 'sendChatAction', { chat_id: chat, action: 'typing' });
   const rp = m.reply_to_message;
   const history = rp && rp.from && rp.from.is_bot && rp.text ? [{ role: 'assistant', content: String(rp.text).slice(0, 1500) }] : [];
+  await tg(env, 'sendChatAction', { chat_id: chat, action: 'typing' });
+  const a2 = await ask(env, uid, text, history);
+  if (a2.err) return say(env, chat, a2.err);
+  const sent = await tg(env, 'sendMessage', { chat_id: chat, text: a2.text + '\n\n· ' + a2.cost + '크레딧', disable_web_page_preview: true, reply_to_message_id: m.message_id });
+  if (!(sent && sent.ok)) { await refund(env, a2.job); return null; }
+  await doneJob(env, a2.job);
+  return sent;
+}
+
+/* 포도야에게 묻기 (봇·미니앱 같이 씀) — 크레딧 차감 → AI → 실패하면 돌려줌. 성공하면 { text, cost, job } (doneJob 은 부른 쪽이) */
+async function ask(env, uid, text, history) {
+  const cost = chatCost(env);
+  let job = null;
+  try { job = await spend(env, uid, cost, 'telegram chat'); } catch { return { err: '크레딧을 확인하지 못했어요. 잠시 뒤 다시 보내 주세요.' }; }
+  if (job === false) return { err: '크레딧이 부족해요. (텔레그램 안에서는 크레딧을 충전할 수 없어요)', credit: true };
   let out = '';
   try {
-    const r = await aiText(env, 'chat', { system: CHAT_SYS, user: text, history, maxTokens: 700, timeout: 13000 });
+    const r = await aiText(env, 'chat', { system: CHAT_SYS, user: text, history: history || [], maxTokens: 700, timeout: 13000 });
     out = String(r.text || '').replace(/\*\*/g, '').replace(/^#+\s*/gm, '').trim().slice(0, 3800);
   } catch {}
-  if (!out) { await refund(env, job); return say(env, chat, '지금 답을 만들지 못했어요. 크레딧은 돌려드렸어요. 잠시 뒤 다시 보내 주세요.'); }
-  const sent = await tg(env, 'sendMessage', { chat_id: chat, text: out + '\n\n· ' + cost + '크레딧', disable_web_page_preview: true, reply_to_message_id: m.message_id });
-  if (!(sent && sent.ok)) { await refund(env, job); return null; }
-  await doneJob(env, job);
-  return sent;
+  if (!out) { await refund(env, job); return { err: '지금 답을 만들지 못했어요. 크레딧은 돌려드렸어요. 잠시 뒤 다시 보내 주세요.' }; }
+  return { text: out, cost, job };
+}
+
+/* ── v805 📱 미니앱 — initData 확인 → 연결한 사람만 ── */
+async function miniApp(env, c, b) {
+  if (!ready(env)) return { ok: false, ready: false, error: '텔레그램 봇 설정이 아직 없어요' };
+  const tu = await checkInit(env, String(b.tgInit || ''));
+  if (!tu) return { ok: false, bad: true, error: '텔레그램 확인이 안 됐어요. 미니앱을 닫았다가 다시 열어 주세요.' };
+  const a = await q(c, 'GET', 'cf_tg?select=user_id,on_alarm&chat_id=eq.' + tu);
+  const me = Array.isArray(a) && a[0] ? a[0] : null;
+  if (!me) return { ok: true, linked: false, chatCost: chatCost(env) };
+  const op = String(b.op || '');
+  if (op === 'app_me') {
+    const L = await q(c, 'GET', 'cf_tg_q?select=at,txt&user_id=eq.' + me.user_id + '&order=at.asc&limit=40');
+    return { ok: true, linked: true, alarm: !!me.on_alarm, chatCost: chatCost(env), alarms: (Array.isArray(L) ? L : []).map((x) => ({ at: Date.parse(x.at), t: x.txt })) };
+  }
+  if (op === 'app_alarm') {
+    const on = !!b.on;
+    await q(c, 'PATCH', 'cf_tg?user_id=eq.' + me.user_id, { on_alarm: on });
+    if (!on) await q(c, 'DELETE', 'cf_tg_q?user_id=eq.' + me.user_id);
+    return { ok: true, alarm: on };
+  }
+  if (op === 'app_chat') {
+    const text = String(b.text || '').trim();
+    if (!text) return { error: '물어볼 내용을 적어 주세요' };
+    if (text.length > 1500) return { error: '글이 너무 길어요. 1,500자 안으로 줄여 주세요.' };
+    if (/(?:\d[ -]?){13,19}/.test(text)) return { error: '카드·계좌 번호 같은 긴 숫자는 보내지 마세요.' };
+    const history = (Array.isArray(b.history) ? b.history : []).slice(-6)
+      .map((h) => ({ role: h && h.role === 'assistant' ? 'assistant' : 'user', content: String((h && h.content) || '').slice(0, 1500) }))
+      .filter((h) => h.content);
+    const r = await ask(env, me.user_id, text, history);
+    if (r.err) return { error: r.err, credit: !!r.credit };
+    await doneJob(env, r.job);
+    return { ok: true, text: r.text, cost: r.cost };
+  }
+  return { error: '알 수 없는 요청입니다' };
+}
+/* 텔레그램 미니앱 initData 확인 (core.telegram.org/bots/webapps — secret = HMAC("WebAppData", 봇 토큰)) → 텔레그램 사용자 id */
+async function checkInit(env, raw) {
+  try {
+    if (!raw || raw.length > 4096) return 0;
+    const p = new URLSearchParams(raw), hash = p.get('hash') || '';
+    if (!/^[0-9a-f]{64}$/.test(hash)) return 0;
+    p.delete('hash');
+    const dcs = [...p.entries()].map(([k, v]) => k + '=' + v).sort().join('\n');
+    const enc = new TextEncoder();
+    const k1 = await crypto.subtle.importKey('raw', enc.encode('WebAppData'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    const sec = await crypto.subtle.sign('HMAC', k1, enc.encode(env.TG_BOT_TOKEN || ''));
+    const k2 = await crypto.subtle.importKey('raw', sec, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    const sig = new Uint8Array(await crypto.subtle.sign('HMAC', k2, enc.encode(dcs)));
+    const hex = [...sig].map((x) => x.toString(16).padStart(2, '0')).join('');
+    let d = 0;
+    for (let i = 0; i < 64; i++) d |= hex.charCodeAt(i) ^ hash.charCodeAt(i);
+    if (d !== 0) return 0;
+    const at = parseInt(p.get('auth_date') || '0', 10) * 1000;
+    if (!(at > 0) || Date.now() - at > 24 * 3600e3) return 0;
+    const u = JSON.parse(p.get('user') || '{}');
+    return u && Number.isSafeInteger(u.id) && u.id > 0 ? u.id : 0;
+  } catch { return 0; }
 }
 
 /* ── 시각이 된 일정 알림 보내기 (cron) ── */

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>coverfo · 텔레그램 미니앱</title>
+<!-- coverfo 📱 텔레그램 미니앱 — public/tg/app/index.html (v805)
+     © 2026 coverfo All Rights Reserved
+     봇 대화방의 [coverfo] 메뉴 단추 · /app 으로 텔레그램 안에서 열림
+     · 로그인: 텔레그램이 준 initData 를 서버(/api/tg)가 봇 토큰으로 확인 → coverfo 와 연결한 사람만
+     · 💬 포도야에게 묻기 (답 1번 chatCost 크레딧 · 앞 대화 6개까지만 화면에 두고 함께 보냄 · 서버 저장 안 함 · 창을 닫으면 사라짐)
+     · ⏰ 보낼 일정 알림 보기 · 켜기/끄기 · 🌐 coverfo 웹 열기 (텔레그램 밖 브라우저)
+     · 텔레그램 규칙: 미니앱 안에서 디지털 상품은 Telegram Stars 로만 팔 수 있어서, 여기서는 크레딧을 팔거나 충전 화면으로 보내지 않음 -->
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:var(--tg-theme-bg-color,#F7F4FF);--card:var(--tg-theme-section-bg-color,var(--tg-theme-secondary-bg-color,#fff));--ink:var(--tg-theme-text-color,#241A45);--mu:var(--tg-theme-hint-color,#61587F);--btn:var(--tg-theme-button-color,#2AABEE);--btx:var(--tg-theme-button-text-color,#fff);--ln:rgba(127,127,127,.18)}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;-webkit-text-size-adjust:100%}
+button,input,textarea{font:inherit;color:inherit}
+.app{max-width:560px;margin:0 auto;padding:12px 12px calc(24px + env(safe-area-inset-bottom))}
+h1{margin:4px 2px 10px;font-size:20px}
+.card{background:var(--card);border-radius:16px;padding:14px;margin-top:10px;border:1px solid var(--ln)}
+.card h2{margin:0 0 6px;font-size:15.5px}
+.card p{margin:0 0 8px;font-size:13.5px;color:var(--mu);line-height:1.6}
+.big{display:block;width:100%;border:0;border-radius:12px;padding:13px;font-weight:800;font-size:15px;cursor:pointer;background:var(--btn);color:var(--btx);margin-top:8px;text-align:center;text-decoration:none}
+.big.sub{background:transparent;color:var(--ink);border:1.5px solid var(--ln)}
+.big:disabled{opacity:.5}
+#log{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto;margin:6px 0 8px}
+.m{padding:10px 12px;border-radius:14px;font-size:14.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word;max-width:90%}
+.m.u{align-self:flex-end;background:var(--btn);color:var(--btx);border-bottom-right-radius:4px}
+.m.a{align-self:flex-start;background:var(--bg);border:1px solid var(--ln);border-bottom-left-radius:4px}
+.m.a small{display:block;margin-top:4px;font-size:11.5px;color:var(--mu)}
+.m.e{align-self:stretch;background:rgba(220,60,40,.1);color:#B42318;font-size:13.5px}
+.row{display:flex;gap:8px;align-items:flex-end}
+.row textarea{flex:1;min-height:44px;max-height:120px;resize:none;border:1.5px solid var(--ln);border-radius:12px;padding:10px 12px;background:var(--bg);outline:none;font-size:15px}
+.row button{border:0;border-radius:12px;background:var(--btn);color:var(--btx);font-weight:900;padding:0 16px;height:44px;cursor:pointer}
+.al{list-style:none;margin:0;padding:0}
+.al li{display:flex;gap:10px;padding:8px 2px;border-top:1px solid var(--ln);font-size:14px}
+.al li:first-child{border-top:0}
+.al b{min-width:92px;font-weight:800;color:var(--mu);font-size:13px}
+.sw{display:flex;align-items:center;gap:10px;margin-top:8px;font-weight:800;font-size:14px}
+.sw input{width:20px;height:20px;accent-color:var(--btn)}
+.note{margin:12px 4px 0;font-size:11.5px;color:var(--mu);line-height:1.6}
+.dots::after{content:"…";animation:d 1s steps(3) infinite}
+@keyframes d{0%{content:"·"}50%{content:"··"}100%{content:"···"}}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>🍇 coverfo</h1>
+  <div id="box"><div class="card"><p>불러오는 중…</p></div></div>
+  <p class="note">대화 내용은 서버에 저장하지 않아요 (이 창을 닫으면 사라져요). 예약·결제·전화는 포도야가 대신 하지 않아요. 텔레그램 안에서는 크레딧을 충전할 수 없어요.</p>
+</div>
+<script>
+(function(){
+  var W=window.Telegram&&window.Telegram.WebApp, INIT=(W&&W.initData)||"";
+  var $=function(id){ return document.getElementById(id); };
+  var ME=null, H=[], busy=false;
+  try{ if(W){ W.ready(); W.expand(); } }catch(e){}
+  function esc(t){ return String(t==null?"":t).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function api(body){
+    body.tgInit=INIT;
+    return fetch("/api/tg",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})
+      .then(function(r){ return r.json()["catch"](function(){ return {error:"오류 "+r.status}; }); })["catch"](function(){ return {error:"인터넷 연결을 확인해 주세요"}; });
+  }
+  function ext(u){ try{ if(W&&W.openLink){ W.openLink(u); return; } }catch(e){} location.href=u; }
+  function when(ms){ var d=new Date(ms), t=new Date(), tm=new Date(t.getFullYear(),t.getMonth(),t.getDate()+1); var day=d.toDateString()===t.toDateString()?"오늘":d.toDateString()===tm.toDateString()?"내일":(d.getMonth()+1)+"/"+d.getDate(); return day+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); }
+  function draw(){
+    var h="";
+    if(!INIT){
+      h='<div class="card"><h2>텔레그램 앱 안에서 열어 주세요</h2><p>이 화면은 텔레그램의 coverfo 봇 대화방에서 아래 <b>[coverfo]</b> 단추를 눌러 여는 미니앱이에요.</p><a class="big" href="/">coverfo 열기</a></div>';
+    } else if(!ME){ h='<div class="card"><p>불러오는 중…</p></div>'; }
+    else if(ME.error&&!ME.ok){ h='<div class="card"><h2>열지 못했어요</h2><p>'+esc(ME.error)+'</p><button type="button" class="big" id="again">다시 해 보기</button></div>'; }
+    else if(!ME.linked){
+      h='<div class="card"><h2>coverfo 와 아직 연결되지 않았어요</h2><p>coverfo 에 로그인한 뒤 <b>설정 → 📨 텔레그램 연결 → [텔레그램 연결하기]</b>를 누르고, 봇에서 <b>시작</b>을 누르면 연결돼요.</p>'
+       +'<button type="button" class="big" id="web" data-u="https://coverfo.com/tg/">🌐 coverfo 에서 연결하기</button><button type="button" class="big sub" id="again">연결했어요 · 다시 보기</button></div>';
+    } else {
+      h='<div class="card"><h2>💬 포도야에게 묻기</h2><p>답 1번 '+esc(ME.chatCost||1)+'크레딧 · 답을 못 만들면 돌려드려요</p>'
+       +'<div id="log">'+H.map(function(x){ return x.role==="user"?'<div class="m u">'+esc(x.content)+'</div>':'<div class="m a">'+esc(x.content)+(x.cost?'<small>· '+esc(x.cost)+'크레딧</small>':'')+'</div>'; }).join("")+(busy?'<div class="m a"><span class="dots">포도야가 쓰는 중</span></div>':'')+(ME.chatErr?'<div class="m e">'+esc(ME.chatErr)+'</div>':'')+'</div>'
+       +'<div class="row"><textarea id="q" maxlength="1500" placeholder="예) 오늘 저녁 메뉴 추천해 줘"></textarea><button type="button" id="send"'+(busy?' disabled':'')+'>보내기</button></div></div>'
+       +'<div class="card"><h2>⏰ 보낼 일정 알림</h2>'
+       +(ME.alarm?(ME.alarms&&ME.alarms.length?'<ul class="al">'+ME.alarms.map(function(a){ return '<li><b>'+esc(when(a.at))+'</b><span>'+esc(a.t)+'</span></li>'; }).join("")+'</ul>':'<p>앞으로 2일 안에 보낼 알림이 없어요. coverfo 를 한 번 열면 홈의 일정 알림이 여기로 맞춰져요.</p>'):'<p>일정 알림이 꺼져 있어요.</p>')
+       +'<label class="sw"><input type="checkbox" id="alarm"'+(ME.alarm?' checked':'')+'> 일정 알림을 텔레그램으로 받기</label></div>'
+       +'<div class="card"><h2>🌐 coverfo 전체 기능</h2><p>문서 만들기 · 여행 일정 · 가격 비교 · AI 전화 등은 coverfo 웹에서 써 주세요 (텔레그램 밖 브라우저로 열려요).</p><button type="button" class="big sub" id="web" data-u="https://coverfo.com/">🌐 coverfo 열기</button></div>';
+    }
+    var keep=$("q")?$("q").value:"";
+    $("box").innerHTML=h;
+    if($("q")){ $("q").value=keep; }
+    var lg=$("log"); if(lg) lg.scrollTop=lg.scrollHeight;
+  }
+  function load(){ if(!INIT){ draw(); return; } ME=null; draw(); api({op:"app_me"}).then(function(j){ ME=j||{error:"불러오지 못했어요"}; draw(); }); }
+  function send(){
+    var t=($("q").value||"").trim(); if(!t||busy) return;
+    ME.chatErr=""; var hist=H.slice(-6).map(function(x){ return {role:x.role,content:x.content}; });
+    H.push({role:"user",content:t}); busy=true; $("q").value=""; draw();
+    api({op:"app_chat",text:t,history:hist}).then(function(j){
+      busy=false;
+      if(j&&j.ok&&j.text){ H.push({role:"assistant",content:j.text,cost:j.cost}); if(H.length>20) H=H.slice(-20); try{ W&&W.HapticFeedback&&W.HapticFeedback.notificationOccurred("success"); }catch(e){} }
+      else { ME.chatErr=(j&&j.error)||"답을 받지 못했어요"; H.pop(); $("q")&&($("q").value=t); }
+      draw(); if(!(j&&j.ok)&&$("q")) $("q").value=t;
+    });
+  }
+  document.addEventListener("click",function(e){
+    var b=e.target.closest&&e.target.closest("button"); if(!b) return;
+    if(b.id==="send"){ send(); return; }
+    if(b.id==="again"){ load(); return; }
+    if(b.id==="web"){ ext(b.getAttribute("data-u")); return; }
+  });
+  document.addEventListener("keydown",function(e){ if(e.target&&e.target.id==="q"&&e.key==="Enter"&&!e.shiftKey&&!e.isComposing){ e.preventDefault(); send(); } });
+  document.addEventListener("change",function(e){
+    if(e.target&&e.target.id==="alarm"){ var c=e.target, on=c.checked; c.disabled=true;
+      api({op:"app_alarm",on:on}).then(function(j){ if(j&&j.ok){ ME.alarm=!!j.alarm; if(!on) ME.alarms=[]; } else c.checked=!on; draw(); });
+    }
+  });
+  load();
+})();
+</script>
+</body>
+</html>
