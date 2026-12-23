@@ -41,6 +41,8 @@ details.me summary{cursor:pointer;font-size:13.5px;font-weight:800;color:var(--m
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .acts button{border:0;border-radius:14px;padding:12px 8px;font-size:14px;font-weight:900;cursor:pointer;background:#fff;box-shadow:0 2px 8px rgba(36,26,69,.08)}
 .acts button.pri{background:#241A45;color:#fff}
+.acts button.wa{background:#25D366;color:#06351c}
+.acts button.tgb{background:#2AABEE;color:#fff}
 .note{margin:10px 2px 0;font-size:12px;color:var(--mu2);line-height:1.55}
 .err{margin-top:10px;padding:10px 12px;border-radius:12px;background:#FFF1F0;color:var(--warn);font-size:13.5px;line-height:1.5}
 .load{text-align:center;padding:24px 6px;color:var(--mu);font-size:14px;line-height:1.7}
@@ -105,6 +107,7 @@ details.me summary{cursor:pointer;font-size:13.5px;font-weight:800;color:var(--m
   </div>
 </div>
 <div class="toast" id="toast"></div>
+<script src="/cf-msg.js?v=1"></script>
 <script>
 (function(){
 "use strict";
@@ -227,14 +230,29 @@ function recalc(){
   else { var v=Math.round(amt*0.1); s={supply:amt,vat:v,total:amt+v}; }
   ["supply","vat","total"].forEach(function(k){ var c=P.querySelector('[data-s="'+k+'"]'); if(c) c.textContent=won(s[k])+"원"; });
 }
+/* v803 💬 WhatsApp(글 · 받을 사람은 직접 고름) · 📨 내 텔레그램(워드 파일 · 나에게만) */
+var MSG='<button type="button" class="wa" data-a="wa">💬 WhatsApp으로</button><button type="button" class="tgb" data-a="tg">📨 내 텔레그램으로</button>';
+function msgWa(){
+  var t=(($("paper")||{}).innerText||"").trim(); if(!t){ toast("보낼 내용이 없어요"); return; }
+  if(!window.cfMsg){ toast("보내기를 불러오지 못했어요"); return; }
+  window.cfMsg.wa(t.length>1500?t.slice(0,1480)+"\n… (전체는 워드 파일로 보내 주세요)":t);
+}
+function msgTg(b){
+  if(!window.cfMsg){ toast("보내기를 불러오지 못했어요"); return; }
+  if(b.disabled) return; b.disabled=true; var old=b.textContent; b.textContent="📨 보내는 중…";
+  var fr=new FileReader();
+  fr.onload=function(){ var u=String(fr.result||""), i=u.indexOf(","); window.cfMsg.tg({op:"file",name:fname(),b64:u.slice(i+1)},function(m){ toast(m,3000); })["catch"](function(){ toast("보내지 못했어요"); }).then(function(){ b.disabled=false; b.textContent=old; }); };
+  fr.onerror=function(){ b.disabled=false; b.textContent=old; toast("파일을 만들지 못했어요"); };
+  try{ fr.readAsDataURL(docxBlob()); }catch(e){ b.disabled=false; b.textContent=old; toast("파일을 만들지 못했어요"); }
+}
 function show(html){
   $("paper").innerHTML=html; recalc();
   $("formBox").hidden=true; $("outBox").hidden=false;
   $("acts").innerHTML=APP
-    ?'<button type="button" class="pri" data-a="chrome" style="grid-column:1/-1">🌐 크롬에서 받기 (워드·PDF)</button><button type="button" data-a="again" style="grid-column:1/-1">✏️ 처음부터 다시</button>'
-    :'<button type="button" class="pri" data-a="docx">📥 워드로 받기</button><button type="button" data-a="pdf">🖨 PDF로 저장</button><button type="button" data-a="share">📤 보내기</button><button type="button" data-a="again">✏️ 처음부터 다시</button>';
-  $("outNote").textContent=APP?"소리 앱에서는 파일을 바로 받을 수 없어서, 이 문서를 크롬으로 넘겨 받아요 (문서 내용은 주소에만 담기고 서버로 가지 않아요).":
-    "PDF는 인쇄 창에서 '프린터: PDF로 저장'을 고르면 돼요. 숫자·날짜·이름은 보내기 전에 꼭 한 번 확인해 주세요.";
+    ?'<button type="button" class="pri" data-a="chrome" style="grid-column:1/-1">🌐 크롬에서 받기 (워드·PDF)</button>'+MSG+'<button type="button" data-a="again" style="grid-column:1/-1">✏️ 처음부터 다시</button>'
+    :'<button type="button" class="pri" data-a="docx">📥 워드로 받기</button><button type="button" data-a="pdf">🖨 PDF로 저장</button><button type="button" data-a="share">📤 보내기</button><button type="button" data-a="again">✏️ 처음부터 다시</button>'+MSG;
+  $("outNote").textContent=APP?"소리 앱에서는 파일을 바로 받을 수 없어서, 이 문서를 크롬으로 넘겨 받아요 (문서 내용은 주소에만 담기고 서버로 가지 않아요). 📨 텔레그램을 누르면 워드 파일이 내 텔레그램으로 바로 가요 (이때만 서버를 거치고 저장하지 않아요).":
+    "PDF는 인쇄 창에서 '프린터: PDF로 저장'을 고르면 돼요. 숫자·날짜·이름은 보내기 전에 꼭 한 번 확인해 주세요. 💬 WhatsApp은 글로 보내고, 📨 텔레그램은 워드 파일을 내 텔레그램으로만 보내요 (이때만 서버를 거치고 저장하지 않아요).";
   window.scrollTo(0,0);
 }
 
@@ -345,6 +363,8 @@ document.addEventListener("click",function(e){
   if(a==="docx"){ download(); return; }
   if(a==="pdf"){ try{ window.print(); }catch(x){ toast("이 화면에서는 인쇄가 안 돼요"); } return; }
   if(a==="share"){ share(); return; }
+  if(a==="wa"){ msgWa(); return; }
+  if(a==="tg"){ msgTg(b); return; }
   if(a==="again"){ $("outBox").hidden=true; $("formBox").hidden=false; window.scrollTo(0,0); return; }
   if(a==="chrome"){ try{ window.CoverfoApp.openTab(location.origin+"/doc/#d="+b64u(JSON.stringify(walk()))); }catch(x){ toast("크롬을 열지 못했어요"); } return; }
 });

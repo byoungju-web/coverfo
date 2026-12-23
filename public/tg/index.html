@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F7F4FF">
+<title>📨 텔레그램 연결 · coverfo</title>
+<!-- coverfo 📨 텔레그램 연결 — public/tg/index.html (v803)
+     © 2026 coverfo All Rights Reserved
+     /api/tg 로 내 coverfo 계정 ↔ 내 텔레그램(coverfo 봇 대화방)을 연결 · 일정 알림 켜기·끄기 · 시험 · 연결 끊기
+     · 일정 알림: 홈의 내 일정(앞으로 2일 · 알림 켠 것)을 서버에 맞춰 두면, 시각에 텔레그램으로 와요 · 보낸 알림은 바로 지워요
+     · 나에게만 보내요 (남에게 보내지 않음) · 대화 내용은 저장하지 않아요 · 탈퇴하면 자동으로 지워져요
+     · localStorage cf_tg_on = "1" (연결 + 일정 알림 켬) → 홈이 일정을 바꿀 때마다 /api/tg sync -->
+<style>
+:root{--ink:#241A45;--mu:#61587F;--mu2:#8C82AD;--ln:#ECE6F8;--bg:#F7F4FF;--pu:#6C4DFF;--tg:#2AABEE}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit}
+.app{max-width:560px;margin:0 auto;padding:14px 14px calc(40px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:flex-start;gap:10px}
+.top h1{flex:1;margin:4px 0 0;font-size:22px}
+.top .k{margin:0;font-size:11.5px;font-weight:800;letter-spacing:.06em;color:var(--pu)}
+.x{border:0;background:#fff;border-radius:999px;padding:10px 14px;font-weight:800;font-size:13.5px;box-shadow:0 2px 8px rgba(36,26,69,.08);cursor:pointer}
+.card{margin-top:12px;background:#fff;border-radius:18px;padding:16px;box-shadow:0 2px 10px rgba(36,26,69,.05)}
+.card h2{margin:0 0 6px;font-size:16px}
+.card p{margin:0 0 10px;font-size:13.5px;color:var(--mu);line-height:1.6}
+.big{display:block;width:100%;border:0;border-radius:14px;padding:14px;font-weight:900;font-size:15.5px;cursor:pointer;background:var(--tg);color:#fff;margin-top:8px}
+.big.sub{background:#F3EEFF;color:var(--ink)}
+.big.line{background:#fff;color:var(--mu);border:1.5px solid var(--ln)}
+.big:disabled{opacity:.55;cursor:default}
+.st{display:inline-block;font-size:12px;font-weight:900;border-radius:999px;padding:3px 10px;background:#E7F8F1;color:#0E7A55}
+.st.no{background:#F3EEFF;color:var(--mu)}
+.sw{display:flex;align-items:center;gap:10px;padding:12px;border-radius:14px;background:#FBFAFE;border:1px solid var(--ln);margin-top:10px;font-weight:800;font-size:14.5px;cursor:pointer}
+.sw input{width:22px;height:22px;accent-color:var(--tg)}
+.sw small{display:block;font-weight:600;font-size:12px;color:var(--mu)}
+ol.how{margin:6px 0 0;padding-left:20px;font-size:13.5px;color:var(--mu);line-height:1.7}
+.note{margin:12px 2px 0;font-size:12px;color:var(--mu2);line-height:1.6}
+.err{margin-top:10px;padding:11px 13px;border-radius:13px;background:#FFF1F0;color:#B42318;font-size:13.5px;display:none}
+.err.on{display:block}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#241A45;color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9;max-width:calc(100% - 32px)}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <div style="flex:1"><p class="k">COVERFO · 메신저</p><h1>📨 텔레그램 연결</h1></div>
+    <button type="button" class="x" id="close">닫기</button>
+  </div>
+  <div id="box"><div class="card"><p>불러오는 중…</p></div></div>
+  <div class="err" id="err"></div>
+  <p class="note">텔레그램에는 <b>나에게만</b> 보내요 (남에게 보내지 않아요). 일정 알림은 coverfo 를 연 폰·컴퓨터의 <b>앞으로 2일 일정</b>(알림 켠 것)만 서버에 맞춰 두고, 보내면 바로 지워요. 대화 내용은 저장하지 않아요. 연결 끊기 · 봇에서 /stop · 계정 탈퇴 때 연결과 알림이 자동으로 지워져요. 텔레그램 이용은 텔레그램 약관을 따라요.</p>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+(function(){
+  var $=function(id){ return document.getElementById(id); };
+  var ST=null, poll=0, pollN=0, LINK="", LINKAT=0;   /* 연결 주소는 미리 받아 두고 <a> 로 엶 (누르는 순간 바로 열려야 팝업이 막히지 않음) */
+  function toast(m){ var t=$("toast"); t.textContent=m; t.classList.add("on"); clearTimeout(toast.t); toast.t=setTimeout(function(){ t.classList.remove("on"); },2600); }
+  function err(m){ var e=$("err"); e.textContent=m||""; e.classList.toggle("on",!!m); }
+  function esc(t){ return String(t==null?"":t).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function token(){
+    try{ var c=window.__cfSbClient||(window.parent&&window.parent!==window?window.parent.__cfSbClient:null); if(c&&c.auth&&c.auth.getSession) return c.auth.getSession().then(function(r){ var s=r&&r.data&&r.data.session; return s?s.access_token:tokLs(); })["catch"](tokLs); }catch(e){}
+    return Promise.resolve(tokLs());
+  }
+  function tokLs(){ try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var t=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)); if(t) return t; } } }catch(e){} return ""; }
+  function api(body){
+    return token().then(function(t){
+      if(!t) return {login:true};
+      return fetch("/api/tg",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify(body)}).then(function(r){ return r.json()["catch"](function(){ return {error:"오류 "+r.status}; }); });
+    })["catch"](function(){ return {error:"인터넷 연결을 확인해 주세요"}; });
+  }
+  /* 홈이 일정을 바꿀 때 서버에 맞출지 (연결 + 일정 알림 켬) */
+  function flag(){
+    var on=!!(ST&&ST.linked&&ST.alarm);
+    try{ if(on) localStorage.setItem("cf_tg_on","1"); else { localStorage.removeItem("cf_tg_on"); localStorage.removeItem("cf_tg_sig"); } }catch(e){}
+    if(on){ try{ var P=window.parent!==window?window.parent:window; if(P.cfTgSync) P.cfTgSync(true); else if(P.cfDayAlarmSync) P.cfDayAlarmSync(false); }catch(e){} }
+  }
+  function draw(){
+    var h="";
+    if(!ST){ h='<div class="card"><p>불러오는 중…</p></div>'; }
+    else if(ST.login){ h='<div class="card"><h2>로그인이 필요해요</h2><p>coverfo 에 로그인하면 내 텔레그램을 연결할 수 있어요.</p><a class="big" href="/" style="text-decoration:none;text-align:center">로그인하러 가기</a></div>'; }
+    else if(ST.ready===false){ h='<div class="card"><h2>아직 준비 중이에요</h2><p>텔레그램 봇 설정이 아직 없어요. 조금 뒤에 다시 열어 주세요.</p></div>'; }
+    else if(!ST.linked){
+      h='<div class="card"><h2>내 텔레그램으로 받기 <span class="st no">연결 안 됨</span></h2>'
+       +'<p>연결하면 coverfo 를 닫아 두어도 <b>일정 알림</b>이 텔레그램으로 오고, 문서 만들기의 <b>📨 내 텔레그램으로</b>를 누르면 워드 파일이 바로 와요.</p>'
+       +'<ol class="how"><li>아래 단추를 누르면 텔레그램의 coverfo 봇이 열려요</li><li>봇 화면 아래 <b>시작(START)</b>을 눌러요</li><li>이 화면으로 돌아오면 연결돼 있어요</li></ol>'
+       +(LINK?'<a class="big" id="link" href="'+esc(LINK)+'" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">📨 텔레그램 연결하기</a>':'<button type="button" class="big" id="link" disabled>📨 연결 준비 중…</button>')
+       +(poll?'<p style="margin:10px 0 0;font-size:13px">⏳ 텔레그램에서 시작을 누르길 기다리는 중… (코드는 15분 동안 써요)</p>':'')
+       +'<p style="margin:10px 0 0;font-size:12.5px">텔레그램 앱이 없으면 먼저 설치해 주세요.</p></div>';
+    } else {
+      h='<div class="card"><h2>내 텔레그램 <span class="st">연결됨</span></h2>'
+       +'<label class="sw"><input type="checkbox" id="alarm"'+(ST.alarm?' checked':'')+'><span>⏰ 일정 알림 받기<small>홈 일정에 정한 알림 시각에 텔레그램으로 와요 (앞으로 2일)</small></span></label>'
+       +'<button type="button" class="big sub" id="test">✅ 시험 알림 보내기</button>'
+       +'<button type="button" class="big line" id="off">연결 끊기</button></div>';
+    }
+    $("box").innerHTML=h;
+  }
+  function load(){
+    return api({op:"status"}).then(function(j){
+      if(j&&j.login){ ST={login:true}; }
+      else if(j&&j.ready===false){ ST={ready:false}; }
+      else if(j&&j.ok){ ST={ready:true,linked:!!j.linked,alarm:!!j.alarm}; err(""); }
+      else { err((j&&j.error)||"불러오지 못했어요"); if(!ST) ST={ready:true,linked:false}; }
+      if(ST.linked&&poll){ clearInterval(poll); poll=0; toast("✅ 텔레그램과 연결됐어요"); }
+      flag();
+      if(ST.ready&&!ST.linked&&!ST.login&&(!LINK||Date.now()-LINKAT>12*60e3)) return getLink();
+      draw();
+    });
+  }
+  function getLink(){
+    return api({op:"link"}).then(function(j){ if(j&&j.url){ LINK=j.url; LINKAT=Date.now(); } else err((j&&j.error)||"연결 주소를 만들지 못했어요"); draw(); });
+  }
+  function startPoll(){ if(poll) clearInterval(poll); pollN=0; poll=setInterval(function(){ if(++pollN>60){ clearInterval(poll); poll=0; draw(); return; } if(!document.hidden) load(); },3000); }
+  document.addEventListener("click",function(e){
+    var a=e.target.closest&&e.target.closest("a#link");
+    if(a){   /* 소리 앱은 크롬 탭으로 · 그 밖은 <a target=_blank> 그대로 */
+      try{ if(window.CoverfoApp&&typeof window.CoverfoApp.openTab==="function"){ e.preventDefault(); window.CoverfoApp.openTab(a.href); } }catch(x){}
+      LINKAT=0; startPoll(); setTimeout(draw,0); return;
+    }
+    var b=e.target.closest&&e.target.closest("button"); if(!b) return;
+    if(b.id==="close"){ try{ if(window.parent!==window&&window.parent.cfPageClose){ window.parent.cfPageClose(); return; } }catch(x){} if(history.length>1) history.back(); else location.href="/"; return; }
+    if(b.id==="test"){ b.disabled=true; api({op:"test"}).then(function(j){ b.disabled=false; toast(j&&j.sent?"✅ 시험 알림을 보냈어요":"보내지 못했어요 · 봇을 차단했는지 확인해 주세요"); }); return; }
+    if(b.id==="off"){ b.disabled=true; api({op:"off"}).then(function(j){ b.disabled=false; if(j&&j.ok){ ST.linked=false; ST.alarm=false; flag(); draw(); toast("연결을 끊었어요"); } else err((j&&j.error)||"끊지 못했어요"); }); return; }
+  });
+  document.addEventListener("change",function(e){
+    if(e.target&&e.target.id==="alarm"){ var c=e.target, on=c.checked; c.disabled=true;
+      api({op:"alarm",on:on}).then(function(j){ c.disabled=false; if(j&&j.ok){ ST.alarm=!!j.alarm; flag(); toast(on?"⏰ 일정 알림을 켰어요":"일정 알림을 껐어요"); } else { c.checked=!on; err((j&&j.error)||"바꾸지 못했어요"); } });
+    }
+  });
+  document.addEventListener("visibilitychange",function(){ if(!document.hidden&&ST&&!ST.login) load(); });
+  load();
+})();
+</script>
+</body>
+</html>
