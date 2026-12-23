@@ -1,4 +1,4 @@
-// functions/api/geo-policy.js — coverfo 🌍 나라별 개인정보 규칙 (v807 · 글로벌 1차 · v808 2차: ② GDPR 계열 · ③ 미국 묶음)
+// functions/api/geo-policy.js — coverfo 🌍 나라별 개인정보 규칙 (v807 · 글로벌 1차 · v808 2차: ② GDPR 계열 · ③ 미국 묶음 · v809 3차: ④ 일본 · ⑤ 동남아)
 // © 2026 coverfo All Rights Reserved
 //
 // 접속한 나라(Cloudflare 가 알려 주는 request.cf.country)로 그 나라에서 로그인 기능을 쓸 수 있는지 정한다.
@@ -16,7 +16,14 @@
 //   gdpr ② EU·EEA GDPR · 영국 UK GDPR · 스위스 FADP — 만 16세 이상 · 기억하기 처음 꺼짐 · 동의(근거: 동의) 기록 · 이동권 등 권리
 //        ※ 지금은 GEO_PAUSE(대리인 지정 전) 라 로그인 기능이 멈춰 있음 — 대리인 지정 후 GEO_PAUSE 에서 빼면 이 묶음이 바로 적용됨
 //   us   ③ 미국 — COPPA(13세 미만 금지)보다 엄격한 coverfo 기준 만 14세 · 판매·공유 안 함 · 브라우저 GPC 신호를 '판매·공유 거부'로 존중
+//   jp   ④ 일본 개인정보보호법(APPI) — 외국(대한민국·미국 등)에 있는 곳에 넘길 때 받는 나라 이름·그 나라 제도·받는 곳의 보호조치를 알리고 미리 동의(제28조)
+//        → 로그인 창의 '국외 이전 동의' 칸 + 이미 로그인한 분은 한 번 동의 카드 (xfer)
+//   sea  ⑤ 동남아(싱가포르·말레이시아·필리핀) — 처리 목적 알림·동의 · 국외 이전 안내와 동의 (xfer)
+//   id   ⑤ 인도네시아 PDP 법 — 국외 이전은 (적정성·보호조치가 없으면) 정보주체 동의 (xfer)
+//        ※ 태국은 현지 대리인 규정 확인 전까지 GEO_BLOCK · 베트남도 GEO_BLOCK
 //   base 공통 기본 — 만 14세 · 기억하기 처음 꺼짐
+//
+// POST /api/geo-policy { op:'consent', kind:'xfer' }  (Authorization: Bearer 로그인키) → cf_consent 에 국외 이전 동의 기록 (표가 없으면 그냥 넘어감)
 // 다른 파일: functions/_middleware.js (로그인키가 붙은 /api 요청을 막음) · tg.js (텔레그램 미니앱)
 
 /* 🇪🇺 유럽 — EU 27 + EEA(아이슬란드·리히텐슈타인·노르웨이) + 영국 + 스위스 + EU 해외 영토(국가 코드가 따로 있는 곳) + 영국 왕실령·지브롤터 */
@@ -41,14 +48,22 @@ export const PACKS = {
   kr: { minAge: 14, memDefault: false, consentVer: '2026-12-23', law: '개인정보 보호법' },
   gdpr: { minAge: 16, memDefault: false, consentVer: '2026-12-23', law: 'GDPR · UK GDPR · 스위스 FADP' },
   us: { minAge: 14, memDefault: false, consentVer: '2026-12-23', law: 'COPPA · 주별 개인정보법(CCPA/CPRA 등)' },
+  jp: { minAge: 14, memDefault: false, consentVer: '2026-12-24', law: '個人情報保護法 (APPI)', xfer: true },
+  sea: { minAge: 14, memDefault: false, consentVer: '2026-12-24', law: 'PDPA (싱가포르·말레이시아) · Data Privacy Act (필리핀)', xfer: true },
+  id: { minAge: 14, memDefault: false, consentVer: '2026-12-24', law: 'UU PDP (인도네시아)', xfer: true },
   base: { minAge: 14, memDefault: false, consentVer: '2026-12-23', law: '' },
 };
+/* 국외 이전 동의 때 알리는 받는 나라 (개인정보처리방침 3항·12항과 같은 내용) */
+export const XFER_TO = ['대한민국', '미국'];
 const GDPR_CC = new Set([...GEO_PAUSE]);   /* 유럽 목록과 같은 나라 = ② GDPR 계열 */
 export function geoPack(cc) {
   const c = String(cc || '').toUpperCase();
   if (c === 'KR') return 'kr';
   if (GDPR_CC.has(c)) return 'gdpr';
   if (c === 'US' || c === 'PR' || c === 'GU' || c === 'VI' || c === 'AS' || c === 'MP') return 'us';   /* 미국 + 미국령 */
+  if (c === 'JP') return 'jp';
+  if (c === 'SG' || c === 'MY' || c === 'PH') return 'sea';
+  if (c === 'ID') return 'id';
   return 'base';
 }
 export function geoRule(cc) { return PACKS[geoPack(cc)] || PACKS.base; }
@@ -59,7 +74,30 @@ export function countryOf(request) {
 export async function onRequestGet({ request }) {
   const cc = countryOf(request), st = geoStatus(cc), pk = geoPack(cc), R = PACKS[pk] || PACKS.base;
   const gpc = (request.headers.get('Sec-GPC') || '') === '1';   /* v808 ③ 브라우저의 '판매·공유 거부' 신호 — coverfo 는 원래 판매·공유를 안 함 */
-  return new Response(JSON.stringify({ ok: true, country: cc, status: st, pack: pk, msg: st === 'ok' ? '' : GEO_MSG, rule: { minAge: R.minAge, memDefault: R.memDefault, consentVer: R.consentVer, law: R.law, gpc } }), {
+  return new Response(JSON.stringify({ ok: true, country: cc, status: st, pack: pk, msg: st === 'ok' ? '' : GEO_MSG, rule: { minAge: R.minAge, memDefault: R.memDefault, consentVer: R.consentVer, law: R.law, gpc, xfer: !!R.xfer, xferTo: R.xfer ? XFER_TO : [] } }), {
     headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
   });
+}
+
+/* v809 국외 이전 동의 기록 — 로그인한 분이 동의 칸·카드를 눌렀을 때 화면이 보냄 */
+export async function onRequestPost({ request, env }) {
+  const J = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
+  let b = {};
+  try { b = await request.json(); } catch { return J({ error: '잘못된 요청입니다' }, 400); }
+  if (b.op !== 'consent' || b.kind !== 'xfer') return J({ error: '알 수 없는 요청입니다' }, 400);
+  const url = String((env && env.SUPABASE_URL) || '').replace(/\/+$/, ''), svc = (env && env.SUPABASE_SERVICE_ROLE_KEY) || '';
+  const tok = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
+  if (!url || !svc) return J({ error: '서버 설정이 아직 없어요' }, 500);
+  if (!tok) return J({ error: '로그인이 필요합니다', login: true }, 401);
+  let uid = '';
+  try { const r = await fetch(url + '/auth/v1/user', { headers: { apikey: svc, Authorization: 'Bearer ' + tok } }); if (r.ok) { const u = await r.json(); uid = u && /^[0-9a-f-]{36}$/i.test(u.id || '') ? u.id : ''; } } catch {}
+  if (!uid) return J({ error: '로그인이 필요합니다', login: true }, 401);
+  const cc = countryOf(request), pk = geoPack(cc), R = PACKS[pk] || PACKS.base;
+  let saved = false;
+  try {
+    const r = await fetch(url + '/rest/v1/cf_consent', { method: 'POST', headers: { apikey: svc, Authorization: 'Bearer ' + svc, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify({ user_id: uid, kind: 'xfer', pack: pk, country: cc.slice(0, 2), ver: R.consentVer }) });
+    saved = r.ok;
+  } catch {}
+  return J({ ok: true, saved, pack: pk, ver: R.consentVer });
 }
