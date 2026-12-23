@@ -10,6 +10,7 @@
      · 로그인: 텔레그램이 준 initData 를 서버(/api/tg)가 봇 토큰으로 확인 → coverfo 와 연결한 사람만
      · 💬 포도야에게 묻기 (답 1번 chatCost 크레딧 · 앞 대화 6개까지만 화면에 두고 함께 보냄 · 서버 저장 안 함 · 창을 닫으면 사라짐)
      · ⏰ 보낼 일정 알림 보기 · 켜기/끄기 · 🌐 coverfo 웹 열기 (텔레그램 밖 브라우저)
+     · v806 🌤 날씨 · 💱 환율은 무료(기상청·유럽중앙은행) · 최신 정보는 웹 검색 + 출처 · 답을 못 하면 0크레딧 → 답 아래에 note 로 표시
      · 텔레그램 규칙: 미니앱 안에서 디지털 상품은 Telegram Stars 로만 팔 수 있어서, 여기서는 크레딧을 팔거나 충전 화면으로 보내지 않음 -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
@@ -75,9 +76,9 @@ h1{margin:4px 2px 10px;font-size:20px}
       h='<div class="card"><h2>coverfo 와 아직 연결되지 않았어요</h2><p>coverfo 에 로그인한 뒤 <b>설정 → 📨 텔레그램 연결 → [텔레그램 연결하기]</b>를 누르고, 봇에서 <b>시작</b>을 누르면 연결돼요.</p>'
        +'<button type="button" class="big" id="web" data-u="https://coverfo.com/tg/">🌐 coverfo 에서 연결하기</button><button type="button" class="big sub" id="again">연결했어요 · 다시 보기</button></div>';
     } else {
-      h='<div class="card"><h2>💬 포도야에게 묻기</h2><p>답 1번 '+esc(ME.chatCost||1)+'크레딧 · 답을 못 만들면 돌려드려요</p>'
-       +'<div id="log">'+H.map(function(x){ return x.role==="user"?'<div class="m u">'+esc(x.content)+'</div>':'<div class="m a">'+esc(x.content)+(x.cost?'<small>· '+esc(x.cost)+'크레딧</small>':'')+'</div>'; }).join("")+(busy?'<div class="m a"><span class="dots">포도야가 쓰는 중</span></div>':'')+(ME.chatErr?'<div class="m e">'+esc(ME.chatErr)+'</div>':'')+'</div>'
-       +'<div class="row"><textarea id="q" maxlength="1500" placeholder="예) 오늘 저녁 메뉴 추천해 줘"></textarea><button type="button" id="send"'+(busy?' disabled':'')+'>보내기</button></div></div>'
+      h='<div class="card"><h2>💬 포도야에게 묻기</h2><p>답 1번 '+esc(ME.chatCost||1)+'크레딧 · 🌤 날씨·💱 환율은 무료 · 답을 못 하면 받지 않아요</p>'
+       +'<div id="log">'+H.map(function(x){ return x.role==="user"?'<div class="m u">'+esc(x.content)+'</div>':'<div class="m a">'+esc(x.content)+(x.note?'<small>· '+esc(x.note)+'</small>':x.cost?'<small>· '+esc(x.cost)+'크레딧</small>':'')+'</div>'; }).join("")+(busy?'<div class="m a"><span class="dots">포도야가 쓰는 중</span></div>':'')+(ME.chatErr?'<div class="m e">'+esc(ME.chatErr)+'</div>':'')+'</div>'
+       +'<div class="row"><textarea id="q" maxlength="1500" placeholder="예) 내일 부산 날씨 · 100달러 얼마 · 저녁 메뉴 추천"></textarea><button type="button" id="send"'+(busy?' disabled':'')+'>보내기</button></div></div>'
        +'<div class="card"><h2>⏰ 보낼 일정 알림</h2>'
        +(ME.alarm?(ME.alarms&&ME.alarms.length?'<ul class="al">'+ME.alarms.map(function(a){ return '<li><b>'+esc(when(a.at))+'</b><span>'+esc(a.t)+'</span></li>'; }).join("")+'</ul>':'<p>앞으로 2일 안에 보낼 알림이 없어요. coverfo 를 한 번 열면 홈의 일정 알림이 여기로 맞춰져요.</p>'):'<p>일정 알림이 꺼져 있어요.</p>')
        +'<label class="sw"><input type="checkbox" id="alarm"'+(ME.alarm?' checked':'')+'> 일정 알림을 텔레그램으로 받기</label></div>'
@@ -95,7 +96,7 @@ h1{margin:4px 2px 10px;font-size:20px}
     H.push({role:"user",content:t}); busy=true; $("q").value=""; draw();
     api({op:"app_chat",text:t,history:hist}).then(function(j){
       busy=false;
-      if(j&&j.ok&&j.text){ H.push({role:"assistant",content:j.text,cost:j.cost}); if(H.length>20) H=H.slice(-20); try{ W&&W.HapticFeedback&&W.HapticFeedback.notificationOccurred("success"); }catch(e){} }
+      if(j&&j.ok&&j.text){ H.push({role:"assistant",content:j.text,cost:j.cost,note:j.note}); if(H.length>20) H=H.slice(-20); try{ W&&W.HapticFeedback&&W.HapticFeedback.notificationOccurred("success"); }catch(e){} }
       else { ME.chatErr=(j&&j.error)||"답을 받지 못했어요"; H.pop(); $("q")&&($("q").value=t); }
       draw(); if(!(j&&j.ok)&&$("q")) $("q").value=t;
     });

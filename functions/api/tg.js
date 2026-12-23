@@ -1,4 +1,4 @@
-// functions/api/tg.js — coverfo 📨 텔레그램 연결 · 알림 (v803) · 💬 봇과 대화 (v804) · 📱 미니앱 (v805)
+// functions/api/tg.js — coverfo 📨 텔레그램 연결 · 알림 (v803) · 💬 봇과 대화 (v804) · 📱 미니앱 (v805) · 🔌 날씨·환율·검색 연결 (v806)
 // © 2026 coverfo All Rights Reserved
 //
 // 하는 일
@@ -16,6 +16,12 @@
 //     로그인은 텔레그램이 준 initData 를 봇 토큰으로 서명 확인(24시간 안) → 연결한 사람(cf_tg.chat_id = 텔레그램 사용자 id)만
 //     💬 포도야 묻기(앞 대화 6개까지 화면이 보냄 · 서버 저장 안 함) · ⏰ 보낼 일정 알림 보기 · 알림 켜기/끄기 · coverfo 웹 열기
 //     텔레그램 규칙(디지털 상품은 Telegram Stars 로만 판매)에 맞게 미니앱·봇 안에서는 크레딧을 팔거나 충전 화면으로 보내지 않음
+//   · v806 🔌 봇·미니앱 대화에 연결 (AI 가 혼자 모르는 "지금" 정보)
+//     🌤 날씨: 기상청 단기예보(tour.js 와 같은 것) — 지역 이름 또는 텔레그램 📎 위치 · 지역이 없으면 되물음 · 무료(AI 안 씀)
+//     💱 환율: 유럽중앙은행 기준환율(Frankfurter · fx.js 와 같은 곳) — 금액·통화를 코드로 계산 · 무료(AI 안 씀)
+//     🔎 웹 검색: 최신 정보가 필요해 보이면 Brave 검색(채팅과 같은 BRAVE_API_KEY) 결과 5개를 AI 에 주고, 쓴 결과는 출처 링크로 붙임
+//     💸 AI 가 실제로 답하지 못하고 안내만 하면([NOANSWER]) 크레딧을 돌려줌 → "0크레딧" 표시
+//     구글·카카오 장소 정보는 텔레그램으로 넘기지 않음 (연결하지 않음)
 //
 // 환경변수 (Cloudflare Pages → 설정 → 변수)
 //   TG_BOT_TOKEN  @BotFather 가 준 토큰 (비밀)
@@ -33,7 +39,7 @@
 //   { op:'send', text }             → { ok, sent }
 //   { op:'file', name, b64 }        → { ok, sent }       (워드 .docx · 3MB 까지)
 // POST /api/tg   { tgInit, op:'app_me' }                     → { ok, linked, alarm, chatCost, alarms:[{at,t}] }   (v805 미니앱 · initData)
-//                { tgInit, op:'app_chat', text, history }   → { ok, text, cost } | { error, credit }
+//                { tgInit, op:'app_chat', text, history }   → { ok, text, cost, note } | { error, credit }
 //                { tgInit, op:'app_alarm', on }              → { ok, alarm }
 // POST /api/tg   (텔레그램 웹훅 · X-Telegram-Bot-Api-Secret-Token = TG_SECRET)
 // GET  /api/tg?op=due    (헤더 x-tg-key: TG_SECRET) → { ok, sent }
@@ -41,6 +47,7 @@
 // GET  /api/tg                                       → { ok, ready }
 
 import { aiText } from './ai-router.js';   // v804 💬 봇 대화 (AI 라우터 · 한 AI 가 실패하면 다음 AI)
+import { tourWhere, tourCenter, tourWeather } from './tour.js';   // v806 🌤 기상청 단기예보
 
 const AHEAD = 50 * 3600e3;
 const MAXQ = 40;
@@ -179,7 +186,7 @@ async function onHook(env, up, origin) {
     return tg(env, 'sendMessage', { chat_id: chat, text: '📱 아래 단추를 누르면 텔레그램 안에서 coverfo 미니앱이 열려요.', reply_markup: { inline_keyboard: [[{ text: '📱 coverfo 미니앱 열기', web_app: { url: origin + '/tg/app/' } }]] } });
   }
   if (/^\/help(?:@\w+)?$/.test(text)) {
-    return say(env, chat, '💬 포도야에게 궁금한 걸 글로 보내 주세요. 답 1번에 ' + chatCost(env) + '크레딧이 들고, 답을 못 만들면 돌려드려요.\n· 이어서 물으려면 포도야의 답을 길게 눌러 [답장]으로 보내세요\n· 대화 내용은 저장하지 않아요\n· 예약·결제는 직접 하셔야 해요 (포도야가 대신 하지 않아요)\n· 📱 미니앱: 아래 [coverfo] 단추 또는 /app\n· 연결 끊기: /stop');
+    return say(env, chat, '💬 포도야에게 궁금한 걸 글로 보내 주세요. 답 1번에 ' + chatCost(env) + '크레딧이 들고, 답을 못 만들면 돌려드려요.\n· 이어서 물으려면 포도야의 답을 길게 눌러 [답장]으로 보내세요\n· 대화 내용은 저장하지 않아요\n· 예약·결제는 직접 하셔야 해요 (포도야가 대신 하지 않아요)\n· 🌤 날씨(예: 내일 부산 날씨)·💱 환율(예: 100달러 얼마)은 무료 · 📎 위치를 보내면 그곳 날씨\n· 최신 정보는 웹 검색해서 출처와 함께 답해요 · 답을 못 하면 크레딧을 받지 않아요\n· 📱 미니앱: 아래 [coverfo] 단추 또는 /app\n· 연결 끊기: /stop');
   }
   return chatReply(env, c, m, chat, text);   /* v804 💬 */
 }
@@ -193,40 +200,162 @@ const CHAT_SYS = [
   '- 예약·결제·주문·전화·송금은 네가 할 수 없어. 했다고 말하지 말고, 사용자가 coverfo.com 이나 해당 사이트에서 직접 하도록 안내해.',
   '- 장소를 물으면 일반적인 안내만 하고, 정확한 장소·지도·길안내는 coverfo.com 에서 찾아보라고 해.',
   '- 의료·법률·투자는 일반 정보만 주고 전문가 확인을 권해. 위험하거나 불법인 부탁은 정중히 거절해.',
+  '- 질문에 실제로 답하지 못하고 "확인이 필요해요"·"다른 곳에서 보세요" 같은 안내만 하게 되면, 답 맨 앞에 [NOANSWER] 를 꼭 붙여. (그러면 크레딧을 받지 않아)',
 ].join('\n');
 function chatCost(env) { const n = parseInt(env.TG_CHAT_COST, 10); return n > 0 ? n : 1; }
 async function chatReply(env, c, m, chat, text) {
   const a = await q(c, 'GET', 'cf_tg?select=user_id&chat_id=eq.' + chat);
   const uid = Array.isArray(a) && a[0] ? a[0].user_id : '';
   if (!uid) return say(env, chat, '먼저 coverfo 와 연결해 주세요: coverfo.com → 설정 → 📨 텔레그램 연결 → [텔레그램 연결하기]');
-  if (!text) return say(env, chat, '지금은 글자만 알아들어요. 사진·음성은 coverfo.com 에서 써 주세요.');
+  const L = m.location, loc = L && isFinite(+L.latitude) && isFinite(+L.longitude) ? { y: +L.latitude, x: +L.longitude } : null;   /* v806 📎 위치 → 날씨 (저장 안 함) */
+  if (!text && !loc) return say(env, chat, '지금은 글자와 📎 위치(날씨용)만 알아들어요. 사진·음성은 coverfo.com 에서 써 주세요.');
   if (text.startsWith('/')) return say(env, chat, '모르는 명령이에요. 도움말은 /help 예요.');
   if (text.length > 1500) return say(env, chat, '글이 너무 길어요. 1,500자 안으로 줄여서 보내 주세요.');
   if (/(?:\d[ -]?){13,19}/.test(text)) return say(env, chat, '카드·계좌 번호 같은 긴 숫자는 보내지 마세요. 그 부분을 빼고 다시 보내 주세요.');
   const rp = m.reply_to_message;
   const history = rp && rp.from && rp.from.is_bot && rp.text ? [{ role: 'assistant', content: String(rp.text).slice(0, 1500) }] : [];
   await tg(env, 'sendChatAction', { chat_id: chat, action: 'typing' });
-  const a2 = await ask(env, uid, text, history);
+  const a2 = await smart(env, uid, text, history, loc);
   if (a2.err) return say(env, chat, a2.err);
-  const sent = await tg(env, 'sendMessage', { chat_id: chat, text: a2.text + '\n\n· ' + a2.cost + '크레딧', disable_web_page_preview: true, reply_to_message_id: m.message_id });
-  if (!(sent && sent.ok)) { await refund(env, a2.job); return null; }
-  await doneJob(env, a2.job);
+  const sent = await tg(env, 'sendMessage', { chat_id: chat, text: a2.text + '\n\n· ' + a2.note, disable_web_page_preview: true, reply_to_message_id: m.message_id });
+  if (!(sent && sent.ok)) { if (a2.job != null) await refund(env, a2.job); return null; }
+  if (a2.job != null) await doneJob(env, a2.job);
   return sent;
 }
 
-/* 포도야에게 묻기 (봇·미니앱 같이 씀) — 크레딧 차감 → AI → 실패하면 돌려줌. 성공하면 { text, cost, job } (doneJob 은 부른 쪽이) */
+/* ── v806 🔌 똑똑한 답: 날씨(무료) → 환율(무료) → AI(+웹 검색) ──
+   돌려줌 { text, note, cost, job? } 또는 { err, credit? } — job 이 있으면 부른 쪽이 보낸 뒤 doneJob / 못 보내면 refund */
+async function smart(env, uid, text, history, loc) {
+  if (loc) return wxAnswer(env, null, loc, text);
+  if (isWx(text)) { const w = await wxAnswer(env, wxPlace(text), null, text); if (w) return w; }
+  if (isFx(text)) { const f = await fxAnswer(text); if (f) return f; }
+  return ask(env, uid, text, history);
+}
+
+/* 🌤 날씨 */
+const WX_CITY = ['서울', '부산', '대구', '인천', '광주', '대전', '울산', '세종', '제주', '서귀포', '수원', '성남', '고양', '용인', '부천', '안산', '안양', '화성', '평택', '의정부', '파주', '김포', '남양주', '청주', '충주', '천안', '아산', '전주', '군산', '익산', '목포', '여수', '순천', '광양', '포항', '경주', '구미', '안동', '김천', '창원', '김해', '진주', '통영', '거제', '양산', '사천', '남해', '춘천', '원주', '강릉', '속초', '양양', '동해', '삼척', '평창', '태백', '홍천', '가평', '단양', '보령', '태안', '공주', '부여', '여주', '이천', '울릉', '독도', '해운대', '경기', '강원', '충북', '충남', '전북', '전남', '경북', '경남'];
+function isWx(t) { return /날씨|기온|일기\s*예보|예보|비\s*(가\s*)?(와|오|올|내리)|눈\s*(이\s*)?(와|오|올|내리)|우산|weather|forecast/i.test(t); }
+function wxPlace(t) {
+  const x = String(t || '');
+  for (const c of WX_CITY) if (x.includes(c)) return c === '해운대' ? '부산 해운대' : c;
+  const stop = /^(오늘|내일|모레|글피|이번|주말|다음|주|지금|현재|날씨|기온|일기|예보|일기예보|어때|어때요|어떄|어떤가요|어떨까|알려|알려줘|알려줘요|좀|비|눈|와|와요|오나|오나요|올까|올까요|내려|내리나|우산|챙겨|챙겨야|필요|해|해요|줘|요|돼|될까|많이|추워|더워|춥|덥|나|니|까)$/;
+  const toks = x.replace(/[?!.,~]/g, ' ').split(/\s+/).map((w) => w.replace(/(의|은|는|에|에서|도|이|가|쪽|쪽은|쪽에)$/, '')).filter((w) => /[가-힣]{2,}/.test(w) && !stop.test(w));
+  return toks.slice(0, 2).join(' ');
+}
+const SKY = { 1: '맑음', 3: '구름 많음', 4: '흐림' }, PTY = { 1: '비', 2: '비 또는 눈', 3: '눈', 4: '소나기' };
+function kstYmd(off) { const d = new Date(Date.now() + 9 * 3600e3 + (off || 0) * 864e5); return d.toISOString().slice(0, 10).replace(/-/g, ''); }
+function dLabel(d) {
+  const t = { [kstYmd(0)]: '오늘', [kstYmd(1)]: '내일', [kstYmd(2)]: '모레' }[d] || '';
+  const dt = new Date(Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8)));
+  return (t ? t + ' ' : '') + (+d.slice(4, 6)) + '/' + (+d.slice(6, 8)) + '(' + '일월화수목금토'[dt.getUTCDay()] + ')';
+}
+async function wxAnswer(env, place, loc, text) {
+  const link = 'https://www.weather.go.kr/w/index.do';
+  if (!loc && !place) return { text: '어느 지역 날씨를 알려 드릴까요?\n예) "내일 부산 날씨" · "제주 주말 비 와?"\n📎 → 위치를 보내면 지금 계신 곳 날씨를 알려 드려요.', note: '무료', cost: 0 };
+  let c = loc, label = loc ? '보내 주신 위치' : place;
+  if (!c) {
+    try { const g = await tourWhere(env, place); if (g) { c = await tourCenter(env, g); label = g.label || place; } } catch {}
+  }
+  if (!c) return { text: '「' + place + '」 날씨를 찾지 못했어요. 시·군 이름으로 다시 물어봐 주세요. (예: 강릉 날씨)\n한국 밖은 아직 기상청 날씨를 알려 드릴 수 없어요.', note: '무료', cost: 0 };
+  let w = null;
+  try { w = await tourWeather(env, c); } catch {}
+  if (!w || w.err || !Array.isArray(w.days) || !w.days.length) {
+    return { text: loc ? '이 위치의 기상청 예보를 받지 못했어요. 한국 안 위치만 알려 드릴 수 있어요.' : '지금 기상청 예보를 받지 못했어요. 잠시 뒤 다시 물어봐 주세요.\n기상청: ' + link, note: '무료', cost: 0 };
+  }
+  const want = /모레/.test(text) ? kstYmd(2) : /내일/.test(text) ? kstYmd(1) : /오늘|지금/.test(text) ? kstYmd(0) : '';
+  let days = w.days.filter((d) => d.d >= kstYmd(0));
+  if (want) { const one = days.filter((d) => d.d === want); if (one.length) days = one; }
+  days = days.slice(0, 3);
+  const lines = days.map((d) => '· ' + dLabel(d.d) + ': ' + (d.pty ? PTY[d.pty] || '비' : SKY[d.sky] || '맑음') + ' · ' + d.lo + '~' + d.hi + '℃ · 비 올 확률 ' + (d.pop || 0) + '%');
+  const wet = days.find((d) => d.pty || d.pop >= 60);
+  let now = '';
+  if (!want || want === kstYmd(0)) {
+    const H = Array.isArray(w.hours) ? w.hours : [], kh = new Date(Date.now() + 9 * 3600e3).getUTCHours();
+    const h = H.find((x) => x.d === kstYmd(0) && +x.h >= kh) || null;
+    if (h && h.tmp != null) now = '지금 무렵(' + h.h + '시) ' + Math.round(h.tmp) + '℃\n';
+  }
+  return {
+    text: '🌤 ' + label + ' 날씨\n' + now + lines.join('\n') + (wet ? '\n☂️ ' + dLabel(wet.d).split(' ')[0] + ' 비·눈 소식이 있어요. 우산을 챙기세요.' : '') + '\n\n출처: 기상청 단기예보 (' + link + ')',
+    note: '무료 · 기상청', cost: 0,
+  };
+}
+
+/* 💱 환율 */
+const CUR = [
+  ['HKD', /홍콩\s*달러|HKD/i], ['SGD', /싱가포르\s*달러|싱가폴\s*달러|SGD/i], ['AUD', /호주\s*달러|AUD/i], ['CAD', /캐나다\s*달러|CAD/i], ['NZD', /뉴질랜드\s*달러|NZD/i],
+  ['USD', /미국\s*달러|달러|USD|US\$|\$/i], ['JPY', /엔화|\d\s*엔|JPY|円|¥/i], ['EUR', /유로|EUR|€/i], ['CNY', /위안|CNY|人民币/i], ['THB', /바트|THB|฿/i],
+  ['GBP', /파운드|GBP|£/i], ['PHP', /필리핀\s*페소|PHP/i], ['MXN', /멕시코\s*페소|MXN/i], ['IDR', /루피아|IDR/i], ['INR', /루피|INR/i], ['MYR', /링깃|MYR/i],
+  ['CHF', /스위스\s*프랑|CHF/i], ['TRY', /리라|TRY/i], ['BRL', /헤알|BRL/i],
+];
+const CUR_KO = { USD: '달러', JPY: '엔', EUR: '유로', CNY: '위안', THB: '바트', GBP: '파운드', HKD: '홍콩달러', SGD: '싱가포르달러', AUD: '호주달러', CAD: '캐나다달러', NZD: '뉴질랜드달러', PHP: '필리핀페소', MXN: '멕시코페소', IDR: '루피아', INR: '루피', MYR: '링깃', CHF: '스위스프랑', TRY: '리라', BRL: '헤알' };
+function curOf(t) { for (const [k, re] of CUR) if (re.test(t)) return k; return ''; }
+function isFx(t) { return !!curOf(t) && (/환율|얼마|원화|원으로|원이면|몇\s*원|환전|바꾸|계산/.test(t) || (t.length <= 16 && /\d/.test(t))); }
+function numOf(s) { const m = /(\d[\d,]*(?:\.\d+)?)\s*(만|천)?/.exec(s); if (!m) return 0; return parseFloat(m[1].replace(/,/g, '')) * (m[2] === '만' ? 1e4 : m[2] === '천' ? 1e3 : 1); }
+const won = (n) => Math.round(n).toLocaleString('ko-KR');
+async function fxAnswer(text) {
+  const cur = curOf(text);
+  if (!cur) return null;
+  let rate = 0, date = '';
+  try {
+    const r = await fetch('https://api.frankfurter.dev/v1/latest?base=' + cur + '&symbols=KRW', { headers: { Accept: 'application/json' } });
+    if (r.ok) { const j = await r.json(); rate = Number(j && j.rates && j.rates.KRW) || 0; date = String((j && j.date) || ''); }
+  } catch {}
+  if (!(rate > 0)) return { text: '지금 환율을 받지 못했어요. 잠시 뒤 다시 물어봐 주세요.', note: '무료', cost: 0 };
+  const ko = CUR_KO[cur] || cur, unit = cur === 'JPY' || cur === 'IDR' ? 100 : 1;
+  const wonM = /(\d[\d,]*(?:\.\d+)?)\s*(만|천)?\s*원/.exec(text);
+  const curNum = text.replace(wonM ? wonM[0] : '\u0000', ' ');
+  const a = numOf(curNum.replace(/20\d\d년/g, ' '));
+  let line;
+  if (wonM && !a) { const w = numOf(wonM[0]); line = won(w) + '원 ≈ ' + (w / rate).toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + ko; }
+  else if (a) line = a.toLocaleString('ko-KR') + ko + ' ≈ ' + won(a * rate) + '원';
+  else line = unit + ko + ' = ' + (rate * unit).toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + '원';
+  return {
+    text: '💱 ' + line + '\n(기준: ' + unit + ko + ' = ' + (rate * unit).toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + '원)\n\n유럽중앙은행 기준환율' + (date ? ' · ' + date : '') + '\n은행·카드가 실제로 적용하는 환율·수수료와는 달라요.',
+    note: '무료 · 환율', cost: 0,
+  };
+}
+
+/* 🔎 웹 검색 (Brave · 채팅과 같은 키) — 최신 정보가 필요해 보일 때만 */
+function needSearch(t) { return /오늘|어제|이번|요즘|최근|최신|지금|현재|뉴스|속보|가격|얼마|시세|주가|영업|휴무|운영\s*시간|몇\s*시|언제|개봉|발표|출시|결과|순위|우승|경기|선거|누가|누구|대표|장관|대통령|20\d\d|어디서|판매|재고|오픈|폐업|행사|축제|공연|latest|news|today|price|who is|when/i.test(t); }
+async function webSearch(env, qy) {
+  const key = env.BRAVE_API_KEY;
+  if (!key) return [];
+  const ko = /[가-힣]/.test(qy);
+  const p = new URLSearchParams({ q: qy.slice(0, 200), count: '5', search_lang: ko ? 'ko' : 'en', country: ko ? 'KR' : 'US', safesearch: 'moderate', text_decorations: 'false' });
+  try {
+    const r = await fetch('https://api.search.brave.com/res/v1/web/search?' + p, { headers: { Accept: 'application/json', 'X-Subscription-Token': key }, signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return [];
+    const d = await r.json();
+    return ((d && d.web && d.web.results) || []).slice(0, 5).map((x) => ({ title: clean(x.title, 120), url: String(x.url || ''), desc: clean(String(x.description || '').replace(/<[^>]+>/g, ''), 300), age: clean(x.age, 40) })).filter((x) => /^https?:\/\//.test(x.url));
+  } catch { return []; }
+}
+
+/* 포도야에게 묻기 (봇·미니앱) — 크레딧 차감 → (검색) → AI → 실패하면 돌려줌 · [NOANSWER] 면 돌려주고 0크레딧 */
 async function ask(env, uid, text, history) {
   const cost = chatCost(env);
   let job = null;
   try { job = await spend(env, uid, cost, 'telegram chat'); } catch { return { err: '크레딧을 확인하지 못했어요. 잠시 뒤 다시 보내 주세요.' }; }
   if (job === false) return { err: '크레딧이 부족해요. (텔레그램 안에서는 크레딧을 충전할 수 없어요)', credit: true };
+  const R = needSearch(text) ? await webSearch(env, text) : [];
+  let sys = CHAT_SYS;
+  if (R.length) {
+    sys += '\n\n[웹 검색 결과 — 오늘 ' + new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10) + ']\n' + R.map((x, i) => '[' + (i + 1) + '] ' + x.title + (x.age ? ' (' + x.age + ')' : '') + '\n' + x.desc).join('\n')
+      + '\n\n- 최신 정보는 위 검색 결과에 있는 것만 근거로 답하고, 쓴 결과 번호를 문장 끝에 [1] 처럼 붙여. 결과에 없으면 지어내지 마.';
+  }
   let out = '';
   try {
-    const r = await aiText(env, 'chat', { system: CHAT_SYS, user: text, history: history || [], maxTokens: 700, timeout: 13000 });
-    out = String(r.text || '').replace(/\*\*/g, '').replace(/^#+\s*/gm, '').trim().slice(0, 3800);
+    const r = await aiText(env, 'chat', { system: sys, user: text, history: history || [], maxTokens: 700, timeout: 13000 });
+    out = String(r.text || '').replace(/\*\*/g, '').replace(/^#+\s*/gm, '').trim().slice(0, 3500);
   } catch {}
   if (!out) { await refund(env, job); return { err: '지금 답을 만들지 못했어요. 크레딧은 돌려드렸어요. 잠시 뒤 다시 보내 주세요.' }; }
-  return { text: out, cost, job };
+  if (/^\s*\[NOANSWER\]/i.test(out) || /\[NOANSWER\]/i.test(out.slice(0, 40))) {
+    await refund(env, job);
+    return { text: out.replace(/\[NOANSWER\]\s*/gi, '').trim() || '이 질문에는 답을 드리지 못했어요.', note: '0크레딧 (답을 못 드려서 받지 않았어요)', cost: 0 };
+  }
+  out = out.replace(/\[NOANSWER\]\s*/gi, '');
+  const used = [...new Set([...out.matchAll(/\[(\d)\]/g)].map((x) => +x[1]).filter((n) => n >= 1 && n <= R.length))].sort();
+  if (used.length) out += '\n\n출처:\n' + used.map((n) => '[' + n + '] ' + R[n - 1].url).join('\n');
+  return { text: out, note: cost + '크레딧' + (used.length ? ' · 웹 검색' : ''), cost, job };
 }
 
 /* ── v805 📱 미니앱 — initData 확인 → 연결한 사람만 ── */
@@ -256,10 +385,10 @@ async function miniApp(env, c, b) {
     const history = (Array.isArray(b.history) ? b.history : []).slice(-6)
       .map((h) => ({ role: h && h.role === 'assistant' ? 'assistant' : 'user', content: String((h && h.content) || '').slice(0, 1500) }))
       .filter((h) => h.content);
-    const r = await ask(env, me.user_id, text, history);
+    const r = await smart(env, me.user_id, text, history, null);   /* v806 날씨·환율(무료) → AI(+웹 검색) */
     if (r.err) return { error: r.err, credit: !!r.credit };
-    await doneJob(env, r.job);
-    return { ok: true, text: r.text, cost: r.cost };
+    if (r.job != null) await doneJob(env, r.job);
+    return { ok: true, text: r.text, cost: r.cost, note: r.note };
   }
   return { error: '알 수 없는 요청입니다' };
 }
