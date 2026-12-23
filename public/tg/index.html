@@ -10,7 +10,8 @@
      /api/tg 로 내 coverfo 계정 ↔ 내 텔레그램(coverfo 봇 대화방)을 연결 · 일정 알림 켜기·끄기 · 시험 · 연결 끊기
      · 일정 알림: 홈의 내 일정(앞으로 2일 · 알림 켠 것)을 서버에 맞춰 두면, 시각에 텔레그램으로 와요 · 보낸 알림은 바로 지워요
      · 나에게만 보내요 (남에게 보내지 않음) · 대화 내용은 저장하지 않아요 · 탈퇴하면 자동으로 지워져요
-     · localStorage cf_tg_on = "1" (연결 + 일정 알림 켬) → 홈이 일정을 바꿀 때마다 /api/tg sync -->
+     · localStorage cf_tg_on = "1" (연결 + 일정 알림 켬) → 홈이 일정을 바꿀 때마다 /api/tg sync
+     · v804 💬 봇과 대화: 연결한 뒤 봇에게 글을 보내면 포도야가 답해요 (답 1번 chatCost 크레딧 · 대화 저장 안 함) -->
 <style>
 :root{--ink:#241A45;--mu:#61587F;--mu2:#8C82AD;--ln:#ECE6F8;--bg:#F7F4FF;--pu:#6C4DFF;--tg:#2AABEE}
 *{box-sizing:border-box}
@@ -55,7 +56,7 @@ ol.how{margin:6px 0 0;padding-left:20px;font-size:13.5px;color:var(--mu);line-he
 <script>
 (function(){
   var $=function(id){ return document.getElementById(id); };
-  var ST=null, poll=0, pollN=0, LINK="", LINKAT=0;   /* 연결 주소는 미리 받아 두고 <a> 로 엶 (누르는 순간 바로 열려야 팝업이 막히지 않음) */
+  var ST=null, poll=0, pollN=0, LINK="", LINKAT=0, BOT="";   /* 연결 주소는 미리 받아 두고 <a> 로 엶 (누르는 순간 바로 열려야 팝업이 막히지 않음) */
   function toast(m){ var t=$("toast"); t.textContent=m; t.classList.add("on"); clearTimeout(toast.t); toast.t=setTimeout(function(){ t.classList.remove("on"); },2600); }
   function err(m){ var e=$("err"); e.textContent=m||""; e.classList.toggle("on",!!m); }
   function esc(t){ return String(t==null?"":t).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
@@ -83,7 +84,7 @@ ol.how{margin:6px 0 0;padding-left:20px;font-size:13.5px;color:var(--mu);line-he
     else if(ST.ready===false){ h='<div class="card"><h2>아직 준비 중이에요</h2><p>텔레그램 봇 설정이 아직 없어요. 조금 뒤에 다시 열어 주세요.</p></div>'; }
     else if(!ST.linked){
       h='<div class="card"><h2>내 텔레그램으로 받기 <span class="st no">연결 안 됨</span></h2>'
-       +'<p>연결하면 coverfo 를 닫아 두어도 <b>일정 알림</b>이 텔레그램으로 오고, 문서 만들기의 <b>📨 내 텔레그램으로</b>를 누르면 워드 파일이 바로 와요.</p>'
+       +'<p>연결하면 coverfo 를 닫아 두어도 <b>일정 알림</b>이 텔레그램으로 오고, 문서 만들기의 <b>📨 내 텔레그램으로</b>를 누르면 워드 파일이 바로 와요. 봇에게 글을 쓰면 <b>포도야가 답</b>해요.</p>'
        +'<ol class="how"><li>아래 단추를 누르면 텔레그램의 coverfo 봇이 열려요</li><li>봇 화면 아래 <b>시작(START)</b>을 눌러요</li><li>이 화면으로 돌아오면 연결돼 있어요</li></ol>'
        +(LINK?'<a class="big" id="link" href="'+esc(LINK)+'" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">📨 텔레그램 연결하기</a>':'<button type="button" class="big" id="link" disabled>📨 연결 준비 중…</button>')
        +(poll?'<p style="margin:10px 0 0;font-size:13px">⏳ 텔레그램에서 시작을 누르길 기다리는 중… (코드는 15분 동안 써요)</p>':'')
@@ -91,16 +92,19 @@ ol.how{margin:6px 0 0;padding-left:20px;font-size:13.5px;color:var(--mu);line-he
     } else {
       h='<div class="card"><h2>내 텔레그램 <span class="st">연결됨</span></h2>'
        +'<label class="sw"><input type="checkbox" id="alarm"'+(ST.alarm?' checked':'')+'><span>⏰ 일정 알림 받기<small>홈 일정에 정한 알림 시각에 텔레그램으로 와요 (앞으로 2일)</small></span></label>'
+       +'<div class="sw" style="cursor:default"><span style="font-size:20px">💬</span><span>봇에게 글을 쓰면 포도야가 답해요<small>답 1번 '+esc(ST.chatCost||1)+'크레딧 · 답을 못 만들면 돌려드려요 · 대화는 저장하지 않아요 · 이어 물으려면 포도야의 답에 [답장]</small></span></div>'
+       +'<a class="big" href="https://t.me/" id="openBot" target="_blank" rel="noopener" style="text-decoration:none;text-align:center;display:'+(BOT?'block':'none')+'">💬 텔레그램에서 포도야와 대화하기</a>'
        +'<button type="button" class="big sub" id="test">✅ 시험 알림 보내기</button>'
        +'<button type="button" class="big line" id="off">연결 끊기</button></div>';
     }
     $("box").innerHTML=h;
+    var ob=$("openBot"); if(ob&&BOT) ob.href=BOT;
   }
   function load(){
     return api({op:"status"}).then(function(j){
       if(j&&j.login){ ST={login:true}; }
       else if(j&&j.ready===false){ ST={ready:false}; }
-      else if(j&&j.ok){ ST={ready:true,linked:!!j.linked,alarm:!!j.alarm}; err(""); }
+      else if(j&&j.ok){ ST={ready:true,linked:!!j.linked,alarm:!!j.alarm,chatCost:j.chatCost}; if(/^https:\/\/t\.me\/\w+$/.test(j.bot||"")) BOT=j.bot; err(""); }
       else { err((j&&j.error)||"불러오지 못했어요"); if(!ST) ST={ready:true,linked:false}; }
       if(ST.linked&&poll){ clearInterval(poll); poll=0; toast("✅ 텔레그램과 연결됐어요"); }
       flag();
@@ -109,10 +113,12 @@ ol.how{margin:6px 0 0;padding-left:20px;font-size:13.5px;color:var(--mu);line-he
     });
   }
   function getLink(){
-    return api({op:"link"}).then(function(j){ if(j&&j.url){ LINK=j.url; LINKAT=Date.now(); } else err((j&&j.error)||"연결 주소를 만들지 못했어요"); draw(); });
+    return api({op:"link"}).then(function(j){ if(j&&j.url){ LINK=j.url; LINKAT=Date.now(); try{ BOT=j.url.split("?")[0]; localStorage.setItem("cf_tg_bot",BOT); }catch(e){} } else err((j&&j.error)||"연결 주소를 만들지 못했어요"); draw(); });
   }
   function startPoll(){ if(poll) clearInterval(poll); pollN=0; poll=setInterval(function(){ if(++pollN>60){ clearInterval(poll); poll=0; draw(); return; } if(!document.hidden) load(); },3000); }
   document.addEventListener("click",function(e){
+    var o=e.target.closest&&e.target.closest("a#openBot");
+    if(o){ try{ if(window.CoverfoApp&&typeof window.CoverfoApp.openTab==="function"){ e.preventDefault(); window.CoverfoApp.openTab(o.href); } }catch(x){} return; }
     var a=e.target.closest&&e.target.closest("a#link");
     if(a){   /* 소리 앱은 크롬 탭으로 · 그 밖은 <a target=_blank> 그대로 */
       try{ if(window.CoverfoApp&&typeof window.CoverfoApp.openTab==="function"){ e.preventDefault(); window.CoverfoApp.openTab(a.href); } }catch(x){}
@@ -129,6 +135,7 @@ ol.how{margin:6px 0 0;padding-left:20px;font-size:13.5px;color:var(--mu);line-he
     }
   });
   document.addEventListener("visibilitychange",function(){ if(!document.hidden&&ST&&!ST.login) load(); });
+  try{ BOT=localStorage.getItem("cf_tg_bot")||""; if(!/^https:\/\/t\.me\/\w+$/.test(BOT)) BOT=""; }catch(e){}
   load();
 })();
 </script>
