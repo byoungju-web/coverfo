@@ -17,7 +17,7 @@
 // · 저장하지 않는 것: 건강·병명·약, 긴 숫자(전화·카드·계좌처럼 보이는 것), 비밀번호·주민번호, 종교·정치·성생활·범죄(v807).
 // · v807 🌍 처음 쓰는 분은 기억하기가 꺼져 있고(켤 때만 저장), 켤 때 동의를 cf_consent 에 남긴다(표가 없으면 그냥 넘어감). 다른 표(cf_me·cf_remind·cf_share·cf_parcel·cf_trail)는 읽기만 한다.
 
-import { countryOf, geoPack } from './geo-policy.js';   // v807 🌍 동의 기록에 나라·규칙 묶음
+import { countryOf, geoPack, geoRule } from './geo-policy.js';   // v807 🌍 동의 기록에 나라·규칙 묶음 · v808 묶음별 동의 문구 판
 
 const CATS = ['me', 'person', 'place', 'like', 'habit', 'goal', 'work'];   /* v791 🎯 목표 · 💼 업무 칸 */
 const SRCS = ['talk', 'home', 'center', 'book', 'habit', 'tour', 'pa'];   /* v381 tour: 🗺 관광 정보 카드의 ⭐ 저장 · v662 pa: 🤖 포도야 비서 마무리의 [🧠 기억하기] */
@@ -216,7 +216,7 @@ async function setOpt(c, uid, b, cc) {
   if (Object.keys(row).length < 3) throw httpErr(400, '무엇을 바꿀지 알려 주세요');
   await req(c, 'POST', 'cf_memory_set', row, 'resolution=merge-duplicates,return=minimal');
   if (b.on === true) {   /* v807 🌍 기억하기를 켠 동의 기록 (누가·언제·어느 나라·어느 규칙 묶음·문구 판) — 표(sql/cf_consent.sql)가 없으면 넘어감 */
-    await req(c, 'POST', 'cf_consent', { user_id: uid, kind: 'memory', pack: geoPack(cc), country: String(cc || '').slice(0, 2), ver: CONSENT_VER }, 'return=minimal').catch(() => null);
+    await req(c, 'POST', 'cf_consent', { user_id: uid, kind: 'memory', pack: geoPack(cc), country: String(cc || '').slice(0, 2), ver: geoRule(cc).consentVer || CONSENT_VER }, 'return=minimal').catch(() => null);
   }
   const st = await settings(c, uid);
   return { ok: true, on: st.on, nudge: st.nudge };
