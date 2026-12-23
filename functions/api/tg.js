@@ -48,6 +48,7 @@
 
 import { aiText } from './ai-router.js';   // v804 💬 봇 대화 (AI 라우터 · 한 AI 가 실패하면 다음 AI)
 import { tourWhere, tourCenter, tourWeather } from './tour.js';   // v806 🌤 기상청 단기예보
+import { geoStatus, countryOf, GEO_MSG } from './geo-policy.js';   // v807 🌍 지역 제한 (미니앱은 로그인키 없이 와서 여기서 따로 확인)
 
 const AHEAD = 50 * 3600e3;
 const MAXQ = 40;
@@ -87,7 +88,10 @@ export async function onRequestPost(context) {
   if (!c) return json({ error: '서버 설정이 아직 없어요' }, 500);
   let b = {};
   try { b = await req.json(); } catch { return json({ error: '잘못된 요청입니다' }, 400); }
-  if (b && b.tgInit != null) return json(await miniApp(env, c, b));   /* v805 📱 미니앱 — 텔레그램 initData 로 확인 */
+  if (b && b.tgInit != null) {
+    if (geoStatus(countryOf(req)) !== 'ok') return json({ ok: false, geo: true, error: GEO_MSG });   /* v807 🌍 */
+    return json(await miniApp(env, c, b));
+  }   /* v805 📱 미니앱 — 텔레그램 initData 로 확인 */
   const uid = await userId(req, env);
   if (!uid) return json({ error: '로그인이 필요합니다', login: true }, 401);
   const op = String(b.op || '');

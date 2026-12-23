@@ -14,11 +14,15 @@
 //
 //   v381 src "tour": 축제·관광지·캠핑장 카드의 [⭐ 저장] (장소 이름·종류·주소만 · 전화번호는 넣지 않음)
 // · 저장소: Supabase cf_memory · cf_memory_set (sql/cf_memory.sql 1번 실행). 서버(service_role)만 읽고 쓴다.
-// · 저장하지 않는 것: 건강·병명·약, 긴 숫자(전화·카드·계좌처럼 보이는 것), 비밀번호·주민번호. 다른 표(cf_me·cf_remind·cf_share·cf_parcel·cf_trail)는 읽기만 한다.
+// · 저장하지 않는 것: 건강·병명·약, 긴 숫자(전화·카드·계좌처럼 보이는 것), 비밀번호·주민번호, 종교·정치·성생활·범죄(v807).
+// · v807 🌍 처음 쓰는 분은 기억하기가 꺼져 있고(켤 때만 저장), 켤 때 동의를 cf_consent 에 남긴다(표가 없으면 그냥 넘어감). 다른 표(cf_me·cf_remind·cf_share·cf_parcel·cf_trail)는 읽기만 한다.
+
+import { countryOf, geoPack } from './geo-policy.js';   // v807 🌍 동의 기록에 나라·규칙 묶음
 
 const CATS = ['me', 'person', 'place', 'like', 'habit', 'goal', 'work'];   /* v791 🎯 목표 · 💼 업무 칸 */
 const SRCS = ['talk', 'home', 'center', 'book', 'habit', 'tour', 'pa'];   /* v381 tour: 🗺 관광 정보 카드의 ⭐ 저장 · v662 pa: 🤖 포도야 비서 마무리의 [🧠 기억하기] */
 const MAX_ITEMS = 200;
+const CONSENT_VER = '2026-12-23';   /* v807 기억하기 동의 문구 판 (문구를 바꾸면 날짜도 바꿈) */
 const NUDGE_COST = 1;
 
 export async function onRequestPost(context) {
@@ -36,7 +40,7 @@ export async function onRequestPost(context) {
     if (op === 'edit') return json(await edit(c, uid, b));
     if (op === 'forget') return json(await forget(c, uid, b));
     if (op === 'find') return json(await find(c, uid, String(b.q || '')));
-    if (op === 'set') return json(await setOpt(c, uid, b));
+    if (op === 'set') return json(await setOpt(c, uid, b, countryOf(context.request)));
     if (op === 'book') return json(await book(c, uid, b));
     if (op === 'suggest') return json(await suggest(c, uid));
     if (op === 'dismiss') return json(await dismiss(c, uid, b));
@@ -55,6 +59,7 @@ function blockedWhy(t) {
   if (/(?:\d[\s.\-]?){9,}/.test(s)) return '전화·카드·계좌번호처럼 긴 숫자는 기억하지 않아요';
   if (/(비밀\s*번호|비번|패스워드|password|pw\s*[:：]|주민\s*(등록)?\s*번호|여권\s*번호|카드\s*번호|계좌\s*번호|cvc|otp)/i.test(s)) return '비밀번호·주민번호·카드·계좌 정보는 기억하지 않아요';
   if (/(병원|진단|질환|질병|병명|암\s*(이|환자|투병|진단)|당뇨|고혈압|혈압|우울|공황|불안\s*장애|정신과|상담\s*치료|치료\s*중|약\s*(먹|복용|처방)|복용|처방|수술|임신|알레르기|알러지|장애|투병|아토피|천식|갑상선|간염|심장\s*병|ADHD|adhd)/.test(s)) return '건강·병원·약 이야기는 기억하지 않아요';
+  if (/(종교|교회\s*다니|성당\s*다니|절에\s*다니|불교\s*신자|기독교\s*신자|천주교\s*신자|무슬림|지지\s*정당|정당\s*(가입|지지)|투표\s*(했|할|한)\s*(사람|후보)|성\s*생활|성\s*관계|성적\s*(취향|지향)|성\s*정체성|동성애|범죄\s*(기록|경력|이력)|전과|수감|노조\s*(가입|활동)|노동조합\s*(가입|활동))/.test(s)) return '종교·정치·성생활·범죄 같은 민감한 이야기는 기억하지 않아요';   /* v807 🌍 공통 기본 */
   return '';
 }
 function guessCat(t) {
@@ -91,7 +96,10 @@ function score(text, ws) {
 async function settings(c, uid) {
   const r = await req(c, 'GET', 'cf_memory_set?select=*&user_id=eq.' + uid + '&limit=1');
   const row = Array.isArray(r) && r[0] ? r[0] : null;
-  return { on: row ? row.is_on !== false : true, nudge: !!(row && row.nudge), dismissed: (row && Array.isArray(row.dismissed)) ? row.dismissed : [], row };
+  /* v807 🌍 공통 기본: 처음 쓰는 분은 기억하기 꺼짐(켤 때만 저장) · 이미 기억이 있는 분은 지금처럼 켜짐 */
+  let on = row ? row.is_on !== false : false;
+  if (!row) { const a = await req(c, 'GET', 'cf_memory?select=id&user_id=eq.' + uid + '&limit=1').catch(() => null); on = Array.isArray(a) && a.length > 0; }
+  return { on, nudge: !!(row && row.nudge), dismissed: (row && Array.isArray(row.dismissed)) ? row.dismissed : [], row };
 }
 async function items(c, uid, limit) {
   const r = await req(c, 'GET', 'cf_memory?select=id,cat,text,src,key,meta,created_at,updated_at&user_id=eq.' + uid + '&order=updated_at.desc&limit=' + (limit || MAX_ITEMS));
@@ -201,12 +209,15 @@ async function find(c, uid, q) {
   return { ok: true, on: all.on, trail: all.trail.on, items: res };
 }
 
-async function setOpt(c, uid, b) {
+async function setOpt(c, uid, b, cc) {
   const row = { user_id: uid, updated_at: new Date().toISOString() };
   if (typeof b.on === 'boolean') row.is_on = b.on;
   if (typeof b.nudge === 'boolean') row.nudge = b.nudge;
   if (Object.keys(row).length < 3) throw httpErr(400, '무엇을 바꿀지 알려 주세요');
   await req(c, 'POST', 'cf_memory_set', row, 'resolution=merge-duplicates,return=minimal');
+  if (b.on === true) {   /* v807 🌍 기억하기를 켠 동의 기록 (누가·언제·어느 나라·어느 규칙 묶음·문구 판) — 표(sql/cf_consent.sql)가 없으면 넘어감 */
+    await req(c, 'POST', 'cf_consent', { user_id: uid, kind: 'memory', pack: geoPack(cc), country: String(cc || '').slice(0, 2), ver: CONSENT_VER }, 'return=minimal').catch(() => null);
+  }
   const st = await settings(c, uid);
   return { ok: true, on: st.on, nudge: st.nudge };
 }
