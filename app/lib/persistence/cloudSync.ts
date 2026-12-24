@@ -1,4 +1,8 @@
 /*
+ * v825 🔒 꺼 둠 — AI 대화는 이 기기(브라우저)에만 저장합니다. 서버(cf_chats)에 올리지도, 받아오지도 않습니다.
+ *   까닭: 서버가 털려도 대화 원문이 새지 않게 (개인정보가 유출돼도 문제없는 범위로). 서버에 남아 있던 사본은 sql/v825_privacy_cleanup.sql 로 지움.
+ *   다시 켜려면 아래 CLOUD_SYNC_OFF 를 false 로 (아래 설명은 켰을 때의 동작).
+ *
  * 대화 목록 기기 간 연동 (데스크탑 ↔ 스마트폰)
  *
  * - 대화는 지금처럼 각 기기의 브라우저 저장소(IndexedDB)에 먼저 저장합니다.
@@ -14,6 +18,7 @@ import { getAll, getNextId, getUrlId, type IChatMetadata } from './db';
 const TABLE = 'cf_chats';
 const PUSH_DELAY_MS = 3000;
 const PENDING_DELETES_KEY = 'cf-cloud-deleted';
+const CLOUD_SYNC_OFF = true; /* v825 서버 연동 끔 */
 
 export interface CloudChatRecord {
   id: string;
@@ -179,7 +184,7 @@ async function pushNow(key: string) {
 export function scheduleCloudPush(db: IDBDatabase, record: CloudChatRecord, delayMs = PUSH_DELAY_MS) {
   const key = record.cloudKey;
 
-  if (!key || typeof window === 'undefined') {
+  if (CLOUD_SYNC_OFF || !key || typeof window === 'undefined') {
     return;
   }
 
@@ -253,7 +258,7 @@ async function flushPendingDeletes(userId: string) {
 
 /** 이 기기에서 대화를 지웠을 때 호출합니다. 다른 기기에서도 지워지게 표시합니다. */
 export function markCloudDeleted(cloudKey: string | undefined) {
-  if (!cloudKey || typeof window === 'undefined') {
+  if (CLOUD_SYNC_OFF || !cloudKey || typeof window === 'undefined') {
     return;
   }
 
@@ -287,7 +292,7 @@ let syncing = false;
  * 이 기기의 목록이 바뀌었으면 true 를 돌려줍니다 (사이드바를 다시 그리는 데 씁니다).
  */
 export async function syncChatsFromCloud(db: IDBDatabase): Promise<boolean> {
-  if (syncing || typeof window === 'undefined') {
+  if (CLOUD_SYNC_OFF || syncing || typeof window === 'undefined') {
     return false;
   }
 

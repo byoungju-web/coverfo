@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#F7F4FF">
 <title>🛡️ 개인정보 보호 센터 · coverfo</title>
-<!-- coverfo 🛡️ 개인정보 보호 센터 — public/privacy-center/index.html (v822 · v823 계정 삭제 창 열기 고침)
+<!-- coverfo 🛡️ 개인정보 보호 센터 — public/privacy-center/index.html (v822 · v823 계정 삭제 창 열기 고침 · v825 대화 기록 안내: 이 폰에만)
      © 2026 coverfo All Rights Reserved
      설정 → 개인정보 처리방침 아래. 내 정보가 어디에 어떻게 쓰이는지 보고, 직접 내려받고 지우는 화면.
        나의 개인정보      : 로그인 정보(이 폰의 로그인 세션) · 화면 언어 · 지금 지역과 적용되는 보호 모드(/api/geo-policy)
@@ -93,9 +93,9 @@ button,input{font:inherit;color:inherit}
   <section class="card"><h2>개인정보 관리</h2>
     <button type="button" class="row" data-go="mem"><span class="ic">🧠</span><span class="t"><b>AI 기억 관리</b><small>기억 확인·수정·삭제 · 켜고 끄기</small></span><span class="ar">›</span></button>
 
-    <button type="button" class="row" data-more="chat" aria-expanded="false"><span class="ic">💬</span><span class="t"><b>대화 기록</b><small>어디에 저장되는지 · 지우는 방법</small></span><span class="ar">›</span></button>
+    <button type="button" class="row" data-more="chat" aria-expanded="false"><span class="ic">💬</span><span class="t"><b>대화 기록</b><small>이 폰에만 저장 · 지우는 방법</small></span><span class="ar">›</span></button>
     <div class="more" id="m-chat"><p id="chatN">이 폰의 대화를 세는 중…</p>
-      <ul><li>대화는 먼저 이 폰(브라우저)에 저장돼요.</li><li>로그인하면 다른 기기에서도 보이도록 서버에도 올라가요.</li><li>대화를 지우면 다른 기기와 서버에서도 내용이 지워져요.</li></ul>
+      <ul><li>AI 대화는 <b>이 폰(브라우저)에만</b> 저장돼요. 서버에는 올리지 않아요.</li><li>그래서 다른 기기에서는 보이지 않아요. 기기마다 따로 남아요.</li><li>채팅방·번역방·World Friend 같은 사람끼리 대화는 서버에 있고 <b>30일이 지나면 자동으로 지워져요</b>.</li></ul>
       <p>지우는 곳: 홈 왼쪽 위 <b>☰ → 내 대화</b>에서 대화마다 지울 수 있어요.</p></div>
 
     <button type="button" class="row" data-more="ai" aria-expanded="false"><span class="ic">🌐</span><span class="t"><b>외부 AI 데이터 전송</b><small>AI 업체와 처리 목적 확인</small></span><span class="ar">›</span></button>

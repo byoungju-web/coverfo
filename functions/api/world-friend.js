@@ -30,6 +30,7 @@ const SAY_TENTHS = 1;         // 번역 한 마디 0.1 크레딧
 const AI_TENTHS = 5;          // AI 도우미 0.5 크레딧
 const AI_IMG_TENTHS = 10;     // AI 도우미가 사진까지 볼 때 1 크레딧
 const IDLE_DAYS = 90;         // 이만큼 아무도 안 쓴 방은 지움
+const MSG_DAYS = 30;          // v825 대화 줄(글 · 사진 · 번역 · AI 답)은 30일이 지나면 지움 — 사진 파일은 SQL 규칙(cf_media_trash)이 함께 지움
 const IMG_MAX = 700000;
 const IMG_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/;
 
@@ -265,6 +266,7 @@ async function sweep(env, c) {
     SWEEP_AT = Date.now();
     await del(c, `cf_wf_rooms?seen_at=lt.${iso(-IDLE_DAYS * 86400)}`);
   } catch { }
+  try { await del(c, `cf_wf_msgs?created_at=lt.${iso(-MSG_DAYS * 86400)}`); } catch { }   /* v825 */
   try { await sweepMediaTrash(env); } catch { }
 }
 
