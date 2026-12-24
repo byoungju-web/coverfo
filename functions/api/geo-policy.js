@@ -32,6 +32,9 @@
 //        ※ v813 바레인은 GEO_BLOCK — 현지 대리인 요구 자료가 있고 국외 이전은 승인 나라만 → 확인 전까지
 //        ※ v813 오만은 GEO_BLOCK — 2026-02-05 완전 시행, 정보보호책임자 의무가 해외 회사에도 적용되는지 확인 전까지
 //        ※ v813 나이지리아는 GEO_BLOCK — '주요 관리자' 등록 기준 확인 전까지 · 케냐는 GEO_BLOCK — 등록 면제 여부 확인 전까지
+//        ※ v814 카자흐스탄은 GEO_BLOCK — 개인정보를 카자흐스탄 안에 저장하라는 규정(해외 회사 적용 여부 불분명) · 스리랑카는 GEO_BLOCK — 2027-01-01 시행, 국외 이전 기준 확인 전
+//        ※ v814 캐나다 퀘벡 주만 GEO_BLOCK ('CA-QC') — Law 25 가 퀘벡 밖으로 넘기기 전 개인정보 영향평가를 요구 → 평가서 만들 때까지. 나머지 캐나다는 공통 기본
+//   mnla ⑨ 몽골 개인정보보호법(국외 이전은 조약 또는 이용자 동의) · 라오스 전자데이터보호법(국외 이전은 동의 + 받는 곳의 보호) — 만 14세 · 국외 이전 동의 (xfer)
 //   base 공통 기본 — 만 14세 · 기억하기 처음 꺼짐
 //
 // POST /api/geo-policy { op:'consent', kind:'xfer' }  (Authorization: Bearer 로그인키) → cf_consent 에 국외 이전 동의 기록 (표가 없으면 그냥 넘어감)
@@ -44,8 +47,8 @@ export const GEO_PAUSE = new Set([
   'GF', 'GP', 'MQ', 'RE', 'YT', 'MF', 'AX',
   'GI', 'IM', 'JE', 'GG',
 ]);
-/* 🚫 가입·로그인 안 됨 — 베트남 · 중국 · 태국(확인 전) · 브라질(ECA Digital 준비 전) · 튀르키예(대리인·VERBIS 등록 전) · 사우디(대리인·SDAIA 등록 전) · 이집트·바레인·오만·나이지리아·케냐(확인·등록 전) · 제재 대상국(내주변과 같은 목록) */
-export const GEO_BLOCK = new Set(['VN', 'CN', 'TH', 'BR', 'TR', 'SA', 'EG', 'BH', 'OM', 'NG', 'KE', 'KP', 'IR', 'SY', 'CU', 'RU', 'BY']);   /* v810 브라질(BR) · v812 튀르키예(TR)·사우디아라비아(SA) · v813 이집트(EG)·바레인(BH)·오만(OM)·나이지리아(NG)·케냐(KE) 추가 */
+/* 🚫 가입·로그인 안 됨 — 베트남 · 중국 · 태국(확인 전) · 브라질(ECA Digital 준비 전) · 튀르키예(대리인·VERBIS 등록 전) · 사우디(대리인·SDAIA 등록 전) · 이집트·바레인·오만·나이지리아·케냐(확인·등록 전) · 카자흐스탄(현지 저장 규정) · 스리랑카(2027-01-01 시행·국외 이전 기준 확인 전) · 캐나다 퀘벡 주(영향평가 전) · 제재 대상국(내주변과 같은 목록) */
+export const GEO_BLOCK = new Set(['VN', 'CN', 'TH', 'BR', 'TR', 'SA', 'EG', 'BH', 'OM', 'NG', 'KE', 'KZ', 'LK', 'CA-QC', 'KP', 'IR', 'SY', 'CU', 'RU', 'BY']);   /* v810 브라질(BR) · v812 튀르키예(TR)·사우디아라비아(SA) · v813 이집트(EG)·바레인(BH)·오만(OM)·나이지리아(NG)·케냐(KE) · v814 카자흐스탄(KZ)·스리랑카(LK)·캐나다 퀘벡 주(CA-QC) 추가 */
 
 export const GEO_MSG = '지금 계신 지역에서는 로그인 기능(AI·저장·결제)을 준비 중이에요. 로그인 없이 보는 정보는 그대로 쓸 수 있어요.';
 
@@ -63,6 +66,7 @@ export const PACKS = {
   sea: { minAge: 14, memDefault: false, consentVer: '2026-12-24', law: 'PDPA (싱가포르·말레이시아) · Data Privacy Act (필리핀)', xfer: true },
   id: { minAge: 14, memDefault: false, consentVer: '2026-12-24', law: 'UU PDP (인도네시아)', xfer: true },
   in: { minAge: 18, memDefault: false, consentVer: '2026-12-24', law: 'DPDP Act 2023 · DPDP Rules 2025 (인도)', xfer: true },
+  mnla: { minAge: 14, memDefault: false, consentVer: '2026-12-24', law: '몽골 개인정보보호법 · 라오스 전자데이터보호법', xfer: true },   /* v814 ⑨ */
   latam: { minAge: 18, memDefault: false, consentVer: '2026-12-24', law: '중남미 각 나라 개인정보보호법 (멕시코 LFPDPPP · 칠레 법 21.719 · 아르헨티나 법 25.326 · 콜롬비아 법 1581 등)', xfer: true },
   base: { minAge: 14, memDefault: false, consentVer: '2026-12-23', law: '' },
 };
@@ -81,11 +85,15 @@ export function geoPack(cc) {
   if (c === 'ID') return 'id';
   if (c === 'IN') return 'in';
   if (LATAM_CC.has(c)) return 'latam';
+  if (c === 'MN' || c === 'LA') return 'mnla';   /* v814 ⑨ 몽골·라오스 */
   return 'base';
 }
 export function geoRule(cc) { return PACKS[geoPack(cc)] || PACKS.base; }
 export function countryOf(request) {
-  return String((request && request.cf && request.cf.country) || '').toUpperCase();
+  const c = String((request && request.cf && request.cf.country) || '').toUpperCase();
+  /* v814 캐나다 퀘벡 주는 'CA-QC' 로 (Cloudflare 가 주 코드를 regionCode 로 알려 줌) — 막기 판정에만 쓰이고, 동의 기록에는 앞 2글자(CA)만 남음 */
+  if (c === 'CA' && String((request && request.cf && request.cf.regionCode) || '').toUpperCase() === 'QC') return 'CA-QC';
+  return c;
 }
 
 export async function onRequestGet({ request }) {
