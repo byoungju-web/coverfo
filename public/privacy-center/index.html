@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#F7F4FF">
 <title>🛡️ 개인정보 보호 센터 · coverfo</title>
-<!-- coverfo 🛡️ 개인정보 보호 센터 — public/privacy-center/index.html (v822)
+<!-- coverfo 🛡️ 개인정보 보호 센터 — public/privacy-center/index.html (v822 · v823 계정 삭제 창 열기 고침)
      © 2026 coverfo All Rights Reserved
      설정 → 개인정보 처리방침 아래. 내 정보가 어디에 어떻게 쓰이는지 보고, 직접 내려받고 지우는 화면.
        나의 개인정보      : 로그인 정보(이 폰의 로그인 세션) · 화면 언어 · 지금 지역과 적용되는 보호 모드(/api/geo-policy)
@@ -247,11 +247,19 @@ function download(){
   },function(e){ DL=false; if(e&&e.login){ msg.textContent=""; needLogin("로그인이 끝났어요. 다시 로그인해 주세요."); return; } msg.textContent="⚠️ "+((e&&e.msg)||"받지 못했어요. 잠시 뒤 다시 해 주세요."); });
 }
 
+/* ── v823 이 화면을 닫은 '뒤에' 다른 창을 연다 ──
+   이 화면(덮개 안 iframe)은 닫히는 순간 통째로 사라져서, 여기서 걸어 둔 '조금 뒤에 열기'가 실행되지 않았다(v822 계정 삭제가 안 열리던 까닭).
+   → 바깥 홈 화면의 cfAfterPageClose 가 덮개를 닫고, 뒤로가기가 끝난 뒤 창을 연다. */
+function closeThen(what,arg){
+  try{ if(P&&P.cfAfterPageClose){ P.cfAfterPageClose(what,arg); return true; } }catch(e){}
+  return false;
+}
+
 /* ── 로그인 (준비 중인 지역에서는 다운로드·삭제만을 위한 로그인) ── */
 function needLogin(m){
   toast(m||"먼저 로그인해 주세요.");
   try{ if(GEO&&GEO.status!=="ok") sessionStorage.setItem("cf_rights","1"); }catch(e){}
-  try{ if(P&&P.cfLoginOpen&&P.cfPageClose){ P.cfPageClose(); setTimeout(function(){ P.cfLoginOpen(); },150); return; } }catch(e){}
+  if(closeThen("login")) return;
 }
 
 document.addEventListener("click",function(e){
@@ -263,11 +271,13 @@ document.addEventListener("click",function(e){
   var pg=b.getAttribute("data-page");
   if(pg){ try{ if(P&&P.cfPageOpen&&P.cfPageOpen(pg)) return; }catch(x){} location.href=pg; return; }
   var dc=b.getAttribute("data-doc");
-  if(dc){ try{ if(P&&P.cfDocOpen&&P.cfPageClose){ P.cfPageClose(); setTimeout(function(){ P.cfDocOpen(dc); },150); return; } }catch(x){} location.href="/privacy"; return; }
+  if(dc){ if(closeThen("doc",dc)) return; location.href="/privacy"; return; }
   var go=b.getAttribute("data-go");
-  if(go==="mem"){ if(GEO&&GEO.status!=="ok"){ toast("지금 계신 지역에서는 서비스 준비 중이에요. 기억은 📥 다운로드나 🚪 계정 삭제로 받거나 지울 수 있어요."); return; } try{ if(P&&P.cfMem&&P.cfPageClose){ P.cfPageClose(); setTimeout(function(){ P.cfMem.open(); },150); return; } }catch(x){} location.href="/"; return; }
+  if(go==="mem"){ if(GEO&&GEO.status!=="ok"){ toast("지금 계신 지역에서는 서비스 준비 중이에요. 기억은 📥 다운로드나 🚪 계정 삭제로 받거나 지울 수 있어요."); return; } if(closeThen("mem")) return; location.href="/"; return; }
   if(go==="dl"){ download(); return; }
-  if(go==="del"){ if(!SES){ needLogin("계정을 지우려면 로그인해 주세요."); return; } try{ if(P&&P.cfDocOpen&&P.cfPageClose){ P.cfPageClose(); setTimeout(function(){ P.cfDocOpen("withdraw"); },150); return; } }catch(x){} location.href="/#withdraw"; return; }
+  if(go==="del"){   /* v823 설정의 🚪 계정 탈퇴 창으로 (안내문 → 확인 칸 → '탈퇴' 입력 → 삭제) */
+    try{ if(GEO&&GEO.status!=="ok") sessionStorage.setItem("cf_rights","1"); }catch(x){}
+    if(closeThen("doc","withdraw")) return; location.href="/#withdraw"; return; }
 });
 
 Promise.all([
