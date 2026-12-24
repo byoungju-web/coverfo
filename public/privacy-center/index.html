@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F7F4FF">
+<title>🛡️ 개인정보 보호 센터 · coverfo</title>
+<!-- coverfo 🛡️ 개인정보 보호 센터 — public/privacy-center/index.html (v822)
+     © 2026 coverfo All Rights Reserved
+     설정 → 개인정보 처리방침 아래. 내 정보가 어디에 어떻게 쓰이는지 보고, 직접 내려받고 지우는 화면.
+       나의 개인정보      : 로그인 정보(이 폰의 로그인 세션) · 화면 언어 · 지금 지역과 적용되는 보호 모드(/api/geo-policy)
+       🌍 나라별 보호 모드 : /api/geo-policy?modes=1 — 서버 코드(geo-policy.js)에 정해진 그대로 보여 주기만 함 (이 화면에서 바꾸지 않음)
+       개인정보 관리      : 🧠 기억(기억 센터) · 💬 대화 기록(이 폰 개수) · 🌐 외부 AI 전송(처리방침 3항 요약) · 🔗 연결된 서비스
+                           · 📥 내 데이터 다운로드(/api/my-data) · 🚪 계정 삭제(기존 계정 탈퇴 창)
+     · 준비 중인 지역에서도 📥 다운로드·🚪 계정 삭제는 쓸 수 있음 — 로그인이 필요하면 '권리 행사용 로그인'(sessionStorage cf_rights=1)
+     · 결제·충전 코드는 건드리지 않음 · 화면의 값은 서버·브라우저가 돌려준 실제 값만 · 이메일로 요청할 필요 없음 -->
+<style>
+:root{--ink:#241A45;--mu:#61587F;--mu2:#8C82AD;--ln:#ECE6F8;--bg:#F7F4FF;--pu:#6C4DFF;--ok:#0B8A5E;--warn:#B42318}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}
+.app{max-width:520px;margin:0 auto;padding:14px 14px calc(40px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:flex-start;gap:10px}
+.top h1{flex:1;margin:4px 0 0;font-size:22px}
+.top .k{margin:0;font-size:11.5px;font-weight:800;letter-spacing:.06em;color:var(--pu)}
+.x{border:0;background:#fff;border-radius:999px;padding:10px 14px;font-weight:800;font-size:13.5px;box-shadow:0 2px 8px rgba(36,26,69,.08);cursor:pointer}
+.lead{margin:8px 0 0;font-size:14px;line-height:1.6;color:var(--mu)}
+.card{background:#fff;border-radius:20px;padding:14px;margin-top:12px;box-shadow:0 2px 10px rgba(36,26,69,.05)}
+.card h2{margin:0 0 4px;font-size:15.5px}
+.card .sub{margin:0 0 8px;font-size:12.5px;color:var(--mu2);line-height:1.55}
+.kv{background:#F7F4FF;border-radius:14px;padding:4px 12px}
+.kv div{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--ln);font-size:14px}
+.kv div:first-child{border-top:0}
+.kv span{color:var(--mu)}.kv b{text-align:right;overflow-wrap:anywhere}
+.geo{margin-top:12px;padding:12px 14px;border-radius:16px;background:#FFF4E5;color:#7A4A00;font-size:13.5px;line-height:1.6}
+.btn{border:0;border-radius:12px;background:var(--ink);color:#fff;font-weight:800;font-size:13.5px;padding:10px 13px;cursor:pointer}
+.btn.s{background:#F3EEFF;color:var(--ink)}.btn.r{background:#FFF0EE;color:var(--warn)}
+.btn:disabled{opacity:.55}
+/* 나라별 보호 모드 카드 (가로로 넘기기) */
+.modes{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+.mode{flex:none;width:250px;scroll-snap-align:start;border:1.5px solid var(--ln);border-radius:18px;padding:12px;background:#FCFBFF;position:relative}
+.mode.me{border-color:var(--pu);box-shadow:0 0 0 3px rgba(108,77,255,.12)}
+.mode .ring{width:46px;height:46px;border-radius:50%;margin:2px auto 6px;display:flex;align-items:center;justify-content:center;font-size:22px;background:#fff;border:3px solid #D8D2E6}
+.mode.ok .ring{border-color:#22B07D}.mode.pause .ring,.mode.block .ring{border-color:#F0A500}
+.mode h3{margin:0;text-align:center;font-size:14.5px}
+.mode .lv{margin:2px 0 8px;text-align:center;font-size:11.5px;color:var(--mu2)}
+.mode .mine{position:absolute;top:10px;right:10px;font-size:11px;font-weight:800;background:var(--pu);color:#fff;border-radius:999px;padding:3px 8px}
+.mode .cnt{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--ln);border-radius:12px;padding:8px 10px;font-size:13px;font-weight:800}
+.mode .cnt small{display:block;font-weight:600;color:var(--mu2);font-size:11.5px}
+.mode input{width:100%;margin-top:6px;border:1px solid var(--ln);border-radius:10px;padding:7px 10px;font-size:13px;background:#fff}
+.mode ul{list-style:none;margin:6px 0 0;padding:0;max-height:150px;overflow-y:auto;border:1px solid var(--ln);border-radius:10px;background:#fff}
+.mode li{display:flex;align-items:center;gap:8px;padding:7px 10px;border-top:1px solid #F3F0FA;font-size:13px}
+.mode li:first-child{border-top:0}
+.mode li.me{background:#F3EEFF;font-weight:800}
+.mode li .ck{margin-left:auto;color:#22B07D;font-weight:800}
+.mode li.none{color:var(--mu2);justify-content:center}
+.attr{margin-top:10px;font-size:12.5px}
+.attr div{padding:7px 0;border-top:1px dashed var(--ln);text-align:center}
+.attr span{display:block;font-weight:800;color:var(--ink)}
+.attr em{font-style:normal;color:var(--mu)}
+.y{color:var(--ok);font-weight:800}.n{color:var(--warn);font-weight:800}
+/* 개인정보 관리 줄 */
+.row{display:flex;align-items:center;gap:12px;width:100%;padding:12px 2px;border:0;border-top:1px solid var(--ln);background:none;text-align:left;cursor:pointer}
+.row:first-of-type{border-top:0}
+.row .ic{flex:none;width:40px;height:40px;border-radius:12px;background:#F3EEFF;display:flex;align-items:center;justify-content:center;font-size:19px}
+.row .t{flex:1;min-width:0}.row .t b{display:block;font-size:15px}.row .t small{display:block;margin-top:2px;font-size:12.5px;color:var(--mu)}
+.row .ar{flex:none;color:var(--mu2);font-size:18px;transition:transform .15s}
+.row[aria-expanded="true"] .ar{transform:rotate(90deg)}
+.more{display:none;margin:0 0 10px 52px;font-size:13px;line-height:1.6;color:var(--mu)}
+.more.on{display:block}
+.more ul{margin:4px 0;padding-left:18px}
+.more .bar{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.note{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#F7F4FF;font-size:12.5px;line-height:1.6;color:var(--mu)}
+.prog{margin-top:8px;font-size:13px;color:var(--mu)}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(16px);opacity:0;z-index:50;max-width:calc(100% - 28px);width:max-content;background:#1b1631;color:#fff;border-radius:14px;padding:11px 14px;font-size:13.5px;line-height:1.45;transition:.2s;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%)}
+@media (prefers-reduced-motion:reduce){.row .ar,.toast{transition:none}}
+</style>
+</head>
+<body>
+<main class="app">
+  <div class="top"><div style="flex:1"><p class="k">COVERFO 설정</p><h1>🛡️ 개인정보 보호 센터</h1></div><button type="button" class="x" id="close" aria-label="닫기">✕ 닫기</button></div>
+  <p class="lead">내 정보가 어디에 어떻게 쓰이는지 보고, 직접 내려받고 지울 수 있어요. 이메일로 따로 요청하지 않아도 돼요.</p>
+  <div id="geo"></div>
+
+  <section class="card" id="cMe"><h2>나의 개인정보</h2><div class="kv" id="kv"><div><span>불러오는 중…</span></div></div></section>
+
+  <section class="card"><h2>🌍 나라별 보호 모드</h2>
+    <p class="sub">접속한 나라에 따라 아래 모드가 저절로 적용돼요. 서버 규칙 그대로 보여 주는 화면이라, 여기서 바꾸지는 않아요. 옆으로 넘겨 보세요.</p>
+    <div class="modes" id="modes"><div class="note">불러오는 중…</div></div>
+  </section>
+
+  <section class="card"><h2>개인정보 관리</h2>
+    <button type="button" class="row" data-go="mem"><span class="ic">🧠</span><span class="t"><b>AI 기억 관리</b><small>기억 확인·수정·삭제 · 켜고 끄기</small></span><span class="ar">›</span></button>
+
+    <button type="button" class="row" data-more="chat" aria-expanded="false"><span class="ic">💬</span><span class="t"><b>대화 기록</b><small>어디에 저장되는지 · 지우는 방법</small></span><span class="ar">›</span></button>
+    <div class="more" id="m-chat"><p id="chatN">이 폰의 대화를 세는 중…</p>
+      <ul><li>대화는 먼저 이 폰(브라우저)에 저장돼요.</li><li>로그인하면 다른 기기에서도 보이도록 서버에도 올라가요.</li><li>대화를 지우면 다른 기기와 서버에서도 내용이 지워져요.</li></ul>
+      <p>지우는 곳: 홈 왼쪽 위 <b>☰ → 내 대화</b>에서 대화마다 지울 수 있어요.</p></div>
+
+    <button type="button" class="row" data-more="ai" aria-expanded="false"><span class="ic">🌐</span><span class="t"><b>외부 AI 데이터 전송</b><small>AI 업체와 처리 목적 확인</small></span><span class="ar">›</span></button>
+    <div class="more" id="m-ai">
+      <ul>
+        <li><b>Anthropic · OpenAI · Google</b> (해외): AI 답·글·그림·영상 만들기, 사진 분석, 번역. 요청한 내용은 답을 만들 때만 보내요.</li>
+        <li><b>Brave Software</b> (미국): 최신 정보 검색. 검색어만 보내요.</li>
+        <li><b>Supabase · Cloudflare</b> (해외): 계정·크레딧 저장과 웹 호스팅.</li>
+      </ul>
+      <p>개인정보를 판매하거나 공유하지 않고, 광고 추적 쿠키도 쓰지 않아요. 전체 업체 목록과 위치는 처리방침 3항에 있어요.</p>
+      <div class="bar"><button type="button" class="btn s" data-doc="privacy">🔒 처리방침 3항 보기</button></div></div>
+
+    <button type="button" class="row" data-more="link" aria-expanded="false"><span class="ic">🔗</span><span class="t"><b>연결된 서비스</b><small>로그인 계정 · 텔레그램 · 연결한 앱</small></span><span class="ar">›</span></button>
+    <div class="more" id="m-link"><p id="loginBy">로그인 계정 확인 중…</p>
+      <div class="bar"><button type="button" class="btn s" data-page="/tg/">📨 텔레그램 연결</button><button type="button" class="btn s" data-page="/perm/">🔐 연결한 앱·권한 관리</button></div></div>
+
+    <button type="button" class="row" data-go="dl"><span class="ic">📥</span><span class="t"><b>내 데이터 다운로드</b><small>서버에 있는 내 정보를 파일로 받기 (열람)</small></span><span class="ar">›</span></button>
+    <div class="prog" id="dlMsg" role="status"></div>
+
+    <button type="button" class="row" data-go="del"><span class="ic">🚪</span><span class="t"><b>계정 삭제</b><small>계정과 데이터 삭제 · 남은 크레딧 환불</small></span><span class="ar">›</span></button>
+    <p class="note">이 폰에만 저장된 것(🩺 건강 카드·SOS·보호자 연락처, 화면 언어 같은 설정)은 서버에 없어서 다운로드 파일에 들어가지 않아요. 폰의 브라우저 설정에서 사이트 데이터를 지우면 함께 지워져요.</p>
+  </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function(){
+"use strict";
+function $(i){ return document.getElementById(i); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); }
+function toast(m){ var t=$("toast"); t.textContent=m; t.className="toast on"; clearTimeout(t.__t); t.__t=setTimeout(function(){ t.className="toast"; },3200); }
+var P=(window.parent&&window.parent!==window)?window.parent:null;
+
+/* ── 로그인 세션 (다른 설정 화면과 같은 방식) ── */
+function session(){
+  try{ var c=window.__cfSbClient||(P?P.__cfSbClient:null); if(c&&c.auth&&c.auth.getSession) return c.auth.getSession().then(function(r){ return (r&&r.data&&r.data.session)||null; },function(){ return null; }); }catch(e){}
+  try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var s=v&&(v.access_token?v:v.currentSession); if(s&&s.access_token) return Promise.resolve(s); } } }catch(e){}
+  return Promise.resolve(null);
+}
+function post(path,body,tok){
+  return fetch(path,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:JSON.stringify(body)}).then(function(r){
+    return r.json().catch(function(){ return {}; }).then(function(j){ if(r.status===401) throw {login:1}; if(!r.ok||j.error) throw {msg:j.error||("오류 "+r.status)}; return j; });
+  });
+}
+
+/* ── 나라 이름 · 국기 ── */
+var DN=null; try{ DN=new Intl.DisplayNames(["ko"],{type:"region"}); }catch(e){}
+function cname(c){ try{ return (DN&&DN.of(c))||c; }catch(e){ return c; } }
+function flag(c){ if(!/^[A-Z]{2}$/.test(c)) return "🏳️"; return String.fromCodePoint(0x1F1E6+c.charCodeAt(0)-65,0x1F1E6+c.charCodeAt(1)-65); }
+var LG={ko:"한국어",en:"English",zh:"中文",ja:"日本語",vi:"Tiếng Việt",th:"ไทย",id:"Bahasa Indonesia",es:"Español",fr:"Français",de:"Deutsch",ru:"Русский",pt:"Português",ar:"العربية",hi:"हिन्दी",mn:"Монгол"};
+function uiLang(){ var l=""; try{ if(P&&P.cfUiLang&&P.cfUiLang.lang) l=P.cfUiLang.lang(); }catch(e){} if(!l) l=String(navigator.language||"ko").slice(0,2); return LG[l]||l; }
+
+var GEO=null, MODES=null, SES=null;
+function modeOf(cc){ if(!MODES) return null; for(var i=0;i<MODES.length;i++){ if(MODES[i].countries.indexOf(cc)>=0) return MODES[i]; } return MODES[MODES.length-1]; }
+
+function drawMe(){
+  var u=SES&&SES.user, md=(u&&u.app_metadata)||{};
+  var by=md.provider==="google"?"Google 계정":md.provider==="email"?"이메일":(md.provider||"");
+  var cc=GEO&&GEO.country||"", m=modeOf(cc);
+  var region=cc?(flag(cc.slice(0,2))+" "+cname(cc.slice(0,2))+(cc==="CA-QC"?" (퀘벡 주)":"")):"알 수 없음";
+  var st=GEO?(GEO.status==="ok"?"로그인 기능 사용 가능":"서비스 준비 중"):"";
+  $("kv").innerHTML=
+    '<div><span>이메일</span><b>'+(u?esc(u.email||"(이메일 없음)"):"로그인하지 않음")+'</b></div>'+
+    '<div><span>로그인 방식</span><b>'+(u?esc(by||"-"):"-")+'</b></div>'+
+    '<div><span>화면 언어</span><b>'+esc(uiLang())+'</b></div>'+
+    '<div><span>서비스 지역</span><b>'+esc(region)+'</b></div>'+
+    '<div><span>적용 보호 모드</span><b>'+(m?esc(m.icon+" "+m.name):"-")+(st?'<br><small style="color:var(--mu)">'+esc(st)+'</small>':'')+'</b></div>';
+  $("loginBy").innerHTML=u?('로그인 계정: <b>'+esc(u.email||"")+'</b> ('+esc(by||"-")+') · 연결을 끊으려면 🚪 계정 삭제를 쓰거나 Google 계정 설정에서 coverfo 접근을 지우면 돼요.'):'로그인하지 않았어요.';
+}
+
+function drawGeo(){
+  if(!GEO||GEO.status==="ok"){ $("geo").innerHTML=""; return; }
+  var h='<div class="geo">🌍 지금 계신 지역은 서비스 준비 중이에요. 그래도 이 화면의 <b>📥 내 데이터 다운로드</b>와 <b>🚪 계정 삭제</b>는 쓸 수 있어요.';
+  if(!SES) h+='<div style="margin-top:8px"><button type="button" class="btn" id="rights">🔑 다운로드·삭제를 위해 로그인</button><br><small>예전에 가입한 계정으로만 로그인돼요 (새로 가입은 안 돼요). 로그인해도 다른 기능은 열리지 않아요.</small></div>';
+  $("geo").innerHTML=h+'</div>';
+}
+
+function drawModes(){
+  if(!MODES){ $("modes").innerHTML='<div class="note">보호 모드를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</div>'; return; }
+  var my=GEO&&GEO.country||"", mm=modeOf(my);
+  $("modes").innerHTML=MODES.map(function(m,i){
+    var me=mm&&mm.pack===m.pack, list=m.countries.slice().sort(function(a,b){ return cname(a).localeCompare(cname(b),"ko"); });
+    var li=list.length?list.map(function(c){ return '<li data-n="'+esc(cname(c)+" "+c)+'"'+(c===my?' class="me"':'')+'>'+flag(c)+' '+esc(cname(c))+(c==="CA"?' <small>(퀘벡 주 제외)</small>':'')+'<span class="ck">'+(m.status==="ok"?"✓":"⏳")+'</span></li>'; }).join("")
+      :'<li class="none">'+(m.pack==="wait"?"위 목록에 없는 모든 나라·지역":"없음")+'</li>';
+    return '<div class="mode '+m.status+(me?' me':'')+'">'+(me?'<span class="mine">지금 내 지역</span>':'')+
+      '<div class="ring">'+esc(m.icon)+'</div><h3>'+esc(m.name)+'</h3><p class="lv">'+(m.status==="ok"?"로그인 기능 사용 가능":"서비스 준비 중")+'</p>'+
+      '<div class="cnt">📍<div>'+(m.pack==="wait"?"그 밖의 나라·지역":list.length+"개 나라·지역")+'<small>모드가 적용되는 곳</small></div></div>'+
+      (list.length>6?'<input type="search" placeholder="🔍 나라 찾기" data-q="'+i+'" aria-label="'+esc(m.name)+' 나라 찾기">':'')+
+      '<ul id="ml'+i+'">'+li+'</ul>'+
+      '<div class="attr">'+
+        '<div><span>로그인 기능</span>'+(m.status==="ok"?'<em class="y">✓ 사용 가능</em>':'<em class="n">⏳ 준비 중 · 다운로드·탈퇴만</em>')+'</div>'+
+        (m.status==="ok"?'<div><span>가입 나이</span><em>만 '+m.minAge+'세 이상</em></div>'+
+        '<div><span>국외 이전 동의</span><em>'+(m.xfer?'로그인 때 따로 받음':'처리방침으로 안내')+'</em></div>'+
+        '<div><span>AI 기억 처음 상태</span><em>'+(m.memDefault?'켜짐':'꺼짐 (켤 때만 저장)')+'</em></div>':
+        '<div><span>서버가 받는 요청</span><em>나라 확인 · 내 데이터 다운로드 · 계정 삭제만</em></div>')+
+        '<div><span>개인정보 판매·공유</span><em class="n">✕ 안 함</em></div>'+
+        '<div><span>광고 추적 쿠키</span><em class="n">✕ 안 씀</em></div>'+
+        (m.law?'<div><span>적용 법</span><em>'+esc(m.law)+'</em></div>':'')+
+      '</div></div>';
+  }).join("");
+  /* 내 지역 카드가 먼저 보이게 */
+  try{ var me=$("modes").querySelector(".mode.me"); if(me) $("modes").scrollLeft=me.offsetLeft-$("modes").offsetLeft-2; }catch(e){}
+}
+document.addEventListener("input",function(e){
+  var q=e.target&&e.target.getAttribute&&e.target.getAttribute("data-q"); if(q==null) return;
+  var v=e.target.value.trim().toLowerCase(), ul=$("ml"+q); if(!ul) return;
+  [].forEach.call(ul.children,function(li){ var n=(li.getAttribute("data-n")||"").toLowerCase(); li.style.display=(!v||n.indexOf(v)>=0)?"":"none"; });
+});
+
+/* ── 💬 이 폰의 대화 개수 (브라우저 DB 를 읽기만) ── */
+function countChats(){
+  try{
+    if(!window.indexedDB){ $("chatN").textContent="이 브라우저에서는 대화 개수를 셀 수 없어요."; return; }
+    var rq=indexedDB.open("boltHistory");
+    rq.onupgradeneeded=function(){ try{ rq.transaction.abort(); }catch(e){} };
+    rq.onerror=function(){ $("chatN").textContent="이 폰에 저장된 대화가 없어요."; };
+    rq.onsuccess=function(){ var db=rq.result; if(!db.objectStoreNames.contains("chats")){ db.close(); $("chatN").textContent="이 폰에 저장된 대화가 없어요."; return; }
+      try{ var c=db.transaction("chats","readonly").objectStore("chats").count(); c.onsuccess=function(){ db.close(); $("chatN").innerHTML="이 폰에 저장된 대화: <b>"+c.result+"개</b>"; }; c.onerror=function(){ db.close(); }; }catch(e){ db.close(); } };
+  }catch(e){}
+}
+
+/* ── 📥 내 데이터 다운로드 ── */
+var DL=false;
+function download(){
+  if(DL) return;
+  if(!SES){ needLogin("다운로드하려면 로그인해 주세요."); return; }
+  DL=true; var msg=$("dlMsg"), tok=SES.access_token, data={ service:"coverfo", exported_at:new Date().toISOString(), note:"서버에 저장된 내 정보입니다. 비밀 값(열쇠·토큰·결제 키 등)은 빼고 담았습니다. 이 폰에만 저장된 정보는 들어 있지 않습니다.", account:null, tables:{}, vnote:[] };
+  msg.textContent="📥 준비하는 중…";
+  post("/api/my-data",{op:"parts"},tok).then(function(j){
+    var n=+j.parts||0, i=0;
+    function next(){
+      if(i>=n) return Promise.resolve();
+      msg.textContent="📥 모으는 중… ("+(i+1)+"/"+n+")";
+      return post("/api/my-data",{op:"export",part:i},tok).then(function(r){
+        if(r.account) data.account=r.account;
+        if(r.tables) for(var k in r.tables) data.tables[k]=r.tables[k];
+        if(r.vnote) data.vnote=r.vnote; if(r.vnoteMore) data.vnote_more=true;
+        i++; return next();
+      });
+    }
+    return next();
+  }).then(function(){
+    var blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+    var a=document.createElement("a"), d=new Date();
+    a.href=URL.createObjectURL(blob); a.download="coverfo-내데이터-"+d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")+".json";
+    document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1500);
+    var t=Object.keys(data.tables).length;
+    msg.textContent="✓ 받았어요 · 기록이 있는 곳 "+t+"군데"+(data.vnote.length?" · 음성 메모 "+data.vnote.length+"개":"")+" (파일: "+a.download+")";
+    DL=false;
+  },function(e){ DL=false; if(e&&e.login){ msg.textContent=""; needLogin("로그인이 끝났어요. 다시 로그인해 주세요."); return; } msg.textContent="⚠️ "+((e&&e.msg)||"받지 못했어요. 잠시 뒤 다시 해 주세요."); });
+}
+
+/* ── 로그인 (준비 중인 지역에서는 다운로드·삭제만을 위한 로그인) ── */
+function needLogin(m){
+  toast(m||"먼저 로그인해 주세요.");
+  try{ if(GEO&&GEO.status!=="ok") sessionStorage.setItem("cf_rights","1"); }catch(e){}
+  try{ if(P&&P.cfLoginOpen&&P.cfPageClose){ P.cfPageClose(); setTimeout(function(){ P.cfLoginOpen(); },150); return; } }catch(e){}
+}
+
+document.addEventListener("click",function(e){
+  var b=e.target.closest("button"); if(!b) return;
+  if(b.id==="close"){ try{ if(P&&P.cfPageClose){ P.cfPageClose(); return; } }catch(x){} if(history.length>1) history.back(); else location.href="/"; return; }
+  if(b.id==="rights"){ needLogin("가입했던 계정으로 로그인해 주세요."); return; }
+  var mo=b.getAttribute("data-more");
+  if(mo){ var x=$("m-"+mo), on=!x.classList.contains("on"); x.classList.toggle("on",on); b.setAttribute("aria-expanded",on?"true":"false"); if(mo==="chat"&&on) countChats(); return; }
+  var pg=b.getAttribute("data-page");
+  if(pg){ try{ if(P&&P.cfPageOpen&&P.cfPageOpen(pg)) return; }catch(x){} location.href=pg; return; }
+  var dc=b.getAttribute("data-doc");
+  if(dc){ try{ if(P&&P.cfDocOpen&&P.cfPageClose){ P.cfPageClose(); setTimeout(function(){ P.cfDocOpen(dc); },150); return; } }catch(x){} location.href="/privacy"; return; }
+  var go=b.getAttribute("data-go");
+  if(go==="mem"){ if(GEO&&GEO.status!=="ok"){ toast("지금 계신 지역에서는 서비스 준비 중이에요. 기억은 📥 다운로드나 🚪 계정 삭제로 받거나 지울 수 있어요."); return; } try{ if(P&&P.cfMem&&P.cfPageClose){ P.cfPageClose(); setTimeout(function(){ P.cfMem.open(); },150); return; } }catch(x){} location.href="/"; return; }
+  if(go==="dl"){ download(); return; }
+  if(go==="del"){ if(!SES){ needLogin("계정을 지우려면 로그인해 주세요."); return; } try{ if(P&&P.cfDocOpen&&P.cfPageClose){ P.cfPageClose(); setTimeout(function(){ P.cfDocOpen("withdraw"); },150); return; } }catch(x){} location.href="/#withdraw"; return; }
+});
+
+Promise.all([
+  fetch("/api/geo-policy",{cache:"no-store"}).then(function(r){ return r.json(); }).catch(function(){ return null; }),
+  fetch("/api/geo-policy?modes=1",{cache:"no-store"}).then(function(r){ return r.json(); }).catch(function(){ return null; }),
+  session()
+]).then(function(r){
+  GEO=r[0]; MODES=r[1]&&Array.isArray(r[1].modes)?r[1].modes:null; SES=r[2];
+  drawGeo(); drawMe(); drawModes();
+});
+})();
+</script>
+<script src="/cf-kmark.js?v=1"></script>
+</body>
+</html>

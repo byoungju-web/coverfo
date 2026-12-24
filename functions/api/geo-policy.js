@@ -126,7 +126,23 @@ export function countryOf(request) {
   return c;
 }
 
+/* v822 🛡️ 개인정보 보호 센터 — 나라별 보호 모드 (위 목록·묶음을 그대로 보여 주기만 함 · 막힌 나라 이름은 내보내지 않음) */
+const MODES = [
+  ['kr', '🇰🇷', '한국'], ['us', '🇺🇸', '미국'], ['jp', '🇯🇵', '일본'], ['sea', '🌏', '싱가포르·말레이시아·필리핀·브루나이'], ['id', '🇮🇩', '인도네시아'],
+  ['in', '🇮🇳', '인도'], ['latam', '🌎', '중남미'], ['mnla', '🏔️', '몽골·라오스·아르메니아'], ['base', '🌐', '공통 기본'], ['gdpr', '🇪🇺', '유럽'],
+];
+export function geoModes() {
+  const out = MODES.map(([pk, icon, name]) => {
+    const R = PACKS[pk] || PACKS.base;
+    const countries = pk === 'gdpr' ? [...GEO_PAUSE] : [...GEO_OK].filter((c) => geoPack(c) === pk);
+    return { pack: pk, icon, name, status: pk === 'gdpr' ? 'pause' : 'ok', countries, minAge: R.minAge, memDefault: !!R.memDefault, xfer: !!R.xfer, law: R.law };
+  });
+  out.push({ pack: 'wait', icon: '⏳', name: '그 밖의 나라·지역', status: 'block', countries: [], minAge: PACKS.base.minAge, memDefault: false, xfer: false, law: '' });
+  return out;
+}
+
 export async function onRequestGet({ request }) {
+  try { if (new URL(request.url).searchParams.get('modes') === '1') return new Response(JSON.stringify({ ok: true, modes: geoModes() }), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } }); } catch {}   /* v822 */
   const cc = countryOf(request), st = geoStatus(cc), pk = geoPack(cc), R = PACKS[pk] || PACKS.base;
   const gpc = (request.headers.get('Sec-GPC') || '') === '1';   /* v808 ③ 브라우저의 '판매·공유 거부' 신호 — coverfo 는 원래 판매·공유를 안 함 */
   return new Response(JSON.stringify({ ok: true, country: cc, status: st, pack: pk, msg: st === 'ok' ? '' : GEO_MSG, rule: { minAge: R.minAge, memDefault: R.memDefault, consentVer: R.consentVer, law: R.law, gpc, xfer: !!R.xfer, xferTo: R.xfer ? XFER_TO : [] } }), {
