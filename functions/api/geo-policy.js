@@ -26,6 +26,8 @@
 //   latam ⑧ 중남미(멕시코·칠레·아르헨티나·콜롬비아·페루·우루과이 등) — 미성년자 보호가 나라마다 달라 만 18세 이상 · 국외 이전 동의 (xfer)
 //        ※ 브라질은 GEO_BLOCK — ECA Digital(2026-03-17 시행)이 미성년자가 쓸 수 있는 서비스에 '자기 신고가 아닌 믿을 수 있는 나이 확인'과
 //          브라질 법률 대리인을 요구 → 둘 다 준비 전까지 가입·로그인 안 됨
+//        ※ v812 튀르키예는 GEO_BLOCK — KVKK 가 해외 회사에도 터키 현지 대리인 지정 + VERBIS 등록을 요구 → 준비 전까지 가입·로그인 안 됨
+//        ※ v812 사우디아라비아는 GEO_BLOCK — PDPL 이 해외 회사에도 적용, 대리인 지정 + SDAIA 관리자 등록 → 준비 전까지 가입·로그인 안 됨
 //   base 공통 기본 — 만 14세 · 기억하기 처음 꺼짐
 //
 // POST /api/geo-policy { op:'consent', kind:'xfer' }  (Authorization: Bearer 로그인키) → cf_consent 에 국외 이전 동의 기록 (표가 없으면 그냥 넘어감)
@@ -38,8 +40,8 @@ export const GEO_PAUSE = new Set([
   'GF', 'GP', 'MQ', 'RE', 'YT', 'MF', 'AX',
   'GI', 'IM', 'JE', 'GG',
 ]);
-/* 🚫 가입·로그인 안 됨 — 베트남 · 중국 · 태국(확인 전) · 브라질(ECA Digital 준비 전) · 제재 대상국(내주변과 같은 목록) */
-export const GEO_BLOCK = new Set(['VN', 'CN', 'TH', 'BR', 'KP', 'IR', 'SY', 'CU', 'RU', 'BY']);   /* v810 브라질(BR) 추가 */
+/* 🚫 가입·로그인 안 됨 — 베트남 · 중국 · 태국(확인 전) · 브라질(ECA Digital 준비 전) · 튀르키예(대리인·VERBIS 등록 전) · 사우디(대리인·SDAIA 등록 전) · 제재 대상국(내주변과 같은 목록) */
+export const GEO_BLOCK = new Set(['VN', 'CN', 'TH', 'BR', 'TR', 'SA', 'KP', 'IR', 'SY', 'CU', 'RU', 'BY']);   /* v810 브라질(BR) · v812 튀르키예(TR)·사우디아라비아(SA) 추가 */
 
 export const GEO_MSG = '지금 계신 지역에서는 로그인 기능(AI·저장·결제)을 준비 중이에요. 로그인 없이 보는 정보는 그대로 쓸 수 있어요.';
 
