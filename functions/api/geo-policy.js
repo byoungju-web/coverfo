@@ -1,4 +1,4 @@
-// functions/api/geo-policy.js — coverfo 🌍 나라별 개인정보 규칙 (v807 · 글로벌 1차 · v808 2차: ② GDPR 계열 · ③ 미국 묶음 · v809 3차: ④ 일본 · ⑤ 동남아)
+// functions/api/geo-policy.js — coverfo 🌍 나라별 개인정보 규칙 (v807 · 글로벌 1차 · v808 2차: ② GDPR 계열 · ③ 미국 묶음 · v809 3차: ④ 일본 · ⑤ 동남아 · v810 4차: ⑦ 인도 · ⑧ 중남미)
 // © 2026 coverfo All Rights Reserved
 //
 // 접속한 나라(Cloudflare 가 알려 주는 request.cf.country)로 그 나라에서 로그인 기능을 쓸 수 있는지 정한다.
@@ -21,6 +21,11 @@
 //   sea  ⑤ 동남아(싱가포르·말레이시아·필리핀) — 처리 목적 알림·동의 · 국외 이전 안내와 동의 (xfer)
 //   id   ⑤ 인도네시아 PDP 법 — 국외 이전은 (적정성·보호조치가 없으면) 정보주체 동의 (xfer)
 //        ※ 태국은 현지 대리인 규정 확인 전까지 GEO_BLOCK · 베트남도 GEO_BLOCK
+//   in   ⑦ 인도 DPDP 법 — 18세 미만은 '확인된 부모 동의'가 필요(Rule 10) → coverfo 는 그 확인을 할 수 없어서 만 18세 이상만
+//        · 따로 보이는 알림 + 목적별 동의 + 쉬운 철회 (2027-05-13 부터 본격 시행) · 국외 이전은 정부가 막은 나라만 아니면 됨 → 동의 칸(xfer)으로 알림·동의
+//   latam ⑧ 중남미(멕시코·칠레·아르헨티나·콜롬비아·페루·우루과이 등) — 미성년자 보호가 나라마다 달라 만 18세 이상 · 국외 이전 동의 (xfer)
+//        ※ 브라질은 GEO_BLOCK — ECA Digital(2026-03-17 시행)이 미성년자가 쓸 수 있는 서비스에 '자기 신고가 아닌 믿을 수 있는 나이 확인'과
+//          브라질 법률 대리인을 요구 → 둘 다 준비 전까지 가입·로그인 안 됨
 //   base 공통 기본 — 만 14세 · 기억하기 처음 꺼짐
 //
 // POST /api/geo-policy { op:'consent', kind:'xfer' }  (Authorization: Bearer 로그인키) → cf_consent 에 국외 이전 동의 기록 (표가 없으면 그냥 넘어감)
@@ -33,8 +38,8 @@ export const GEO_PAUSE = new Set([
   'GF', 'GP', 'MQ', 'RE', 'YT', 'MF', 'AX',
   'GI', 'IM', 'JE', 'GG',
 ]);
-/* 🚫 가입·로그인 안 됨 — 베트남 · 중국 · 태국(확인 전) · 제재 대상국(내주변과 같은 목록) */
-export const GEO_BLOCK = new Set(['VN', 'CN', 'TH', 'KP', 'IR', 'SY', 'CU', 'RU', 'BY']);
+/* 🚫 가입·로그인 안 됨 — 베트남 · 중국 · 태국(확인 전) · 브라질(ECA Digital 준비 전) · 제재 대상국(내주변과 같은 목록) */
+export const GEO_BLOCK = new Set(['VN', 'CN', 'TH', 'BR', 'KP', 'IR', 'SY', 'CU', 'RU', 'BY']);   /* v810 브라질(BR) 추가 */
 
 export const GEO_MSG = '지금 계신 지역에서는 로그인 기능(AI·저장·결제)을 준비 중이에요. 로그인 없이 보는 정보는 그대로 쓸 수 있어요.';
 
@@ -51,8 +56,12 @@ export const PACKS = {
   jp: { minAge: 14, memDefault: false, consentVer: '2026-12-24', law: '個人情報保護法 (APPI)', xfer: true },
   sea: { minAge: 14, memDefault: false, consentVer: '2026-12-24', law: 'PDPA (싱가포르·말레이시아) · Data Privacy Act (필리핀)', xfer: true },
   id: { minAge: 14, memDefault: false, consentVer: '2026-12-24', law: 'UU PDP (인도네시아)', xfer: true },
+  in: { minAge: 18, memDefault: false, consentVer: '2026-12-24', law: 'DPDP Act 2023 · DPDP Rules 2025 (인도)', xfer: true },
+  latam: { minAge: 18, memDefault: false, consentVer: '2026-12-24', law: '중남미 각 나라 개인정보보호법 (멕시코 LFPDPPP · 칠레 법 21.719 · 아르헨티나 법 25.326 · 콜롬비아 법 1581 등)', xfer: true },
   base: { minAge: 14, memDefault: false, consentVer: '2026-12-23', law: '' },
 };
+/* ⑧ 중남미 (브라질은 GEO_BLOCK) */
+const LATAM_CC = new Set(['MX', 'GT', 'BZ', 'SV', 'HN', 'NI', 'CR', 'PA', 'CO', 'VE', 'EC', 'PE', 'BO', 'CL', 'AR', 'UY', 'PY', 'DO', 'GY', 'SR']);
 /* 국외 이전 동의 때 알리는 받는 나라 (개인정보처리방침 3항·12항과 같은 내용) */
 export const XFER_TO = ['대한민국', '미국'];
 const GDPR_CC = new Set([...GEO_PAUSE]);   /* 유럽 목록과 같은 나라 = ② GDPR 계열 */
@@ -64,6 +73,8 @@ export function geoPack(cc) {
   if (c === 'JP') return 'jp';
   if (c === 'SG' || c === 'MY' || c === 'PH') return 'sea';
   if (c === 'ID') return 'id';
+  if (c === 'IN') return 'in';
+  if (LATAM_CC.has(c)) return 'latam';
   return 'base';
 }
 export function geoRule(cc) { return PACKS[geoPack(cc)] || PACKS.base; }
