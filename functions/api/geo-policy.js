@@ -40,6 +40,9 @@
 //        ※ v816 레바논(처리 전 경제통상부 신고) · 알제리(처리 전 신고 + 국외 이전 허가, 형사처벌) · 에티오피아(국내 저장 규정·국외 이전 제한)
 //          · 우간다(해외 회사도 등록 의무 — 2025 구글 결정) · 르완다(국내 저장 원칙, 해외 저장·이전은 허가) · 세네갈(처리 전 신고 + 국외 이전 허가)
 //          · 코트디부아르(국외 이전 사전 허가) → 모두 GEO_BLOCK. 이라크(종합 법 없음)·튀니지(해외 회사 적용 안 됨)·잠비아(해외 회사 적용 안 됨)는 공통 기본
+//        ※ v817 세르비아(제44조 현지 대리인) · 북마케도니아(현지 대리인) · 알바니아(법 124/2024 현지 대리인 + 당국 통지) · 자메이카(처리 전 등록·연회비, 현지 장비면 대리인) → GEO_BLOCK
+//          · 트리니다드토바고(법 일부만 시행)·바하마(2003년 법은 현지 장비일 때만, 2025년 새 법 시행되면 다시 확인)·파푸아뉴기니·피지·동티모르(종합 법 없음)는 공통 기본
+//        ※ v817 브루나이(BN)는 sea 묶음 — PDPO 2025(2026-01-01 시행)가 해외 회사에도 적용, 국외 이전은 비슷한 보호 법이 있는 곳만 → 국외 이전 동의 (xfer)
 //   mnla ⑨ 몽골 개인정보보호법(국외 이전은 조약 또는 이용자 동의) · 라오스 전자데이터보호법(국외 이전은 동의 + 받는 곳의 보호) — 만 14세 · 국외 이전 동의 (xfer)
 //   base 공통 기본 — 만 14세 · 기억하기 처음 꺼짐
 //
@@ -53,8 +56,8 @@ export const GEO_PAUSE = new Set([
   'GF', 'GP', 'MQ', 'RE', 'YT', 'MF', 'AX',
   'GI', 'IM', 'JE', 'GG',
 ]);
-/* 🚫 가입·로그인 안 됨 — 베트남 · 중국 · 태국(확인 전) · 브라질(ECA Digital 준비 전) · 튀르키예(대리인·VERBIS 등록 전) · 사우디(대리인·SDAIA 등록 전) · 이집트·바레인·오만·나이지리아·케냐(확인·등록 전) · 카자흐스탄(현지 저장 규정) · 스리랑카(2027-01-01 시행·국외 이전 기준 확인 전) · 캐나다 퀘벡 주(영향평가 전) · 요르단·가나·탄자니아·방글라데시·우즈베키스탄·모로코·미얀마(국외 이전 제한·등록·확인 전) · 레바논·알제리·에티오피아·우간다·르완다·세네갈·코트디부아르(신고·등록·국외 이전 허가 전) · 제재 대상국(내주변과 같은 목록) */
-export const GEO_BLOCK = new Set(['VN', 'CN', 'TH', 'BR', 'TR', 'SA', 'EG', 'BH', 'OM', 'NG', 'KE', 'KZ', 'LK', 'CA-QC', 'JO', 'GH', 'TZ', 'BD', 'UZ', 'MA', 'MM', 'LB', 'DZ', 'ET', 'UG', 'RW', 'SN', 'CI', 'KP', 'IR', 'SY', 'CU', 'RU', 'BY']);   /* v810 브라질(BR) · v812 튀르키예(TR)·사우디아라비아(SA) · v813 이집트(EG)·바레인(BH)·오만(OM)·나이지리아(NG)·케냐(KE) · v814 카자흐스탄(KZ)·스리랑카(LK)·캐나다 퀘벡 주(CA-QC) · v815 요르단(JO)·가나(GH)·탄자니아(TZ)·방글라데시(BD)·우즈베키스탄(UZ)·모로코(MA)·미얀마(MM) · v816 레바논(LB)·알제리(DZ)·에티오피아(ET)·우간다(UG)·르완다(RW)·세네갈(SN)·코트디부아르(CI) 추가 */
+/* 🚫 가입·로그인 안 됨 — 베트남 · 중국 · 태국(확인 전) · 브라질(ECA Digital 준비 전) · 튀르키예(대리인·VERBIS 등록 전) · 사우디(대리인·SDAIA 등록 전) · 이집트·바레인·오만·나이지리아·케냐(확인·등록 전) · 카자흐스탄(현지 저장 규정) · 스리랑카(2027-01-01 시행·국외 이전 기준 확인 전) · 캐나다 퀘벡 주(영향평가 전) · 요르단·가나·탄자니아·방글라데시·우즈베키스탄·모로코·미얀마(국외 이전 제한·등록·확인 전) · 레바논·알제리·에티오피아·우간다·르완다·세네갈·코트디부아르(신고·등록·국외 이전 허가 전) · 세르비아·북마케도니아·알바니아(현지 대리인 지정 전) · 자메이카(등록·대리인 전) · 제재 대상국(내주변과 같은 목록) */
+export const GEO_BLOCK = new Set(['VN', 'CN', 'TH', 'BR', 'TR', 'SA', 'EG', 'BH', 'OM', 'NG', 'KE', 'KZ', 'LK', 'CA-QC', 'JO', 'GH', 'TZ', 'BD', 'UZ', 'MA', 'MM', 'LB', 'DZ', 'ET', 'UG', 'RW', 'SN', 'CI', 'RS', 'MK', 'AL', 'JM', 'KP', 'IR', 'SY', 'CU', 'RU', 'BY']);   /* v810 브라질(BR) · v812 튀르키예(TR)·사우디아라비아(SA) · v813 이집트(EG)·바레인(BH)·오만(OM)·나이지리아(NG)·케냐(KE) · v814 카자흐스탄(KZ)·스리랑카(LK)·캐나다 퀘벡 주(CA-QC) · v815 요르단(JO)·가나(GH)·탄자니아(TZ)·방글라데시(BD)·우즈베키스탄(UZ)·모로코(MA)·미얀마(MM) · v816 레바논(LB)·알제리(DZ)·에티오피아(ET)·우간다(UG)·르완다(RW)·세네갈(SN)·코트디부아르(CI) · v817 세르비아(RS)·북마케도니아(MK)·알바니아(AL)·자메이카(JM) 추가 */
 
 export const GEO_MSG = '지금 계신 지역에서는 로그인 기능(AI·저장·결제)을 준비 중이에요. 로그인 없이 보는 정보는 그대로 쓸 수 있어요.';
 
@@ -69,7 +72,7 @@ export const PACKS = {
   gdpr: { minAge: 16, memDefault: false, consentVer: '2026-12-23', law: 'GDPR · UK GDPR · 스위스 FADP' },
   us: { minAge: 14, memDefault: false, consentVer: '2026-12-23', law: 'COPPA · 주별 개인정보법(CCPA/CPRA 등)' },
   jp: { minAge: 14, memDefault: false, consentVer: '2026-12-24', law: '個人情報保護法 (APPI)', xfer: true },
-  sea: { minAge: 14, memDefault: false, consentVer: '2026-12-24', law: 'PDPA (싱가포르·말레이시아) · Data Privacy Act (필리핀)', xfer: true },
+  sea: { minAge: 14, memDefault: false, consentVer: '2026-12-24', law: 'PDPA (싱가포르·말레이시아) · Data Privacy Act (필리핀) · PDPO 2025 (브루나이)', xfer: true },
   id: { minAge: 14, memDefault: false, consentVer: '2026-12-24', law: 'UU PDP (인도네시아)', xfer: true },
   in: { minAge: 18, memDefault: false, consentVer: '2026-12-24', law: 'DPDP Act 2023 · DPDP Rules 2025 (인도)', xfer: true },
   mnla: { minAge: 14, memDefault: false, consentVer: '2026-12-24', law: '몽골 개인정보보호법 · 라오스 전자데이터보호법', xfer: true },   /* v814 ⑨ */
@@ -87,7 +90,7 @@ export function geoPack(cc) {
   if (GDPR_CC.has(c)) return 'gdpr';
   if (c === 'US' || c === 'PR' || c === 'GU' || c === 'VI' || c === 'AS' || c === 'MP') return 'us';   /* 미국 + 미국령 */
   if (c === 'JP') return 'jp';
-  if (c === 'SG' || c === 'MY' || c === 'PH') return 'sea';
+  if (c === 'SG' || c === 'MY' || c === 'PH' || c === 'BN') return 'sea';   /* v817 브루나이(BN) 추가 */
   if (c === 'ID') return 'id';
   if (c === 'IN') return 'in';
   if (LATAM_CC.has(c)) return 'latam';
