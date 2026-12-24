@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#F7F4FF">
 <title>🛡️ 개인정보 보호 센터 · coverfo</title>
-<!-- coverfo 🛡️ 개인정보 보호 센터 — public/privacy-center/index.html (v822 · v823 계정 삭제 창 열기 고침 · v825 대화 기록 안내: 이 폰에만)
+<!-- coverfo 🛡️ 개인정보 보호 센터 — public/privacy-center/index.html (v822 · v823 계정 삭제 창 열기 고침 · v825 대화 기록 안내: 이 폰에만 · v826 서버에 저장하지 않는 것 카드)
      © 2026 coverfo All Rights Reserved
      설정 → 개인정보 처리방침 아래. 내 정보가 어디에 어떻게 쓰이는지 보고, 직접 내려받고 지우는 화면.
        나의 개인정보      : 로그인 정보(이 폰의 로그인 세션) · 화면 언어 · 지금 지역과 적용되는 보호 모드(/api/geo-policy)
@@ -70,6 +70,17 @@ button,input{font:inherit;color:inherit}
 .more.on{display:block}
 .more ul{margin:4px 0;padding-left:18px}
 .more .bar{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.safe{background:linear-gradient(180deg,#ECFDF5,#fff 70%);border:1.5px solid #A7F3D0}
+.safe h2{color:#065F46}
+.nl{list-style:none;margin:8px 0 0;padding:0}
+.nl li{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid #E7F6EF;font-size:14px;line-height:1.5}
+.nl li:first-child{border-top:0}
+.nl .i{flex:none;width:28px;text-align:center;font-size:18px}
+.nl b{display:block}.nl small{display:block;color:var(--mu);font-size:12.5px;margin-top:1px}
+.nl .no{flex:none;margin-left:auto;font-size:12px;font-weight:800;color:#047857;background:#D1FAE5;border-radius:999px;padding:3px 8px;white-space:nowrap}
+.keep{margin-top:10px;padding:10px 12px;border-radius:12px;background:#F7F4FF;font-size:13px;line-height:1.65;color:var(--mu)}
+.keep b{color:var(--ink)}
+.keep ul{margin:4px 0 0;padding-left:18px}
 .note{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#F7F4FF;font-size:12.5px;line-height:1.6;color:var(--mu)}
 .prog{margin-top:8px;font-size:13px;color:var(--mu)}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(16px);opacity:0;z-index:50;max-width:calc(100% - 28px);width:max-content;background:#1b1631;color:#fff;border-radius:14px;padding:11px 14px;font-size:13.5px;line-height:1.45;transition:.2s;pointer-events:none}
@@ -82,6 +93,32 @@ button,input{font:inherit;color:inherit}
   <div class="top"><div style="flex:1"><p class="k">COVERFO 설정</p><h1>🛡️ 개인정보 보호 센터</h1></div><button type="button" class="x" id="close" aria-label="닫기">✕ 닫기</button></div>
   <p class="lead">내 정보가 어디에 어떻게 쓰이는지 보고, 직접 내려받고 지울 수 있어요. 이메일로 따로 요청하지 않아도 돼요.</p>
   <div id="geo"></div>
+
+  <!-- v826 🔒 서버에 저장하지 않는 것 — 코드·처리방침으로 확인한 것만 적음 -->
+  <section class="card safe" aria-labelledby="safeH"><h2 id="safeH">🔒 coverfo 서버에 저장하지 않아요</h2>
+    <p class="sub">아래 정보는 coverfo 서버에 없어요. 그래서 서버가 털려도 새어 나갈 수 없어요.</p>
+    <ul class="nl">
+      <li><span class="i">🪪</span><span><b>주민등록번호 · 여권번호 같은 신분 번호</b><small>묻지도 받지도 않아요</small></span><span class="no">받지 않음</span></li>
+      <li><span class="i">💳</span><span><b>카드번호 · 카드 비밀번호</b><small>결제는 결제 회사(토스페이먼츠)가 처리해요</small></span><span class="no">받지 않음</span></li>
+      <li><span class="i">🏦</span><span><b>환불 계좌번호</b><small>환불할 때 결제 회사에 바로 넘기고 남기지 않아요</small></span><span class="no">저장 안 함</span></li>
+      <li><span class="i">🩺</span><span><b>건강 정보</b><small>건강 카드 · 혈액형 · 보호자 연락처 · 응급 위치는 이 폰에만</small></span><span class="no">폰에만</span></li>
+      <li><span class="i">📒</span><span><b>내 연락처의 전화번호 · 계좌번호</b><small>이 폰에만, 암호화해서 저장해요</small></span><span class="no">폰에만</span></li>
+      <li><span class="i">💬</span><span><b>AI와 나눈 대화</b><small>이 폰(브라우저)에만 저장해요</small></span><span class="no">폰에만</span></li>
+      <li><span class="i">🎙️</span><span><b>목소리 · 녹음 파일</b><small>말을 글자로 바꾸는 건 폰이 해요. 🗣️ 소리 비서 말소리는 답을 만들 때만 AI에 바로 전달하고 녹음은 남기지 않아요</small></span><span class="no">저장 안 함</span></li>
+      <li><span class="i">📇</span><span><b>폰 주소록</b><small>소리 앱은 폰 안에서만 찾고 서버로 보내지 않아요</small></span><span class="no">보내지 않음</span></li>
+      <li><span class="i">📷</span><span><b>분석하려고 올린 사진 원본</b><small>분석에만 쓰고 원본은 남기지 않아요</small></span><span class="no">저장 안 함</span></li>
+      <li><span class="i">🔑</span><span><b>카카오톡 · 텔레그램 봇 열쇠</b><small>남의 계정으로 보낼 수 있는 열쇠는 두지 않아요</small></span><span class="no">저장 안 함</span></li>
+    </ul>
+    <div class="keep"><b>서버에 두는 것 (꼭 필요한 만큼만)</b>
+      <ul>
+        <li>로그인 이메일 · 크레딧과 결제 기록 (카드번호 없이)</li>
+        <li>내가 켠 기능의 기록 — 🧠 기억 · 👣 발자취 같은 것은 켤 때만, 언제든 지울 수 있어요</li>
+        <li>사람끼리 나눈 채팅 — 30일이 지나면 자동으로 지워져요 (라이브는 24시간)</li>
+        <li>게시판 · 친구방에 직접 올린 글과 사진 — 지우거나 탈퇴하면 지워져요</li>
+        <li>🔗 연결한 앱의 연결 정보 — 연결했을 때만, 🔐 권한 관리에서 끊을 수 있어요</li>
+      </ul>
+      아래 <b>📥 내 데이터 다운로드</b>로 서버에 있는 내 정보를 전부 직접 확인할 수 있어요.</div>
+  </section>
 
   <section class="card" id="cMe"><h2>나의 개인정보</h2><div class="kv" id="kv"><div><span>불러오는 중…</span></div></div></section>
 

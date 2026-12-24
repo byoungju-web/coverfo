@@ -7,7 +7,10 @@
 //   3) 메시지 보내기 동의(talk_message)가 있는지 확인 → Supabase cf_kakao_memo 에 저장 (서버만 읽음 · sql/cf_kakao_memo.sql)
 //   4) coverfo.com/brief?kakao=ok (또는 오류 코드)로 돌려보낸다. 키는 화면·주소에 남기지 않는다.
 
+// v826 🔒 종료: 개인정보 보호(서버에 다른 서비스 열쇠를 두지 않기)를 위해 카톡 '나에게 보내기' 연결을 끝냈다.
+//   카카오가 돌려보내도 열쇠(토큰)로 바꾸지 않고 저장하지 않는다. 이미 있던 열쇠는 sql/v826_token_purge.sql 로 지움.
 export async function onRequestGet(context) {
+  return Response.redirect('https://coverfo.com/brief?kakao=off#kakao', 302);   /* v826 — 아래는 예전 동작(쓰지 않음) */
   const env = context.env || {};
   const u = new URL(context.request.url);
   const back = (k) => Response.redirect('https://coverfo.com/brief?kakao=' + k + '#kakao', 302);

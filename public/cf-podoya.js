@@ -570,12 +570,8 @@
   function drawDeliver(d, msg) {
     d = d || { push: true }; S.dv = d; var x = $('cfp-dvbox'); if (!x) return;
     x.innerHTML = '<div class="p-card"><label style="display:flex;gap:10px;align-items:center;font-weight:800"><input type="checkbox" id="cfp-dvpush"' + (d.push ? ' checked' : '') + ' style="width:20px;height:20px"> 🔔 coverfo 알림으로 받기</label><div class="p-mut" style="margin-top:4px">사이드바 → 🔔 알림을 켠 폰으로 와요. <a href="#" data-a="go-notify" style="color:#6d28d9;font-weight:800">알림 켜기 →</a></div></div>' +
-      '<div class="p-card"><div style="font-weight:800">✈️ 텔레그램 봇 ' + (d.tg ? '<span class="tag g">연결됨 ' + esc(d.tg_tail) + '</span>' : '<span class="tag o">연결 안 됨</span>') + '</div>' +
-      (d.tg ? '<div class="p-two"><button type="button" class="p-btn" data-a="tgtest">시험 메시지</button><button type="button" class="p-btn g" data-a="tgclear" style="margin-top:10px;color:#b42318">연결 끊기</button></div>'
-        : '<ol style="font-size:13px;color:#5d566f;line-height:1.7;padding-left:18px;margin:8px 0">' +
-          '<li>텔레그램에서 <b>@BotFather</b> 와 대화 → <b>/newbot</b> → 이름 두 번 정하기</li><li>받은 <b>봇 토큰</b>(123456789:AA…)을 아래에 붙여 넣기</li><li>내가 만든 봇과 대화방을 열고 <b>아무 말이나 한 번</b> 보내기</li><li><b>🔍 대화 찾기</b> → 내 이름을 누르면 끝</li></ol>' +
-          '<input class="p-in" id="cfp-tgtok" placeholder="봇 토큰" autocomplete="off"><button type="button" class="p-btn g" data-a="tgfind">🔍 대화 찾기</button><div id="cfp-tgchats"></div>') + '</div>' +
-      '<div class="p-mut" style="margin:6px 4px">텔레그램 봇 토큰은 coverfo 서버에 저장되고(예약 실행 때 보내려고), 화면에는 끝 4자리만 보여요. 연결 끊기를 누르면 바로 지워져요.</div>' + (msg || '');
+      /* v826 🔒 텔레그램 봇 연결 종료 — 봇 토큰을 coverfo 서버에 두지 않음 */
+      '<div class="p-card"><div style="font-weight:800">✈️ 텔레그램 봇 <span class="tag o">종료</span></div><div class="p-mut" style="margin-top:4px">개인정보 보호를 위해 내 텔레그램 봇 연결을 끝냈어요. 봇 토큰을 coverfo 서버에 두지 않아요. 결과는 위 🔔 coverfo 알림으로 받아요.</div></div>' + (msg || '');
   }
 
   /* ══════════ v301 🧩 도구형 (지시문은 서버 functions/api/podoya.js · 1번 1크레딧) ══════════ */

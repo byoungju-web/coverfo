@@ -321,20 +321,16 @@ async function tgSend(tok, chat, text) {
 async function deliver(env, c, user, op, b) {
   const uid = user.id;
   const cur = await dvGet(c, uid);
-  const view = (d) => ({ ok: true, push: !d || d.push !== false, tg: !!(d && d.tg_token && d.tg_chat), tg_tail: d && d.tg_token ? '…' + String(d.tg_token).slice(-4) : '', tg_chat: d && d.tg_chat ? String(d.tg_chat) : '' });
+  /* v826 🔒 텔레그램 봇 연결 종료 — 봇 토큰을 서버에 두지 않는다 (이미 있던 것은 sql/v826_token_purge.sql 로 지움 · 저장할 때마다 비움) */
+  const view = (d) => ({ ok: true, push: !d || d.push !== false, tg: false, tg_tail: '', tg_chat: '', tg_off: true });
   if (op === 'deliver_get') return view(cur);
   if (op === 'deliver_save') {
-    const row = { push: b.push !== false };
-    if (b.tg_clear) { row.tg_token = null; row.tg_chat = null; }
-    else if (b.tg_token || b.tg_chat) {
-      const tok = String(b.tg_token || (cur && cur.tg_token) || '').trim(), chat = String(b.tg_chat || '').trim();
-      if (!tgTokOk(tok)) throw httpErr(400, '봇 토큰 모양이 아니에요 (예: 123456789:AA…)');
-      if (!/^-?\d{3,20}$/.test(chat)) throw httpErr(400, '대화 ID 를 찾아 주세요 (🔍 찾기)');
-      row.tg_token = tok; row.tg_chat = chat;
-    }
+    const row = { push: b.push !== false, tg_token: null, tg_chat: null };   /* v826 저장할 때마다 봇 토큰 칸을 비움 */
+    if (!b.tg_clear && (b.tg_token || b.tg_chat)) throw httpErr(410, '텔레그램 봇 연결은 개인정보 보호를 위해 종료했어요 (봇 토큰을 서버에 두지 않아요) · 결과는 🔔 coverfo 알림으로 받아요');
     await dvPut(c, uid, row);
     return view(Object.assign({}, cur || {}, row));
   }
+  if (op === 'tg_find' || op === 'tg_test') throw httpErr(410, '텔레그램 봇 연결은 개인정보 보호를 위해 종료했어요 (봇 토큰을 서버에 두지 않아요) · 결과는 🔔 coverfo 알림으로 받아요');   /* v826 */
   if (op === 'tg_find') {
     const tok = String(b.tg_token || '').trim(); if (!tgTokOk(tok)) throw httpErr(400, '봇 토큰 모양이 아니에요 (예: 123456789:AA…)');
     const r = await fetch('https://api.telegram.org/bot' + tok + '/getUpdates?limit=50', { signal: AbortSignal.timeout(12000) });

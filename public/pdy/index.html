@@ -371,7 +371,7 @@ svg.pgi{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.25em;ma
     var mine=(D.days||[]).map(function(d){ return d.title; });
     var bk=(D.book||[]).filter(function(b){ return mine.indexOf(b.title)<0; });
     if(bk.length) h+='<div class="card"><div class="lbl">📒 내 연락처에서 올린 날</div>'+bk.map(function(b,i){ var n=left({kind:"yearly",md:b.md}); return '<div class="bk"><span class="t">'+esc(b.title)+'<small>'+(+b.md.slice(0,2))+'월 '+(+b.md.slice(3))+'일 · '+dLabel(n)+'</small></span><button type="button" data-a="bookadd" data-i="'+i+'">＋ 포도야 알림으로</button></div>'; }).join("")+'<div class="note">포도야 알림으로 옮기면 D-7·D-3·당일에 무료로 알려 드려요.</div></div>';
-    h+='<p class="note">🔔 알림은 ⚙️ 설정에서 고른 시각에 하루 1번, 이 브라우저 알림이나 카톡(나에게 보내기)으로 와요. 크레딧을 쓰지 않아요.</p>';
+    h+='<p class="note">🔔 알림은 ⚙️ 설정에서 고른 시각에 하루 1번, 이 브라우저 알림으로 와요. 크레딧을 쓰지 않아요.</p>';
     return h;
   }
   function formHtml(){
@@ -479,7 +479,7 @@ svg.pgi{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.25em;ma
       +'<div class="sr"><span class="t"><b>알림 받을 시각</b><small>하루 1번 · 이 시각에 몰아서 알려 드려요</small></span></div><div class="chs">'+[8,9,10,12,18].map(function(x){ return '<button type="button" data-hh="'+x+'" aria-pressed="'+(s.hh===x)+'">'+(x<12?"오전 "+x:"오후 "+(x===12?12:x-12))+'시</button>'; }).join("")+'</div>'
       +'<div class="note">조용한 시간: 밤 10시 ~ 아침 7시에는 보내지 않아요.</div></div>';
     h+='<div class="card"><div class="lbl" style="font-size:16px;color:var(--ink)">알림 받는 곳</div><div id="pushBox"><div class="note">확인하는 중…</div></div>'
-      +'<div class="sr"><span class="t"><b>💛 카톡으로도 받기</b><small>카톡 \'나에게 보내기\'로 · 아침 브리핑 화면에서 연결해요</small></span><a class="pill" style="background:var(--soft);color:var(--pri2)" href="/brief#kakao" target="_top">연결하기</a></div>'
+      /* v826 💛 카톡으로도 받기 종료 (개인정보 보호) */
       +'<div class="sr"><span class="t"><b>'+grape("pgi")+'친구에게 포도야 알려주기</b><small>링크를 보내면 친구 폰에서 포도야가 바로 열려요</small></span><button type="button" class="pill" style="border:0;background:var(--soft);color:var(--pri2);font:inherit;font-weight:800" data-a="invite">카드로 보내기</button></div></div>';
     h+='<div class="card"><div class="lbl" style="font-size:16px;color:var(--ink)">포도야 성격</div>'+Object.keys(TONE).map(function(k){ return '<button type="button" class="tone" role="radio" aria-checked="'+(s.tone===k)+'" data-tone="'+k+'"><b>'+TONE[k].n+'</b><small>'+TONE[k].d+'</small></button>'; }).join("")
       +'<div class="note" style="background:var(--yel);color:#5c3b00;border-radius:14px;padding:10px 12px;font-weight:700">홈 인사와 알림 문구가 이 성격으로 바뀌어요</div></div>';
