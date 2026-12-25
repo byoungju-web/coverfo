@@ -328,6 +328,57 @@ async function deleteUser(c: SB, userId: string) {
   }
 }
 
+/*
+ * v828 🔒 탈퇴하면 커넥션 허브(Composio)에 맡겨 둔 앱 연결(구글 캘린더·지메일·드라이브·노션 등의 열쇠)도 모두 끊는다.
+ *   · 결제·환불과 무관한 별도 단계 · 실패해도 탈퇴는 그대로 진행 (돈 문제와 달리 막을 이유가 없음)
+ *   · Composio 의 user_id 는 functions/api/hub.js 와 같은 "cf_" + 계정 ID
+ *   · 남의 연결을 지우지 않도록, 돌려받은 목록에서 user_id 가 정확히 이 사람인 것만 지운다
+ */
+async function composioPurge(env: Env, userId: string) {
+  const key = String(env.COMPOSIO_API_KEY || '');
+
+  if (!key || !userId) {
+    return;
+  }
+
+  const base = 'https://backend.composio.dev/api/v3.1';
+  const h = { 'x-api-key': key, 'Content-Type': 'application/json' };
+  const cu = 'cf_' + userId;
+
+  try {
+    for (let round = 0; round < 3; round++) {
+      const r = await fetch(`${base}/connected_accounts?user_ids=${encodeURIComponent(cu)}&limit=100`, { headers: h });
+
+      if (!r.ok) {
+        return;
+      }
+
+      const j: any = await r.json().catch(() => ({}));
+      const list: any[] = Array.isArray(j) ? j : j.items || j.data || j.results || [];
+      const mine = list
+        .filter((a) => a && String(a.user_id || '') === cu)
+        .map((a) => String(a.id || a.nanoid || ''))
+        .filter(Boolean);
+
+      if (!mine.length) {
+        return;
+      }
+
+      await Promise.all(
+        mine.map((id) =>
+          fetch(`${base}/connected_accounts/${encodeURIComponent(id)}`, { method: 'DELETE', headers: h }).catch(() => undefined),
+        ),
+      );
+
+      if (list.length < 100) {
+        return;
+      }
+    }
+  } catch {
+    // 탈퇴는 막지 않는다
+  }
+}
+
 export async function action({ request, context }: ActionFunctionArgs) {
   if (request.method !== 'POST') {
     return fail('POST only', 405);
@@ -377,6 +428,7 @@ export async function action({ request, context }: ActionFunctionArgs) {
       }
 
       await stopSubs(c, user.id); /* v3: 탈퇴하면 월 구독도 해지 */
+      await composioPurge(env, user.id); /* v828: 커넥션 허브 앱 연결도 끊기 (실패해도 탈퇴 진행) */
       await deleteUser(c, user.id);
 
       return ok({ ok: true, refund });

@@ -5,6 +5,8 @@ export async function onRequestGet(context) {
   if (!env.MEDIA) return new Response('R2 not bound', { status: 500 });
   const key = Array.isArray(params.path) ? params.path.join('/') : String(params.path || '');
   if (!key || key.indexOf('..') >= 0) return new Response('bad path', { status: 400 });
+  /* v828 🔒 개인 기록 폴더는 주소로 열지 않는다 — 🎙 음성 메모 글(vnote/) · 서버 기록(sys/)은 서버가 직접 읽기만 함 (화면에서 /media 로 쓰는 곳 없음) */
+  if (/^(vnote|sys)\//i.test(key)) return new Response('not found', { status: 404 });
 
   // 영상 재생용 Range 요청 지원 (구간 탐색·미리보기)
   const range = request.headers.get('Range');

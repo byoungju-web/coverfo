@@ -548,7 +548,7 @@ async function sweepLens(env, c) {
   await fetch(`${c.url}/rest/v1/cf_lens?id=in.(${ids.join(',')})`, { method: 'DELETE', headers: hdr(c, { Prefer: 'return=minimal' }) });
 }
 const TRASH_PREFIX = /^prefix:(tk|trip)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/$/;
-const TRASH_KEY = /^key:(tk|trip)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[\w.-]+$/;
+const TRASH_KEY = /^key:(?:(tk|trip)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[\w.-]+|relay\/brief-[0-9a-f]{8}-\d{4}-\d{2}-\d{2}-[a-z0-9]{1,8}\.mp3)$/;   /* v828 ☀️ 아침 브리핑 음성 파일(relay/brief-…mp3)도 — 기록이 지워질 때(30일 · 탈퇴) SQL 규칙이 적어 둠 (sql/v828_privacy_retention.sql) */
 export async function sweepMediaTrash(env) {
   try {
     if (!env || !env.MEDIA || Date.now() - SWEEP_AT < 60e3) return;
