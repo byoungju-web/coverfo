@@ -93,7 +93,7 @@ th{color:#666;font-weight:600}
   <div class="foot">문의: hasin7jk@gmail.com · 표시된 금액은 부가세 포함 · <a href="/pricing">요금제 안내</a> · <a href="/pricing?tab=sub#charge">월 구독</a></div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha256-hZaWX+kY5lZgChtWjToWj1wNPSKmAIhrtvRKZVXbAec=" crossorigin="anonymous"></script>
 <script src="https://js.tosspayments.com/v2/standard"></script>
 <script>
 (function(){
@@ -185,9 +185,26 @@ th{color:#666;font-weight:600}
     if (!c.enabled) show('info', '결제 준비 중입니다. 지금은 <a href="mailto:hasin7jk@gmail.com?subject=coverfo 크레딧 충전 문의">이메일 문의</a>로 충전해 드립니다.');
     pkg = (c.packages||[]).filter(function(p){ return p.id==='plus'; })[0] || (c.packages||[])[1] || (c.packages||[])[0] || null;   /* 기본 선택: 550(plus) */
     renderPk();
-    if (!c.url || !c.anonKey || !window.supabase) return;
-    client = window.supabase.createClient(c.url, c.anonKey);
-    return client.auth.getSession().then(function(r){
+    if (!c.url || !c.anonKey) return;
+    /* v830 🔒 로그인 라이브러리는 버전 고정 + 검사값(SRI)으로 받는다. 혹시 라이브러리가 막혀도(검사값 불일치 · CDN 장애)
+       결제는 되도록, 이 브라우저에 저장된 로그인 세션을 직접 읽는다 (결제 요청 · 토스 결제창은 그대로) */
+    function storedSession(){
+      try{
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i);
+          if (!k || !/^sb-.+-auth-token$/.test(k)) continue;
+          var v = JSON.parse(localStorage.getItem(k) || 'null');
+          var s0 = v && (v.access_token ? v : v.currentSession);
+          if (s0 && s0.access_token && (!s0.expires_at || s0.expires_at * 1000 > Date.now() + 30000)) return s0;
+        }
+      }catch(e){}
+      return null;
+    }
+    var fromStore = function(){ return { data: { session: storedSession() } }; };
+    var sesP;
+    try { sesP = window.supabase ? (client = window.supabase.createClient(c.url, c.anonKey)).auth.getSession().catch(fromStore) : Promise.resolve(fromStore()); }
+    catch (e) { sesP = Promise.resolve(fromStore()); }
+    return sesP.then(function(r){
       var s = r && r.data && r.data.session;
       if (!s) { $('loginbox').style.display='block'; $('credit').innerHTML='<i style="background:#ccc"></i>로그인 필요'; renderPk(); return; }
       token = s.access_token;
