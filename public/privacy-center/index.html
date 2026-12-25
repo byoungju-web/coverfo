@@ -12,6 +12,7 @@
        🌍 나라별 보호 모드 : /api/geo-policy?modes=1 — 서버 코드(geo-policy.js)에 정해진 그대로 보여 주기만 함 (이 화면에서 바꾸지 않음)
        개인정보 관리      : 🧠 기억(기억 센터) · 💬 대화 기록(이 폰 개수) · 🌐 외부 AI 전송(처리방침 3항 요약) · 🔗 연결된 서비스
                            · 📥 내 데이터 다운로드(/api/my-data) · 🚪 계정 삭제(기존 계정 탈퇴 창)
+       v834              : ⚡ 3초 요약 · 🔒 📍 위치 줄 · 🌐 "보내기 싫으면" 안내
        v832              : 🌐 업체별 받는 정보 표(토스페이먼츠·Composio 더함) · 🚨 유출 시 72시간 안내 · ⚖️ 침해 신고·상담 기관 · 📝 기억하기 끈 기록 표시
        v831              : ⏳ 보관 기간 한눈에(처리방침 2항 숫자만) · 📝 내가 한 동의(/api/my-data op consents — 읽기만)
                            · 🤖 AI 학습 안내(유료 API) · 🧑‍💼 대리인 · 🎂 가입 나이 18세 안내
@@ -40,6 +41,7 @@ button,input{font:inherit;color:inherit}
 .btn.s{background:#F3EEFF;color:var(--ink)}.btn.r{background:#FFF0EE;color:var(--warn)}
 .btn:disabled{opacity:.55}
 /* 나라별 보호 모드 카드 (가로로 넘기기) */
+.sum3{background:rgba(109,79,194,.08);border:1px solid rgba(109,79,194,.22);border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:14px;line-height:1.55}
 .tw{overflow-x:auto;margin:4px 0 8px}.pt{width:100%;border-collapse:collapse;font-size:12.5px;line-height:1.45}.pt th,.pt td{border-bottom:1px solid rgba(0,0,0,.08);padding:6px 5px;text-align:left;vertical-align:top}.pt th{font-weight:700;white-space:nowrap}.pt td:first-child{font-weight:600;min-width:86px}
 .modes{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
 .mode{flex:none;width:250px;scroll-snap-align:start;border:1.5px solid var(--ln);border-radius:18px;padding:12px;background:#FCFBFF;position:relative}
@@ -96,6 +98,7 @@ button,input{font:inherit;color:inherit}
 <main class="app">
   <div class="top"><div style="flex:1"><p class="k">COVERFO 설정</p><h1>🛡️ 개인정보 보호 센터</h1></div><button type="button" class="x" id="close" aria-label="닫기">✕ 닫기</button></div>
   <p class="lead">내 정보가 어디에 어떻게 쓰이는지 보고, 직접 내려받고 지울 수 있어요. 이메일로 따로 요청하지 않아도 돼요.</p>
+  <div class="sum3">⚡ <b>3초 요약</b> — coverfo는 꼭 필요한 것만 서버에 두고, 나머지는 내 폰에만 있어요. AI 회사에 보낸 내용은 학습에 쓰이지 않고, 아래에서 언제든 직접 보고 지울 수 있어요.</div>
   <div id="geo"></div>
 
   <!-- v826 🔒 서버에 저장하지 않는 것 — 코드·처리방침으로 확인한 것만 적음 -->
@@ -109,6 +112,7 @@ button,input{font:inherit;color:inherit}
       <li><span class="i">📒</span><span><b>내 연락처의 전화번호 · 계좌번호</b><small>이 폰에만, 암호화해서 저장해요</small></span><span class="no">폰에만</span></li>
       <li><span class="i">💬</span><span><b>AI와 나눈 대화</b><small>이 폰(브라우저)에만 저장해요</small></span><span class="no">폰에만</span></li>
       <li><span class="i">🎙️</span><span><b>목소리 · 녹음 파일</b><small>말을 글자로 바꾸는 건 폰이 해요. 🗣️ 소리 비서 말소리는 답을 만들 때만 AI에 바로 전달하고 녹음은 남기지 않아요</small></span><span class="no">저장 안 함</span></li>
+      <li><span class="i">📍</span><span><b>내 위치 (지도 좌표)</b><small>📍 내주변·날씨·가볼 만한 곳은 찾을 때만 보내고 남기지 않아요. 🆘 SOS 위치는 이 폰에서만 써요. 👣 발자취도 위치는 받지 않아요(켠 경우 연 곳의 이름·주소만 90일)</small></span><span class="no">저장 안 함</span></li>
       <li><span class="i">📇</span><span><b>폰 주소록</b><small>소리 앱은 폰 안에서만 찾고 서버로 보내지 않아요</small></span><span class="no">보내지 않음</span></li>
       <li><span class="i">📷</span><span><b>분석하려고 올린 사진 원본</b><small>분석에만 쓰고 원본은 남기지 않아요</small></span><span class="no">저장 안 함</span></li>
       <li><span class="i">🔑</span><span><b>카카오톡 · 텔레그램 봇 열쇠</b><small>남의 계정으로 보낼 수 있는 열쇠는 두지 않아요</small></span><span class="no">저장 안 함</span></li>
@@ -182,6 +186,14 @@ button,input{font:inherit;color:inherit}
         <tr><td>토스페이먼츠 (대한민국)</td><td>결제·결제 취소(환불)</td><td>주문번호·금액·상품 이름·로그인 이메일 (카드번호는 토스 결제창에 직접 넣어서 coverfo는 받지 않음)</td></tr>
         <tr><td>Composio (미국)</td><td>🔗 커넥션 허브 앱 연결</td><td>연결한 앱의 연결 열쇠 (연결한 경우만 · 끊거나 탈퇴하면 삭제)</td></tr>
       </table></div>
+      <p><b>✋ 보내기 싫으면</b></p>
+      <ul>
+        <li><b>AI 회사 · Brave</b>: 그 기능(AI 답·사진 분석·검색)을 쓰지 않으면 보내지 않아요.</li>
+        <li><b>Composio</b>: 🔗 커넥션 허브에서 연결을 끊으면 열쇠가 지워져요.</li>
+        <li><b>토스페이먼츠</b>: 크레딧을 사지 않으면 보내지 않아요.</li>
+        <li><b>Supabase · Cloudflare</b>: 계정과 화면을 두는 곳이라 서비스에 꼭 필요해요. 그만두려면 🚪 계정 삭제를 하면 돼요.</li>
+      </ul>
+      <p>받는 나라 · 보내는 때와 방법 · 각 회사 연락처는 처리방침 3항 "국외 이전 상세"에 있어요.</p>
       <p>개인정보를 판매하거나 공유하지 않고, 광고 추적 쿠키도 쓰지 않아요. 전체 업체 목록과 위치는 처리방침 3항에 있어요.</p>
       <div class="bar"><button type="button" class="btn s" data-doc="privacy">🔒 처리방침 3항 보기</button></div></div>
 
