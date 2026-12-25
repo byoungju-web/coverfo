@@ -11,6 +11,7 @@
 // · 지도: 해외는 구글 지도 — 서버는 장소 이름·출발/도착만 주고, 화면이 Google Maps URLs(키 없는 공개 링크)로 연다
 // · 저장하지 않는다: 여행 정보·대화는 이 기기(localStorage)에만. 서버는 답만 만들고 버린다
 // · 크레딧: 질문 1번 0.5 · 사진 질문 1 (0.1 단위 묶음 — pal.js 와 같은 cf_tr_take · cf_spend 방식) · AI 가 실패하면 돌려준다
+// · v843 🚕🚌 이동 단추: routes 마다 cc(그 길이 있는 나라)·from·to 를 함께 줌 → 화면이 cf-quick.js 의 나라 표로 택시 앱·대중교통을 연다. 회사별 요금 비교는 하지 않음
 // · 카카오 장소 정보는 쓰지 않는다 (해외는 구글 지도 링크 · 검색은 Brave)
 // · 결제·예약은 하지 않는다. 여권번호 등 개인정보는 묻지 않는다
 
@@ -81,6 +82,8 @@ function system(trip, stage, loc, found) {
     loc ? `사용자의 현재 위치 좌표가 주어졌다. "여기서", "지금 위치에서" 같은 질문은 그 근처 기준으로 답하고, maps 의 from 은 "${loc.lat},${loc.lng}" 로 쓴다.` : '',
     '답하는 법:',
     '- 이동(공항↔호텔, 호텔↔명소, 집→출국 공항)을 물으면 routes 에 실제로 있는 방법 2~4개(택시·공항버스·전철/기차·도보 등)를 소요 시간과 요금(현지 통화 + 대략 원화)으로 비교하고, 짐·인원·시간대에 따라 무엇이 나은지 tip 에 쓴다. maps 에 구글 지도 길찾기(출발·도착·mode)를 넣는다.',
+    '- routes 마다 cc(그 길이 있는 나라의 두 글자 ISO 코드. 예: 일본 JP, 한국 KR), from(출발지), to(도착지)를 꼭 넣는다. from·to 는 구글 지도에서 찾을 수 있는 현지/영문 이름만 쓰고, 한국 안의 길은 한국어 이름으로 쓴다. 도착지를 모르면 to 를 비운다. 지어내지 않는다.',
+    '- 택시는 routes 에 "택시" 한 가지로만 넣는다. Uber·Grab·Bolt·카카오T 같은 회사끼리 요금이나 시간을 비교하지 않고, 회사별 요금을 말하지 않는다. 정확한 요금은 택시 앱에서 확인하라고 한다.',
     '- 맛집·명소·쇼핑을 물으면 places 에 실제로 있는 유명한 곳만 3~6개 (이름은 구글 지도에서 찾을 수 있게 현지/영문 이름 포함). 모르거나 확실하지 않으면 지어내지 말고 "호텔 근처 라멘" 같은 검색어를 name 에 넣는다.',
     '- 비용·경비·예산을 물으면 costs 에 항목별(항공·숙소·식비·교통·입장료·유심 등) 대략 금액과 원화 환산을 넣고, 환율·요금은 바뀔 수 있다고 한다.',
     '- 준비물·절차(출국 준비, 입국심사, 세관, 체크인)는 checks 에 순서대로 할 일을 넣는다.',
@@ -90,7 +93,7 @@ function system(trip, stage, loc, found) {
     '- 결제·예약을 대신하지 않는다. 여권번호·카드번호 같은 개인정보는 묻지도 받지도 않는다. 위험한 상황(분실·사고·아픔)이면 현지 긴급번호와 영사콜센터(+82-2-3210-0404)를 먼저 알려 준다.',
     '- next: 이 질문 다음에 이어지면 좋은 단계 (prep·toair·depart·arrive·hotel·explore·money·home 중 하나, 없으면 빈 글).',
     found.length ? '검색 결과 (최신 참고용):\n' + found.map((x, i) => `[${i + 1}] ${x.title} — ${x.desc} (${x.site})`).join('\n') : '',
-    'JSON 하나로만 답한다: {"say":"소리로 읽어 줄 1~2문장 요약","text":"자세한 답 (줄바꿈·• 목록 가능, 600자 이내)","routes":[{"mode":"taxi|bus|train|subway|walk|car|ferry","title":"","time":"","cost":"","tip":""}],"places":[{"name":"","area":"","why":"","kind":"food|sight|shop|etc"}],"costs":[{"item":"","amount":"","krw":""}],"checks":[""],"maps":[{"label":"","from":"","to":"","mode":"transit|driving|walking"}],"next":"","warn":""}  (해당 없는 칸은 빈 배열·빈 글)',
+    'JSON 하나로만 답한다: {"say":"소리로 읽어 줄 1~2문장 요약","text":"자세한 답 (줄바꿈·• 목록 가능, 600자 이내)","routes":[{"mode":"taxi|bus|train|subway|walk|car|ferry","title":"","time":"","cost":"","tip":"","cc":"","from":"","to":""}],"places":[{"name":"","area":"","why":"","kind":"food|sight|shop|etc"}],"costs":[{"item":"","amount":"","krw":""}],"checks":[""],"maps":[{"label":"","from":"","to":"","mode":"transit|driving|walking"}],"next":"","warn":""}  (해당 없는 칸은 빈 배열·빈 글)',
   ];
   return L.filter(Boolean).join('\n');
 }
@@ -99,7 +102,7 @@ function system(trip, stage, loc, found) {
 function shape(o, found) {
   const s = (v, n) => clean(v, n);
   const MODES = ['taxi', 'bus', 'train', 'subway', 'walk', 'car', 'ferry'];
-  const routes = arr(o.routes, 4).map((r) => ({ mode: MODES.includes(r.mode) ? r.mode : 'car', title: s(r.title, 60), time: s(r.time, 40), cost: s(r.cost, 60), tip: s(r.tip, 160) })).filter((r) => r.title);
+  const routes = arr(o.routes, 4).map((r) => ({ mode: MODES.includes(r.mode) ? r.mode : 'car', title: s(r.title, 60), time: s(r.time, 40), cost: s(r.cost, 60), tip: s(r.tip, 160), cc: /^[A-Za-z]{2}$/.test(String(r.cc || '')) ? String(r.cc).toUpperCase() : '', from: s(r.from, 100), to: s(r.to, 100) })).filter((r) => r.title);   /* v843 cc·from·to */
   const places = arr(o.places, 6).map((p) => ({ name: s(p.name, 80), area: s(p.area, 60), why: s(p.why, 140), kind: ['food', 'sight', 'shop', 'etc'].includes(p.kind) ? p.kind : 'etc' })).filter((p) => p.name);
   const costs = arr(o.costs, 10).map((x) => ({ item: s(x.item, 40), amount: s(x.amount, 40), krw: s(x.krw, 40) })).filter((x) => x.item);
   const checks = arr(o.checks, 10).map((x) => s(typeof x === 'string' ? x : (x && x.t) || '', 140)).filter(Boolean);

@@ -14,6 +14,7 @@
      · 저장: 여행 정보·대화·경비 기록은 이 기기(localStorage cf_abroad_v1)에만 · 서버는 저장하지 않음
      · 크레딧: 질문 0.5 · 사진 질문 1 (AI 가 실패하면 돌려줌) · 결제·예약은 하지 않음
      · v607 내 말 앞에 내 캐릭터(🤝 AI 대화·🎙 소리에서 고른 큐브 또는 📷 내 사진 — 이 기기의 cf_sori_char·cf_sori_pic) · 크레딧 안내는 처음 한 번만 · 답의 **굵게** 를 굵은 글씨로
+     · v843 가는 방법 비교의 택시·버스·전철마다 여는 단추 — 나라 표는 홈과 같은 /cf-quick.js (한 나라에 택시 앱 하나 · 호출·결제는 그 앱에서 직접 · coverfo 는 위치를 넘기지 않음)
      · 열기: 🗓 AI 예약 → 🧳 해외여행 · 홈 입력칸·소리에서 "오사카 여행 도와줘" 같은 말 · /abroad/?q=물을 말 -->
 <style>
 :root{--ink:#16142b;--mu:#6b6888;--ln:#e5e3f3;--bg:#f4f6ff;--pr:#4f46e5;--pr2:#3730a3;--sky:#0ea5e9;--ok:#0f8a5f;--bad:#c0392b;--sf:#fff;--sf2:#eef0ff}
@@ -57,6 +58,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .ans h5{margin:12px 0 6px;font-size:13px}
 .rt{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--ln);border-radius:14px;padding:9px 10px;margin-top:6px}
 .rt .mi{flex:none;font-size:22px}.rt b{display:block;font-size:13.5px}.rt .mt{font-size:12.5px;color:var(--pr2);font-weight:800}.rt .tp{font-size:12px;color:var(--mu);margin-top:2px}
+.rt>div{min-width:0;flex:1}.rt .gb{display:flex;width:fit-content;max-width:100%;margin-top:7px;border-radius:12px;padding:9px 12px;font-size:12.5px;font-weight:800;text-decoration:none;background:#e8f1ff;color:#1554b8}.rt .gb.tb{background:#fff3d6;color:#7a4a00}.rt .gn{font-size:11.5px;color:var(--mu);margin-top:4px;line-height:1.5}
 .pl{display:flex;gap:10px;align-items:center;border-top:1px dashed var(--ln);padding:8px 0}.pl:first-of-type{border-top:0}
 .pl div{flex:1;min-width:0}.pl b{display:block;font-size:13.5px}.pl small{display:block;font-size:12px;color:var(--mu)}
 .pl a{flex:none;font-size:12px;font-weight:800;color:#1554b8;background:#e8f1ff;border-radius:10px;padding:6px 8px;text-decoration:none}
@@ -138,6 +140,7 @@ body.etop .toast{bottom:calc(24px + env(safe-area-inset-bottom))}
 </script>
 
 
+<script src="/cf-quick.js?v=843"></script><!-- v843 🚕🚌 나라별 택시·대중교통 표 (홈과 같은 파일) -->
 <script>
 (function(){
 "use strict";
@@ -208,10 +211,26 @@ function drawSteps(){
   try{ var on=$("steps").querySelector(".on"); if(on) on.scrollIntoView({inline:"center",block:"nearest"}); }catch(e){}
 }
 var MI={taxi:"🚕",bus:"🚌",train:"🚆",subway:"🚇",walk:"🚶",car:"🚗",ferry:"⛴"};
+/* v843 가는 방법마다 여는 단추 — 나라(cc)와 도착지(to)를 서버가 함께 준 답에만. 예전 답·모르는 나라는 단추 없이 그대로 */
+function goBtn(r){
+  try{
+    var Q=window.cfQuick, cc=String(r.cc||""), to=String(r.to||"").trim(), from=String(r.from||"").trim();
+    if(!Q||!Q.build||!/^[A-Z]{2}$/.test(cc)||!to) return "";
+    var tx=r.mode==="taxi"; if(!tx&&r.mode!=="bus"&&r.mode!=="train"&&r.mode!=="subway") return "";
+    var x=tx?Q.build({kind:"taxi",q:to,query:to},cc):Q.build({kind:"train",transit:true,q:to,where:{from:from,to:to}},cc);
+    if(!x||x.none||!x.u) return "";
+    var app=/^intent:/i.test(x.u);
+    if(app&&!/Android/i.test(navigator.userAgent)) return '<div class="gn">🚕 택시는 휴대폰의 '+esc(String(x.w).replace(/^\S+\s/,""))+' 앱에서 불러 주세요</div>';
+    var map=/^https:\/\/(www\.google\.com\/maps|map\.kakao\.com|uri\.amap\.com)/.test(x.u);
+    var lb=tx?(map?"🧭 지도로 길찾기":x.w+" 열기"):(cc==="KR"?"🚌 카카오맵에서 보기":cc==="CN"?"🚌 高德地图에서 보기":"🚌 대중교통 길찾기");
+    var nt=!tx?"":map?"이 나라는 연결된 택시 앱이 없어 지도로 열어요":((cc==="KR"?"":"그 나라에 도착해서 눌러 주세요 · ")+"출발지는 택시 앱이 지금 위치로 잡아요"+(/^https:\/\/m\.uber\.com/.test(x.u)?"":" · 도착지는 앱에서 입력")+" · 요금 확인·호출·결제는 앱에서 직접");
+    return '<a class="gb'+(tx?" tb":"")+'" href="'+esc(x.u)+'" target="'+(app?"_top":"_blank")+'" rel="noopener">'+esc(lb)+'</a>'+(nt?'<div class="gn">'+esc(nt)+'</div>':'');
+  }catch(e){ return ""; }
+}
 function ansHtml(a){
   var d=ST.trip.dest||"", h='<div class="ans"><div class="tx">'+md(a.text||a.say||"")+'</div>';
   if(a.warn) h+='<div class="warn">⚠️ '+esc(a.warn)+'</div>';
-  if((a.routes||[]).length) h+='<h5>🧭 가는 방법 비교</h5>'+a.routes.map(function(r){ return '<div class="rt"><span class="mi">'+(MI[r.mode]||"🧭")+'</span><div><b>'+esc(r.title)+'</b><span class="mt">'+esc([r.time,r.cost].filter(Boolean).join(" · "))+'</span>'+(r.tip?'<div class="tp">'+esc(r.tip)+'</div>':'')+'</div></div>'; }).join("");
+  if((a.routes||[]).length) h+='<h5>🧭 가는 방법 비교</h5>'+a.routes.map(function(r){ return '<div class="rt"><span class="mi">'+(MI[r.mode]||"🧭")+'</span><div><b>'+esc(r.title)+'</b><span class="mt">'+esc([r.time,r.cost].filter(Boolean).join(" · "))+'</span>'+(r.tip?'<div class="tp">'+esc(r.tip)+'</div>':'')+goBtn(r)+'</div></div>'; }).join("");
   if((a.maps||[]).length) h+='<div class="lk">'+a.maps.map(function(m){ var from=m.from||here(); return '<a href="'+esc(gDir(from,m.to,m.mode))+'" target="_blank" rel="noopener">🗺 '+esc(m.label||("구글 지도 길찾기 → "+m.to))+'</a>'; }).join("")+'</div>';
   if((a.places||[]).length) h+='<h5>📍 '+(a.places.some(function(p){ return p.kind==="food"; })?"맛집·장소":"장소")+'</h5>'+a.places.map(function(p){ var q=[p.name,p.area||d].filter(Boolean).join(" "); return '<div class="pl"><div><b>'+(p.kind==="food"?"🍜 ":p.kind==="sight"?"🏛 ":p.kind==="shop"?"🛍 ":"📍 ")+esc(p.name)+'</b><small>'+esc([p.area,p.why].filter(Boolean).join(" · "))+'</small></div><a href="'+esc(gSearch(q))+'" target="_blank" rel="noopener">구글 지도</a></div>'; }).join("");
   if((a.costs||[]).length) h+='<h5>💰 예상 비용</h5><table class="co">'+a.costs.map(function(c){ return '<tr><td>'+esc(c.item)+'</td><td>'+esc(c.amount)+'</td><td>'+esc(c.krw)+'</td></tr>'; }).join("")+'</table>';
