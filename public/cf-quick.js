@@ -108,7 +108,7 @@
      배달: Uber Eats 운영국은 Uber Eats 검색, 미국·캐나다·호주 DoorDash, 동남아 GrabFood 나라 페이지, 그 외 Google Maps "배달" 검색 */
   var UBER = { GR:1, HU:1, SK:1, HR:1, US:1, CA:1, GB:1, IE:1, FR:1, DE:1, ES:1, IT:1, NL:1, BE:1, CH:1, AT:1, PL:1, SE:1, TR:1, AU:1, NZ:1, JP:1, HK:1, TW:1, IN:1, SA:1, AE:1, MX:1, BR:1, AR:1, ZA:1,
     /* v841: Uber 공식 도시 목록(uber.com/…/r/cities)에 있는 나라 17곳 추가 — 나라 안에서도 일부 도시만 될 수 있음 */
-    GT:1, SV:1, HN:1, CR:1, PA:1, DO:1, CO:1, EC:1, PE:1, BO:1, CL:1, UY:1, PY:1, NP:1, QA:1, KW:1, UA:1 };
+    GT:1, SV:1, HN:1, CR:1, PA:1, DO:1, CO:1, EC:1, PE:1, BO:1, CL:1, UY:1, PY:1, NP:1, QA:1, KW:1, UA:1, PR:1 /* v844 푸에르토리코: uber.com 산후안 도시·공항 페이지 */ };
   var UBEREATS = { US:1, CA:1, GB:1, IE:1, FR:1, DE:1, ES:1, IT:1, NL:1, BE:1, CH:1, SE:1, PL:1, AU:1, NZ:1, JP:1, TW:1, HK:1, MX:1, BR:1, SA:1, AE:1, ZA:1 };
   var GRABFOOD = { SG:"sg", TH:"th", VN:"vn", ID:"id", MY:"my", PH:"ph" };
   var WOLT = { GR:"grc", HU:"hun", SK:"svk", HR:"hrv", RS:"srb", SI:"svn" };   /* wolt.com/en/<ISO3> 나라 페이지(확인됨) */
@@ -174,15 +174,27 @@
   var GRAB_RIDE = { SG:1, MY:1, TH:1, VN:1, ID:1, PH:1, KH:1, MM:1 };
   /* v842 현지 택시 앱: 공개 호출 링크가 없어 공식 스토어 화면(iOS App Store · Google Play)만 연다. PC 는 공식 사이트.
      설치돼 있으면 스토어의 '열기'로 앱이 열린다. 도착지는 앱에서 직접 입력. 한 나라에 앱 하나(비교 화면 없음).
-     주소 확인(2026-12-25): Dart·Stroll·Avas Ride 는 각 회사 공식 사이트의 Google Play 링크, DrukRide 는 공식 사이트. 이스라엘 Gett 은 도착지 좌표가 필요해 아직 지도로 */
-  var GP = "https://play.google.com/store/apps/details?id=", AS = "https://apps.apple.com/app/id";
+     주소 확인(2026-12-25): Dart·Stroll·Avas Ride 는 각 회사 공식 사이트의 Google Play 링크, DrukRide 는 공식 사이트. 
+     v844 추가 10곳(푸에르토리코는 위 UBER 표). 안드로이드 앱 주소를 확인하지 못한 곳은 Google Play 이름 검색(GS)이나 공식 사이트를 연다. 이스라엘 Gett 은 좌표 링크 대신 스토어·공식 사이트만
+     지도로 남긴 13곳: 튀니지(호출 앱 정지·규제 불명확) · 니카라과(기사 단속 보도) · 트리니다드토바고·바하마·피지·파푸아뉴기니(근거 부족) · VI·AS·MP·BZ·TL·PW·DM(확인된 앱 없음) */
+  var GP = "https://play.google.com/store/apps/details?id=", AS = "https://apps.apple.com/app/id", GS = function (n) { return "https://play.google.com/store/search?c=apps&q=" + E(n); };
   var LOCAL_TAXI = {
     LA: { n: "LOCA", ios: AS + "1374380531", and: GP + "com.loca.passenger", web: GP + "com.loca.passenger" },
     BN: { n: "Dart", ios: AS + "1351551803", and: GP + "com.dartbrunei.darttaxi.rider", web: "https://www.dartbrunei.com/" },
     MV: { n: "Avas Ride", ios: AS + "1447876849", and: GP + "avas.ride.taxi.maldives.passenger", web: "https://avasride.com/", area: "말레·훌루말레에서 쓸 수 있어요. " },
     BT: { n: "DrukRide", ios: AS + "1276150974", and: "https://www.drukride.com/", web: "https://www.drukride.com/" },
     GU: { n: "Stroll", ios: AS + "1571713681", and: GP + "stroll.guam.customer", web: "https://www.stroll.international/" },
-    PK: { n: "inDrive", ios: AS + "780125801", and: GP + "sinet.startup.inDriver", web: GP + "sinet.startup.inDriver" }
+    PK: { n: "inDrive", ios: AS + "780125801", and: GP + "sinet.startup.inDriver", web: GP + "sinet.startup.inDriver" },
+    /* v844 */
+    ZM: { n: "inDrive", ios: AS + "780125801", and: GP + "sinet.startup.inDriver", web: GP + "sinet.startup.inDriver", area: "루사카에서 쓸 수 있어요. " },
+    IQ: { n: "Baly", ios: AS + "1590560595", and: GP + "app.baly.passenger", web: GP + "app.baly.passenger", area: "이동 전에 외교부 여행경보를 꼭 확인해 주세요. " },
+    MN: { n: "UBCab", ios: AS + "863109199", and: GS("UBCab"), web: GS("UBCab") },
+    AM: { n: "gg", ios: AS + "852874923", and: GS("gg Transportation Service"), web: GS("gg Transportation Service") },
+    IL: { n: "Gett", ios: AS + "412802326", and: "https://gett.com/il/", web: "https://gett.com/il/" },
+    NA: { n: "LEFA", ios: AS + "1327371047", and: GS("LEFA Namibia"), web: GS("LEFA Namibia"), area: "빈트후크와 그 주변에서 쓸 수 있어요. " },
+    GY: { n: "GuyWay", ios: "https://www.guyway.gy/get-app?store=ios", and: "https://www.guyway.gy/get-app?store=android", web: "https://guyway.gy/", area: "조지타운에서 쓸 수 있어요. " },
+    SR: { n: "Ulstrel Taxi", ios: AS + "6449247967", and: GS("Ulstrel Taxi"), web: GS("Ulstrel Taxi") },
+    SC: { n: "KOEK", ios: "https://koek.sc/seychelles-taxi-app", and: "https://koek.sc/seychelles-taxi-app", web: "https://koek.sc/seychelles-taxi-app" }
   };
   function taxi(dest, c, raw) {
     if (SANCTIONED[c]) return { u: "", w: "택시", none: "이 지역에서는 택시 연결을 제공하지 않습니다 (국제 제재 대상 지역)." };
