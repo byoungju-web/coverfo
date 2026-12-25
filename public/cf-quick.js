@@ -172,6 +172,18 @@
      · 제휴(나중에): Secret UBER_AFF_LINK·GRAB_AFF_LINK 를 넣으면 그 링크로 연다(배달과 같은 규칙, /api/shop-ids).
      · 제재국은 나라 값으로, 개인정보(전화·이메일·카드·"○동 ○호" 등)는 실제 형식으로 막는다. 도착지 도로명·장소 이름은 막지 않는다. */
   var GRAB_RIDE = { SG:1, MY:1, TH:1, VN:1, ID:1, PH:1, KH:1, MM:1 };
+  /* v842 현지 택시 앱: 공개 호출 링크가 없어 공식 스토어 화면(iOS App Store · Google Play)만 연다. PC 는 공식 사이트.
+     설치돼 있으면 스토어의 '열기'로 앱이 열린다. 도착지는 앱에서 직접 입력. 한 나라에 앱 하나(비교 화면 없음).
+     주소 확인(2026-12-25): Dart·Stroll·Avas Ride 는 각 회사 공식 사이트의 Google Play 링크, DrukRide 는 공식 사이트. 이스라엘 Gett 은 도착지 좌표가 필요해 아직 지도로 */
+  var GP = "https://play.google.com/store/apps/details?id=", AS = "https://apps.apple.com/app/id";
+  var LOCAL_TAXI = {
+    LA: { n: "LOCA", ios: AS + "1374380531", and: GP + "com.loca.passenger", web: GP + "com.loca.passenger" },
+    BN: { n: "Dart", ios: AS + "1351551803", and: GP + "com.dartbrunei.darttaxi.rider", web: "https://www.dartbrunei.com/" },
+    MV: { n: "Avas Ride", ios: AS + "1447876849", and: GP + "avas.ride.taxi.maldives.passenger", web: "https://avasride.com/", area: "말레·훌루말레에서 쓸 수 있어요. " },
+    BT: { n: "DrukRide", ios: AS + "1276150974", and: "https://www.drukride.com/", web: "https://www.drukride.com/" },
+    GU: { n: "Stroll", ios: AS + "1571713681", and: GP + "stroll.guam.customer", web: "https://www.stroll.international/" },
+    PK: { n: "inDrive", ios: AS + "780125801", and: GP + "sinet.startup.inDriver", web: GP + "sinet.startup.inDriver" }
+  };
   function taxi(dest, c, raw) {
     if (SANCTIONED[c]) return { u: "", w: "택시", none: "이 지역에서는 택시 연결을 제공하지 않습니다 (국제 제재 대상 지역)." };
     var pk = piiKind(raw || dest, true);
@@ -189,6 +201,10 @@
     if (c === "CN") return { u: "", w: "택시", none: "중국은 디디(滴滴) 공개 링크가 없어 앱에서 직접 불러 주세요." };
     /* Grab(동남아): 공개 호출 링크가 없어 앱을 연다(안드로이드 com.grabtaxi.passenger · 아이폰 App Store id647268330). 도착지는 앱에서 */
     if (GRAB_RIDE[c]) return { u: isIOS() ? "https://apps.apple.com/app/id647268330" : isAndroid() ? "intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.grabtaxi.passenger;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.grabtaxi.passenger;end" : "https://www.grab.com/", w: "🚕 Grab", note: dest ? "앱에서 도착지(" + dest + ")를 입력해 주세요" : "앱에서 도착지를 입력해 주세요", taxi: (isAndroid() || isIOS()) && !affOn("grab") ? undefined : { dest: dest, c: c, grab: 1 } };   /* v24: 휴대폰이면 Grab 앱 바로 열기(제휴가 켜져 있으면 표시를 위해 화면) */
+    if (Object.prototype.hasOwnProperty.call(LOCAL_TAXI, c)) {   /* v842 */
+      var lt = LOCAL_TAXI[c];
+      return { u: isIOS() ? lt.ios : isAndroid() ? lt.and : lt.web, w: "🚕 " + lt.n, note: (lt.area || "") + (dest ? "앱에서 도착지(" + dest + ")를 입력해 주세요" : "앱에서 도착지를 입력해 주세요") };
+    }
     /* 99(브라질) 등 그 밖은 공개 호출 링크가 없음 → 목적지까지 길찾기만 */
     return dest ? { u: "https://www.google.com/maps/dir/?api=1&destination=" + E(dest), w: "🧭 Google Maps 길찾기", note: "이 나라는 확인된 택시 앱 연결이 없어 길찾기로 엽니다. 택시는 현지에서 직접 불러 주세요." } : { u: "", w: "택시", none: "이 나라는 확인된 택시 앱 연결이 없어요. 도착지를 같이 말하면 길찾기를 열어 드려요." };
   }
