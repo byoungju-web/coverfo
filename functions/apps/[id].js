@@ -28,7 +28,7 @@ a.l{display:block;margin-top:12px;color:#a1a1aa;font-size:12.5px}
 </head>
 <body>
 <div class="box" id="box"><div class="ic">📱</div><div class="t">앱 여는 중…</div><div class="s">잠시만 기다려 주세요</div></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha256-hZaWX+kY5lZgChtWjToWj1wNPSKmAIhrtvRKZVXbAec=" crossorigin="anonymous"></script>
 <script>
 (function(){
   var ID = ${JSON.stringify(id)};
@@ -42,7 +42,7 @@ a.l{display:block;margin-top:12px;color:#a1a1aa;font-size:12.5px}
   /* 앱 안에서 쓰는 도우미 — 앱 파일 <head> 맨 앞에 넣음 */
   function boot(cfg, info){
     var o = { id: ID, ver: info.ver, name: info.name, ai_cost: info.ai_cost, hosted: true, sb: { url: cfg.url, anon: cfg.anonKey } };
-    return '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"><\\/script>\\n<script>(function(){'
+    return '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha256-hZaWX+kY5lZgChtWjToWj1wNPSKmAIhrtvRKZVXbAec=" crossorigin="anonymous"><\\/script>\\n<script>(function(){'
       + 'var A=window.CF_APP=' + JSON.stringify(o).replace(/</g,'\\\\u003c') + ';var cl=null;'
       + 'A.token=function(){try{if(!cl&&window.supabase)cl=window.supabase.createClient(A.sb.url,A.sb.anon);}catch(e){}'
       + 'return cl?cl.auth.getSession().then(function(r){return r&&r.data&&r.data.session?r.data.session.access_token:"";}):Promise.resolve("");};'

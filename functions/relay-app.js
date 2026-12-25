@@ -115,7 +115,7 @@ audio{width:100%;margin:10px 0;border-radius:8px}
 </head>
 <body>
 <div class="wrap" id="app"></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha256-hZaWX+kY5lZgChtWjToWj1wNPSKmAIhrtvRKZVXbAec=" crossorigin="anonymous"></script>
 
 <script>
 /* ═══════════════════════════════════════════════════════════
