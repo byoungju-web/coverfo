@@ -55,6 +55,7 @@
 //   base 공통 기본 — 만 18세 · 기억하기 처음 꺼짐
 //
 // POST /api/geo-policy { op:'consent', kind:'xfer' }  (Authorization: Bearer 로그인키) → cf_consent 에 국외 이전 동의 기록 (표가 없으면 그냥 넘어감)
+// v838 POST { op:"consent", kind:"location" } 📍 위치 사용 동의 기록 · { op:"loc_use", svc } 위치 이용 기록(로그인 없어도 · 좌표 없음) · { op:"loc_withdraw" } 위치 동의 철회 = 내 위치 이용 기록 삭제
 // 다른 파일: functions/_middleware.js (로그인키가 붙은 /api 요청을 막음) · tg.js (텔레그램 미니앱)
 
 /* 🇪🇺 유럽 — EU 27 + EEA(아이슬란드·리히텐슈타인·노르웨이) + 영국 + 스위스 + EU 해외 영토(국가 코드가 따로 있는 곳) + 영국 왕실령·지브롤터 */
@@ -156,20 +157,41 @@ export async function onRequestPost({ request, env }) {
   const J = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
   let b = {};
   try { b = await request.json(); } catch { return J({ error: '잘못된 요청입니다' }, 400); }
-  if (b.op !== 'consent' || b.kind !== 'xfer') return J({ error: '알 수 없는 요청입니다' }, 400);
+  const op = String(b.op || '');
+  const LOC_OP = op === 'loc_use' || op === 'loc_withdraw' || (op === 'consent' && b.kind === 'location');   /* v838 📍 위치 */
+  if (!LOC_OP && (op !== 'consent' || b.kind !== 'xfer')) return J({ error: '알 수 없는 요청입니다' }, 400);
   const url = String((env && env.SUPABASE_URL) || '').replace(/\/+$/, ''), svc = (env && env.SUPABASE_SERVICE_ROLE_KEY) || '';
   const tok = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
   if (!url || !svc) return J({ error: '서버 설정이 아직 없어요' }, 500);
-  if (!tok) return J({ error: '로그인이 필요합니다', login: true }, 401);
   let uid = '';
-  try { const r = await fetch(url + '/auth/v1/user', { headers: { apikey: svc, Authorization: 'Bearer ' + tok } }); if (r.ok) { const u = await r.json(); uid = u && /^[0-9a-f-]{36}$/i.test(u.id || '') ? u.id : ''; } } catch {}
-  if (!uid) return J({ error: '로그인이 필요합니다', login: true }, 401);
+  if (tok) { try { const r = await fetch(url + '/auth/v1/user', { headers: { apikey: svc, Authorization: 'Bearer ' + tok } }); if (r.ok) { const u = await r.json(); uid = u && /^[0-9a-f-]{36}$/i.test(u.id || '') ? u.id : ''; } } catch {} }
+  const H = { apikey: svc, Authorization: 'Bearer ' + svc, 'Content-Type': 'application/json', Prefer: 'return=minimal' };
   const cc = countryOf(request), pk = geoPack(cc), R = PACKS[pk] || PACKS.base;
+
+  /* v838 📍 위치정보 이용·제공사실 확인자료 (위치정보법 제16조 제2항 · 위치기반서비스 이용약관 제5조)
+     폰에서 위치를 받은 순간 화면(cf-loc.js)이 보냄 → 누가(로그인했으면 계정 번호)·어디서(화면 이름)·어떻게(기기 위치)·언제 만 남김. 좌표는 받지도 남기지도 않음. 1년 뒤 자동 삭제(sql/v838_loc_log.sql) */
+  if (op === 'loc_use') {
+    if (!uid && !/^(same-origin|same-site)$/.test(request.headers.get('Sec-Fetch-Site') || '')) return J({ ok: false }, 403);   /* 로그인 없이 오는 것은 coverfo 화면에서 온 것만 */
+    const place = String(b.svc || '').toLowerCase().replace(/[^a-z0-9/_-]/g, '').slice(0, 40) || 'home';
+    let saved = false;
+    try { const r = await fetch(url + '/rest/v1/cf_loc_log', { method: 'POST', headers: H, body: JSON.stringify({ user_id: uid || null, service: place, source: 'device' }) }); saved = r.ok; } catch {}
+    return J({ ok: true, saved });
+  }
+  if (!uid) return J({ error: '로그인이 필요합니다', login: true }, 401);
+  if (op === 'loc_withdraw') {   /* v838 📍 위치 동의 철회 → 내 위치 이용 기록 바로 삭제 (약관 제6조 · 위치정보법) + 철회 기록 */
+    let deleted = false;
+    try { const r = await fetch(url + '/rest/v1/cf_loc_log?user_id=eq.' + encodeURIComponent(uid), { method: 'DELETE', headers: H }); deleted = r.ok; } catch {}
+    try { await fetch(url + '/rest/v1/cf_consent', { method: 'POST', headers: H, body: JSON.stringify({ user_id: uid, kind: 'location_off', pack: pk, country: cc.slice(0, 2), ver: LOC_VER }) }); } catch {}
+    return J({ ok: true, deleted });
+  }
+  const kind = op === 'consent' && b.kind === 'location' ? 'location' : 'xfer';
+  const ver = kind === 'location' ? LOC_VER : R.consentVer;
   let saved = false;
   try {
-    const r = await fetch(url + '/rest/v1/cf_consent', { method: 'POST', headers: { apikey: svc, Authorization: 'Bearer ' + svc, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-      body: JSON.stringify({ user_id: uid, kind: 'xfer', pack: pk, country: cc.slice(0, 2), ver: R.consentVer }) });
+    const r = await fetch(url + '/rest/v1/cf_consent', { method: 'POST', headers: H,
+      body: JSON.stringify({ user_id: uid, kind, pack: pk, country: cc.slice(0, 2), ver }) });
     saved = r.ok;
   } catch {}
-  return J({ ok: true, saved, pack: pk, ver: R.consentVer });
+  return J({ ok: true, saved, pack: pk, ver });
 }
+const LOC_VER = '2026-12-25';   /* v838 📍 위치 사용 동의 문구 판 (위치기반서비스 이용약관 개정일) */

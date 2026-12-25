@@ -4,7 +4,7 @@
 // POST /api/my-data   (Authorization: Bearer coverfo 로그인키)
 //   { op:"parts" }            → { parts: N }  나눠 받을 횟수 (Cloudflare 요청 한 번에 부를 수 있는 수 제한 때문에 나눔)
 //   { op:"export", part:i }   → { part, account?, tables:{표이름:[줄…]}, vnote?:[…] }
-//   { op:"consents" }         → { consents:[{kind,pack,country,ver,created_at}], boardAge: true|false|null }   (v831 📝 내가 한 동의 — 읽기만)
+//   { op:"consents" }         → { consents:[{kind,pack,country,ver,created_at}], boardAge: true|false|null, locLogs:[{service,source,created_at}] }   (v831 📝 내가 한 동의 · v838 📍 위치 이용 기록 — 읽기만)
 //
 // · 이용자 본인 것만: 각 표에서 "내가 쓴 사람" 칸(user_id·owner·host 등)이 내 id 인 줄만 읽는다. 다른 사람이 나를 신고·팔로우한 줄은 넣지 않는다.
 // · 비밀 값은 빼고 보낸다: 열쇠·토큰·비밀번호·결제 키·알림 주소처럼 이름에 token·secret·key·password·endpoint 가 들어간 칸.
@@ -16,7 +16,7 @@ const J = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers
 /* [표, 내 id 가 들어 있는 칸] — sql/ 폴더의 표 정의에서 이용자 칸을 그대로 옮김. 표가 아직 없으면 조용히 건너뜀 */
 export const TABLES = [
   ['profiles', 'id'], ['cf_credits', 'user_id'], ['cf_orders', 'user_id'], ['cf_refunds', 'user_id'], ['cf_subs', 'user_id'], ['cf_sub_expire', 'user_id'], ['cf_free_month', 'user_id'],
-  ['cf_earnings', 'user_id'], ['cf_wallet_log', 'user_id'], ['cf_consent', 'user_id'], ['cf_access_log', 'user_id'] /* v837 접속 기록(3개월) */, ['cf_me', 'user_id'],
+  ['cf_earnings', 'user_id'], ['cf_wallet_log', 'user_id'], ['cf_consent', 'user_id'], ['cf_access_log', 'user_id'] /* v837 접속 기록(3개월) */, ['cf_loc_log', 'user_id'] /* v838 위치 이용 기록(1년) */, ['cf_me', 'user_id'],
   ['cf_chats', 'user_id'], ['cf_memory', 'user_id'], ['cf_memory_set', 'user_id'], ['cf_trail', 'user_id'], ['cf_trail_set', 'user_id'],
   ['cf_remind', 'user_id'], ['cf_mroutine', 'user_id'], ['cf_parcel', 'user_id'], ['cf_deliver', 'user_id'], ['cf_kakao_memo', 'user_id'],
   ['cf_lens', 'user_id'], ['cf_ai_reports', 'user_id'], ['cf_engine_history', 'user_id'], ['cf_quick_pack', 'user_id'], ['cf_relay_made', 'user_id'],
@@ -67,13 +67,15 @@ export async function onRequestPost({ request, env }) {
   if (op === 'consents') {   /* v831 📝 내가 한 동의 — 이미 남아 있는 동의 기록과 게시판 나이 확인만 읽음 (새로 저장하지 않음) */
     const H0 = { apikey: svc, Authorization: 'Bearer ' + svc }, me = encodeURIComponent(uid);
     const rd = (q) => fetch(url + '/rest/v1/' + q, { headers: H0 }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    const [cs, pf] = await Promise.all([
+    const [cs, pf, ll] = await Promise.all([
       rd('cf_consent?select=kind,pack,country,ver,created_at&user_id=eq.' + me + '&order=created_at.desc&limit=50'),
       rd('cf_trip_profile?select=age_ok&user_id=eq.' + me + '&limit=1'),
+      rd('cf_loc_log?select=service,source,created_at&user_id=eq.' + me + '&order=created_at.desc&limit=20'),   /* v838 📍 최근 위치 이용 기록 */
     ]);
     const consents = (Array.isArray(cs) ? cs : []).map((x) => ({ kind: String(x.kind || ''), pack: String(x.pack || ''), country: String(x.country || ''), ver: String(x.ver || ''), created_at: String(x.created_at || '') }));
     const boardAge = Array.isArray(pf) && pf[0] ? (pf[0].age_ok === true ? true : pf[0].age_ok === false ? false : null) : null;
-    return J({ ok: true, consents, boardAge });
+    const locLogs = (Array.isArray(ll) ? ll : []).map((x) => ({ service: String(x.service || ''), source: String(x.source || ''), created_at: String(x.created_at || '') }));
+    return J({ ok: true, consents, boardAge, locLogs });
   }
   if (op !== 'export') return J({ error: '알 수 없는 요청입니다' }, 400);
   const part = Math.floor(+b.part);

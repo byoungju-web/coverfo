@@ -1,5 +1,7 @@
 // functions/api/pdy.js — coverfo 🍇 포도야 알림 친구 (v468) · 무료 (크레딧을 쓰지 않음)
 // © 2026 coverfo All Rights Reserved
+// v839 ☀️ 날씨: Open-Meteo(무료 API는 비상업 이용만 허용) → coverfo 날씨(한국 기상청 단기예보 · 해외 MET Norway, tour.js 와 같은 함수) · 지명 찾기도 tour.js 의 where/center
+//   { op:"wx", ll:{lat,lng}?, city? } → { weather }   (포도야 알림 친구 화면의 📍 내 위치 날씨 · 서버 날씨를 못 받았을 때 다시 받기)
 //
 // POST /api/pdy   (Authorization: Bearer coverfo 로그인키)
 //   { op:"get" }                          → { set, days, book, today:{ reminds, shares }, brief, weather }  화면 한 번에
@@ -18,6 +20,8 @@ const RELS = ['가족', '친구', '연인', '동료', '아이', '나', ''];
 const KINDS = ['yearly', 'once', 'monthly'];
 const TONES = ['kind', 'fun', 'cool'];
 
+import { weather as kmaWeather, metWx, where as tourWhere, center as tourCenter } from './tour.js';   // v839
+
 export async function onRequestPost(context) {
   const env = context.env || {};
   const c = sb(env);
@@ -28,7 +32,14 @@ export async function onRequestPost(context) {
   try { b = await context.request.json(); } catch { return json({ error: '잘못된 요청입니다' }, 400); }
   const op = String(b.op || '');
   try {
-    if (op === 'get') return json(await getAll(c, uid, context.request.cf));
+    if (op === 'get') return json(await getAll(c, uid, context.request.cf, env));
+    if (op === 'wx') {   /* v839 📍 내 위치 날씨 · 다시 받기 — 좌표는 날씨를 받는 데만 쓰고 저장하지 않음 */
+      const la = Number(b.ll && b.ll.lat), lo = Number(b.ll && b.ll.lng);
+      const ll = isFinite(la) && isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180 && (la || lo) ? { lat: Math.round(la * 1e3) / 1e3, lng: Math.round(lo * 1e3) / 1e3 } : null;
+      const out = { err: '' };
+      const w = await wx(env, ll, String(b.city || '').slice(0, 30), context.request.cf, out).catch((e) => { out.err = String((e && e.message) || e).slice(0, 80); return null; });
+      return json({ ok: !!w, weather: w || null, wx_err: w ? undefined : (out.err || 'none') });
+    }
     if (op === 'day_add') return json(await dayAdd(c, uid, b));
     if (op === 'day_edit') return json(await dayEdit(c, uid, b));
     if (op === 'day_del') return json(await dayDel(c, uid, b));
@@ -46,7 +57,7 @@ function setDefaults() { return { on_day: true, d7: true, d3: true, d0: true, hh
 function setOut(r) { const d = setDefaults(); if (!r) return d; return { on_day: r.on_day !== false, d7: r.d7 !== false, d3: r.d3 !== false, d0: r.d0 !== false, hh: Number(r.hh) || 9, tone: TONES.includes(r.tone) ? r.tone : 'kind' }; }
 function dayOut(r) { return { id: r.id, title: r.title, rel: r.rel || '', kind: r.kind, md: r.md || '', day: r.day || '', dom: r.dom || 0, memo: r.memo || '', gift: r.gift || '', is_on: r.is_on !== false }; }
 
-async function getAll(c, uid, cf) {
+async function getAll(c, uid, cf, env) {
   const u = encodeURIComponent(uid);
   const soft = (p) => p.catch(() => null);
   const now = Date.now();
@@ -64,7 +75,7 @@ async function getAll(c, uid, cf) {
   const b0 = Array.isArray(br) && br[0] ? br[0] : null;
   const brief = b0 ? { on: !!b0.on1, hh: b0.hh, mm: b0.mm, days: String(b0.days || ''), city: b0.city || '서울' } : { on: false, hh: 7, mm: 0, days: '0,1,2,3,4,5,6', city: '서울' };
   const wxr = { err: '' };
-  const weather = await wx(b0 && b0.lat != null ? { lat: b0.lat, lng: b0.lng } : null, b0 ? brief.city : '', cf, wxr).catch((e) => { wxr.err = String((e && e.message) || e).slice(0, 80); return null; });
+  const weather = await wx(env, b0 && b0.lat != null ? { lat: b0.lat, lng: b0.lng } : null, b0 ? brief.city : '', cf, wxr).catch((e) => { wxr.err = String((e && e.message) || e).slice(0, 80); return null; });
   return {
     ok: true,
     set: setOut(Array.isArray(set) && set[0]),
@@ -81,36 +92,41 @@ async function getAll(c, uid, cf) {
   };
 }
 
-/* 날씨 (Open-Meteo · hub.js 아침 브리핑과 같은 출처) */
+/* 날씨 (v839: 한국은 기상청 단기예보 · 해외는 MET Norway — coverfo 다른 날씨와 같은 출처. WMO 표는 화면 아이콘 번호용) */
 const WMO = { 0: '맑음', 1: '대체로 맑음', 2: '구름 조금', 3: '흐림', 45: '안개', 48: '안개', 51: '이슬비', 53: '이슬비', 55: '이슬비', 61: '비', 63: '비', 65: '강한 비',
   66: '어는 비', 67: '어는 비', 71: '눈', 73: '눈', 75: '많은 눈', 77: '싸락눈', 80: '소나기', 81: '소나기', 82: '강한 소나기', 85: '눈 소나기', 86: '눈 소나기', 95: '뇌우', 96: '뇌우', 99: '뇌우' };
 /* v474: 자주 쓰는 도시는 좌표를 바로 쓴다 (지명 검색을 거치지 않음) */
 const CITY = { 서울: [37.5665, 126.978], 부산: [35.1796, 129.0756], 대구: [35.8714, 128.6014], 인천: [37.4563, 126.7052], 광주: [35.1595, 126.8526], 대전: [36.3504, 127.3845],
   울산: [35.5384, 129.3114], 세종: [36.48, 127.289], 수원: [37.2636, 127.0286], 제주: [33.4996, 126.5312], 강릉: [37.7519, 128.8761], 춘천: [37.8813, 127.7298],
   청주: [36.6424, 127.489], 전주: [35.8242, 127.148], 창원: [35.2281, 128.6811], 포항: [36.019, 129.3435], 성남: [37.42, 127.1265], 고양: [37.6584, 126.832], 용인: [37.2411, 127.1776], 안산: [37.3219, 126.8309] };
-async function wx(ll, city, cf, out) {
-  let lat = ll && ll.lat, lng = ll && ll.lng, name = city || '';
+/* v839 기상청·MET Norway 의 하늘(sky 1 맑음·3 구름많음·4 흐림)과 강수(pty 1 비·2 비/눈·3 눈·4 소나기)를 화면이 쓰던 날씨 번호(WMO)로 바꿈 — 아이콘·우산·저녁 추천이 그대로 동작 */
+function skyCode(sky, pty) { return pty === 3 ? 71 : pty === 4 ? 80 : (pty === 1 || pty === 2) ? 61 : sky >= 4 ? 3 : sky >= 3 ? 2 : 0; }
+function skyText(sky, pty) { return pty === 3 ? '눈' : pty === 2 ? '비/눈' : pty === 4 ? '소나기' : pty === 1 ? '비' : sky >= 4 ? '흐림' : sky >= 3 ? '구름많음' : '맑음'; }
+async function wx(env, ll, city, cf, out) {
+  let lat = ll && ll.lat, lng = ll && ll.lng, name = (ll && lat != null) ? '내 위치' : (city || '');
   const key = String(city || '').replace(/(특별시|광역시|특별자치시|특별자치도|시)$/, '');
   if ((lat == null || lng == null) && CITY[key]) { lat = CITY[key][0]; lng = CITY[key][1]; }
-  if ((lat == null || lng == null) && city) {
-    try {
-      const g = await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=ko&name=' + encodeURIComponent(city), { signal: AbortSignal.timeout(6000) })).json();
-      const r = g && g.results && g.results[0];
-      if (r) { lat = r.latitude; lng = r.longitude; }
-    } catch { /* 아래로 */ }
+  if ((lat == null || lng == null) && city) {   /* v839 지명 찾기: tour.js 와 같은 곳(한국관광공사·카카오) */
+    try { const g = await tourWhere(env, key || city); const c = g ? await tourCenter(env, g) : null; if (c && isFinite(+c.y) && isFinite(+c.x)) { lat = +c.y; lng = +c.x; } } catch { /* 아래로 */ }
   }
   /* 브리핑 도시가 없으면 접속한 곳(Cloudflare 가 알려 주는 대략 위치) → 그래도 없으면 서울 */
   if ((lat == null || lng == null) && cf && cf.latitude && cf.longitude && cf.country === 'KR') { lat = Number(cf.latitude); lng = Number(cf.longitude); name = name || '내 주변'; }
   if (lat == null || lng == null) { lat = CITY['서울'][0]; lng = CITY['서울'][1]; name = name || '서울'; }
-  const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + Number(lat) + '&longitude=' + Number(lng) +
-    '&current=temperature_2m,weathercode&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FSeoul&forecast_days=1', { signal: AbortSignal.timeout(6000) });
-  if (!res.ok) { if (out) out.err = 'forecast ' + res.status; return null; }
-  const d = await res.json();
-  const cu = (d && d.current) || {}, dy = (d && d.daily) || {};
-  if (cu.temperature_2m == null) { if (out) out.err = 'no current'; return null; }
-  return { city: name || '서울', lat: Math.round(lat * 1e4) / 1e4, lng: Math.round(lng * 1e4) / 1e4, code: cu.weathercode, text: WMO[cu.weathercode] || '', t: Math.round(cu.temperature_2m),
-    tmax: dy.temperature_2m_max ? Math.round(dy.temperature_2m_max[0]) : null, tmin: dy.temperature_2m_min ? Math.round(dy.temperature_2m_min[0]) : null,
-    pop: dy.precipitation_probability_max ? dy.precipitation_probability_max[0] : null };
+  lat = Number(lat); lng = Number(lng);
+  const inKR = lng > 124 && lng < 132 && lat > 33 && lat < 39.5;
+  let w = null, src = '';
+  if (inKR) { w = await kmaWeather(env, { x: lng, y: lat }); src = '기상청 단기예보'; }
+  else { w = await metWx(lat, lng, String((cf && cf.timezone) || 'Asia/Seoul')); src = 'MET Norway (CC BY 4.0)'; }
+  if (!w || w.err || !Array.isArray(w.days) || !w.days.length) { if (out) out.err = (w && w.err) || 'no forecast'; return null; }
+  /* 지금 날씨 = 지금 시각(한국은 한국 시각) 이후 첫 시간의 예보 · 오늘 = 그 날짜의 하루 예보 */
+  const hs = (Array.isArray(w.hours) ? w.hours : []).filter((h) => h && h.tmp != null);
+  const nowK = inKR ? new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 13).replace(/[-T]/g, '') : '';
+  const h0 = (nowK && hs.find((h) => String(h.d) + String(h.h).padStart(2, '0') >= nowK)) || hs[0] || null;
+  const d0 = (h0 && w.days.find((d) => d.d === h0.d)) || w.days[0];
+  const sky = h0 && h0.sky ? +h0.sky : +d0.sky || 1, pty = h0 && h0.pty != null ? +h0.pty : +d0.pty || 0;
+  const t = h0 ? Math.round(+h0.tmp) : Math.round((+d0.hi + +d0.lo) / 2);
+  return { city: name || '서울', lat: Math.round(lat * 1e4) / 1e4, lng: Math.round(lng * 1e4) / 1e4, code: skyCode(sky, pty), text: skyText(sky, pty), t,
+    tmax: isFinite(+d0.hi) ? Math.round(+d0.hi) : null, tmin: isFinite(+d0.lo) ? Math.round(+d0.lo) : null, pop: d0.pop != null ? +d0.pop : null, src };
 }
 
 async function dayAdd(c, uid, b) {

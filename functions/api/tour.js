@@ -1,5 +1,6 @@
 // functions/api/tour.js — coverfo 🎪 축제·행사 + 🏞 가볼 만한 곳 + ⛺ 캠핑장(v380) + 🌤 날씨·📷 캠핑장 사진(v381) (v371 · v372: 축제 한 쪽 100건씩 · 지역코드로 0건이면 전국에서 주소로 거르기) · 한국관광공사 TourAPI 4.0 (국문 관광정보 서비스 KorService2) · 무료
 // © 2026 coverfo All Rights Reserved
+// v839 날씨 함수(weather · metWx · where · center)를 포도야 알림 친구(pdy.js)도 같이 씀 — export 만 붙임 (이 파일 동작은 그대로)
 //
 // POST /api/tour   (Authorization: Bearer coverfo 로그인키 — 하루 호출 한도(개발계정 1,000건)를 지키려고 로그인한 사람만)
 //   { op:"festival", region?, when?, page? } → 그 지역(없으면 전국)에서 그 기간(기본: 오늘부터 30일)에 열리는 축제·공연·행사
@@ -201,7 +202,7 @@ function midXY(rows) {
   const xs = rows.map((r) => +r.mapx).filter((v) => v > 124 && v < 132).sort((a, b) => a - b), ys = rows.map((r) => +r.mapy).filter((v) => v > 33 && v < 39.5).sort((a, b) => a - b);
   return xs.length && ys.length ? { x: xs[Math.floor(xs.length / 2)], y: ys[Math.floor(ys.length / 2)] } : null;
 }
-async function where(env, region) {
+export async function where(env, region) {
   const r = region.replace(/\s+/g, ' ').trim();
   const head = r.split(' ')[0];
   if (SIDO_ONLY.test(head) && r.split(' ').length === 1) {
@@ -521,7 +522,7 @@ function metConv(j, tz) {
   });
   return { days, hours };
 }
-async function metWx(lat, lon, tz) {
+export async function metWx(lat, lon, tz) {
   const la = Math.round(lat * 100) / 100, lo = Math.round(lon * 100) / 100;   // 약 1km 단위로 줄여서 보냄 (정확한 위치는 보내지 않음)
   const ck = new Request('https://coverfo.com/__cache/metwx/' + la + ',' + lo + '/' + encodeURIComponent(tz || 'UTC'));
   try { const h = await caches.default.match(ck); if (h) return await h.json(); } catch (e) {}
@@ -534,7 +535,7 @@ async function metWx(lat, lon, tz) {
   return w;
 }
 
-async function weather(env, c) {
+export async function weather(env, c) {
   const key = String(env.KMA_API_KEY || env.TOUR_API_KEY || '').trim();
   if (!key || !c || !c.x || !c.y) return null;
   const g = grid(+c.y, +c.x), base = kmaBase(Date.now());
@@ -635,7 +636,7 @@ async function revGeo(env, x, y) {
 /* 시·도 중심 좌표 (시청·도청 · 고정 표) · 두 점 거리(km) — v588 카카오 검색 대신 */
 const SIDO_XY = { 1: [126.978, 37.5665], 2: [126.7052, 37.4563], 3: [127.3845, 36.3504], 4: [128.6014, 35.8714], 5: [126.8514, 35.1601], 6: [129.0756, 35.1796], 7: [129.3114, 35.5384], 8: [127.289, 36.48],
   31: [127.0095, 37.2752], 32: [127.7298, 37.8853], 33: [127.4917, 36.6357], 34: [126.6728, 36.6588], 35: [128.5056, 36.576], 36: [128.6925, 35.2383], 37: [127.1088, 35.8203], 38: [126.4629, 34.8161], 39: [126.4983, 33.489] };
-async function center(env, geo) {
+export async function center(env, geo) {
   if (geo.x && geo.y) return { x: geo.x, y: geo.y };
   const c = SIDO_XY[geo.area];
   return c ? { x: c[0], y: c[1] } : null;

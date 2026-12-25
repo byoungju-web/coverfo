@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+<script src="/cf-loc.js?v=1"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
@@ -251,14 +252,13 @@ svg.pgi{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.25em;ma
       if(!D.weather) wxTry(null);
     });
   }
-  /* v474 ☀️ 서버에서 날씨를 못 받으면 이 브라우저가 Open-Meteo(무료·키 없음)에서 직접 받는다. 📍 를 누르면 내 위치로. */
-  var WXC={"서울":[37.5665,126.978],"부산":[35.1796,129.0756],"대구":[35.8714,128.6014],"인천":[37.4563,126.7052],"광주":[35.1595,126.8526],"대전":[36.3504,127.3845],"울산":[35.5384,129.3114],"제주":[33.4996,126.5312],"수원":[37.2636,127.0286],"강릉":[37.7519,128.8761]};
+  /* v839 ☀️ 날씨는 coverfo 서버(/api/pdy op:"wx")에서만 받는다 — 한국은 기상청 단기예보 · 해외는 MET Norway (coverfo 다른 날씨와 같은 출처).
+     이 브라우저가 바깥 날씨 회사(Open-Meteo)로 바로 가던 것은 없앰. 📍 를 누르면 내 위치(약 100m 단위로 줄인 좌표)로 — 좌표는 저장하지 않음. */
   function wxTry(pos){
-    var city=(D.brief&&D.brief.city)||"서울", c=pos?[pos.lat,pos.lng]:(WXC[city]||WXC["서울"]), name=pos?"내 위치":(WXC[city]?city:"서울");
-    var u="https://api.open-meteo.com/v1/forecast?latitude="+c[0]+"&longitude="+c[1]+"&current=temperature_2m,weathercode&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FSeoul&forecast_days=1";
-    return fetch(u).then(function(r){ return r.json(); }).then(function(d){
-      var cu=d&&d.current, dy=(d&&d.daily)||{}; if(!cu||cu.temperature_2m==null) throw new Error("no data");
-      D.weather={city:name,code:cu.weathercode,text:WXT[cu.weathercode]||"",t:Math.round(cu.temperature_2m),tmax:dy.temperature_2m_max?Math.round(dy.temperature_2m_max[0]):null,tmin:dy.temperature_2m_min?Math.round(dy.temperature_2m_min[0]):null,pop:dy.precipitation_probability_max?dy.precipitation_probability_max[0]:null};
+    var city=(D.brief&&D.brief.city)||"서울";
+    return api("/api/pdy",{op:"wx",ll:pos?{lat:pos.lat,lng:pos.lng}:null,city:pos?"":city}).then(function(j){
+      if(!j||!j.weather) throw new Error((j&&(j.wx_err||j.error))||"no data");
+      D.weather=j.weather; D.wxFail=false;
       if(TAB==="home"||TAB==="brief") draw();
     }).catch(function(){ D.wxFail=true; if(TAB==="home") draw(); });
   }
