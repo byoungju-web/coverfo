@@ -4,7 +4,7 @@
 // 나라 대 나라 투표 배틀 — 누가 배틀(예: 한국 김치 vs 일본 스시)을 만들면 24시간 동안 투표, 끝나면 이긴 나라 표시
 //   GET  /api/world-battle?op=list&sort=new|hot&cat=food…  → { ok, items:[{id,nick,title,ca,cb,cat,va,vb,at,end,open,my,mine}], me, more }
 //   GET  /api/world-battle?op=rank                         → { ok, rank:[{country, pts, wins, battles}] }  최근 7일 실제 투표만 셈
-//   POST { op:'add', title, ca, cb, cat }                  배틀 만들기 (로그인 · 닉네임 · 만 14세 · 하루 5개 · 같은 사람 1분 간격)
+//   POST { op:'add', title, ca, cb, cat }                  배틀 만들기 (로그인 · 닉네임 · 만 18세 · 하루 5개 · 같은 사람 1분 간격)
 //   POST { op:'vote', id, side:'a'|'b' }                   한 사람 한 배틀 1표 (24시간 안 · 바꾸기 없음)
 //   POST { op:'report', id, reason } · { op:'del', id }    신고 3번이면 내려감 · 내 배틀 지우기
 // · 사실과 같게: 숫자는 실제 투표만 · 가짜 배틀·가짜 점수 없음
@@ -61,7 +61,7 @@ export async function onRequestPost(context) {
 
   const p = await profile(c, uid);
   if (!p) return json({ error: '닉네임을 먼저 정해 주세요', profile: true }, 403);
-  if (op !== 'report' && !p.age_ok) return json({ error: '만 14세 미만은 배틀 만들기·투표를 할 수 없어요', age: true }, 403);
+  if (op !== 'report' && !p.age_ok) return json({ error: '만 18세 미만은 배틀 만들기·투표를 할 수 없어요', age: true }, 403);
 
   if (op === 'add') {
     const title = cleanText(b.title, 61);

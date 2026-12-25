@@ -250,8 +250,8 @@ footer{padding:16px 14px 28px;font-size:11.5px;color:var(--muted);border-top:1px
     var me=C.me||{}, comp="";
     if(!C.loaded) comp='<p class="sub">불러오는 중…</p>';
     else if(!me.login) comp='<p class="sub">로그인하면 부탁을 올리고 ♥·댓글을 쓸 수 있어요. coverfo 홈에서 로그인한 뒤 다시 열어 주세요.</p>';
-    else if(!me.has_profile||me.age_ok===null) comp='<b style="font-size:14px">게시판에 보일 닉네임을 정해 주세요</b><p class="sub" style="margin:2px 0 8px">다른 포도야 게시판과 같은 닉네임을 써요</p><div class="prof"><input class="fd" id="nick" maxlength="12" placeholder="한글·영문·숫자 2~12글자"><label><input type="checkbox" id="age"> 만 14세 이상이에요</label><div class="btns"><button type="button" class="bp" id="prof">닉네임 정하기</button></div></div>';
-    else if(me.age_ok===false) comp='<p class="sub">만 14세 미만은 글 올리기·♥를 할 수 없어요. 게시판은 볼 수 있어요.</p>';
+    else if(!me.has_profile||me.age_ok===null) comp='<b style="font-size:14px">게시판에 보일 닉네임을 정해 주세요</b><p class="sub" style="margin:2px 0 8px">다른 포도야 게시판과 같은 닉네임을 써요</p><div class="prof"><input class="fd" id="nick" maxlength="12" placeholder="한글·영문·숫자 2~12글자"><label><input type="checkbox" id="age"> 만 18세 이상이에요</label><div class="btns"><button type="button" class="bp" id="prof">닉네임 정하기</button></div></div>';
+    else if(me.age_ok===false) comp='<p class="sub">만 18세 미만은 글 올리기·♥를 할 수 없어요. 게시판은 볼 수 있어요.</p>';
     else comp='<div class="btns" style="margin-top:0"><button type="button" class="bp" id="post"'+(C.busy?" disabled":"")+' style="flex:1;justify-content:center">➤ 부탁 피드에 올리기</button><button type="button" class="bg" id="reset">↺ 처음으로</button></div>'+(me.need&&me.need.code!=="ko"?'<p class="sub" style="margin-top:6px">'+esc(me.country_name||"이 나라")+'에서는 '+esc(me.need.label)+'로 써야 올라가요.</p>':'');
     if(C.msg) comp+='<p class="msg '+(C.msg.ok?"ok":"no")+'" role="status">'+esc(C.msg.t)+'</p>';
     $("comp").innerHTML=comp;

@@ -12,7 +12,7 @@
      · 시안의 "사진 확인"은 실제로 사진을 보지 않으니 넣지 않음 · v657 코디 사진 최대 5장을 배틀판 글에 같이 올림 (/api/ticket PUT · 위치정보 빠진 jpg)
      · 날씨를 못 받으면(로그인 안 함 등) 오늘 체감 날씨를 직접 골라서 진행 — 그때는 화면에 "직접 고른 날씨"라고 적음
      · 투표 = 배틀판 글의 실제 ♥ 수 (1명 1번) · 순위 = 최근 24시간 글을 ♥ 많은 순서로 — 지어낸 숫자·"어제 2등" 없음
-     · 코디 배틀판: 다른 후기와 같은 /api/ticket (board=ootd) — 로그인 · 닉네임 · 만 14세 · 나라 언어 글자로만 · 욕설·부정적인 말·판매·연락처·링크 막음 · 신고 3번 숨김
+     · 코디 배틀판: 다른 후기와 같은 /api/ticket (board=ootd) — 로그인 · 닉네임 · 만 18세 · 나라 언어 글자로만 · 욕설·부정적인 말·판매·연락처·링크 막음 · 신고 3번 숨김
      · 저장: 이 폰 localStorage cf-ootd-v1 -->
 <style>
 
@@ -287,8 +287,8 @@ function drawC(){
   var comp="";
   if(!me.login) comp='<div class="rw"><span class="av">나</span><div class="empty" style="flex:1;padding:12px;text-align:left">로그인하면 코디를 올리고 ♥를 누를 수 있어요.</div></div>';
   else if(!me.has_profile||me.age_ok===null) comp='<div class="rw"><span class="av">나</span><div style="flex:1;font-size:13.5px;font-weight:800;line-height:1.5">배틀판에 보일 닉네임을 정해 주세요<br><span style="font-weight:600;color:#999;font-size:12px">다른 후기 게시판과 같은 닉네임을 써요</span></div></div>'
-    +'<div class="prof"><input class="in" id="cNick" maxlength="12" placeholder="한글·영문·숫자 2~12글자"><label><input type="checkbox" id="cAge"> 만 14세 이상이에요</label><button type="button" class="post" id="cProf" style="margin-top:8px">닉네임 정하기</button></div>';
-  else if(me.age_ok===false) comp='<div class="empty">만 14세 미만은 코디 올리기·♥를 할 수 없어요. 배틀판은 볼 수 있어요.</div>';
+    +'<div class="prof"><input class="in" id="cNick" maxlength="12" placeholder="한글·영문·숫자 2~12글자"><label><input type="checkbox" id="cAge"> 만 18세 이상이에요</label><button type="button" class="post" id="cProf" style="margin-top:8px">닉네임 정하기</button></div>';
+  else if(me.age_ok===false) comp='<div class="empty">만 18세 미만은 코디 올리기·♥를 할 수 없어요. 배틀판은 볼 수 있어요.</div>';
   else { var sg=SUG[need?need.code:"ko"]||SUG.ko;
     comp='<label for="cBody" style="font-size:13px;font-weight:800">바로 코디 올리기</label><div class="rw" style="margin-top:8px"><span class="av">'+esc(String(me.nick||"나").slice(0,1))+'</span><textarea id="cBody" rows="2" maxlength="120" placeholder="'+(need&&need.code!=="ko"?"":"오늘 입은 코디를 한 줄로 적어 보세요")+'"></textarea></div>'
      +'<div class="sug">'+sg.map(function(s){ return '<button type="button" data-sug="'+esc(s)+'">'+esc(s)+'</button>'; }).join("")+'</div>'

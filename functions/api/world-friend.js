@@ -1,7 +1,7 @@
 // functions/api/world-friend.js — coverfo 💌 World Friend 친구방 (coverfo.com/world/friend) · v708 (2026-12-13)
 // © 2026 coverfo All Rights Reserved
 //
-//   POST /api/world-friend  { op, ... }   (로그인 필요 · 게시판 닉네임 + 만 14세 이상)
+//   POST /api/world-friend  { op, ... }   (로그인 필요 · 게시판 닉네임 + 만 18세 이상)
 //     list                               → { rooms:[{code,title,members:[{nick,lang}],last,at,blocked}] }   내가 들어간 친구방
 //     create {title, lang}               → { code }                     친구방 만들기 (초대 링크 = /world/friend/?j=코드)
 //     join   {code, lang}                → { code }                     초대 링크로 들어가기 (한 방 최대 MAX_MEM 명)
@@ -46,7 +46,7 @@ export async function onRequestPost(context) {
   try {
     const prof = await profile(c, user.id);
     if (!prof) return out({ error: '게시판 닉네임을 먼저 정해 주세요', profile: true }, 403);
-    if (!prof.age_ok) return out({ error: '만 14세 미만은 친구방을 쓸 수 없어요', age: true }, 403);
+    if (!prof.age_ok) return out({ error: '만 18세 미만은 친구방을 쓸 수 없어요', age: true }, 403);
     if (op === 'list') { wait(context, sweep(env, c)); return out(await list(c, user)); }
     if (op === 'create') return out(await create(c, user, prof, b));
     const room = await roomOf(c, b.code);

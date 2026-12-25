@@ -12,6 +12,8 @@
        🌍 나라별 보호 모드 : /api/geo-policy?modes=1 — 서버 코드(geo-policy.js)에 정해진 그대로 보여 주기만 함 (이 화면에서 바꾸지 않음)
        개인정보 관리      : 🧠 기억(기억 센터) · 💬 대화 기록(이 폰 개수) · 🌐 외부 AI 전송(처리방침 3항 요약) · 🔗 연결된 서비스
                            · 📥 내 데이터 다운로드(/api/my-data) · 🚪 계정 삭제(기존 계정 탈퇴 창)
+       v831              : ⏳ 보관 기간 한눈에(처리방침 2항 숫자만) · 📝 내가 한 동의(/api/my-data op consents — 읽기만)
+                           · 🤖 AI 학습 안내(유료 API) · 🧑‍💼 대리인 · 🎂 가입 나이 18세 안내
      · 준비 중인 지역에서도 📥 다운로드·🚪 계정 삭제는 쓸 수 있음 — 로그인이 필요하면 '권리 행사용 로그인'(sessionStorage cf_rights=1)
      · 결제·충전 코드는 건드리지 않음 · 화면의 값은 서버·브라우저가 돌려준 실제 값만 · 이메일로 요청할 필요 없음 -->
 <style>
@@ -126,6 +128,8 @@ button,input{font:inherit;color:inherit}
   <section class="card"><h2>🌍 나라별 보호 모드</h2>
     <p class="sub">접속한 나라에 따라 아래 모드가 저절로 적용돼요. 서버 규칙 그대로 보여 주는 화면이라, 여기서 바꾸지는 않아요. 옆으로 넘겨 보세요.</p>
     <div class="modes" id="modes"><div class="note">불러오는 중…</div></div>
+    <p class="note">🧑‍💼 <b>대리인</b>: 지금은 어느 나라에도 대리인을 두지 않았어요. 대리인을 꼭 두어야 하는 지역(EU·영국 등)은 ⏳ 준비 중으로 두고 로그인 기능을 열지 않아요.<br>🎂 <b>가입 나이</b>: 모든 나라 만 18세 이상이에요.</p>
+    <div class="bar"><button type="button" class="btn s" data-doc="privacy">🔒 처리방침 11·12항 (해외 이용자) 보기</button></div>
   </section>
 
   <section class="card"><h2>개인정보 관리</h2>
@@ -136,8 +140,36 @@ button,input{font:inherit;color:inherit}
       <ul><li>AI 대화는 <b>이 폰(브라우저)에만</b> 저장돼요. 서버에는 올리지 않아요.</li><li>그래서 다른 기기에서는 보이지 않아요. 기기마다 따로 남아요.</li><li>채팅방·번역방·World Friend 같은 사람끼리 대화는 서버에 있고 <b>30일이 지나면 자동으로 지워져요</b>.</li></ul>
       <p>지우는 곳: 홈 왼쪽 위 <b>☰ → 내 대화</b>에서 대화마다 지울 수 있어요.</p></div>
 
+    <button type="button" class="row" data-more="keep" aria-expanded="false"><span class="ic">⏳</span><span class="t"><b>보관 기간 한눈에</b><small>언제 저절로 지워지는지</small></span><span class="ar">›</span></button>
+    <div class="more" id="m-keep">
+      <ul>
+        <li><b>계정 정보</b>: 탈퇴하면 바로 삭제</li>
+        <li><b>AI와 나눈 대화</b>: 이 폰에만 · 서버에 없음</li>
+        <li><b>사람끼리 채팅 · 통역톡 · World Friend</b>: 30일이 지나면 자동 삭제</li>
+        <li><b>World Live</b>: 방송이 끝나면 바로 삭제 (안 끝낸 방송은 24시간 뒤)</li>
+        <li><b>🔗 커넥션 허브</b>: 예약 실행 기록 30일 · 확인 대기 24시간 · 📋 레시피는 지울 때까지</li>
+        <li><b>☀️ 아침 브리핑</b> 대본·음성: 30일</li>
+        <li><b>👥 같이 정하기 링크</b>: 30일</li>
+        <li><b>📷 사진 분석 결과 · 👣 내 발자취</b>: 90일 (사진 원본은 저장하지 않음)</li>
+        <li><b>🧠 기억 · ⏰ 알림 · 게시판 글</b>: 내가 지우거나 탈퇴할 때까지</li>
+        <li><b>결제 기록</b>: 5년 (전자상거래법)</li>
+        <li><b>접속 기록</b>: 3개월 (통신비밀보호법)</li>
+      </ul>
+      <p>항목별 자세한 기간은 처리방침 2항에 있어요.</p>
+      <div class="bar"><button type="button" class="btn s" data-doc="privacy">🔒 처리방침 2항 보기</button></div></div>
+
+    <button type="button" class="row" data-more="consent" aria-expanded="false"><span class="ic">📝</span><span class="t"><b>내가 한 동의</b><small>언제 · 어느 나라에서 · 어떤 문구에 동의했는지</small></span><span class="ar">›</span></button>
+    <div class="more" id="m-consent"><div id="consentL"><p>불러오는 중…</p></div>
+      <ul>
+        <li><b>🧠 기억하기 동의</b> 철회: 🧠 AI 기억 관리에서 기억하기를 끄면 새로 저장하지 않아요.</li>
+        <li><b>🌏 국외 이전 동의</b> 철회: 로그아웃하면 로그인 기능을 쓰지 않고, 🚪 계정 삭제를 하면 서버 정보가 지워져요.</li>
+        <li>동의 기록은 동의했다는 증거라 남겨 두고, 탈퇴하면 함께 지워져요. 이 화면은 이미 있는 기록을 읽기만 해요.</li>
+      </ul></div>
+
     <button type="button" class="row" data-more="ai" aria-expanded="false"><span class="ic">🌐</span><span class="t"><b>외부 AI 데이터 전송</b><small>AI 업체와 처리 목적 확인</small></span><span class="ar">›</span></button>
     <div class="more" id="m-ai">
+      <p>🤖 <b>AI 학습에 쓰나요? 아니요.</b> Anthropic · OpenAI · Google 모두 <b>유료 API</b>로 불러요. 이 업체들의 API 약관에 따라, 보낸 내용과 답은 AI를 학습시키는 데 쓰이지 않아요. (업체가 악용을 막으려고 정해진 기간 동안 보관할 수는 있어요.)</p>
+      <p>🧩 <b>AI에게 가는 것</b>: 지금 입력한 내용과 올린 사진이에요. 🧠 기억에 저장된 내용은 내가 물어볼 때 답을 만드는 데 쓰일 수 있어요. 기억하기를 끄면 새로 저장하지 않고, AI에게 주기 싫은 기억은 🧠 AI 기억 관리에서 지우면 돼요.</p>
       <ul>
         <li><b>Anthropic · OpenAI · Google</b> (해외): AI 답·글·그림·영상 만들기, 사진 분석, 번역. 요청한 내용은 답을 만들 때만 보내요.</li>
         <li><b>Brave Software</b> (미국): 최신 정보 검색. 검색어만 보내요.</li>
@@ -254,6 +286,31 @@ function countChats(){
   }catch(e){}
 }
 
+/* ── v831 📝 내가 한 동의 (이미 있는 기록을 읽기만) ── */
+var CS=false;
+function ageMemo(){ try{ var st=localStorage.getItem("cf_age_ok"); if(!st) return ""; var n=st==="1"?14:+st; return n>0?String(n):""; }catch(e){ return ""; } }
+function when(s){ var d=new Date(s); if(isNaN(d)) return esc(s); function p(n){ return String(n).padStart(2,"0"); } return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes()); }
+function packName(pk){ if(MODES) for(var i=0;i<MODES.length;i++){ if(MODES[i].pack===pk) return MODES[i].icon+" "+MODES[i].name; } return pk||"-"; }
+function loadConsents(){
+  var box=$("consentL"), am=ageMemo(), min=(GEO&&GEO.rule&&+GEO.rule.minAge)||18;
+  var ageLine='<p>🎂 <b>로그인 나이 확인</b>: '+(am?('이 기기에 <b>만 '+esc(am)+'세 이상</b>으로 기억돼 있어요'+(+am<min?' — 지금 기준(만 '+min+'세)보다 낮아서 다음 로그인 때 다시 눌러야 해요':'')):'이 기기에는 기억된 확인이 없어요 (로그인할 때 눌러요)')+'</p>';
+  if(!SES){ box.innerHTML=ageLine+'<p>서버에 남은 동의 기록은 로그인하면 볼 수 있어요.</p>'; return; }
+  if(CS) return; CS=true;
+  box.innerHTML=ageLine+'<p>불러오는 중…</p>';
+  post("/api/my-data",{op:"consents"},SES.access_token).then(function(j){
+    var cs=Array.isArray(j.consents)?j.consents:[];
+    var ba=j.boardAge===true?"만 18세 이상으로 확인했어요":j.boardAge===false?"18세 미만으로 골라서 글쓰기·반응을 할 수 없어요":"아직 확인하지 않았어요 (게시판에서 닉네임을 정할 때 확인해요)";
+    var h=ageLine+'<p>💬 <b>게시판 나이 확인</b>: '+esc(ba)+'</p>';
+    if(!cs.length) h+='<p>서버에 남은 동의 기록이 없어요. (🧠 기억하기를 켜거나, 국외 이전 동의가 필요한 나라에서 로그인하면 기록돼요.)</p>';
+    else h+='<ul>'+cs.map(function(c){
+      var k=c.kind==="memory"?"🧠 기억하기 켜기":c.kind==="xfer"?"🌏 국외 이전":esc(c.kind);
+      var cc=String(c.country||"").toUpperCase();
+      return '<li><b>'+k+'</b> · '+when(c.created_at)+'<br><small>'+(cc?flag(cc)+' '+esc(cname(cc))+' · ':'')+esc(packName(c.pack))+' · 문구 판 '+esc(c.ver||"-")+'</small></li>';
+    }).join("")+'</ul>';
+    box.innerHTML=h;
+  },function(e){ CS=false; if(e&&e.login){ box.innerHTML=ageLine+'<p>로그인이 끝났어요. 다시 로그인하면 볼 수 있어요.</p>'; return; } box.innerHTML=ageLine+'<p>⚠️ '+esc((e&&e.msg)||"불러오지 못했어요. 잠시 뒤 다시 열어 주세요.")+'</p>'; });
+}
+
 /* ── 📥 내 데이터 다운로드 ── */
 var DL=false;
 function download(){
@@ -305,7 +362,7 @@ document.addEventListener("click",function(e){
   if(b.id==="close"){ try{ if(P&&P.cfPageClose){ P.cfPageClose(); return; } }catch(x){} if(history.length>1) history.back(); else location.href="/"; return; }
   if(b.id==="rights"){ needLogin("가입했던 계정으로 로그인해 주세요."); return; }
   var mo=b.getAttribute("data-more");
-  if(mo){ var x=$("m-"+mo), on=!x.classList.contains("on"); x.classList.toggle("on",on); b.setAttribute("aria-expanded",on?"true":"false"); if(mo==="chat"&&on) countChats(); return; }
+  if(mo){ var x=$("m-"+mo), on=!x.classList.contains("on"); x.classList.toggle("on",on); b.setAttribute("aria-expanded",on?"true":"false"); if(mo==="chat"&&on) countChats(); if(mo==="consent"&&on) loadConsents(); return; }
   var pg=b.getAttribute("data-page");
   if(pg){ try{ if(P&&P.cfPageOpen&&P.cfPageOpen(pg)) return; }catch(x){} location.href=pg; return; }
   var dc=b.getAttribute("data-doc");

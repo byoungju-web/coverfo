@@ -7,7 +7,7 @@
 <!-- coverfo 🎬 World Live / Shorts — public/world/live/index.html (v703 · 2026-12-13)
      · 보내 주신 coverfo.com/world/live 시안 모양 (머리줄 언어 고르기 · 소개 · 상단 고정 · 쇼츠 피드 · 올리기 · 라이브 · 인기 · 작동 방식 · 안전 · 요금)
      · 실제로 동작하는 것
-       🎬 쇼츠 올리기 — 60초 · 30MB 안쪽 영상을 PUT /api/ticket?board=wlive (R2 tk/<사용자 id>/) · 하루 5개 · 만 14세 이상 · 글 '[KO] 제목'
+       🎬 쇼츠 올리기 — 60초 · 30MB 안쪽 영상을 PUT /api/ticket?board=wlive (R2 tk/<사용자 id>/) · 하루 5개 · 만 18세 이상 · 글 '[KO] 제목'
        🌐 AI 자막 — 올린 사람이 적은 '영상에서 하는 말'을 /api/world op=subs 로 9개 언어 자막 파일(json) (0.5 크레딧 · 고르면) · 보는 사람은 언어를 골라 자막을 봄
        🔊 번역 듣기 — 고른 언어 자막을 폰 목소리(speechSynthesis)로 읽어 줌 (영상 소리는 잠시 끔) · 실제 목소리 더빙은 아님 (그렇게 표시)
        ♥ · 💬 댓글 · 신고(3번이면 숨김 · '불법 · 성적인 영상' 신고는 1번에 바로 숨김) · 내 쇼츠 지우기(영상 · 자막 파일도 지움)
@@ -190,7 +190,7 @@ footer{border-top:1px solid var(--line);background:#fff;padding:16px 12px 26px;t
       <h2>어떻게 작동해요?</h2>
       <div class="box"><ol class="how"><li><b>1. 찍기</b><span>폰으로 60초 안쪽으로 짧게 찍어요.</span></li><li><b>2. 하는 말 적기</b><span>영상에서 하는 말을 적으면 AI 가 9개 언어 자막을 만들어요. (영상 소리를 직접 알아듣지는 않아요)</span></li><li><b>3. 전세계 공개</b><span>보는 사람이 고른 언어로 자막이 나와요.</span></li><li><b>4. 🔊 듣기</b><span>자막을 폰 목소리로 읽어 줘요. 실제 목소리 더빙은 아니에요.</span></li></ol></div>
       <h2>🛡 안전하게 즐기는 규칙</h2>
-      <div class="box"><ol class="how"><li><b>🛡</b><span>올릴 때 영상 장면 4장과 제목 · 자막을 AI 가 자동 검사해요. 성적인 장면 · 미성년자 관련 · 잔혹한 장면이나 불법촬영 · 성매매 관련 말이 있으면 영상을 지우고 올리지 않아요.</span></li><li><b>•</b><span>⋯ 로 '불법 · 성적인 영상'을 신고하면 1번만으로 바로 숨겨져요. 다른 신고는 3번 쌓이면 숨겨져요.</span></li><li><b>•</b><span>만 14세 이상만 올릴 수 있어요. 하루 5개까지.</span></li><li><b>•</b><span>제목 · 댓글의 욕설 · 연락처 · 링크 · 판매 글은 올라가지 않아요.</span></li><li><b>•</b><span>내 쇼츠를 지우면 영상 · 자막 파일도 함께 지워져요. 탈퇴하면 자동으로 모두 지워져요.</span></li></ol></div>
+      <div class="box"><ol class="how"><li><b>🛡</b><span>올릴 때 영상 장면 4장과 제목 · 자막을 AI 가 자동 검사해요. 성적인 장면 · 미성년자 관련 · 잔혹한 장면이나 불법촬영 · 성매매 관련 말이 있으면 영상을 지우고 올리지 않아요.</span></li><li><b>•</b><span>⋯ 로 '불법 · 성적인 영상'을 신고하면 1번만으로 바로 숨겨져요. 다른 신고는 3번 쌓이면 숨겨져요.</span></li><li><b>•</b><span>만 18세 이상만 올릴 수 있어요. 하루 5개까지.</span></li><li><b>•</b><span>제목 · 댓글의 욕설 · 연락처 · 링크 · 판매 글은 올라가지 않아요.</span></li><li><b>•</b><span>내 쇼츠를 지우면 영상 · 자막 파일도 함께 지워져요. 탈퇴하면 자동으로 모두 지워져요.</span></li></ol></div>
     </section>
 
     <section>
@@ -291,8 +291,8 @@ footer{border-top:1px solid var(--line);background:#fff;padding:16px 12px 26px;t
   function drawComp(){ var me=C.me||{}, h="";
     if(!C.loaded) h='<p class="sub">불러오는 중…</p>';
     else if(!me.login) h='<p class="sub">로그인하면 쇼츠를 올리고 ♥·댓글을 쓸 수 있어요. coverfo 홈에서 로그인한 뒤 다시 열어 주세요.</p>';
-    else if(!me.has_profile||me.age_ok===null) h='<b style="font-size:14px">게시판에 보일 닉네임을 정해 주세요</b><p class="sub" style="margin:2px 0 8px">다른 포도야 게시판과 같은 닉네임을 써요</p><div class="prof"><input class="fd" id="nick" maxlength="12" placeholder="한글·영문·숫자 2~12글자"><label><input type="checkbox" id="age"> 만 14세 이상이에요</label><button type="button" class="bk" id="prof">닉네임 정하기</button></div>';
-    else if(me.age_ok===false) h='<p class="sub">만 14세 미만은 쇼츠를 올릴 수 없어요. 보는 것은 할 수 있어요.</p>';
+    else if(!me.has_profile||me.age_ok===null) h='<b style="font-size:14px">게시판에 보일 닉네임을 정해 주세요</b><p class="sub" style="margin:2px 0 8px">다른 포도야 게시판과 같은 닉네임을 써요</p><div class="prof"><input class="fd" id="nick" maxlength="12" placeholder="한글·영문·숫자 2~12글자"><label><input type="checkbox" id="age"> 만 18세 이상이에요</label><button type="button" class="bk" id="prof">닉네임 정하기</button></div>';
+    else if(me.age_ok===false) h='<p class="sub">만 18세 미만은 쇼츠를 올릴 수 없어요. 보는 것은 할 수 있어요.</p>';
     else h='<button type="button" class="bp" id="up" style="width:100%"'+(V.busy||!V.file?" disabled":"")+'>⚡ '+(V.busy?"올리는 중…":"공개하기")+'</button>'+(me.need&&me.need.code!=="ko"?'<p class="sub">'+esc(me.country_name||"이 나라")+'에서는 제목을 '+esc(me.need.label)+'로 써야 올라가요.</p>':'');
     if(V.msg) h+='<p class="msg '+(V.msg.ok?"ok":"no")+'" role="status">'+esc(V.msg.t)+'</p>';
     if(C.msg) h+='<p class="msg '+(C.msg.ok?"ok":"no")+'" role="status">'+esc(C.msg.t)+'</p>';

@@ -11,11 +11,12 @@
 //
 // GET /api/geo-policy → { ok, country, status, pack, msg, rule:{ minAge, memDefault, consentVer, law, gpc } }   (로그인 없이 · 저장 안 함)
 //
+// v831 가입 나이는 모든 묶음 만 18세 (Gemini API 약관: 만 18세 미만이 쓰거나 쓸 가능성이 큰 앱에는 쓸 수 없음)
 // v808 규칙 묶음 (나라 → 묶음은 PACK_OF · 묶음 내용은 PACKS — 나라 추가는 한 줄)
-//   kr   ① 한국 개인정보보호법 — 만 14세 이상 · 기억하기 처음 꺼짐(켤 때 동의 기록)
-//   gdpr ② EU·EEA GDPR · 영국 UK GDPR · 스위스 FADP — 만 16세 이상 · 기억하기 처음 꺼짐 · 동의(근거: 동의) 기록 · 이동권 등 권리
+//   kr   ① 한국 개인정보보호법 — 만 18세 이상 · 기억하기 처음 꺼짐(켤 때 동의 기록)
+//   gdpr ② EU·EEA GDPR · 영국 UK GDPR · 스위스 FADP — 만 18세 이상 · 기억하기 처음 꺼짐 · 동의(근거: 동의) 기록 · 이동권 등 권리
 //        ※ 지금은 GEO_PAUSE(대리인 지정 전) 라 로그인 기능이 멈춰 있음 — 대리인 지정 후 GEO_PAUSE 에서 빼면 이 묶음이 바로 적용됨
-//   us   ③ 미국 — COPPA(13세 미만 금지)보다 엄격한 coverfo 기준 만 14세 · 판매·공유 안 함 · 브라우저 GPC 신호를 '판매·공유 거부'로 존중
+//   us   ③ 미국 — COPPA(13세 미만 금지)보다 엄격한 coverfo 기준 만 18세 · 판매·공유 안 함 · 브라우저 GPC 신호를 '판매·공유 거부'로 존중
 //   jp   ④ 일본 개인정보보호법(APPI) — 외국(대한민국·미국 등)에 있는 곳에 넘길 때 받는 나라 이름·그 나라 제도·받는 곳의 보호조치를 알리고 미리 동의(제28조)
 //        → 로그인 창의 '국외 이전 동의' 칸 + 이미 로그인한 분은 한 번 동의 카드 (xfer)
 //   sea  ⑤ 동남아(싱가포르·말레이시아·필리핀) — 처리 목적 알림·동의 · 국외 이전 안내와 동의 (xfer)
@@ -50,8 +51,8 @@
 //        ※ v819 마카오(처리 시작 8일 안 신고, 적정 보호 나라 목록이 없어 국외 이전은 사전 허가) · 키르기스스탄(자료 보유자 등록 의무, 외국 회사 등록 절차 불명확)
 //          · 모나코(법 1.565 제25조 대리인 — 모나코 또는 EU) · 베네수엘라(화면 나라 선택 HSANC 가 제재 대상으로 빼 둔 나라 — 서버도 같게) → GEO_BLOCK
 //          · 몰디브·부탄·나미비아(종합 법 없음)·세이셸(등록 의무 없음)·팔라우(종합 법 확인 안 됨)는 공통 기본
-//   mnla ⑨ 몽골 개인정보보호법(국외 이전은 조약 또는 이용자 동의) · 라오스 전자데이터보호법(국외 이전은 동의 + 받는 곳의 보호) — 만 14세 · 국외 이전 동의 (xfer)
-//   base 공통 기본 — 만 14세 · 기억하기 처음 꺼짐
+//   mnla ⑨ 몽골 개인정보보호법(국외 이전은 조약 또는 이용자 동의) · 라오스 전자데이터보호법(국외 이전은 동의 + 받는 곳의 보호) — 만 18세 · 국외 이전 동의 (xfer)
+//   base 공통 기본 — 만 18세 · 기억하기 처음 꺼짐
 //
 // POST /api/geo-policy { op:'consent', kind:'xfer' }  (Authorization: Bearer 로그인키) → cf_consent 에 국외 이전 동의 기록 (표가 없으면 그냥 넘어감)
 // 다른 파일: functions/_middleware.js (로그인키가 붙은 /api 요청을 막음) · tg.js (텔레그램 미니앱)
@@ -89,16 +90,16 @@ export function geoStatus(cc) {
   return GEO_OK.has(c) ? 'ok' : 'block';   /* v820 확인한 나라만 열림 · 그 밖은 '준비 중' (캐나다 퀘벡 'CA-QC' 도 여기서 막힘) */
 }
 export const PACKS = {
-  kr: { minAge: 14, memDefault: false, consentVer: '2026-12-23', law: '개인정보 보호법' },
-  gdpr: { minAge: 16, memDefault: false, consentVer: '2026-12-23', law: 'GDPR · UK GDPR · 스위스 FADP' },
-  us: { minAge: 14, memDefault: false, consentVer: '2026-12-23', law: 'COPPA · 주별 개인정보법(CCPA/CPRA 등)' },
-  jp: { minAge: 14, memDefault: false, consentVer: '2026-12-24', law: '個人情報保護法 (APPI)', xfer: true },
-  sea: { minAge: 14, memDefault: false, consentVer: '2026-12-24', law: 'PDPA (싱가포르·말레이시아) · Data Privacy Act (필리핀) · PDPO 2025 (브루나이)', xfer: true },
-  id: { minAge: 14, memDefault: false, consentVer: '2026-12-24', law: 'UU PDP (인도네시아)', xfer: true },
+  kr: { minAge: 18, memDefault: false, consentVer: '2026-12-23', law: '개인정보 보호법' },
+  gdpr: { minAge: 18, memDefault: false, consentVer: '2026-12-23', law: 'GDPR · UK GDPR · 스위스 FADP' },
+  us: { minAge: 18, memDefault: false, consentVer: '2026-12-23', law: 'COPPA · 주별 개인정보법(CCPA/CPRA 등)' },
+  jp: { minAge: 18, memDefault: false, consentVer: '2026-12-24', law: '個人情報保護法 (APPI)', xfer: true },
+  sea: { minAge: 18, memDefault: false, consentVer: '2026-12-24', law: 'PDPA (싱가포르·말레이시아) · Data Privacy Act (필리핀) · PDPO 2025 (브루나이)', xfer: true },
+  id: { minAge: 18, memDefault: false, consentVer: '2026-12-24', law: 'UU PDP (인도네시아)', xfer: true },
   in: { minAge: 18, memDefault: false, consentVer: '2026-12-24', law: 'DPDP Act 2023 · DPDP Rules 2025 (인도)', xfer: true },
-  mnla: { minAge: 14, memDefault: false, consentVer: '2026-12-24', law: '몽골 개인정보보호법 · 라오스 전자데이터보호법 · 아르메니아 개인정보보호법', xfer: true },   /* v814 ⑨ · v818 아르메니아 */
+  mnla: { minAge: 18, memDefault: false, consentVer: '2026-12-24', law: '몽골 개인정보보호법 · 라오스 전자데이터보호법 · 아르메니아 개인정보보호법', xfer: true },   /* v814 ⑨ · v818 아르메니아 */
   latam: { minAge: 18, memDefault: false, consentVer: '2026-12-24', law: '중남미 각 나라 개인정보보호법 (멕시코 LFPDPPP · 칠레 법 21.719 · 아르헨티나 법 25.326 · 콜롬비아 법 1581 등)', xfer: true },
-  base: { minAge: 14, memDefault: false, consentVer: '2026-12-23', law: '' },
+  base: { minAge: 18, memDefault: false, consentVer: '2026-12-23', law: '' },
 };
 /* ⑧ 중남미 (브라질·베네수엘라는 GEO_BLOCK) */
 const LATAM_CC = new Set(['MX', 'GT', 'BZ', 'SV', 'HN', 'NI', 'CR', 'PA', 'CO', 'EC', 'PE', 'BO', 'CL', 'AR', 'UY', 'PY', 'DO', 'GY', 'SR']);

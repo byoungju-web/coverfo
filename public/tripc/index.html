@@ -182,8 +182,8 @@ textarea.fd{min-height:74px;resize:vertical}
   function drawUp(){
     var me=S.me||{}, h='<div class="ph"><b>＋ 올리기</b><button type="button" class="x" data-u="close" aria-label="닫기">✕</button></div>';
     if(S.me&&!me.login) h+='<p class="msg no">coverfo에 로그인하면 올릴 수 있어요. 보기·공유는 로그인 없이도 돼요.</p>';
-    else if(S.me&&(!me.has_profile||me.age_ok===null)) h+='<b>게시판에 보일 닉네임을 정해 주세요</b><p class="note" style="margin:6px 0">다른 포도야 게시판과 같은 닉네임을 써요.</p><input class="fd" id="nick" maxlength="12" placeholder="한글·영문·숫자 2~12글자"><label class="chk"><input type="checkbox" id="age"> 만 14세 이상이에요</label><button type="button" class="go" data-u="prof">닉네임 정하기</button>';
-    else if(S.me&&me.age_ok===false) h+='<p class="msg no">만 14세 미만은 올릴 수 없어요. 보는 것은 할 수 있어요.</p>';
+    else if(S.me&&(!me.has_profile||me.age_ok===null)) h+='<b>게시판에 보일 닉네임을 정해 주세요</b><p class="note" style="margin:6px 0">다른 포도야 게시판과 같은 닉네임을 써요.</p><input class="fd" id="nick" maxlength="12" placeholder="한글·영문·숫자 2~12글자"><label class="chk"><input type="checkbox" id="age"> 만 18세 이상이에요</label><button type="button" class="go" data-u="prof">닉네임 정하기</button>';
+    else if(S.me&&me.age_ok===false) h+='<p class="msg no">만 18세 미만은 올릴 수 없어요. 보는 것은 할 수 있어요.</p>';
     else {
       h+='<div class="seg" style="margin-bottom:8px"><button type="button" data-uk="photo"'+(U.kind==="photo"?' class="on"':'')+'>📷 사진</button><button type="button" data-uk="video"'+(U.kind==="video"?' class="on"':'')+'>🎬 영상</button></div>';
       if(MODE==="go") h+='<div class="row"><button type="button" class="chip'+(U.board==="tripk"?" on":"")+'" data-ub="tripk">🇰🇷 국내여행</button><button type="button" class="chip'+(U.board==="tripo"?" on":"")+'" data-ub="tripo">🌏 해외여행</button></div>';

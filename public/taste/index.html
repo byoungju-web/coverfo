@@ -13,7 +13,7 @@
        찾기 = 취향 게시판(/api/ticket board=taste)에 실제로 올라온 글과 내가 적은 낱말이 겹치는지 이 폰에서 비교 (AI 아님)
        말 걸기 = 1:1 비밀 메시지가 아니라 게시판에 공개 인사 글 — 모르는 사람과의 1:1 대화는 만들지 않음 (안전·청소년 보호)
        답장 알림 = 자동 알림 없음 → 원하면 기존 /api/hub remind_add 로 "내일 10시 게시판 확인" 알림 (로그인 · 무료)
-     · 게시판 규칙: 로그인 · 닉네임 · 만 14세 · 나라 언어 글자로만 · 욕설·부정적인 말·판매·연락처·링크 막음 · 신고 3번 숨김
+     · 게시판 규칙: 로그인 · 닉네임 · 만 18세 · 나라 언어 글자로만 · 욕설·부정적인 말·판매·연락처·링크 막음 · 신고 3번 숨김
      · 저장: 이 폰 localStorage cf-taste-v1 (내 취향 낱말) -->
 <style>
 
@@ -288,8 +288,8 @@ function drawC(){
   var comp="";
   if(!me.login) comp='<div class="rw"><span class="av">나</span><div class="empty" style="flex:1;padding:12px;text-align:left">로그인하면 취향 카드·인사를 올리고 ♥를 누를 수 있어요.</div></div>';
   else if(!me.has_profile||me.age_ok===null) comp='<div class="rw"><span class="av">나</span><div style="flex:1;font-size:13.5px;font-weight:800;line-height:1.5">게시판에 보일 닉네임을 정해 주세요<br><span style="font-weight:600;color:#999;font-size:12px">다른 후기 게시판과 같은 닉네임을 써요</span></div></div>'
-    +'<div class="prof"><input class="in" id="cNick" maxlength="12" placeholder="한글·영문·숫자 2~12글자"><label><input type="checkbox" id="cAge"> 만 14세 이상이에요</label><button type="button" class="post" id="cProf" style="margin-top:8px">닉네임 정하기</button></div>';
-  else if(me.age_ok===false) comp='<div class="empty">만 14세 미만은 글 올리기·♥를 할 수 없어요.</div>';
+    +'<div class="prof"><input class="in" id="cNick" maxlength="12" placeholder="한글·영문·숫자 2~12글자"><label><input type="checkbox" id="cAge"> 만 18세 이상이에요</label><button type="button" class="post" id="cProf" style="margin-top:8px">닉네임 정하기</button></div>';
+  else if(me.age_ok===false) comp='<div class="empty">만 18세 미만은 글 올리기·♥를 할 수 없어요.</div>';
   else { var sg=SUG[need?need.code:"ko"]||SUG.ko;
     comp='<label for="cBody" style="font-size:13px;font-weight:800">게시판에 바로 쓰기</label><div class="rw" style="margin-top:8px"><span class="av">'+esc(String(me.nick||"나").slice(0,1))+'</span><textarea id="cBody" rows="2" maxlength="120" placeholder="'+(need&&need.code!=="ko"?"":"좋아하는 것을 적거나 인사를 남겨 보세요")+'"></textarea></div>'
      +'<div class="sug">'+sg.map(function(s){ return '<button type="button" data-sug="'+esc(s)+'">'+esc(s)+'</button>'; }).join("")+'</div>'

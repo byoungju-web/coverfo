@@ -10,7 +10,7 @@
      · 올리기: 사진 10장(무료) 또는 쇼츠 1개(30초 · 50MB · v428: 1크레딧) + 장소(필수 · 네이버 지역 검색) + 다녀온 날짜 + 한 줄 후기 + 태그
      · 사진은 폰에서 줄이며 위치정보(EXIF)를 지우고, 쇼츠는 영상 속 위치 기록을 지운 뒤 올린다.
      · 글 아래 장소 버튼: 길안내(카카오맵) · 숙소(Hotels.com) · 항공 · 렌터카(익스피디아) — 기존 제휴 링크
-     · 신고(3번이면 숨김) · 차단 · 내 글 지우기 · 관리자 확인(🛡) · 만 14세 미만은 글쓰기·댓글·반응 못 함
+     · 신고(3번이면 숨김) · 차단 · 내 글 지우기 · 관리자 확인(🛡) · 만 18세 미만은 글쓰기·댓글·반응 못 함
      · 서버: /api/trip · 파일: /media/trip/… (R2) · 주소 /trip/?p=글번호 로 글 바로 열기
      · v429 2단계: 👥 팔로잉(팔로우한 사람의 새 글) · 닉네임 누르면 그 사람의 글 · 🗺 지도(내 글·저장한 글 핀)
        · 테마 지도(글을 골라 묶어 링크 공유, /trip/?m=번호) · 🌐 번역 보기(글·댓글, 기존 /api/trans 마주보기 번역 0.1크레딧)
@@ -1033,13 +1033,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
   }
   $("grid").addEventListener("click",function(e){ var b=e.target.closest("button[data-ac]"); if(b){ api("POST","",{op:"admin_set",type:"comment",id:+b.getAttribute("data-ac"),status:b.getAttribute("data-s")}).then(function(j){ if(j.error) alert(j.error); else loadAdmin(); }); return; } var o=e.target.closest("button[data-ap]"); if(o) openPost(+o.getAttribute("data-ap")); });
 
-  /* ── 닉네임 · 만 14세 확인 ── */
+  /* ── 닉네임 · 만 18세 확인 ── */
   function askProfile(after){
-    if(ME.age_ok===false){ alert("만 14세 미만은 글쓰기·댓글·반응을 할 수 없어요."); return; }
+    if(ME.age_ok===false){ alert("만 18세 미만은 글쓰기·댓글·반응을 할 수 없어요."); return; }
     $("psB").innerHTML='<p class="note" style="margin-top:0;font-size:14px;color:var(--sub)">누리트립에서 쓸 이름을 정해 주세요. 다른 사람에게는 이 닉네임만 보여요.</p>'+
       '<label class="lab" for="nk">닉네임 <small>한글·영문·숫자 2~12글자</small></label><input type="text" id="nk" maxlength="12" value="'+esc(ME.nick||"")+'" autocomplete="off">'+
-      '<span class="lab">나이 확인</span><div class="chips" id="ag"><button type="button" data-v="1">만 14세 이상이에요</button><button type="button" data-v="0">만 14세 미만이에요</button></div>'+
-      '<p class="note">만 14세 미만은 보기만 할 수 있어요. 한 번 고르면 바꿀 수 없어요. 생년월일은 저장하지 않아요.</p>'+
+      '<span class="lab">나이 확인</span><div class="chips" id="ag"><button type="button" data-v="1">만 18세 이상이에요</button><button type="button" data-v="0">만 18세 미만이에요</button></div>'+
+      '<p class="note">만 18세 미만은 보기만 할 수 있어요. 한 번 고르면 바꿀 수 없어요. 생년월일은 저장하지 않아요.</p>'+
       '<div id="psM"></div><button type="button" class="big" id="psGo">시작하기</button>';
     var age=null;
     $("ag").onclick=function(e){ var b=e.target.closest("button"); if(!b) return; age=b.getAttribute("data-v")==="1"; Array.prototype.forEach.call(this.children,function(x){ x.classList.toggle("on",x===b); }); };
@@ -1047,7 +1047,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
       var nk=($("nk").value||"").trim();
       if(!/^[0-9A-Za-z가-힣_]{2,12}$/.test(nk)){ $("psM").innerHTML='<div class="msg">닉네임은 한글·영문·숫자 2~12글자로 적어 주세요.</div>'; return; }
       if(age===null){ $("psM").innerHTML='<div class="msg">나이 확인을 골라 주세요.</div>'; return; }
-      if(!age&&!confirm("만 14세 미만으로 고르면 글쓰기·댓글을 할 수 없고, 바꿀 수 없어요. 맞나요?")) return;
+      if(!age&&!confirm("만 18세 미만으로 고르면 글쓰기·댓글을 할 수 없고, 바꿀 수 없어요. 맞나요?")) return;
       this.disabled=true; var me=this;
       api("POST","",{op:"profile",nick:nk,age14:age}).then(function(j){ me.disabled=false; if(j.error){ $("psM").innerHTML='<div class="msg">'+esc(j.error)+'</div>'; return; }
         ME.nick=j.nick; ME.age_ok=j.age_ok; ME.has_profile=true; closeSheet("ps"); if(j.age_ok&&typeof after==="function") after(); });
@@ -1060,7 +1060,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
   $("fab").onclick=function(){
     if(!token()){ needLogin(); return; }
     if(!ME.has_profile){ askProfile(openWrite); return; }
-    if(ME.age_ok===false){ alert("만 14세 미만은 글을 올릴 수 없어요."); return; }
+    if(ME.age_ok===false){ alert("만 18세 미만은 글을 올릴 수 없어요."); return; }
     if(TAB==="ask"){ openAsk(); return; }
     openWrite();
   };

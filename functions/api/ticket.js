@@ -15,7 +15,7 @@
 //        · view=me  : 내가 있는 나라의 언어로 쓴 댓글만 (기본)  · view=all : 모든 언어
 //        · me = { login, nick, has_profile, age_ok, country, need:{code,label} }
 //        · v635 &span=day : 최근 24시간 안에 올라온 글만 (자랑 배틀 순위 = sort=top&span=day)
-//   POST /api/ticket {op:'add', body}            → 댓글 올리기 (로그인 + 닉네임 + 만 14세 이상)
+//   POST /api/ticket {op:'add', body}            → 댓글 올리기 (로그인 + 닉네임 + 만 18세 이상)
 //   POST /api/ticket {op:'del', id}              → 내 댓글(또는 관리자) 지우기
 //   POST /api/ticket {op:'like', id}             → 좋아요 켜기·끄기 (1명 1번)
 //   POST /api/ticket {op:'report', id, reason}   → 신고 (1명 1번 · 3번이면 자동 숨김 → 관리자 확인)
@@ -26,7 +26,7 @@
 //     같은 로마자를 쓰는 언어끼리(영어·프랑스어 등)는 구분하지 못함 — 화면에 그대로 적음 · 목록에 없는 나라는 언어 제한 없음
 //   · 욕설·비하 / 부정적인 말 / 양도·판매·매크로·연락처·링크 는 서버에서 막음 (막힌 까닭을 화면에 바로 보여 줌)
 //   · 1~120글자 · 20초에 1개 · 하루 30개까지 · 신고 3번이면 숨김
-//   · 닉네임 · 만 14세 확인은 누리트립과 같은 cf_trip_profile (닉네임 정하기는 /api/trip {op:'profile'})
+//   · 닉네임 · 만 18세 확인은 누리트립과 같은 cf_trip_profile (닉네임 정하기는 /api/trip {op:'profile'})
 //   · 필요한 것: sql/cf_ticket.sql 1회 실행 · SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY (이미 있음)
 //   · 결제·크레딧 코드는 건드리지 않음 (댓글은 무료)
 
@@ -234,7 +234,7 @@ export async function onRequestPost(context) {
 
   const p = await profile(c, uid);
   if (!p) return json({ error: '닉네임을 먼저 정해 주세요', profile: true }, 403);
-  if (op !== 'report' && !p.age_ok) return json({ error: '만 14세 미만은 댓글·좋아요를 할 수 없어요', age: true }, 403);
+  if (op !== 'report' && !p.age_ok) return json({ error: '만 18세 미만은 댓글·좋아요를 할 수 없어요', age: true }, 403);
 
   if (op === 'add') {
     /* v657 💬 댓글·답글이면 그 글의 게시판을 따름 */
@@ -370,7 +370,7 @@ export async function onRequestPut(context) {
   const uid = await userId(request, c); if (!uid) return json({ error: '로그인하면 사진을 올릴 수 있어요', login: true }, 401);
   const p = await profile(c, uid);
   if (!p) return json({ error: '닉네임을 먼저 정해 주세요', profile: true }, 403);
-  if (!p.age_ok) return json({ error: '만 14세 미만은 사진을 올릴 수 없어요', age: true }, 403);
+  if (!p.age_ok) return json({ error: '만 18세 미만은 사진을 올릴 수 없어요', age: true }, 403);
   const board = boardOf(new URL(request.url).searchParams.get('board'));
   const ct = String(request.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
   if (VIDEO.has(board)) {   /* v703 🎬 쇼츠 영상 올리기 */

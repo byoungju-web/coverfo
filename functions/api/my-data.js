@@ -4,6 +4,7 @@
 // POST /api/my-data   (Authorization: Bearer coverfo 로그인키)
 //   { op:"parts" }            → { parts: N }  나눠 받을 횟수 (Cloudflare 요청 한 번에 부를 수 있는 수 제한 때문에 나눔)
 //   { op:"export", part:i }   → { part, account?, tables:{표이름:[줄…]}, vnote?:[…] }
+//   { op:"consents" }         → { consents:[{kind,pack,country,ver,created_at}], boardAge: true|false|null }   (v831 📝 내가 한 동의 — 읽기만)
 //
 // · 이용자 본인 것만: 각 표에서 "내가 쓴 사람" 칸(user_id·owner·host 등)이 내 id 인 줄만 읽는다. 다른 사람이 나를 신고·팔로우한 줄은 넣지 않는다.
 // · 비밀 값은 빼고 보낸다: 열쇠·토큰·비밀번호·결제 키·알림 주소처럼 이름에 token·secret·key·password·endpoint 가 들어간 칸.
@@ -63,6 +64,17 @@ export async function onRequestPost({ request, env }) {
   const op = String(b.op || '');
   const parts = partsOf();
   if (op === 'parts') return J({ ok: true, parts });
+  if (op === 'consents') {   /* v831 📝 내가 한 동의 — 이미 남아 있는 동의 기록과 게시판 나이 확인만 읽음 (새로 저장하지 않음) */
+    const H0 = { apikey: svc, Authorization: 'Bearer ' + svc }, me = encodeURIComponent(uid);
+    const rd = (q) => fetch(url + '/rest/v1/' + q, { headers: H0 }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    const [cs, pf] = await Promise.all([
+      rd('cf_consent?select=kind,pack,country,ver,created_at&user_id=eq.' + me + '&order=created_at.desc&limit=50'),
+      rd('cf_trip_profile?select=age_ok&user_id=eq.' + me + '&limit=1'),
+    ]);
+    const consents = (Array.isArray(cs) ? cs : []).map((x) => ({ kind: String(x.kind || ''), pack: String(x.pack || ''), country: String(x.country || ''), ver: String(x.ver || ''), created_at: String(x.created_at || '') }));
+    const boardAge = Array.isArray(pf) && pf[0] ? (pf[0].age_ok === true ? true : pf[0].age_ok === false ? false : null) : null;
+    return J({ ok: true, consents, boardAge });
+  }
   if (op !== 'export') return J({ error: '알 수 없는 요청입니다' }, 400);
   const part = Math.floor(+b.part);
   if (!(part >= 0 && part < parts)) return J({ error: '잘못된 요청입니다' }, 400);

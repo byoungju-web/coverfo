@@ -7,7 +7,7 @@
 <!-- coverfo 📚 World Learn — public/world/learn/index.html (v697 · 2026-12-13)
      · 보내 주신 coverfo.com/world/learn 시안 모양 (머리줄 · 탭 · 소개 · 오늘의 10분 · 친구 찾기 · 대화 · AI 레슨 · 숙제 · 랭킹 · 왜/어떻게 · 언어 · 안전 · 이용 안내)
      · 실제로 동작하는 것
-       🤝 언어 교환 친구 찾기 — /api/ticket board=wlearn ('가르칠 말 · 배울 말 · 한 줄 소개') · ♥ · 💬 댓글로 이야기 · 신고 · 지우기 · 연락처·링크·돈 거래는 서버가 막음 · 만 14세 이상만 글쓰기
+       🤝 언어 교환 친구 찾기 — /api/ticket board=wlearn ('가르칠 말 · 배울 말 · 한 줄 소개') · ♥ · 💬 댓글로 이야기 · 신고 · 지우기 · 연락처·링크·돈 거래는 서버가 막음 · 만 18세 이상만 글쓰기
        💬 AI 연습 상대 — /api/world op=tutor (한 마디 0.1 크레딧) · 실제 사람이 아니라고 밝힘 · 고친 문장 + 한국어 설명 · 🔊 폰이 읽어 줌 · 🎤 폰이 말을 글자로 바꿈(발음 점수는 매기지 않음)
        📚 기본 퀴즈(무료 · 미리 넣은 3문제) + AI 레슨 /api/world op=lesson (0.5 크레딧 · 5단어 + 문법 1 + 회화 + 퀴즈 3)
        🔥 오늘의 10분 · 스트릭 · 숙제 · 내 점수 — 이 폰에만 저장(localStorage cf_wlearn_v1) · 실제로 한 날만 표시
@@ -231,7 +231,7 @@ footer{border-top:1px solid var(--line);padding:16px 12px 26px;text-align:center
       <div class="sf">
         <div><b>연락처는 나누지 않아요</b><p>전화번호 · 메신저 아이디 · 링크 · 돈 이야기는 게시판이 막아요. 만나자는 말에 응하지 마세요.</p></div>
         <div><b>신고하기</b><p>불편한 글은 ⋯ 로 바로 신고할 수 있어요. 신고가 쌓이면 글이 내려가요.</p></div>
-        <div><b>존중 규칙</b><p>비방 · 혐오 표현은 허용하지 않아요. 글쓰기는 만 14세 이상만 할 수 있어요.</p></div>
+        <div><b>존중 규칙</b><p>비방 · 혐오 표현은 허용하지 않아요. 글쓰기는 만 18세 이상만 할 수 있어요.</p></div>
       </div>
     </section>
     <section class="card" style="margin-top:12px">
@@ -336,8 +336,8 @@ footer{border-top:1px solid var(--line);padding:16px 12px 26px;text-align:center
     var me=C.me||{}, comp="";
     if(!C.loaded) comp='<p class="sub">불러오는 중…</p>';
     else if(!me.login) comp='<p class="sub">로그인하면 한 줄을 올리고 ♥·댓글을 쓸 수 있어요. coverfo 홈에서 로그인한 뒤 다시 열어 주세요.</p>';
-    else if(!me.has_profile||me.age_ok===null) comp='<b style="font-size:14px">게시판에 보일 닉네임을 정해 주세요</b><p class="sub" style="margin:2px 0 8px">다른 포도야 게시판과 같은 닉네임을 써요</p><div class="prof"><input class="fd" id="nick" maxlength="12" placeholder="한글·영문·숫자 2~12글자"><label><input type="checkbox" id="age"> 만 14세 이상이에요</label><button type="button" class="bp" id="prof">닉네임 정하기</button></div>';
-    else if(me.age_ok===false) comp='<p class="sub">만 14세 미만은 글 올리기·♥를 할 수 없어요. 게시판은 볼 수 있어요.</p>';
+    else if(!me.has_profile||me.age_ok===null) comp='<b style="font-size:14px">게시판에 보일 닉네임을 정해 주세요</b><p class="sub" style="margin:2px 0 8px">다른 포도야 게시판과 같은 닉네임을 써요</p><div class="prof"><input class="fd" id="nick" maxlength="12" placeholder="한글·영문·숫자 2~12글자"><label><input type="checkbox" id="age"> 만 18세 이상이에요</label><button type="button" class="bp" id="prof">닉네임 정하기</button></div>';
+    else if(me.age_ok===false) comp='<p class="sub">만 18세 미만은 글 올리기·♥를 할 수 없어요. 게시판은 볼 수 있어요.</p>';
     else comp='<button type="button" class="bp" id="post" style="width:100%"'+(C.busy?" disabled":"")+'>➤ 친구 찾기에 올리기</button>'+(me.need&&me.need.code!=="ko"?'<p class="sub" style="margin-top:6px">'+esc(me.country_name||"이 나라")+'에서는 '+esc(me.need.label)+'로 써야 올라가요.</p>':'');
     if(C.msg) comp+='<p class="msg '+(C.msg.ok?"ok":"no")+'" role="status">'+esc(C.msg.t)+'</p>';
     $("comp").innerHTML=comp;

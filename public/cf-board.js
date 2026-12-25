@@ -186,7 +186,7 @@
     var inp;
     if (!me.login) inp = '<p class="cfb-lg">로그인하면 댓글을 달 수 있어요</p>';
     else if (!me.has_profile || me.age_ok === null) inp = '<p class="cfb-lg">게시판에서 닉네임을 먼저 정해 주세요</p>';
-    else if (me.age_ok === false) inp = '<p class="cfb-lg">만 14세 미만은 댓글을 달 수 없어요</p>';
+    else if (me.age_ok === false) inp = '<p class="cfb-lg">만 18세 미만은 댓글을 달 수 없어요</p>';
     else inp = (SH.to ? '<div class="cfb-to"><span>@' + esc(SH.to.nick) + '님에게 답글 다는 중</span><button type="button" data-cfb-nt>취소</button></div>' : "")
       + '<div class="cfb-rw"><span class="cfb-av" aria-hidden="true">' + esc(String(me.nick || "나").slice(0, 1)) + '</span><input id="cfbIn" maxlength="120" placeholder="' + (SH.anon ? "익명으로 댓글 달기…" : "댓글 달기…") + '" aria-label="댓글"><button type="button" data-cfb-send' + (SH.busy ? " disabled" : "") + '>게시</button></div>'
       + (me.need ? '<p class="cfb-lg" style="margin-top:6px;font-size:11.5px">' + esc(me.country_name || "이 나라") + "에서는 " + esc(me.need.label) + '로 써야 올라가요</p>' : "");
@@ -228,8 +228,8 @@
         var comp = "";
         if (!m.login) comp = '<p class="cfb-note" style="margin:0">' + T.login + '</p>';
         else if (!m.has_profile || m.age_ok === null) comp = '<b style="font-size:14px">' + T.nick + '</b><p class="cfb-note" style="margin-top:2px">다른 포도야 게시판과 같은 닉네임을 써요' + (o.anon ? " · 다른 사람에게는 '익명'으로 보여요" : "") + '</p>'
-          + '<div class="prof"><input class="in" id="cNick" maxlength="12" placeholder="한글·영문·숫자 2~12글자"><label><input type="checkbox" id="cAge"> 만 14세 이상이에요</label><button type="button" class="cfb-go" id="cProf" style="margin-top:8px;width:100%">닉네임 정하기</button></div>';
-        else if (m.age_ok === false) comp = '<p class="cfb-note" style="margin:0">만 14세 미만은 글·♥·댓글을 할 수 없어요. 게시판은 볼 수 있어요.</p>';
+          + '<div class="prof"><input class="in" id="cNick" maxlength="12" placeholder="한글·영문·숫자 2~12글자"><label><input type="checkbox" id="cAge"> 만 18세 이상이에요</label><button type="button" class="cfb-go" id="cProf" style="margin-top:8px;width:100%">닉네임 정하기</button></div>';
+        else if (m.age_ok === false) comp = '<p class="cfb-note" style="margin:0">만 18세 미만은 글·♥·댓글을 할 수 없어요. 게시판은 볼 수 있어요.</p>';
         else comp = '<div class="cfb-cp"><span class="cfb-av" aria-hidden="true">' + esc(o.anon ? "익" : String(m.nick || "나").slice(0, 1)) + '</span><textarea id="cBody" rows="2" maxlength="120" aria-label="글" placeholder="' + esc(o.ph || "한 줄로 적어 보세요") + '"></textarea></div>'
           + (P ? '<div data-cfb-pick data-board="' + B + '"></div>' : "")
           + '<div class="cfb-ft"><span id="cLen">0/120</span><button type="button" class="cfb-go" id="cfbPost"' + (C.busy ? " disabled" : "") + '>' + T.post + '</button></div>'

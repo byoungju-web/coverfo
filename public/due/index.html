@@ -250,8 +250,8 @@ function drawC(){
   var comp="";
   if(!me.login) comp='<div class="rw"><span class="av">나</span><div class="empty" style="flex:1;padding:12px;text-align:left">로그인하면 마감 후기를 쓰고 좋아요를 누를 수 있어요.</div></div>';
   else if(!me.has_profile||me.age_ok===null) comp='<div class="rw"><span class="av">나</span><div style="flex:1;font-size:13.5px;font-weight:800;line-height:1.5">후기에 보일 닉네임을 정해 주세요<br><span style="font-weight:600;color:#999;font-size:12px">다른 후기와 같은 닉네임을 써요</span></div></div>'
-    +'<div class="prof"><input class="in" id="cNick" maxlength="12" placeholder="한글·영문·숫자 2~12글자"><label><input type="checkbox" id="cAge"> 만 14세 이상이에요</label><button type="button" class="post" id="cProf" style="margin-top:8px">닉네임 정하기</button></div>';
-  else if(me.age_ok===false) comp='<div class="empty">만 14세 미만은 후기·좋아요를 할 수 없어요. 후기는 볼 수 있어요.</div>';
+    +'<div class="prof"><input class="in" id="cNick" maxlength="12" placeholder="한글·영문·숫자 2~12글자"><label><input type="checkbox" id="cAge"> 만 18세 이상이에요</label><button type="button" class="post" id="cProf" style="margin-top:8px">닉네임 정하기</button></div>';
+  else if(me.age_ok===false) comp='<div class="empty">만 18세 미만은 후기·좋아요를 할 수 없어요. 후기는 볼 수 있어요.</div>';
   else { var sg=SUG[need?need.code:"ko"]||SUG.ko;
     comp='<label for="cBody" style="font-size:13px;font-weight:800">내 후기 남기기</label><div class="rw" style="margin-top:8px"><span class="av">'+esc(String(me.nick||"나").slice(0,1))+'</span><textarea id="cBody" rows="2" maxlength="120" placeholder="'+(need&&need.code!=="ko"?"":"오늘 마감, 어땠어?")+'"></textarea></div>'
      +'<div class="sug">'+sg.map(function(s){ return '<button type="button" data-sug="'+esc(s)+'">'+esc(s)+'</button>'; }).join("")+'</div>'

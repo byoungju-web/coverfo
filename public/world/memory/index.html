@@ -7,7 +7,7 @@
 <!-- coverfo 🧠 World Memory — public/world/memory/index.html (v702 · 2026-12-13)
      · 보내 주신 coverfo.com/world/memory 시안 모양 (머리줄 · 소개 · 오늘의 세계 기억 · 검색 · AI 질문 · 기억 추가 · 피드 · 나라별 기여 · 작동 방식 · 신뢰 · 주제 · 요금)
      · 실제로 동작하는 것
-       🧠 기억 남기기 — /api/ticket board=wmemory '[나라 · 주제 · ★별점] 장소 · 팁' 한 줄(120자) · 게시판 닉네임 · 만 14세 이상 · 연락처 · 링크 · 판매 막기 그대로
+       🧠 기억 남기기 — /api/ticket board=wmemory '[나라 · 주제 · ★별점] 장소 · 팁' 한 줄(120자) · 게시판 닉네임 · 만 18세 이상 · 연락처 · 링크 · 판매 막기 그대로
        🔎 기억 검색 — /api/ticket?board=wmemory&q=낱말 (서버에서 전체 글을 찾음 · 낱말 3개까지 모두 들어간 글)
        ✨ AI 에게 질문 — 질문 낱말로 기억을 찾아 최대 12개의 id 를 /api/world op=memory 로 → 서버가 그 글을 직접 다시 읽고, 글에 있는 내용만 [1] 출처 번호와 함께 요약 (0.5 크레딧)
           찾은 기억이 없으면 AI 를 부르지 않고 크레딧도 안 씀
@@ -243,8 +243,8 @@ footer{border-top:1px solid var(--line);padding:16px 12px 26px;text-align:center
     /* 기억 남기기 */
     if(!C.loaded) comp='<p class="sub">불러오는 중…</p>';
     else if(!me.login) comp='<p class="sub">로그인하면 기억을 남기고 ♥·댓글을 쓸 수 있어요. coverfo 홈에서 로그인한 뒤 다시 열어 주세요.</p>';
-    else if(!me.has_profile||me.age_ok===null) comp='<b style="font-size:14px">게시판에 보일 닉네임을 정해 주세요</b><p class="sub" style="margin:2px 0 8px">다른 포도야 게시판과 같은 닉네임을 써요</p><div class="prof"><input class="fd" id="nick" maxlength="12" placeholder="한글·영문·숫자 2~12글자"><label><input type="checkbox" id="age"> 만 14세 이상이에요</label><button type="button" class="bk" id="prof">닉네임 정하기</button></div>';
-    else if(me.age_ok===false) comp='<p class="sub">만 14세 미만은 기억 남기기·♥를 할 수 없어요. 기억은 볼 수 있어요.</p>';
+    else if(!me.has_profile||me.age_ok===null) comp='<b style="font-size:14px">게시판에 보일 닉네임을 정해 주세요</b><p class="sub" style="margin:2px 0 8px">다른 포도야 게시판과 같은 닉네임을 써요</p><div class="prof"><input class="fd" id="nick" maxlength="12" placeholder="한글·영문·숫자 2~12글자"><label><input type="checkbox" id="age"> 만 18세 이상이에요</label><button type="button" class="bk" id="prof">닉네임 정하기</button></div>';
+    else if(me.age_ok===false) comp='<p class="sub">만 18세 미만은 기억 남기기·♥를 할 수 없어요. 기억은 볼 수 있어요.</p>';
     else comp='<button type="button" class="bo" id="post" style="width:100%"'+(C.busy?" disabled":"")+'>➕ 기억 남기기</button>'+(me.need&&me.need.code!=="ko"?'<p class="sub">'+esc(me.country_name||"이 나라")+'에서는 '+esc(me.need.label)+'로 써야 올라가요.</p>':'');
     if(C.msg) comp+='<p class="msg '+(C.msg.ok?"ok":"no")+'" role="status">'+esc(C.msg.t)+'</p>';
     $("comp").innerHTML=comp;

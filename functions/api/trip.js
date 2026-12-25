@@ -41,7 +41,7 @@
 //   POST /api/trip {op:'block', post_id | comment_id}
 //   POST /api/trip {op:'admin_list'} · {op:'admin_set', id, status}   (관리자만)
 //
-//   · 보기는 누구나 · 쓰기·반응은 로그인 + 닉네임 + 만 14세 이상 확인.
+//   · 보기는 누구나 · 쓰기·반응은 로그인 + 닉네임 + 만 18세 이상 확인.
 //   · 관리자 확인은 기존 /api/admin 과 같은 규칙(그 API 가 열리면 관리자).
 //   · 필요한 것: sql/cf_trip.sql 1회 실행 · R2 바인딩 MEDIA (이미 있음) · SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY (이미 있음)
 //   · v428: 쇼츠 1개 올릴 때 SHORTS_COST 크레딧 (영상 저장 비용). 사진·보기·댓글·반응은 무료.
@@ -281,7 +281,7 @@ export async function onRequestPost(context) {
     if (!/^[0-9A-Za-z가-힣_]{2,12}$/.test(nick)) return json({ error: '닉네임은 한글·영문·숫자 2~12글자로 적어 주세요' }, 400);
     const cur = await profile(c, uid);
     const ageOk = b.age14 === true;
-    /* 한 번 만 14세 미만으로 고르면 스스로 바꿀 수 없음 (관리자만) */
+    /* 한 번 만 18세 미만으로 고르면 스스로 바꿀 수 없음 (관리자만) */
     const keepAge = cur && cur.age_ok === false && !(await isAdmin(request)) ? false : ageOk;
     const taken = await get(c, `cf_trip_profile?nick=ilike.${encodeURIComponent(nick.replace(/[%_]/g, '\\$&'))}&user_id=neq.${uid}&select=user_id&limit=1`);
     if (taken && taken.length) return json({ error: '이미 쓰는 닉네임이에요' }, 409);
@@ -298,12 +298,12 @@ export async function onRequestPost(context) {
     return json({ ok: true, nick, age_ok: keepAge });
   }
 
-  /* 여기부터는 글쓰기·반응 — 닉네임 + 만 14세 이상 */
+  /* 여기부터는 글쓰기·반응 — 닉네임 + 만 18세 이상 */
   const prof = await profile(c, uid);
   const admin = op.startsWith('admin_') || op === 'delete' ? await isAdmin(request) : false;
   const needProfile = ['create', 'comment', 'like', 'save', 'report', 'follow', 'tmap_save'].includes(op);
   if (needProfile && !prof) return json({ error: '닉네임을 먼저 정해 주세요', profile: true }, 403);
-  if (needProfile && op !== 'report' && !prof.age_ok) return json({ error: '만 14세 미만은 글쓰기·댓글·반응을 할 수 없어요', age: true }, 403);
+  if (needProfile && op !== 'report' && !prof.age_ok) return json({ error: '만 18세 미만은 글쓰기·댓글·반응을 할 수 없어요', age: true }, 403);
 
   /* v430 🙋 질문 올리기 — 사진 없이 지역 + 여행 날짜(선택) + 질문 */
   if (op === 'create' && b.kind === 'ask') {

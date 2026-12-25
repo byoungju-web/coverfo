@@ -16,7 +16,7 @@
      · 지도: 구글 지도·카카오맵 공개 링크(키 없음 · v794 네이버 지도 뺌) · 카카오 장소 정보는 쓰지 않음 · 내 위치(📍)는 켤 때만, 그 질문에만 보냄
      · 저장: 여행 정보·대화는 이 기기(localStorage cf_kortrip_v1)에만 · 서버는 저장하지 않음
      · 크레딧: 질문 0.5 · 사진 질문 1 (AI 가 실패하면 돌려줌) · 결제·예약은 하지 않음
-     · 후기: /api/ticket (board=kortrip) — 한국에 온 외국인이 쓰므로 어느 언어든 올라감 · 욕설·부정적인 말·판매·연락처·링크 막음 · 로그인·닉네임·만 14세 · 신고 3번 숨김 -->
+     · 후기: /api/ticket (board=kortrip) — 한국에 온 외국인이 쓰므로 어느 언어든 올라감 · 욕설·부정적인 말·판매·연락처·링크 막음 · 로그인·닉네임·만 18세 · 신고 3번 숨김 -->
 <style>
 
 :root{--pink:#6d4fc2;--ink:#16142b;--mu:#6b6888;--ln:#e5e3f3;--bg:#f4f6ff;--pr:#4f46e5;--pr2:#3730a3;--sky:#0ea5e9;--ok:#0f8a5f;--bad:#c0392b;--sf:#fff;--sf2:#eef0ff}
@@ -432,8 +432,8 @@ function drawC(){
   var comp="";
   if(!me.login) comp='<div class="rw"><span class="av">나</span><div class="empty" style="flex:1;padding:12px;text-align:left">coverfo 에 로그인하면 후기를 쓰고 ♥를 누를 수 있어요.<br>Log in to coverfo to write and like reviews.</div></div>';
   else if(!me.has_profile||me.age_ok===null) comp='<div class="rw"><span class="av">나</span><div style="flex:1;font-size:13.5px;font-weight:800;line-height:1.5">후기에 보일 닉네임 · Choose a nickname<br><span style="font-weight:600;color:#999;font-size:12px">다른 coverfo 게시판과 같은 닉네임이에요 · Same nickname across coverfo boards</span></div></div>'
-    +'<div class="prof"><input class="in" id="cNick" maxlength="12" placeholder="2–12 letters / numbers · 한글·영문·숫자"><label><input type="checkbox" id="cAge"> 만 14세 이상이에요 · I am 14 or older</label><button type="button" class="post" id="cProf" style="margin-top:8px">닉네임 정하기 · Save</button></div>';
-  else if(me.age_ok===false) comp='<div class="empty">만 14세 미만은 후기·♥를 할 수 없어요 · Under 14 can read only.</div>';
+    +'<div class="prof"><input class="in" id="cNick" maxlength="12" placeholder="2–12 letters / numbers · 한글·영문·숫자"><label><input type="checkbox" id="cAge"> 만 18세 이상이에요 · I am 18 or older</label><button type="button" class="post" id="cProf" style="margin-top:8px">닉네임 정하기 · Save</button></div>';
+  else if(me.age_ok===false) comp='<div class="empty">만 18세 미만은 후기·♥를 할 수 없어요 · Under 18 can read only.</div>';
   else { var sg=SUG[{ja:"ja",zh:"zh","zh-TW":"zh",th:"th",vi:"vi",ko:"ko"}[ST.trip.lang]||"latin"]||SUG.ko;
     comp='<label for="cBody" style="font-size:13px;font-weight:800">✍️ 내 후기 남기기 · Write a review</label><div class="rw" style="margin-top:8px"><span class="av">'+esc(String(me.nick||"나").slice(0,1))+'</span><textarea id="cBody" rows="2" maxlength="120" placeholder="'+(need&&need.code!=="ko"?"":"어디가 좋았나요? · What did you enjoy in Korea?")+'"></textarea></div>'
      +'<div class="sug">'+sg.map(function(s){ return '<button type="button" data-sug="'+esc(s)+'">'+esc(s)+'</button>'; }).join("")+'</div>'

@@ -1,7 +1,7 @@
 // functions/api/world-live.js — coverfo 🔴 World Live (coverfo.com/world/live) 라이브 방송 + 실시간 번역 채팅 · v705 (2026-12-13)
 // © 2026 coverfo All Rights Reserved
 //
-//   POST /api/world-live  { op, ... }   (로그인 필요 · 게시판 닉네임 + 만 14세 이상)
+//   POST /api/world-live  { op, ... }   (로그인 필요 · 게시판 닉네임 + 만 18세 이상)
 //     rooms                           → { rooms:[{code,title,nick,lang,viewers,at}] }   지금 방송 중인 방
 //     start  {title, lang}            → { code, ice }                                  내 방송 시작 (하나만)
 //     host   {code, frame?}          → { status, viewers, pending:[{id,nick,lang,offer}] }   방송하는 폰이 2초마다 · 20초마다 장면 1장 자동 검사
@@ -43,7 +43,7 @@ export async function onRequestPost(context) {
     if (op === 'rooms') return out(await rooms(c));
     const prof = await profile(c, user.id);
     if (!prof) return out({ error: '게시판 닉네임을 먼저 정해 주세요', profile: true }, 403);
-    if (!prof.age_ok) return out({ error: '만 14세 미만은 라이브를 쓸 수 없어요', age: true }, 403);
+    if (!prof.age_ok) return out({ error: '만 18세 미만은 라이브를 쓸 수 없어요', age: true }, 403);
     if (op === 'start') return out(await start(env, c, user, prof, b));
     const room = await roomOf(c, b.code);
     if (!room) return out({ ended: true, error: '끝난 방송이에요' }, 404);
