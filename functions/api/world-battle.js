@@ -25,7 +25,7 @@ export async function onRequestGet(context) {
   if (op === 'rank') return json(await rank(c));
   const uid = await userId(request, c);
   const p = uid ? await profile(c, uid) : null;
-  const me = { login: !!uid, nick: p ? p.nick : '', has_profile: !!p, age_ok: p ? !!p.age_ok : null };
+  const me = { login: !!uid, nick: p ? p.nick : '', has_profile: !!p, age_ok: p ? (p.age_ok == null ? null : !!p.age_ok) : null /* v833 빈 값 = 만 18세 확인을 다시 받을 분 */ };
   const sort = url.searchParams.get('sort') === 'hot' ? 'hot' : 'new';
   const cat = CATS.includes(url.searchParams.get('cat')) ? url.searchParams.get('cat') : '';
   const page = Math.min(20, num(url.searchParams.get('page')));

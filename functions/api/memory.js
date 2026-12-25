@@ -15,7 +15,7 @@
 //   v381 src "tour": 축제·관광지·캠핑장 카드의 [⭐ 저장] (장소 이름·종류·주소만 · 전화번호는 넣지 않음)
 // · 저장소: Supabase cf_memory · cf_memory_set (sql/cf_memory.sql 1번 실행). 서버(service_role)만 읽고 쓴다.
 // · 저장하지 않는 것: 건강·병명·약, 긴 숫자(전화·카드·계좌처럼 보이는 것), 비밀번호·주민번호, 종교·정치·성생활·범죄(v807).
-// · v807 🌍 처음 쓰는 분은 기억하기가 꺼져 있고(켤 때만 저장), 켤 때 동의를 cf_consent 에 남긴다(표가 없으면 그냥 넘어감). 다른 표(cf_me·cf_remind·cf_share·cf_parcel·cf_trail)는 읽기만 한다.
+// · v807 🌍 처음 쓰는 분은 기억하기가 꺼져 있고(켤 때만 저장), 켤 때 동의를 cf_consent 에 남긴다(표가 없으면 그냥 넘어감). v832 켜져 있다가 끄면 kind 'memory_off' 한 줄(철회 이력). 다른 표(cf_me·cf_remind·cf_share·cf_parcel·cf_trail)는 읽기만 한다.
 
 import { countryOf, geoPack, geoRule } from './geo-policy.js';   // v807 🌍 동의 기록에 나라·규칙 묶음 · v808 묶음별 동의 문구 판
 
@@ -214,7 +214,11 @@ async function setOpt(c, uid, b, cc) {
   if (typeof b.on === 'boolean') row.is_on = b.on;
   if (typeof b.nudge === 'boolean') row.nudge = b.nudge;
   if (Object.keys(row).length < 3) throw httpErr(400, '무엇을 바꿀지 알려 주세요');
+  const wasOn = b.on === false ? (await settings(c, uid).catch(() => null))?.on === true : false;   /* v832 끄기 전 상태 (켜져 있다가 끈 때만 기록) */
   await req(c, 'POST', 'cf_memory_set', row, 'resolution=merge-duplicates,return=minimal');
+  if (wasOn) {   /* v832 🧠 기억하기를 끈 기록 (동의 철회 이력) — 날짜·나라·묶음만 · 탈퇴하면 함께 삭제 · 표가 없으면 넘어감 */
+    await req(c, 'POST', 'cf_consent', { user_id: uid, kind: 'memory_off', pack: geoPack(cc), country: String(cc || '').slice(0, 2), ver: geoRule(cc).consentVer || CONSENT_VER }, 'return=minimal').catch(() => null);
+  }
   if (b.on === true) {   /* v807 🌍 기억하기를 켠 동의 기록 (누가·언제·어느 나라·어느 규칙 묶음·문구 판) — 표(sql/cf_consent.sql)가 없으면 넘어감 */
     await req(c, 'POST', 'cf_consent', { user_id: uid, kind: 'memory', pack: geoPack(cc), country: String(cc || '').slice(0, 2), ver: geoRule(cc).consentVer || CONSENT_VER }, 'return=minimal').catch(() => null);
   }

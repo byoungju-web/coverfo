@@ -76,7 +76,7 @@ export async function onRequestGet(context) {
   if (op === 'me') {
     if (!uid) return json({ ok: true, login: false });
     const p = await profile(c, uid);
-    return json({ ok: true, login: true, nick: p ? p.nick : '', age_ok: p ? !!p.age_ok : null, has_profile: !!p, admin: await isAdmin(request), credits: await balance(c, uid), shorts_cost: SHORTS_COST });
+    return json({ ok: true, login: true, nick: p ? p.nick : '', age_ok: p ? (p.age_ok == null ? null : !!p.age_ok) : null /* v833 빈 값 = 만 18세 확인을 다시 받을 분 */, has_profile: !!p, admin: await isAdmin(request), credits: await balance(c, uid), shorts_cost: SHORTS_COST });
   }
 
   if (op === 'post') {

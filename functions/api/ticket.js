@@ -176,7 +176,7 @@ export async function onRequestGet(context) {
   if (url.searchParams.get('op') === 'one') return json(await oneMix(c, num(url.searchParams.get('id')), uid));   // v729 🧳 공유 링크로 글 하나   // v663 🔔 알림 관리: 게시판 반응 알림 켜짐·꺼짐
   const need = ANYLANG.has(boardOf(url.searchParams.get('board'))) ? '' : (COUNTRY[country] || '');
   const p = uid ? await profile(c, uid) : null;
-  const me = { login: !!uid, nick: p ? p.nick : '', has_profile: !!p, age_ok: p ? !!p.age_ok : null, country, country_name: CNAME[country] || '', need: need ? { code: need, label: LANGS[need] } : null };
+  const me = { login: !!uid, nick: p ? p.nick : '', has_profile: !!p, age_ok: p ? (p.age_ok == null ? null : !!p.age_ok) : null /* v833 빈 값 = 만 18세 확인을 다시 받을 분 */, country, country_name: CNAME[country] || '', need: need ? { code: need, label: LANGS[need] } : null };
   const view = url.searchParams.get('view') === 'all' || !need ? 'all' : 'me';
   const sort = url.searchParams.get('sort') === 'top' ? 'top' : 'new';
   const before = num(url.searchParams.get('before'));

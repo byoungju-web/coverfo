@@ -12,6 +12,7 @@
        🌍 나라별 보호 모드 : /api/geo-policy?modes=1 — 서버 코드(geo-policy.js)에 정해진 그대로 보여 주기만 함 (이 화면에서 바꾸지 않음)
        개인정보 관리      : 🧠 기억(기억 센터) · 💬 대화 기록(이 폰 개수) · 🌐 외부 AI 전송(처리방침 3항 요약) · 🔗 연결된 서비스
                            · 📥 내 데이터 다운로드(/api/my-data) · 🚪 계정 삭제(기존 계정 탈퇴 창)
+       v832              : 🌐 업체별 받는 정보 표(토스페이먼츠·Composio 더함) · 🚨 유출 시 72시간 안내 · ⚖️ 침해 신고·상담 기관 · 📝 기억하기 끈 기록 표시
        v831              : ⏳ 보관 기간 한눈에(처리방침 2항 숫자만) · 📝 내가 한 동의(/api/my-data op consents — 읽기만)
                            · 🤖 AI 학습 안내(유료 API) · 🧑‍💼 대리인 · 🎂 가입 나이 18세 안내
      · 준비 중인 지역에서도 📥 다운로드·🚪 계정 삭제는 쓸 수 있음 — 로그인이 필요하면 '권리 행사용 로그인'(sessionStorage cf_rights=1)
@@ -39,6 +40,7 @@ button,input{font:inherit;color:inherit}
 .btn.s{background:#F3EEFF;color:var(--ink)}.btn.r{background:#FFF0EE;color:var(--warn)}
 .btn:disabled{opacity:.55}
 /* 나라별 보호 모드 카드 (가로로 넘기기) */
+.tw{overflow-x:auto;margin:4px 0 8px}.pt{width:100%;border-collapse:collapse;font-size:12.5px;line-height:1.45}.pt th,.pt td{border-bottom:1px solid rgba(0,0,0,.08);padding:6px 5px;text-align:left;vertical-align:top}.pt th{font-weight:700;white-space:nowrap}.pt td:first-child{font-weight:600;min-width:86px}
 .modes{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
 .mode{flex:none;width:250px;scroll-snap-align:start;border:1.5px solid var(--ln);border-radius:18px;padding:12px;background:#FCFBFF;position:relative}
 .mode.me{border-color:var(--pu);box-shadow:0 0 0 3px rgba(108,77,255,.12)}
@@ -121,6 +123,7 @@ button,input{font:inherit;color:inherit}
         <li>☀️ 아침 브리핑 대본·음성 — 30일이 지나면 자동으로 지워져요</li>
       </ul>
       아래 <b>📥 내 데이터 다운로드</b>로 서버에 있는 내 정보를 전부 직접 확인할 수 있어요.</div>
+    <p class="note">🚨 <b>만약 유출되면</b> 알게 된 때부터 72시간 안에 로그인 이메일로 알려 드리고, 법에 해당하면 개인정보보호위원회·한국인터넷진흥원에 신고해요. (처리방침 7항)</p>
   </section>
 
   <section class="card" id="cMe"><h2>나의 개인정보</h2><div class="kv" id="kv"><div><span>불러오는 중…</span></div></div></section>
@@ -161,7 +164,7 @@ button,input{font:inherit;color:inherit}
     <button type="button" class="row" data-more="consent" aria-expanded="false"><span class="ic">📝</span><span class="t"><b>내가 한 동의</b><small>언제 · 어느 나라에서 · 어떤 문구에 동의했는지</small></span><span class="ar">›</span></button>
     <div class="more" id="m-consent"><div id="consentL"><p>불러오는 중…</p></div>
       <ul>
-        <li><b>🧠 기억하기 동의</b> 철회: 🧠 AI 기억 관리에서 기억하기를 끄면 새로 저장하지 않아요.</li>
+        <li><b>🧠 기억하기 동의</b> 철회: 🧠 AI 기억 관리에서 기억하기를 끄면 새로 저장하지 않고, 끈 날짜도 여기에 남아요.</li>
         <li><b>🌏 국외 이전 동의</b> 철회: 로그아웃하면 로그인 기능을 쓰지 않고, 🚪 계정 삭제를 하면 서버 정보가 지워져요.</li>
         <li>동의 기록은 동의했다는 증거라 남겨 두고, 탈퇴하면 함께 지워져요. 이 화면은 이미 있는 기록을 읽기만 해요.</li>
       </ul></div>
@@ -170,11 +173,15 @@ button,input{font:inherit;color:inherit}
     <div class="more" id="m-ai">
       <p>🤖 <b>AI 학습에 쓰나요? 아니요.</b> Anthropic · OpenAI · Google 모두 <b>유료 API</b>로 불러요. 이 업체들의 API 약관에 따라, 보낸 내용과 답은 AI를 학습시키는 데 쓰이지 않아요. (업체가 악용을 막으려고 정해진 기간 동안 보관할 수는 있어요.)</p>
       <p>🧩 <b>AI에게 가는 것</b>: 지금 입력한 내용과 올린 사진이에요. 🧠 기억에 저장된 내용은 내가 물어볼 때 답을 만드는 데 쓰일 수 있어요. 기억하기를 끄면 새로 저장하지 않고, AI에게 주기 싫은 기억은 🧠 AI 기억 관리에서 지우면 돼요.</p>
-      <ul>
-        <li><b>Anthropic · OpenAI · Google</b> (해외): AI 답·글·그림·영상 만들기, 사진 분석, 번역. 요청한 내용은 답을 만들 때만 보내요.</li>
-        <li><b>Brave Software</b> (미국): 최신 정보 검색. 검색어만 보내요.</li>
-        <li><b>Supabase · Cloudflare</b> (해외): 계정·크레딧 저장과 웹 호스팅.</li>
-      </ul>
+      <p><b>업체별 받는 정보</b></p>
+      <div class="tw"><table class="pt">
+        <tr><th>업체 (나라)</th><th>하는 일</th><th>받는 정보</th></tr>
+        <tr><td>Anthropic · OpenAI · Google (해외)</td><td>AI 답·글·그림·영상, 사진 분석, 번역</td><td>그때 요청한 내용과 올린 사진 (답을 만들 때만)</td></tr>
+        <tr><td>Brave Software (미국)</td><td>최신 정보 검색</td><td>검색어만</td></tr>
+        <tr><td>Supabase · Cloudflare (해외)</td><td>계정·크레딧 저장, 웹 호스팅</td><td>로그인 이메일, 내가 켠 기능의 기록</td></tr>
+        <tr><td>토스페이먼츠 (대한민국)</td><td>결제·결제 취소(환불)</td><td>주문번호·금액·상품 이름·로그인 이메일 (카드번호는 토스 결제창에 직접 넣어서 coverfo는 받지 않음)</td></tr>
+        <tr><td>Composio (미국)</td><td>🔗 커넥션 허브 앱 연결</td><td>연결한 앱의 연결 열쇠 (연결한 경우만 · 끊거나 탈퇴하면 삭제)</td></tr>
+      </table></div>
       <p>개인정보를 판매하거나 공유하지 않고, 광고 추적 쿠키도 쓰지 않아요. 전체 업체 목록과 위치는 처리방침 3항에 있어요.</p>
       <div class="bar"><button type="button" class="btn s" data-doc="privacy">🔒 처리방침 3항 보기</button></div></div>
 
@@ -187,6 +194,7 @@ button,input{font:inherit;color:inherit}
 
     <button type="button" class="row" data-go="del"><span class="ic">🚪</span><span class="t"><b>계정 삭제</b><small>계정과 데이터 삭제 · 남은 크레딧 환불</small></span><span class="ar">›</span></button>
     <p class="note">이 폰에만 저장된 것(🩺 건강 카드·SOS·보호자 연락처, 화면 언어 같은 설정)은 서버에 없어서 다운로드 파일에 들어가지 않아요. 폰의 브라우저 설정에서 사이트 데이터를 지우면 함께 지워져요.</p>
+    <p class="note">⚖️ <b>개인정보 침해 신고·상담</b>: 개인정보침해신고센터 118 (privacy.kisa.or.kr) · 개인정보분쟁조정위원회 1833-6972 (kopico.go.kr) · 대검찰청 1301 · 경찰청 182 (ecrm.police.go.kr)</p>
   </section>
 </main>
 <div class="toast" id="toast" role="status"></div>
@@ -303,7 +311,7 @@ function loadConsents(){
     var h=ageLine+'<p>💬 <b>게시판 나이 확인</b>: '+esc(ba)+'</p>';
     if(!cs.length) h+='<p>서버에 남은 동의 기록이 없어요. (🧠 기억하기를 켜거나, 국외 이전 동의가 필요한 나라에서 로그인하면 기록돼요.)</p>';
     else h+='<ul>'+cs.map(function(c){
-      var k=c.kind==="memory"?"🧠 기억하기 켜기":c.kind==="xfer"?"🌏 국외 이전":esc(c.kind);
+      var k=c.kind==="memory"?"🧠 기억하기 켜기 (동의)":c.kind==="memory_off"?"🧠 기억하기 끄기 (철회)":c.kind==="xfer"?"🌏 국외 이전 (동의)":esc(c.kind);
       var cc=String(c.country||"").toUpperCase();
       return '<li><b>'+k+'</b> · '+when(c.created_at)+'<br><small>'+(cc?flag(cc)+' '+esc(cname(cc))+' · ':'')+esc(packName(c.pack))+' · 문구 판 '+esc(c.ver||"-")+'</small></li>';
     }).join("")+'</ul>';
