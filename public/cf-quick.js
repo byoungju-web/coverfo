@@ -106,7 +106,9 @@
      택시: Uber 운영국은 Uber 유니버설 링크, 그 외는 Google Maps 길찾기(택시 앱 공개 링크가 없는 나라: 동남아 Grab·중국 DiDi·브라질 99 등)
      기차: 각국 국영/대표 철도 예매 사이트 홈, 없으면 Google Maps 대중교통
      배달: Uber Eats 운영국은 Uber Eats 검색, 미국·캐나다·호주 DoorDash, 동남아 GrabFood 나라 페이지, 그 외 Google Maps "배달" 검색 */
-  var UBER = { GR:1, HU:1, SK:1, HR:1, US:1, CA:1, GB:1, IE:1, FR:1, DE:1, ES:1, IT:1, NL:1, BE:1, CH:1, AT:1, PL:1, SE:1, TR:1, AU:1, NZ:1, JP:1, HK:1, TW:1, IN:1, SA:1, AE:1, MX:1, BR:1, AR:1, ZA:1 };
+  var UBER = { GR:1, HU:1, SK:1, HR:1, US:1, CA:1, GB:1, IE:1, FR:1, DE:1, ES:1, IT:1, NL:1, BE:1, CH:1, AT:1, PL:1, SE:1, TR:1, AU:1, NZ:1, JP:1, HK:1, TW:1, IN:1, SA:1, AE:1, MX:1, BR:1, AR:1, ZA:1,
+    /* v841: Uber 공식 도시 목록(uber.com/…/r/cities)에 있는 나라 17곳 추가 — 나라 안에서도 일부 도시만 될 수 있음 */
+    GT:1, SV:1, HN:1, CR:1, PA:1, DO:1, CO:1, EC:1, PE:1, BO:1, CL:1, UY:1, PY:1, NP:1, QA:1, KW:1, UA:1 };
   var UBEREATS = { US:1, CA:1, GB:1, IE:1, FR:1, DE:1, ES:1, IT:1, NL:1, BE:1, CH:1, SE:1, PL:1, AU:1, NZ:1, JP:1, TW:1, HK:1, MX:1, BR:1, SA:1, AE:1, ZA:1 };
   var GRABFOOD = { SG:"sg", TH:"th", VN:"vn", ID:"id", MY:"my", PH:"ph" };
   var WOLT = { GR:"grc", HU:"hun", SK:"svk", HR:"hrv", RS:"srb", SI:"svn" };   /* wolt.com/en/<ISO3> 나라 페이지(확인됨) */
@@ -182,13 +184,51 @@
       var u = "https://m.uber.com/ul/?action=setPickup&pickup=my_location" + (dest ? "&dropoff[formatted_address]=" + E(dest) : "");
       /* v24: 휴대폰이면 화면 없이 Uber 를 바로 연다(도착지 채움). 단 제휴 링크(UBER_AFF_LINK)가 켜져 있으면 제휴 표시가 필요하므로 화면을 보여 준다 */
       if ((isAndroid() || isIOS()) && !affOn("uber")) return { u: u, w: "🚕 Uber", note: dest ? "도착지(" + dest + ")가 채워져 열려요. 확인 후 호출해 주세요" : "앱에서 도착지를 입력해 주세요" };
-      return { u: u, w: "🚕 Uber", alt: c === "US" ? { u: "https://ride.lyft.com/", w: "Lyft (홈)" } : undefined, taxi: { dest: dest, c: c } };
+      return { u: u, w: "🚕 Uber", /* v841: Lyft 보조 단추 삭제 — Uber 개발자 약관이 경쟁사와 한 화면에 묶어 보여 주는 것을 금지 */ taxi: { dest: dest, c: c } };
     }
     if (c === "CN") return { u: "", w: "택시", none: "중국은 디디(滴滴) 공개 링크가 없어 앱에서 직접 불러 주세요." };
     /* Grab(동남아): 공개 호출 링크가 없어 앱을 연다(안드로이드 com.grabtaxi.passenger · 아이폰 App Store id647268330). 도착지는 앱에서 */
     if (GRAB_RIDE[c]) return { u: isIOS() ? "https://apps.apple.com/app/id647268330" : isAndroid() ? "intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.grabtaxi.passenger;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.grabtaxi.passenger;end" : "https://www.grab.com/", w: "🚕 Grab", note: dest ? "앱에서 도착지(" + dest + ")를 입력해 주세요" : "앱에서 도착지를 입력해 주세요", taxi: (isAndroid() || isIOS()) && !affOn("grab") ? undefined : { dest: dest, c: c, grab: 1 } };   /* v24: 휴대폰이면 Grab 앱 바로 열기(제휴가 켜져 있으면 표시를 위해 화면) */
     /* 99(브라질) 등 그 밖은 공개 호출 링크가 없음 → 목적지까지 길찾기만 */
-    return dest ? { u: "https://www.google.com/maps/dir/?api=1&destination=" + E(dest), w: "🧭 Google Maps 길찾기", note: "이 나라는 택시 앱 공개 링크가 없어 길찾기로 엽니다. 호출은 Grab 등 현지 앱에서." } : { u: "", w: "택시", none: "이 나라는 택시 앱 공개 링크가 없어요. Grab 등 현지 앱에서 불러 주세요." };
+    return dest ? { u: "https://www.google.com/maps/dir/?api=1&destination=" + E(dest), w: "🧭 Google Maps 길찾기", note: "이 나라는 확인된 택시 앱 연결이 없어 길찾기로 엽니다. 택시는 현지에서 직접 불러 주세요." } : { u: "", w: "택시", none: "이 나라는 확인된 택시 앱 연결이 없어요. 도착지를 같이 말하면 길찾기를 열어 드려요." };
+  }
+  /* ── 버스·전철(v841): 한국 밖에서 "버스로 ○○ 가는 법 · 지하철로 ○○ 가줘 · by subway to ○○" → Google Maps 대중교통 길찾기 ──
+     · Google 공개 Maps URLs(travelmode=transit)만 쓴다. API 키·크레딧 없음. 노선·시간은 Google Maps 가 보여 준다.
+     · 한국은 지금처럼 길안내(카카오맵). 정류장·역 찾기, 예매·요금 질문은 건드리지 않는다.
+     · 판별 결과는 기차(kind "train")에 transit 표시를 붙인 것 — 화면 없이 바로 연다. */
+  var TR_STOP = /(버스|지하철|전철|트램)\s*(정류장|정류소|터미널|투어|킹|역|카드|표)/g;
+  var TR_KO = "(대중\\s*교통|지하철|전철|버스|트램|메트로)";
+  var TR_KO_BY = new RegExp(TR_KO + "\\s*(으로|로|을?\\s*타고|를\\s*타고)(?=\\s|$)"), TR_KO_GO = new RegExp("(가는|가려면|갈)\\s*" + TR_KO);
+  var TR_KO_MOVE = /(가는|가려|가자|가줘|가\s*(자|줘|고)|갈래|갈게|어떻게\s*가|까지|길\s*찾|길\s*안내|안내\s*해|(^|\s)가(?=\s|$))/;
+  var TR_EN = /\b(by|via|on|using|take|taking)\s+(the\s+|a\s+)?(bus|subway|metro|tube|tram|mrt|lrt|public\s*transport(ation)?|transit)\b/i;
+  var TR_EN2 = /\b(bus|subway|metro|tube|tram|transit|public\s*transport(ation)?)\s+(directions?\s+|route\s+)?to\s+\S/i;
+  var TR_NOT = /(예약|예매|요금|얼마|막차|첫차|시간표|파업|분실|택시|기차|열차|고장|맛집|근처|주변|투어|\b(tickets?|book|fare|price|how\s*much|tour|near(by)?|schedule|taxi|train)\b)/i;
+  function isTransit(q) {
+    q = String(q || ""); if (TR_NOT.test(q)) return false;
+    var s = q.replace(TR_STOP, " ");
+    if (TR_KO_GO.test(s) || (TR_KO_BY.test(s) && TR_KO_MOVE.test(s))) return true;
+    return TR_EN2.test(q) || (TR_EN.test(q) && /\bto\s+\S/i.test(q));
+  }
+  function transitWhere(q) {
+    var s = String(q || "").replace(new RegExp(TR_KO + "\\s*(으로|로|을?\\s*타고|를\\s*타고)(?=\\s|$)", "g"), " ").replace(new RegExp("(가는|가려면|갈)\\s*" + TR_KO + "(\\s*(노선|편))?", "g"), " ")
+      .replace(/\b(by|via|on|using|take|taking)\s+(the\s+|a\s+)?(bus|subway|metro|tube|tram|mrt|lrt|public\s*transport(ation)?|transit)\b/gi, " ")
+      .replace(/^\s*(the\s+)?(bus|subway|metro|tube|tram|transit|public\s*transport(ation)?)\s+(directions?\s+|route\s+)?(?=to\s)/i, " ")
+      .replace(/(^|\s)어떻게\s*가(는|요|야|줘)?(\s*(돼|되|해)요?)?(?=\s|[.!?]|$)/g, " ").replace(/(^|\s)(가려면|갈래|갈게|갈\s*수\s*있어|가고\s*싶어|가\s*(자|줘|고)?|타고)(요)?(?=\s|[.!?]|$)/g, " ").replace(/\s+/g, " ").trim();
+    var tidy = function (t) { return String(t || "").replace(/^\s*(go|get|going|how\s+do\s+i\s+(go|get)|to)\s+/i, "").replace(/^\s*to\s+/i, "").replace(/(까지|으로|로|에)\s*$/, "").trim(); };
+    if (!s) return { from: "", to: "" };
+    var ft = naviFromTo(s), to = tidy(ft.to);
+    if (/^(가는\s*(길|법|방법)|길\s*(찾기|안내)|알려\s*줘?|노선|go|get|to)?$/i.test(to)) to = "";
+    return { from: tidy(ft.from), to: to };
+  }
+  function transit(q, c, wh) {
+    if (SANCTIONED[c]) return { u: "", w: "대중교통", none: "이 지역에서는 길안내 연결을 제공하지 않습니다 (국제 제재 대상 지역)." };
+    var pk = piiKind(q, true);
+    if (pk) return { u: "", w: "대중교통", none: pk + " 같은 개인정보가 들어 있어 길안내를 열지 않았어요. 출발지·도착지 이름만 적어 주세요. (coverfo는 개인정보를 저장하지 않습니다)" };
+    wh = wh || transitWhere(q);
+    if (!wh.to) return { u: "", w: "대중교통", none: "도착지를 같이 말해 주세요 (예: 지하철로 시부야역 가는 법)" };
+    if (c === "KR") return navi(wh.to, wh.from, c, q);
+    if (c === "CN") return mapsDir(wh.to, c);
+    return { u: "https://www.google.com/maps/dir/?api=1" + (wh.from ? "&origin=" + E(wh.from) : "") + "&destination=" + E(wh.to) + "&travelmode=transit", w: "🚌 Google Maps 대중교통" };
   }
   /* ── 기차(v17): 한국·유럽·동남아는 기차 화면(cf-train)에서 예매 사이트를 고른다. 그 밖은 지금처럼 그 나라 공식 사이트(또는 지도)를 바로 연다 ──
      · 한국: KTX·SRT 통합(2026-09-01) — 코레일+ 앱(com.korail.talk · iOS id1000558562) + korail.com 예매 화면. 구간을 채우는 공개 링크가 없어 앱·사이트에서 선택. 도착역 길안내.
@@ -656,6 +696,7 @@
   function classify(t) {
     t = String(t || "").trim(); if (!t) return null;
     var en = classifyKE(t), lr = classifyL(t);
+    if (en && en.transit) return en;   /* 🚌 버스·전철(v841) */
     if (en && en.kind === "plan") return en;   /* 🧳 한 번에 준비(v43): 여러 일 부탁은 현지어 규칙보다 먼저 */
     /* 배달 앱 이름(uber eats·doordash·grubhub)이 있으면 현지어 규칙(예: 'uber' → 택시)보다 배달 판정을 먼저 쓴다 (v13) */
     if (en && en.kind === "delivery" && /uber\s*eats|doordash|door\s*dash|grubhub/i.test(t)) return en;
@@ -693,6 +734,7 @@
     if (any(R.used, q) && notQuestion(q) && !/(중고\s*등|중고생|중고교|중고차\s*(시세|보험|등록|이전)|중고\s*거래\s*(사기|방법))/.test(q) && !/\bused\s+(to|for|by|in|as)\b/i.test(q)) return { kind: "used", q: q };
     if (any(R.weather, q) && !/(틀어|재생|들려|노래|play|맛집|가볼만|갈\s*만한|추천|여행지|관광)/i.test(q)) return { kind: "weather", q: q };
     if (any(R.taxi, q) && !/uber\s*eats/i.test(q) && !/(요금|얼마|시세|몇\s*분|후기|리뷰|뭐야|차이|언제\s*오|how\s*much|price)/i.test(q)) return { kind: "taxi", q: q };
+    if (country() !== "KR" && isTransit(q)) return { kind: "train", q: q, transit: true };   /* 🚌 v841 — 한국은 지금처럼 길안내(카카오맵) */
     if (any(R.train, q) && /(예매|예약|표|승차권|끊어|타고\s*가|편도|왕복|자리|좌석|에서.*(까지|행|가는|도착)|book|ticket|from\s+.+\s+to\s+|schedule|to\s+\w+)/i.test(q) && notQuestion(q)) return { kind: "train", q: q };
     if (any(R.delivery, q) && /(시켜|시키|주문|배달|order|deliver|get|doordash|uber\s*eats|grubhub|grab\s*food|배민|쿠팡\s*이츠|요기요)/i.test(q) && !/(배달비|배달료|얼마|몇\s*분|언제\s*오|환불|취소|후기|리뷰|how\s*much|how\s*long)/i.test(q)) return { kind: "delivery", q: q };
     if (any(R.stay, q) && any(R.stayWord, q) && notQuestion(q)) return { kind: "stay", q: q };
@@ -857,6 +899,7 @@
       if (!n2) { var bs = bookFind(q); if (bs.e && bs.e.tel) n2 = bs.e.tel; else if (bs.name) return { u: "", w: "문자", need: { kind: "sms", name: bs.name, q: q } }; }
       return { u: "sms:" + n2 + (body ? "?body=" + E(body) : ""), w: "💬 문자" }; }
     if (k === "taxi") return taxi(r.query || taxiDest(q), c, q);
+    if (k === "train" && r.transit) return transit(q, c, r.where);   /* v841 */
     if (k === "train") return train(q, c, q);
     if (k === "flight") return flight(q, c, q);
     if (k === "weather") return weather(q, c, q);
@@ -910,6 +953,13 @@
       if (rr.kind === "delivery" && (SANCTIONED[c] || piiKind(rr.q))) { finish(build(rr, c)); return; }
       if (rr.kind === "taxi" && (SANCTIONED[c] || piiKind(rr.q, true))) { finish(build(rr, c)); return; }
       if (rr.kind === "train" && (SANCTIONED[c] || piiKind(rr.q, true))) { finish(build(rr, c)); return; }
+      if (rr.transit && c !== "KR") {   /* 🚌 v841: 한국어 도착지는 지도·택시와 같이 영어로 바꿔 연다 */
+        var tw = transitWhere(rr.q); if (!tw.to) { finish(build(rr, c)); return; }
+        maybeTranslate(tw.to, c, function (en) {
+          maybeTranslate(tw.from, c, function (fr) { finish(build({ kind: "train", q: rr.q, transit: true, where: { from: fr || tw.from, to: en || tw.to } }, c)); });
+        });
+        return;
+      }
       if (rr.kind === "flight") { finish(build(rr, c)); return; }
       if (rr.kind === "weather") { finish(build(rr, c)); return; }   /* 날씨: 번역기를 쓰지 않음 */
       if (rr.kind === "used" && (SANCTIONED[c] || piiKind(rr.q))) { finish(build(rr, c)); return; }
