@@ -16,7 +16,7 @@ const J = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers
 /* [표, 내 id 가 들어 있는 칸] — sql/ 폴더의 표 정의에서 이용자 칸을 그대로 옮김. 표가 아직 없으면 조용히 건너뜀 */
 export const TABLES = [
   ['profiles', 'id'], ['cf_credits', 'user_id'], ['cf_orders', 'user_id'], ['cf_refunds', 'user_id'], ['cf_subs', 'user_id'], ['cf_sub_expire', 'user_id'], ['cf_free_month', 'user_id'],
-  ['cf_earnings', 'user_id'], ['cf_wallet_log', 'user_id'], ['cf_consent', 'user_id'], ['cf_me', 'user_id'],
+  ['cf_earnings', 'user_id'], ['cf_wallet_log', 'user_id'], ['cf_consent', 'user_id'], ['cf_access_log', 'user_id'] /* v837 접속 기록(3개월) */, ['cf_me', 'user_id'],
   ['cf_chats', 'user_id'], ['cf_memory', 'user_id'], ['cf_memory_set', 'user_id'], ['cf_trail', 'user_id'], ['cf_trail_set', 'user_id'],
   ['cf_remind', 'user_id'], ['cf_mroutine', 'user_id'], ['cf_parcel', 'user_id'], ['cf_deliver', 'user_id'], ['cf_kakao_memo', 'user_id'],
   ['cf_lens', 'user_id'], ['cf_ai_reports', 'user_id'], ['cf_engine_history', 'user_id'], ['cf_quick_pack', 'user_id'], ['cf_relay_made', 'user_id'],
