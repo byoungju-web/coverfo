@@ -139,11 +139,19 @@ button,input{font:inherit;color:inherit}
   <section class="card"><h2>🌍 나라별 보호 모드</h2>
     <p class="sub">접속한 나라에 따라 아래 모드가 저절로 적용돼요. 서버 규칙 그대로 보여 주는 화면이라, 여기서 바꾸지는 않아요. 옆으로 넘겨 보세요.</p>
     <div class="modes" id="modes"><div class="note">불러오는 중…</div></div>
-    <p class="note">🧑‍💼 <b>대리인</b>: 지금은 어느 나라에도 대리인을 두지 않았어요. 대리인을 꼭 두어야 하는 지역(EU·영국 등)은 ⏳ 준비 중으로 두고 로그인 기능을 열지 않아요.<br>🎂 <b>가입 나이</b>: 모든 나라 만 18세 이상이에요.</p>
+    <p class="note">🧑‍💼 <b>대리인</b>: <span id="repNow">지금은 어느 나라에도 대리인을 두지 않았어요.</span> 대리인을 꼭 두어야 하는 지역(EU·영국 등)은 대리인을 두기 전까지 ⏳ 준비 중으로 두고 로그인 기능을 열지 않아요. 대리인을 두면 이름·주소·연락처를 여기와 처리방침 11항에 공개해요.<br>🎂 <b>가입 나이</b>: 모든 나라 만 18세 이상이에요.</p>
     <div class="bar"><button type="button" class="btn s" data-doc="privacy">🔒 처리방침 11·12항 (해외 이용자) 보기</button></div>
   </section>
 
-  <section class="card"><h2>개인정보 관리</h2>
+  <section class="card" id="adminGeo" hidden><h2>🌍 나라별 준비 현황 <small style="font-size:12px;color:#8a7fb0">운영자만 보여요</small></h2>
+ <p class="sub">나라마다 열려면 해야 할 일과 끝낸 일이에요. 일을 끝내고 <b>geo-registry.js</b>에 적으면 그 나라가 저절로 열려요.</p>
+ <div id="agSum" class="note">불러오는 중…</div>
+ <div id="agTabs" style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0"></div>
+ <div id="agList"></div>
+ <div id="agSteps" class="note"></div>
+ </section>
+
+ <section class="card"><h2>개인정보 관리</h2>
     <button type="button" class="row" data-go="mem"><span class="ic">🧠</span><span class="t"><b>AI 기억 관리</b><small>기억 확인·수정·삭제 · 켜고 끄기</small></span><span class="ar">›</span></button>
 
     <button type="button" class="row" data-more="chat" aria-expanded="false"><span class="ic">💬</span><span class="t"><b>대화 기록</b><small>이 폰에만 저장 · 지우는 방법</small></span><span class="ar">›</span></button>
@@ -285,6 +293,38 @@ function drawGeo(){
   $("geo").innerHTML=h+'</div>';
 }
 
+/* v840 🧑‍💼 공개 대리인 (처리방침 11항과 같은 곳에서) */
+function loadReps(){
+ fetch("/api/geo-policy?notice=1",{cache:"no-store"}).then(function(r){ return r.json(); }).then(function(j){
+  var L=(j&&Array.isArray(j.reps))?j.reps:[]; if(!L.length) return;
+  var el=$("repNow"); if(el) el.innerHTML='지정한 대리인: '+L.map(function(r){ return esc(r.region)+' — '+esc(r.name)+(r.addr?' ('+esc(r.addr)+')':'')+(r.email?' · '+esc(r.email):''); }).join(' / ')+'.';
+ }).catch(function(){});
+}
+/* v840 🌍 나라별 준비 현황 — 운영자 로그인키로만 받아짐 (다른 분은 403 → 칸이 안 보임) */
+var AG=null, AGT="block";
+function loadAdminGeo(){
+ if(!SES||!SES.access_token) return;
+ fetch("/api/geo-policy?registry=1",{cache:"no-store",headers:{Authorization:"Bearer "+SES.access_token}}).then(function(r){ return r.ok?r.json():null; }).then(function(j){
+  if(!j||!j.ok) return; AG=j; $("adminGeo").hidden=false; drawAdminGeo();
+ }).catch(function(){});
+}
+function drawAdminGeo(){
+ var j=AG, S=j.sum||{};
+ var T=[["block","⏳ 준비 중",S.block],["pause","🇪🇺 유럽 대기",S.pause],["ok","✅ 열림",S.ok],["sanction","🚫 제재(열지 않음)",S.sanction]];
+ $("agSum").innerHTML='✅ 열림 <b>'+(S.ok||0)+'</b> · 🇪🇺 유럽 대기 <b>'+(S.pause||0)+'</b> · ⏳ 준비 중 <b>'+(S.block||0)+'</b> · 🚫 제재 <b>'+(S.sanction||0)+'</b> (나라·지역 코드 기준, 미국령·해외 영토 포함)'+
+  ((j.reps&&j.reps.length)?'<br>🧑‍💼 지정한 대리인 '+j.reps.length+'곳':'<br>🧑‍💼 지정한 대리인 없음');
+ $("agTabs").innerHTML=T.map(function(t){ return '<button type="button" class="btn s" data-agt="'+t[0]+'" style="'+(AGT===t[0]?'background:#5b3df5;color:#fff':'')+'">'+t[1]+' '+(t[2]||0)+'</button>'; }).join("");
+ var rows=(j.rows||[]).filter(function(x){ return AGT==="sanction"?x.sanction:(!x.sanction&&x.status===AGT); });
+ rows.sort(function(a,b){ var la=a.needs.filter(function(n){ return !n.done; }).length, lb=b.needs.filter(function(n){ return !n.done; }).length; return la-lb||cname(a.cc.slice(0,2)).localeCompare(cname(b.cc.slice(0,2)),"ko"); });
+ $("agList").innerHTML=rows.length?rows.map(function(x){
+  var c2=x.cc.slice(0,2), nm=cname(c2)+(x.cc==="CA-QC"?" 퀘벡 주":"");
+  var nd=x.needs.length?'<ul style="margin:4px 0 0;padding-left:18px">'+x.needs.map(function(n){ return '<li>'+(n.done?"✅":"☐")+' '+esc(n.label)+'</li>'; }).join("")+'</ul>':'';
+  return '<div style="padding:10px 0;border-top:1px solid #eee"><b>'+flag(c2)+' '+esc(nm)+'</b> <small style="color:#8a7fb0">'+esc(x.cc)+(x.status==="ok"?' · 묶음 '+esc(x.pack):'')+'</small>'+
+   (x.why?'<br><small>'+esc(x.why)+'</small>':'')+nd+'</div>';
+ }).join(""):'<div class="note">없음</div>';
+ $("agSteps").innerHTML='<b>나라를 여는 순서</b><ol style="margin:4px 0 0;padding-left:18px">'+(j.openSteps||[]).map(function(t){ return '<li>'+esc(t)+'</li>'; }).join("")+'</ol>';
+ Array.prototype.forEach.call(document.querySelectorAll("[data-agt]"),function(b){ b.onclick=function(){ AGT=b.getAttribute("data-agt"); drawAdminGeo(); }; });
+}
 function drawModes(){
   if(!MODES){ $("modes").innerHTML='<div class="note">보호 모드를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</div>'; return; }
   var my=GEO&&GEO.country||"", mm=modeOf(my);
@@ -444,7 +484,7 @@ Promise.all([
   session()
 ]).then(function(r){
   GEO=r[0]; MODES=r[1]&&Array.isArray(r[1].modes)?r[1].modes:null; SES=r[2];
-  drawGeo(); drawMe(); drawModes();
+  drawGeo(); drawMe(); drawModes(); loadReps(); loadAdminGeo(); /* v840 */
 });
 })();
 </script>

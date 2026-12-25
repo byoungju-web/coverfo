@@ -56,39 +56,23 @@
 //
 // POST /api/geo-policy { op:'consent', kind:'xfer' }  (Authorization: Bearer 로그인키) → cf_consent 에 국외 이전 동의 기록 (표가 없으면 그냥 넘어감)
 // v838 POST { op:"consent", kind:"location" } 📍 위치 사용 동의 기록 · { op:"loc_use", svc } 위치 이용 기록(로그인 없어도 · 좌표 없음) · { op:"loc_withdraw" } 위치 동의 철회 = 내 위치 이용 기록 삭제
+// v840 🌍 나라 목록(GEO_OK·GEO_PAUSE·GEO_BLOCK)은 geo-registry.js(진출 관리 대장: 나라별 할 일·끝낸 일·대리인)에서 계산 — 대리인·등록 등을 끝내 적으면 그 나라가 자동으로 열림
+//   GET ?notice=1 → 지금 계신 나라의 추가 고지(법·권리 쓰는 법·감독기관·대리인) · 공개 대리인 목록   (로그인 없이 · 저장 안 함)
+//   GET ?registry=1 (Authorization: 운영자 로그인키, Secret ADMIN_EMAILS) → 나라별 준비 현황(할 일·끝낸 일)
 // 다른 파일: functions/_middleware.js (로그인키가 붙은 /api 요청을 막음) · tg.js (텔레그램 미니앱)
 
-/* 🇪🇺 유럽 — EU 27 + EEA(아이슬란드·리히텐슈타인·노르웨이) + 영국 + 스위스 + EU 해외 영토(국가 코드가 따로 있는 곳) + 영국 왕실령·지브롤터 */
-export const GEO_PAUSE = new Set([
-  'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE',
-  'IS', 'LI', 'NO', 'GB', 'CH',
-  'GF', 'GP', 'MQ', 'RE', 'YT', 'MF', 'AX',
-  'GI', 'IM', 'JE', 'GG',
-]);
-/* 🚫 가입·로그인 안 됨 — 베트남 · 중국 · 태국(확인 전) · 브라질(ECA Digital 준비 전) · 튀르키예(대리인·VERBIS 등록 전) · 사우디(대리인·SDAIA 등록 전) · 이집트·바레인·오만·나이지리아·케냐(확인·등록 전) · 카자흐스탄(현지 저장 규정) · 스리랑카(2027-01-01 시행·국외 이전 기준 확인 전) · 캐나다 퀘벡 주(영향평가 전) · 요르단·가나·탄자니아·방글라데시·우즈베키스탄·모로코·미얀마(국외 이전 제한·등록·확인 전) · 레바논·알제리·에티오피아·우간다·르완다·세네갈·코트디부아르(신고·등록·국외 이전 허가 전) · 세르비아·북마케도니아·알바니아(현지 대리인 지정 전) · 자메이카(등록·대리인 전) · 몬테네그로·보스니아·몰도바·조지아·바베이도스·보츠와나(현지 대리인 전) · 아제르바이잔·모리셔스(등록 전) · 마카오(처리 신고·국외 이전 허가 전) · 키르기스스탄(등록 전) · 모나코(대리인 전) · 베네수엘라(화면 나라 목록과 같게 제재 대상으로) · 제재 대상국(내주변과 같은 목록) */
-export const GEO_BLOCK = new Set(['VN', 'CN', 'TH', 'BR', 'TR', 'SA', 'EG', 'BH', 'OM', 'NG', 'KE', 'KZ', 'LK', 'CA-QC', 'JO', 'GH', 'TZ', 'BD', 'UZ', 'MA', 'MM', 'LB', 'DZ', 'ET', 'UG', 'RW', 'SN', 'CI', 'RS', 'MK', 'AL', 'JM', 'ME', 'BA', 'MD', 'GE', 'AZ', 'BB', 'MU', 'BW', 'MO', 'KG', 'MC', 'VE', 'KP', 'IR', 'SY', 'CU', 'RU', 'BY']);   /* v810 브라질(BR) · v812 튀르키예(TR)·사우디아라비아(SA) · v813 이집트(EG)·바레인(BH)·오만(OM)·나이지리아(NG)·케냐(KE) · v814 카자흐스탄(KZ)·스리랑카(LK)·캐나다 퀘벡 주(CA-QC) · v815 요르단(JO)·가나(GH)·탄자니아(TZ)·방글라데시(BD)·우즈베키스탄(UZ)·모로코(MA)·미얀마(MM) · v816 레바논(LB)·알제리(DZ)·에티오피아(ET)·우간다(UG)·르완다(RW)·세네갈(SN)·코트디부아르(CI) · v817 세르비아(RS)·북마케도니아(MK)·알바니아(AL)·자메이카(JM) · v818 몬테네그로(ME)·보스니아(BA)·몰도바(MD)·조지아(GE)·아제르바이잔(AZ)·바베이도스(BB)·모리셔스(MU)·보츠와나(BW) · v819 마카오(MO)·키르기스스탄(KG)·모나코(MC)·베네수엘라(VE) 추가 */
+import { OPEN, EUROPE, TODO, NEED, REP, DONE, LAW, regStatus, needsOf, isDone, allCodes, packHint, authOf, repOf, repList } from './geo-registry.js';   // v840
 
-/* ✅ v820 로그인 기능을 쓸 수 있는 나라 (하나씩 확인한 나라만) — 이 목록에 없는 나라·지역은 '서비스 준비 중'(block)
-   · 묶음: kr · us(+미국령) · jp · sea(싱가포르·말레이시아·필리핀·브루나이) · id · in · latam(브라질·베네수엘라 빼고) · mnla(몽골·라오스·아르메니아)
-   · 공통 기본(base)으로 확인한 나라: 캐나다(퀘벡 주 제외)·대만·홍콩·캄보디아·네팔·파키스탄·몰디브·부탄·아랍에미리트·카타르·쿠웨이트·이스라엘·이라크
-     ·호주·뉴질랜드·파푸아뉴기니·피지·동티모르·팔라우·트리니다드토바고·바하마·도미니카연방·우크라이나·남아공·튀니지·잠비아·세이셸·나미비아 */
-export const GEO_OK = new Set([
-  'KR',
-  'US', 'PR', 'GU', 'VI', 'AS', 'MP',
-  'JP', 'SG', 'MY', 'PH', 'BN', 'ID', 'IN', 'MN', 'LA', 'AM',
-  'MX', 'GT', 'BZ', 'SV', 'HN', 'NI', 'CR', 'PA', 'CO', 'EC', 'PE', 'BO', 'CL', 'AR', 'UY', 'PY', 'DO', 'GY', 'SR',
-  'CA', 'TW', 'HK', 'KH', 'NP', 'PK', 'MV', 'BT', 'AE', 'QA', 'KW', 'IL', 'IQ',
-  'AU', 'NZ', 'PG', 'FJ', 'TL', 'PW', 'TT', 'BS', 'DM', 'UA', 'ZA', 'TN', 'ZM', 'SC', 'NA',
-]);
+/* v840 아래 세 목록은 geo-registry.js 에서 계산됨 (v839 까지 손으로 적던 목록과 같은 결과) — 나라를 열고 막는 것은 geo-registry.js 에서
+   GEO_PAUSE: 🇪🇺 유럽(EU·EEA·영국·스위스·해외 영토·왕실령) 중 대리인만 남은 곳 · GEO_BLOCK: 준비 중(할 일 남음)·제재 대상 · GEO_OK: 할 일이 없는 나라 */
+export const GEO_PAUSE = new Set(allCodes().filter((c) => regStatus(c) === 'pause'));
+export const GEO_BLOCK = new Set(allCodes().filter((c) => regStatus(c) === 'block'));
+export const GEO_OK = new Set(allCodes().filter((c) => regStatus(c) === 'ok'));
 
 export const GEO_MSG = '지금 계신 지역에서는 서비스 준비 중이에요. 폰 안에서만 도는 기능(🩺 건강 카드·SOS · 🌍 글로벌 매너 · 📅 내일 시간표)만 쓸 수 있어요.';   // v821 해외 가벼운 모드
 
 export function geoStatus(cc) {
-  const c = String(cc || '').toUpperCase();
-  if (GEO_BLOCK.has(c)) return 'block';
-  if (GEO_PAUSE.has(c)) return 'pause';
-  if (!c) return 'ok';   /* v820 Cloudflare 가 나라를 못 알려 준 요청(시험·내부 요청)은 그대로 */
-  return GEO_OK.has(c) ? 'ok' : 'block';   /* v820 확인한 나라만 열림 · 그 밖은 '준비 중' (캐나다 퀘벡 'CA-QC' 도 여기서 막힘) */
+  return regStatus(cc);   /* v840 geo-registry.js — '' → ok · 대장에 없는 나라 → block · 할 일 남음 → block (유럽 대리인만 남음 → pause) · 다 끝남 → ok */
 }
 export const PACKS = {
   kr: { minAge: 18, memDefault: false, consentVer: '2026-12-23', law: '개인정보 보호법' },
@@ -106,7 +90,7 @@ export const PACKS = {
 const LATAM_CC = new Set(['MX', 'GT', 'BZ', 'SV', 'HN', 'NI', 'CR', 'PA', 'CO', 'EC', 'PE', 'BO', 'CL', 'AR', 'UY', 'PY', 'DO', 'GY', 'SR']);
 /* 국외 이전 동의 때 알리는 받는 나라 (개인정보처리방침 3항·12항과 같은 내용) */
 export const XFER_TO = ['대한민국', '미국'];
-const GDPR_CC = new Set([...GEO_PAUSE]);   /* 유럽 목록과 같은 나라 = ② GDPR 계열 */
+const GDPR_CC = new Set(Object.keys(EUROPE));   /* v840 유럽 전체(대리인 지정으로 열려도) = ② GDPR 계열 */
 export function geoPack(cc) {
   const c = String(cc || '').toUpperCase();
   if (c === 'KR') return 'kr';
@@ -118,6 +102,7 @@ export function geoPack(cc) {
   if (c === 'IN') return 'in';
   if (LATAM_CC.has(c)) return 'latam';
   if (c === 'MN' || c === 'LA' || c === 'AM') return 'mnla';   /* v814 ⑨ 몽골·라오스 · v818 아르메니아(AM) */
+  if (packHint(c) && PACKS[packHint(c)] && regStatus(c) === 'ok') return packHint(c);   /* v840 준비를 끝내 새로 연 나라 (예: 태국 → sea) */
   return 'base';
 }
 export function geoRule(cc) { return PACKS[geoPack(cc)] || PACKS.base; }
@@ -136,14 +121,18 @@ const MODES = [
 export function geoModes() {
   const out = MODES.map(([pk, icon, name]) => {
     const R = PACKS[pk] || PACKS.base;
-    const countries = pk === 'gdpr' ? [...GEO_PAUSE] : [...GEO_OK].filter((c) => geoPack(c) === pk);
-    return { pack: pk, icon, name, status: pk === 'gdpr' ? 'pause' : 'ok', countries, minAge: R.minAge, memDefault: !!R.memDefault, xfer: !!R.xfer, law: R.law };
+    const countries = pk === 'gdpr' ? Object.keys(EUROPE) : [...GEO_OK].filter((c) => geoPack(c) === pk && !GDPR_CC.has(c));
+    const gst = pk === 'gdpr' ? (countries.every((c) => regStatus(c) === 'ok') ? 'ok' : 'pause') : 'ok';   /* v840 */
+    return { pack: pk, icon, name, status: gst, countries, minAge: R.minAge, memDefault: !!R.memDefault, xfer: !!R.xfer, law: R.law };
   });
   out.push({ pack: 'wait', icon: '⏳', name: '그 밖의 나라·지역', status: 'block', countries: [], minAge: PACKS.base.minAge, memDefault: false, xfer: false, law: '' });
   return out;
 }
 
-export async function onRequestGet({ request }) {
+export async function onRequestGet({ request, env }) {
+  let qs = null; try { qs = new URL(request.url).searchParams; } catch {}
+  if (qs && qs.get('notice') === '1') return geoNotice(request);   /* v840 */
+  if (qs && qs.get('registry') === '1') return geoRegistry(request, env);   /* v840 */
   try { if (new URL(request.url).searchParams.get('modes') === '1') return new Response(JSON.stringify({ ok: true, modes: geoModes() }), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } }); } catch {}   /* v822 */
   const cc = countryOf(request), st = geoStatus(cc), pk = geoPack(cc), R = PACKS[pk] || PACKS.base;
   const gpc = (request.headers.get('Sec-GPC') || '') === '1';   /* v808 ③ 브라우저의 '판매·공유 거부' 신호 — coverfo 는 원래 판매·공유를 안 함 */
@@ -195,3 +184,47 @@ export async function onRequestPost({ request, env }) {
   return J({ ok: true, saved, pack: pk, ver });
 }
 const LOC_VER = '2026-12-25';   /* v838 📍 위치 사용 동의 문구 판 (위치기반서비스 이용약관 개정일) */
+
+/* v840 📍 지금 계신 나라의 추가 고지 — 처리방침 11항 위 칸이 보여 줌 (나라 코드는 Cloudflare 가 알려 준 것만 쓰고 저장하지 않음) */
+const RIGHTS_HOW = [
+  ['열람·내려받기', '🛡️ 개인정보 보호 센터 → 📥 내 데이터 다운로드 (바로 내려받음)'],
+  ['정정', '🧠 기억 센터·설정에서 직접 고침'],
+  ['삭제', '기억 센터에서 하나씩 지우거나 🚪 계정 삭제 (서버 정보 자동 삭제)'],
+  ['동의 철회', '보호 센터에서 기억하기 끄기 · 📍 위치 동의 철회 · 로그아웃 (철회 전 처리에는 영향 없음)'],
+  ['그 밖의 요청·문의', '처리방침 9항 개인정보 보호책임자'],
+];
+function geoNotice(request) {
+  const cc = countryOf(request), st = geoStatus(cc), pk = geoPack(cc), R = PACKS[pk] || PACKS.base;
+  const a = authOf(cc), r = repOf(cc);
+  const out = {
+    ok: true, country: cc.slice(0, 2), status: st, pack: pk, law: LAW[cc] || R.law || '', minAge: R.minAge,
+    xfer: !!R.xfer, xferTo: R.xfer ? XFER_TO : [], rights: RIGHTS_HOW,
+    authority: a ? { name: a[0], url: a[1] } : null,
+    rep: r ? { name: String(r.name || ''), addr: String(r.addr || ''), email: String(r.email || '') } : null,
+    reps: repList(),
+  };
+  return new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
+}
+
+/* v840 🌍 운영자 — 나라별 준비 현황 (막힌 나라 이름과 이유가 들어 있어 운영자만) */
+async function geoRegistry(request, env) {
+  const J = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
+  const url = String((env && env.SUPABASE_URL) || '').replace(/\/+$/, ''), svc = (env && env.SUPABASE_SERVICE_ROLE_KEY) || '';
+  const admins = String((env && env.ADMIN_EMAILS) || '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean);
+  const tok = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
+  if (!url || !svc || !tok || !admins.length) return J({ ok: false, error: '운영자만 볼 수 있어요' }, 403);
+  let email = '';
+  try { const r = await fetch(url + '/auth/v1/user', { headers: { apikey: svc, Authorization: 'Bearer ' + tok } }); if (r.ok) { const u = await r.json(); email = String((u && u.email) || '').toLowerCase(); } } catch {}
+  if (!email || !admins.includes(email)) return J({ ok: false, error: '운영자만 볼 수 있어요' }, 403);
+  const rows = allCodes().map((c) => {
+    const n = needsOf(c) || [];
+    const st = regStatus(c);
+    const why = TODO[c] ? TODO[c][1] : (EUROPE[c] ? 'GDPR 계열 — 해외 회사도 대리인 지정 의무' : '');
+    return { cc: c, status: st, sanction: n.includes('sanction'), pack: st === 'ok' ? geoPack(c) : (packHint(c) || (EUROPE[c] ? 'gdpr' : 'base')), why,
+      needs: n.filter((k) => k !== 'sanction').map((k) => ({ key: k, label: NEED[k] || k, done: isDone(c, k) })) };
+  });
+  const sum = { ok: 0, pause: 0, block: 0, sanction: 0 };
+  rows.forEach((x) => { if (x.sanction) sum.sanction++; else sum[x.status]++; });
+  return J({ ok: true, sum, rows, reps: repList(), need: NEED,
+    openSteps: ['할 일을 끝낸다 (대리인 계약·등록·허가 등)', 'geo-registry.js 의 REP 또는 DONE 에 적는다', '처리방침 11항 나라 목록과 13항 변경 이력을 고친다 (10항: 시행 7일 전 알림)', '한 커밋으로 올린다 → 이 표에서 그 나라가 ✅ 열림으로 바뀐 것 확인'] });
+}
