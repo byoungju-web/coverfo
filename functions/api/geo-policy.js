@@ -61,7 +61,7 @@
 //   GET ?registry=1 (Authorization: 운영자 로그인키, Secret ADMIN_EMAILS) → 나라별 준비 현황(할 일·끝낸 일)
 // 다른 파일: functions/_middleware.js (로그인키가 붙은 /api 요청을 막음) · tg.js (텔레그램 미니앱)
 
-import { OPEN, EUROPE, TODO, NEED, REP, DONE, LAW, regStatus, needsOf, isDone, allCodes, packHint, authOf, repOf, repList } from './geo-registry.js';   // v840
+import { PICK, OPEN, EUROPE, TODO, NEED, REP, DONE, LAW, regStatus, needsOf, isDone, allCodes, packHint, authOf, repOf, repList } from './geo-registry.js';   // v840
 
 /* v840 아래 세 목록은 geo-registry.js 에서 계산됨 (v839 까지 손으로 적던 목록과 같은 결과) — 나라를 열고 막는 것은 geo-registry.js 에서
    GEO_PAUSE: 🇪🇺 유럽(EU·EEA·영국·스위스·해외 영토·왕실령) 중 대리인만 남은 곳 · GEO_BLOCK: 준비 중(할 일 남음)·제재 대상 · GEO_OK: 할 일이 없는 나라 */
@@ -216,15 +216,16 @@ async function geoRegistry(request, env) {
   let email = '';
   try { const r = await fetch(url + '/auth/v1/user', { headers: { apikey: svc, Authorization: 'Bearer ' + tok } }); if (r.ok) { const u = await r.json(); email = String((u && u.email) || '').toLowerCase(); } } catch {}
   if (!email || !admins.includes(email)) return J({ ok: false, error: '운영자만 볼 수 있어요' }, 403);
+  const pick = new Set(PICK);   /* v846 설정 '지금 있는 나라' 129개 */
   const rows = allCodes().map((c) => {
     const n = needsOf(c) || [];
     const st = regStatus(c);
     const why = TODO[c] ? TODO[c][1] : (EUROPE[c] ? 'GDPR 계열 — 해외 회사도 대리인 지정 의무' : '');
-    return { cc: c, status: st, sanction: n.includes('sanction'), pack: st === 'ok' ? geoPack(c) : (packHint(c) || (EUROPE[c] ? 'gdpr' : 'base')), why,
+    return { cc: c, pick: pick.has(c), status: st, sanction: n.includes('sanction'), pack: st === 'ok' ? geoPack(c) : (packHint(c) || (EUROPE[c] ? 'gdpr' : 'base')), why,
       needs: n.filter((k) => k !== 'sanction').map((k) => ({ key: k, label: NEED[k] || k, done: isDone(c, k) })) };
   });
-  const sum = { ok: 0, pause: 0, block: 0, sanction: 0 };
-  rows.forEach((x) => { if (x.sanction) sum.sanction++; else sum[x.status]++; });
+  const sum = { total: 0, ok: 0, pause: 0, block: 0, sanction: 0, off: 0 };   /* v846 숫자는 설정 목록 나라만 · off 는 목록 밖 */
+  rows.forEach((x) => { if (!x.pick) { sum.off++; return; } sum.total++; if (x.sanction) sum.sanction++; else sum[x.status]++; });
   return J({ ok: true, sum, rows, reps: repList(), need: NEED,
     openSteps: ['할 일을 끝낸다 (대리인 계약·등록·허가 등)', 'geo-registry.js 의 REP 또는 DONE 에 적는다', '처리방침 11항 나라 목록과 13항 변경 이력을 고친다 (10항: 시행 7일 전 알림)', '한 커밋으로 올린다 → 이 표에서 그 나라가 ✅ 열림으로 바뀐 것 확인'] });
 }

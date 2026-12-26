@@ -144,7 +144,7 @@ button,input{font:inherit;color:inherit}
   </section>
 
   <section class="card" id="adminGeo" hidden><h2>🌍 나라별 준비 현황 <small style="font-size:12px;color:#8a7fb0">운영자만 보여요</small></h2>
- <p class="sub">나라마다 열려면 해야 할 일과 끝낸 일이에요. 일을 끝내고 <b>geo-registry.js</b>에 적으면 그 나라가 저절로 열려요.</p>
+ <p class="sub">나라마다 열려면 해야 할 일과 끝낸 일이에요. 일을 끝내고 <b>geo-registry.js</b>에 적으면 그 나라가 저절로 열려요. 나라 목록은 <b>설정 → 📍 지금 있는 나라</b>와 같아요.</p>
  <div id="agSum" class="note">불러오는 중…</div>
  <div id="agTabs" style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0"></div>
  <div id="agList"></div>
@@ -310,18 +310,20 @@ function loadAdminGeo(){
 }
 function drawAdminGeo(){
  var j=AG, S=j.sum||{};
- var T=[["block","⏳ 준비 중",S.block],["pause","🇪🇺 유럽 대기",S.pause],["ok","✅ 열림",S.ok],["sanction","🚫 제재(열지 않음)",S.sanction]];
- $("agSum").innerHTML='✅ 열림 <b>'+(S.ok||0)+'</b> · 🇪🇺 유럽 대기 <b>'+(S.pause||0)+'</b> · ⏳ 준비 중 <b>'+(S.block||0)+'</b> · 🚫 제재 <b>'+(S.sanction||0)+'</b> (나라·지역 코드 기준, 미국령·해외 영토 포함)'+
+ var T=[["block","⏳ 준비 중",S.block],["pause","🇪🇺 유럽 대기",S.pause],["ok","✅ 열림",S.ok],["off","📂 설정 목록 밖",S.off]];
+ $("agSum").innerHTML='📍 설정에서 고를 수 있는 나라 <b>'+(S.total||0)+'개</b><br>✅ 열림 <b>'+(S.ok||0)+'</b> · 🇪🇺 유럽 대기 <b>'+(S.pause||0)+'</b> · ⏳ 준비 중 <b>'+(S.block||0)+'</b>'+
   ((j.reps&&j.reps.length)?'<br>🧑‍💼 지정한 대리인 '+j.reps.length+'곳':'<br>🧑‍💼 지정한 대리인 없음');
  $("agTabs").innerHTML=T.map(function(t){ return '<button type="button" class="btn s" data-agt="'+t[0]+'" style="'+(AGT===t[0]?'background:#5b3df5;color:#fff':'')+'">'+t[1]+' '+(t[2]||0)+'</button>'; }).join("");
- var rows=(j.rows||[]).filter(function(x){ return AGT==="sanction"?x.sanction:(!x.sanction&&x.status===AGT); });
+ var rows=(j.rows||[]).filter(function(x){ return AGT==="off"?!x.pick:(x.pick&&x.status===AGT); });
  rows.sort(function(a,b){ var la=a.needs.filter(function(n){ return !n.done; }).length, lb=b.needs.filter(function(n){ return !n.done; }).length; return la-lb||cname(a.cc.slice(0,2)).localeCompare(cname(b.cc.slice(0,2)),"ko"); });
- $("agList").innerHTML=rows.length?rows.map(function(x){
+ var offNote=AGT==="off"?'<div class="note">설정에서는 고를 수 없는 곳이에요. 그곳에서 접속하면 아래 상태대로 규칙이 적용돼서, 지우지 않고 따로 모아 두었어요.</div>':'';
+ var STN={ok:"✅ 열림",pause:"🇪🇺 유럽 대기",block:"⏳ 준비 중"};
+ $("agList").innerHTML=offNote+(rows.length?rows.map(function(x){
   var c2=x.cc.slice(0,2), nm=cname(c2)+(x.cc==="CA-QC"?" 퀘벡 주":"");
   var nd=x.needs.length?'<ul style="margin:4px 0 0;padding-left:18px">'+x.needs.map(function(n){ return '<li>'+(n.done?"✅":"☐")+' '+esc(n.label)+'</li>'; }).join("")+'</ul>':'';
-  return '<div style="padding:10px 0;border-top:1px solid #eee"><b>'+flag(c2)+' '+esc(nm)+'</b> <small style="color:#8a7fb0">'+esc(x.cc)+(x.status==="ok"?' · 묶음 '+esc(x.pack):'')+'</small>'+
+  return '<div style="padding:10px 0;border-top:1px solid #eee"><b>'+flag(c2)+' '+esc(nm)+'</b> <small style="color:#8a7fb0">'+esc(x.cc)+(x.pick?'':' · '+(x.sanction?'🚫 제재(열지 않음)':STN[x.status]))+(x.status==="ok"?' · 묶음 '+esc(x.pack):'')+'</small>'+
    (x.why?'<br><small>'+esc(x.why)+'</small>':'')+nd+'</div>';
- }).join(""):'<div class="note">없음</div>';
+ }).join(""):'<div class="note">없음</div>');
  $("agSteps").innerHTML='<b>나라를 여는 순서</b><ol style="margin:4px 0 0;padding-left:18px">'+(j.openSteps||[]).map(function(t){ return '<li>'+esc(t)+'</li>'; }).join("")+'</ol>';
  Array.prototype.forEach.call(document.querySelectorAll("[data-agt]"),function(b){ b.onclick=function(){ AGT=b.getAttribute("data-agt"); drawAdminGeo(); }; });
 }

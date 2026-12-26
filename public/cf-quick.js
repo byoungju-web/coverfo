@@ -1025,3 +1025,74 @@
       ["SA", "🇸🇦 사우디"], ["AE", "🇦🇪 UAE"], ["SG", "🇸🇬 싱가포르"], ["HK", "🇭🇰 홍콩"], ["TW", "🇹🇼 대만"], ["TH", "🇹🇭 태국"], ["VN", "🇻🇳 베트남"], ["ID", "🇮🇩 인도네시아"], ["MY", "🇲🇾 말레이시아"], ["AR", "🇦🇷 아르헨티나"],
       ["GR", "🇬🇷 그리스"], ["HU", "🇭🇺 헝가리"], ["SK", "🇸🇰 슬로바키아"], ["BG", "🇧🇬 불가리아"], ["HR", "🇭🇷 크로아티아"], ["RS", "🇷🇸 세르비아"], ["SI", "🇸🇮 슬로베니아"], ["BA", "🇧🇦 보스니아"], ["AL", "🇦🇱 알바니아"], ["MK", "🇲🇰 북마케도니아"], ["MD", "🇲🇩 몰도바"], ["BY", "🇧🇾 벨라루스"]] };
 })();
+
+/* v846 📍 설정 '지금 있는 나라'에 열려 있는 17개 나라 더하기 (112 → 129)
+   · 홈 설정의 나라 고르기 칸(나라 코드가 100개 넘게 든 select)을 찾아, 없는 나라만 가나다 자리에 끼워 넣는다 (이미 있으면 아무것도 안 함)
+   · 고르면 홈이 하던 저장을 그대로 쓰고, 홈이 저장하지 않았을 때만 같은 값(cf_country)으로 저장하고 새로 연다
+   · 나라 목록은 functions/api/geo-registry.js 의 PICK 과 같게 유지 */
+(function () {
+  "use strict";
+  if (typeof document === "undefined" || window.__cfPick17 || /^\/(abroad|world|health)(\/|$)/.test(location.pathname)) return;
+  window.__cfPick17 = 1;
+  var ADD = ["UA", "ZM", "BO", "PY", "GY", "SR", "BZ", "SV", "HN", "NI", "TT", "DM", "VI", "AS", "PG", "TL", "IQ"];
+  function dn(l, c) { try { return new Intl.DisplayNames([l], { type: "region" }).of(c) || c; } catch (e) { return c; } }
+  function ui() { try { return (window.cfUiLang && window.cfUiLang.lang()) || "ko"; } catch (e) { return "ko"; } }
+  function flag(c) { return String.fromCodePoint(0x1F1E6 + c.charCodeAt(0) - 65, 0x1F1E6 + c.charCodeAt(1) - 65); }
+  function saved() { try { return String(localStorage.getItem("cf_country") || "").toUpperCase(); } catch (e) { return ""; } }
+  function codes(s) { var m = {}, n = 0; for (var i = 0; i < s.options.length; i++) { var v = s.options[i].value; if (/^[A-Z]{2}$/.test(v) && !m[v]) { m[v] = 1; n++; } } return n >= 100 && m.KR ? m : null; }
+  function plain(t) { return String(t || "").replace(/^[^\p{L}]+/u, "").trim(); }
+  function fill(s) {
+    var m = codes(s); if (!m) return false;
+    var l = ui(), add = ADD.filter(function (c) { return !m[c]; });
+    if (add.length) {
+      var last = s.options[s.options.length - 1], box = last.parentNode;
+      var kids = Array.prototype.filter.call(box.children, function (o) { return o.tagName === "OPTION" && /^[A-Z]{2}$/.test(o.value); });
+      var asc = 0; for (var i = 1; i < kids.length; i++) if (plain(kids[i - 1].textContent).localeCompare(plain(kids[i].textContent), l) <= 0) asc++;
+      var sorted = kids.length > 1 && asc >= (kids.length - 1) * 0.9;
+      add.forEach(function (c) {
+        var o = document.createElement("option"), nm = dn(l, c), at = null; o.value = c; o.textContent = flag(c) + " " + nm;
+        if (sorted) for (var k = 0; k < box.children.length; k++) { var x = box.children[k]; if (x.tagName === "OPTION" && /^[A-Z]{2}$/.test(x.value) && kids.indexOf(x) >= 0 && plain(x.textContent).localeCompare(nm, l) > 0) { at = x; break; } }
+        box.insertBefore(o, at); kids.push(o);
+      });
+    }
+    var v = saved(); if (ADD.indexOf(v) >= 0 && s.value !== v) s.value = v;
+    return true;
+  }
+  function find() { var a = document.querySelectorAll("select"), r = null; for (var i = 0; i < a.length; i++) if (a[i].options.length >= 100 && fill(a[i])) r = a[i]; return r; }
+  var t = null; function soon() { if (t) return; t = setTimeout(function () { t = null; find(); }, 200); }
+  function start() { find(); try { new MutationObserver(soon).observe(document.body, { childList: true, subtree: true }); } catch (e) {} }
+  if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
+  document.addEventListener("pointerdown", function (e) { if (e.target && e.target.tagName === "SELECT") find(); }, true);
+  /* 고르기 — 홈이 저장하지 않았을 때만 대신 저장 */
+  document.addEventListener("change", function (e) {
+    var s = e.target; if (!s || s.tagName !== "SELECT" || ADD.indexOf(s.value) < 0 || !codes(s)) return;
+    var c = s.value;
+    setTimeout(function () { if (saved() !== c) { try { localStorage.setItem("cf_country", c); } catch (x) { return; } location.reload(); } }, 150);
+  }, true);
+  /* 🔎 나라 찾기 — 더한 나라도 찾아지게 */
+  var hid = [];
+  function area(i) { var p = i.parentNode; for (var k = 0; k < 4 && p && p !== document.body; k++, p = p.parentNode) { var a = p.querySelectorAll("select"); for (var j = 0; j < a.length; j++) if (codes(a[j])) return { box: p, sel: a[j] }; } return null; }
+  function norm(x) { return String(x).toLowerCase().replace(/[\s·.,-]/g, ""); }
+  document.addEventListener("input", function (e) {
+    var i = e.target; if (!i || i.tagName !== "INPUT" || !/^(text|search)$/.test(i.type)) return;
+    var a = area(i); if (!a) return;
+    setTimeout(function () {
+      hid.forEach(function (x) { x.style.display = ""; }); hid = [];
+      var old = a.box.querySelector(".cf-pk17"); if (old) old.remove();
+      var q = norm(i.value); if (!q) return;
+      var l = ui(), hit = ADD.filter(function (c) { return norm(dn("ko", c)).indexOf(q) >= 0 || norm(dn("en", c)).indexOf(q) >= 0 || norm(dn(l, c)).indexOf(q) >= 0 || (q.length === 2 && q === c.toLowerCase()); });
+      var bt = Array.prototype.map.call(a.box.querySelectorAll("button,a"), function (b) { return b.textContent; });
+      hit = hit.filter(function (c) { return !bt.some(function (x) { return x.indexOf(flag(c)) >= 0 || x.indexOf(dn(l, c)) >= 0; }); });
+      if (!hit.length) return;
+      Array.prototype.forEach.call(a.box.querySelectorAll("*"), function (x) { if (!x.children.length && /목록에 없는 나라|찾는 나라가 없/.test(x.textContent)) { x.style.display = "none"; hid.push(x); } });
+      var d = document.createElement("div"); d.className = "cf-pk17"; d.setAttribute("data-cf-noui", "1"); d.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;margin-top:8px";
+      hit.forEach(function (c) {
+        var b = document.createElement("button"); b.type = "button"; b.textContent = flag(c) + " " + dn(l, c);
+        b.style.cssText = "border:1.5px solid #ddd6fe;background:#f1edfb;color:#222;border-radius:999px;padding:8px 13px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer";
+        b.onclick = function (ev) { ev.preventDefault(); ev.stopPropagation(); a.sel.value = c; a.sel.dispatchEvent(new Event("change", { bubbles: true })); };
+        d.appendChild(b);
+      });
+      i.insertAdjacentElement("afterend", d);
+    }, 120);
+  }, true);
+})();

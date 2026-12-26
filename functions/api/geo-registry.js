@@ -139,6 +139,20 @@ export function regStatus(cc) {
   if (!left.length) return 'ok';
   return left.every((k) => EUROPE_NEEDS.has(k)) ? 'pause' : 'block';
 }
+/* v846 📍 설정 '지금 있는 나라'에서 고를 수 있는 129개 나라 — '나라별 준비 현황' 화면을 이 목록과 같게 보여 주는 데만 쓴다.
+   로그인을 열고 막는 규칙에는 쓰지 않음 (규칙은 위 OPEN·EUROPE·TODO 그대로 · 목록 밖 나라도 규칙은 계속 적용됨)
+   ▶ 홈 설정의 나라 목록을 바꾸면 여기도 같이 바꾼다 (마지막 두 줄 17개는 public/cf-quick.js 맨 아래 ADD 와 같음) */
+export const PICK = [
+  'KR',
+  'CN', 'VN', 'JP', 'TH', 'SG', 'IN', 'PH', 'MY', 'ID', 'TW', 'MO', 'HK', 'PK', 'BD', 'LK', 'NP', 'KH', 'LA', 'MM', 'MN', 'UZ', 'KZ', 'TR', 'AE',
+  'GB', 'IE', 'DE', 'AT', 'CH', 'FR', 'BE', 'ES', 'IT', 'NL', 'PT', 'PL', 'SE', 'DK', 'FI', 'NO', 'HU', 'BG', 'MD', 'GR', 'CZ', 'SK', 'HR', 'RS', 'SI', 'BA', 'AL', 'MK',
+  'US', 'MX', 'CO', 'AR', 'CL', 'PE', 'BR', 'AU', 'NZ', 'ZA', 'SA', 'EG',
+  'CA', 'GU', 'MP', 'PR', 'CR', 'PA', 'UY', 'EC', 'LU', 'EE', 'LV', 'LT', 'RO', 'IS', 'MT', 'CY', 'ME', 'GE', 'AM', 'AZ', 'KG',
+  'QA', 'KW', 'OM', 'BH', 'JO', 'IL', 'MA', 'TN', 'KE', 'NG', 'GH', 'TZ', 'BN', 'MV',
+  'MC', 'SC', 'BT', 'NA', 'RW', 'JM', 'BS', 'GT', 'FJ', 'PW', 'MU', 'DO',
+  'UA', 'ZM', 'BO', 'PY', 'GY', 'SR', 'BZ', 'SV', 'HN', 'NI',
+  'TT', 'DM', 'VI', 'AS', 'PG', 'TL', 'IQ',
+];
 /* 대장에 적힌 모든 나라 코드 */
 export function allCodes() { return [...new Set([...OPEN, ...Object.keys(EUROPE), ...Object.keys(TODO)])]; }
 /* 열 때 쓸 묶음 (TODO 세 번째 칸) — 열렸을 때만 geo-policy.js 가 씀 */
