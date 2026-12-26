@@ -69,11 +69,13 @@
   var EXPLAIN=/(뜻이|뜻\s*(알려|뭐|좀)|의미|역사|이유|왜\s|^왜|설명\s*해|원리|궁금|이란\s|이란\?|란\s*뭐)/;
   /* v851 🚌 버스 예매·조회("서울에서 부산 고속버스 알아봐 줘")는 단계 비서가 아니라 빠른 실행(cf-quick.js)이 공식 예매 화면을 연다 */
   function busAsk(text){ try{ var k=window.cfQuick&&window.cfQuick.classify(String(text||"")); if(!k||!k.bus) return false; var b=window.cfQuick.build(k,window.cfQuick.country()); return !!(b&&b.u); }catch(e){ return false; } }
+  /* v860 🚻 급한 곳(화장실·ATM·환전소·주유소·주차장…) · 🎟 입장권·투어도 단계 비서가 아니라 빠른 실행으로 */
+  function quickAsk(text){ try{ var k=window.cfQuick&&window.cfQuick.classify(String(text||"")); return k&&(k.urgent||k.ticket)?k:null; }catch(e){ return null; } }
   window.cfStepWant=function(text){
     if(window.cfSosPick&&window.cfSosPick(text)) return false;   /* v856 🆘 */
     if(wxWant(text)) return false;   /* v858 🌤 */
     var t=String(text||"").replace(/포도야[,，]?\s*/g,"").trim(); if(t.length<4) return false;
-    if(busAsk(t)) return false;
+    if(busAsk(t)||quickAsk(t)) return false;
     if(EXPLAIN.test(t)) return false;
     if(RESEARCH.test(t)) return true;
     if(CHATY.test(t)) return false;
@@ -185,6 +187,11 @@
     var wr=worldPick(text);
     if(wr){ toast("🌍 "+wr[0]+" 열어요"); setTimeout(function(){ open(wr[1]); },250); return true; }
     if(window.cfItinWant(text)) return window.cfStepOpen(text);
+    var qk=quickAsk(text);
+    if(qk){   /* v860 한국의 주유소·주차장은 홈에 있는 목록 창(가격·거리)으로, 나머지는 빠른 실행(지도·입장권 창)으로 */
+      if(qk.urgent&&(qk.urgent[0]==="gas"||qk.urgent[0]==="park")&&!abroad()) try{ var T=window.cfTour, p=T&&T.ask&&T.parse&&T.parse(String(text)); if(p&&p.kind===qk.urgent[0]&&T.ask(String(text))) return true; }catch(e){}
+      return false;
+    }
     if(busAsk(text)) return false;   /* v851 → 빠른 실행으로 */
     var r=pick(text); if(!r) return false;
     if(!PAGE_ONLY[r.p]) return window.cfStepOpen(text);   /* v674 비서 일 18개 + 웨이팅·티켓팅·반려동물 → chat 단계 모드 (실행은 카드의 단추로 비서 화면) */

@@ -924,7 +924,7 @@
   function classify(t) {
     t = String(t || "").trim(); if (!t) return null;
     var en = classifyKE(t), lr = classifyL(t);
-    if (en && (en.transit || en.bus)) return en;   /* 🚌 버스·전철(v841) · 버스 예매(v850) */
+    if (en && (en.transit || en.bus || en.urgent || en.ticket)) return en;   /* 🚌 버스·전철(v841) · 버스 예매(v850) */
     if (lr && lr.kind === "train" && notTrainTicket(t)) lr = null;   /* v850 */
     if (en && en.kind === "plan") return en;   /* 🧳 한 번에 준비(v43): 여러 일 부탁은 현지어 규칙보다 먼저 */
     /* 배달 앱 이름(uber eats·doordash·grubhub)이 있으면 현지어 규칙(예: 'uber' → 택시)보다 배달 판정을 먼저 쓴다 (v13) */
@@ -953,6 +953,8 @@
   function classifyKE(t) {
     var q = t;
     if (isPlan(q)) return { kind: "plan", q: q };
+    var ug = urgent(q); if (ug) return { kind: "place", q: q, urgent: ug };   /* 🚻 v860 */
+    if (isTicket(q)) return { kind: "place", q: q, ticket: true };   /* 🎟 v860 */
     /* 카톡(v32): "OO한테 안녕이라고 카톡" → 메시지 복사 + 카카오톡 열기. 받는 사람은 카톡에서 본인이 고른다(연락처를 받거나 저장하지 않음) */
     if (/(카톡|카카오톡)/.test(q) && notQuestion(q) && (/(보내|전송|해\s*줘|줘|열어)/.test(q) || /(이?라고|다고|라구)\s*(카톡|카카오톡)\s*$/.test(q.trim())) && !/(오픈\s*(채팅|카톡|톡)|선물|이모티콘|송금|친구\s*추가|방법|어떻게)/.test(q)) return { kind: "kakao", q: q };
     if (any(R.pay, q) && notQuestion(q) && !/문자|메시지|카톡/.test(q) && (amountOf(q) || /토스|송금|이체|venmo|paypal|cash\s*app|zelle|upi|transfer/i.test(q))) return { kind: "pay", q: q };
@@ -1028,6 +1030,67 @@
     if (pk) return { u: "", w: "명소", none: pk + " 같은 개인정보가 들어 있어 검색하지 않았어요. 지역·장소 이름만 적어 주세요. (coverfo는 개인정보를 저장하지 않습니다)" };
     var res = mapsSearch(pq, c);
     if (c !== "CN") res.attr = { q: pq, area: attrArea(pq), c: c };
+    return res;
+  }
+  /* ── v860 🚻 급한 곳 찾기 ── 화장실 · ATM · 환전소 · 주유소 · 주차장 · 전기차 충전소 · 응급실 · 짐 보관
+     한국은 카카오맵, 해외는 구글 지도 검색을 연다 (지도 앱이 지금 있는 곳 둘레를 보여 준다 · 위도·경도는 보내지 않음 · 크레딧 0) */
+  var URG = [
+    ["toilet", "🚻 화장실", "화장실", "public toilet", /화장실|\b(toilets?|restrooms?|washrooms?|bathrooms?)\b|トイレ|お手洗い|厕所|廁所|洗手[间間]|ห้องน้ำ|nhà\s*vệ\s*sinh|\bba[ñn]os?\b/i],
+    ["atm", "🏧 ATM", "ATM", "ATM", /\batm\b|에이티엠|현금\s*(인출기|지급기)|현금\s*(을|좀)?\s*(뽑|찾을|인출할)|cajeros?\s*autom[aá]tico|提款机|提款機|自动取款机/i],
+    ["fx", "💱 환전소", "환전소", "currency exchange", /환전소|환전\s*(할|하는|되는)\s*(곳|데)|\b(money|currency)\s*exchange\b|両替(所|できる)|casas?\s*de\s*cambio|兑换处|ร้านแลกเงิน/i],
+    ["ev", "🔌 전기차 충전소", "전기차 충전소", "EV charging station", /(전기\s*차|전기\s*자동차)\s*(급속\s*)?충전(소)?|(^|\s)충전소|\b(ev|electric\s*(car|vehicle))\s*charg/i],
+    ["gas", "⛽ 주유소", "주유소", "gas station", /주유소|기름\s*(넣을|넣는)\s*(곳|데)|\b(gas|petrol|filling)\s*station\b|gasolineras?/i],
+    ["park", "🅿️ 주차장", "주차장", "parking", /주차장|주차\s*(할|하는|되는)\s*(곳|데)|\b(parking\s*(lot|garage|space)?|car\s*park)\b/i],
+    ["er", "🏥 응급실", "응급실", "hospital emergency room", /응급실|\bemergency\s*room\b/i],
+    ["bag", "🧳 짐 보관", "물품보관함", "luggage storage", /짐\s*(을|좀)?\s*(보관|맡길|맡기는)|(물품|수하물)\s*보관(함|소)|코인\s*(락커|라커|로커)|\b(luggage|baggage)\s*storage\b|コインロッカー/i]
+  ];
+  var URG_ASK = /(찾|어디|어딨|가까|근처|주변|알려|보여|열어|가고\s*싶|갈래|급해|급하|마려|필요|있어|있나|있니|있을까|있는|곳|데(\s|$)|좀\s*$|줘\s*$|\b(where|find|near(by|est)?|closest|need|show|looking)\b|d[oó]nde|cerca|どこ|近く|哪里|哪裡|附近|ที่ไหน|ở\s*đâu)/i;
+  var URG_NOT = /(청소|막혔|막힘|막혀|뚫|수리|고장|공사|리모델|인테리어|변기|꿈|요금|수수료|비용|얼마|가격|등록|정기권|월\s*주차|창업|사업|알바|채용|운영|매매|임대|분양|방법|뜻|의미|영어로|일본어로|중국어로|뭐라고|번역|예절|문화|몰카|영상|노래|사고|뉴스|규정|불법|설치|단속|위반|비밀번호|추천\s*제품|용품|세제|휴지|조명|타일|이유|왜|역사|기계|주식|관련주|휴대\s*폰|교통\s*카드|크레딧|맛집|\b(clean(er|ing)?|remodel|repair|design|tiles?|buy|price|fees?|how\s*to|sensor|games?|ticket)\b)/i;
+  function urgent(q) {
+    var t = String(q || "").trim(); if (!t || t.length > 45 || URG_NOT.test(t) || any(R.navi, t) || any(R.call, t)) return null;
+    for (var i = 0; i < URG.length; i++) if (URG[i][4].test(t)) {
+      var rest = t.replace(new RegExp(URG[i][4].source, "gi"), " ").replace(/[^\p{L}\p{N}]/gu, "");
+      if (!rest || URG_ASK.test(t) || (t.length <= 16 && new RegExp("(" + URG[i][4].source + ")\\s*[!.~]*$", "i").test(t))) return URG[i];   /* "인사동 환전소" */
+      return null;
+    }
+    return null;
+  }
+  /* "명동 화장실 찾아줘" → 명동 · "화장실 급해" → "" (지금 있는 곳) */
+  function urgPlace(q, u) {
+    return String(q || "").replace(new RegExp(u[4].source, "gi"), " ").replace(/((배|머리|몸|목|가슴)\s*(이|가)?\s*)?((너무|많이)\s*)?(아파|아픈|다쳤|다쳐)[가-힣]*/g, " ")
+      .replace(/(어디\s*(에)?\s*(있어|있나|있니|있을까|있는지|야|예요|에요|인지|지)?|어딨(어|나|니|지)?|찾아\s*(줘|봐|주세요|줄래)?|찾(고|는|을)?\s*(있어|싶어|중)?|알려\s*(줘|주세요)?|보여\s*(줘|주세요)?|열어\s*(줘)?|가고\s*싶(어|은데)?|갈래|급(해|한데|하게|함|히)?(요)?|마려(워)?|필요(해|한데)?|있(어|나|니|는|을까)(요)?|가까운|가까이|제일|가장|근처에?|주변에?|지금|여기서?|이\s*근방|무료|공중|공영|개방|문\s*연|24시(간)?|빨리|해\s*줘|주세요|줘|좀|곳|데|할|하는|수|스테이션)(?=\s|$|[.,!?~])/g, " ")
+      .replace(/\b(where('?s)?|is|are|find|me|nearest|nearby|near|closest|need|i|a|an|the|show|looking|for|please|to|there|any|in|at|around|here|public|my|can|you)\b/gi, " ")
+      .replace(/(d[oó]nde|est[aá]n?|hay|un|el|cerca|どこ|ですか|近く|哪里|哪裡|附近|在|的|の|は|に|ที่ไหน|อยู่|ở\s*đâu)/gi, function (m) { return /^[a-z]+$/i.test(m) && !/^(d[oó]nde|cerca|hay|el|est[aá]n?)$/i.test(m) ? m : " "; })
+      .replace(/[.,!?~¿¡？。]/g, " ").replace(/(\S{2,})(에서|에|의|쪽)(?=\s|$)/g, "$1").replace(/(^|\s)(이|가|은|는|을|를|야|요|에|에서|쪽)(?=\s|$)/g, " ").replace(/\s+/g, " ").trim();
+  }
+  function urgBuild(q, u, place, c) {
+    if (SANCTIONED[c]) return { u: "", w: u[1], none: "이 지역에서는 지도 연결을 제공하지 않습니다 (국제 제재 대상 지역)." };
+    var pk = piiKind(q, true);
+    if (pk) return { u: "", w: u[1], none: pk + " 같은 개인정보가 들어 있어 검색하지 않았어요. 장소 이름만 적어 주세요." };
+    var res = mapsSearch(c === "KR" ? (place ? place + " " : "") + u[2] : c === "CN" ? u[2] : u[3] + (place ? " near " + place : " near me"), c);
+    res.w = u[1] + " · " + res.w.replace(/^\S+\s/, "");
+    return res;
+  }
+  /* ── v860 🎟 입장권·투어 ── "경복궁 입장권 예약해 줘" · "입장권 예약" · "오사카 투어 예약" → 명소 창(cf-attr)의 입장권 칸
+     · 콘서트·공연·경기·영화·교통 표는 아님 · 장소 이름이 없으면 지금 있는 나라(한국은 큰 도시)로 찾는다 */
+  var TKT = /(자유\s*이용권|입장\s*(권|티켓|표)|입장권)|(시티|현지|일일|데이|당일|반일|야경|가이드|버스|보트|크루즈|투어)?\s*투어\s*(상품|티켓|표|버스)?\s*(를|을|좀)?\s*(예약|예매|신청|찾아|추천|알려|보여|있어)|(놀이\s*공원|테마\s*파크|디즈니\s*(랜드|씨)|유니버[설셜]|에버랜드|롯데월드|레고랜드|서울랜드|박물관|미술관|수족관|아쿠아리움|동물원|식물원|전망대|스카이트리|케이블카|워터\s*파크)\s*(스튜디오)?\s*(티켓|표|이용권|예매|예약)/;
+  var TKT_EN = /\b(admission|entrance|entry|attraction|theme\s*park|museum|zoo|aquarium|disney(land)?|universal\s*studios)\s*(tickets?|pass(es)?)\b|\b(book|find|buy|reserve)\b.{0,30}\btours?\b|\bentradas?\s+(para|al?|de)\b/i;
+  var TKT_NOT = /(콘서트|공연|뮤지컬|영화|연극|야구|축구|농구|배구|골프|페스티벌|팬\s*미팅|티켓팅|월드\s*투어|세계\s*투어|전국\s*투어|앨범|컴백|항공|비행기|기차|열차|ktx|srt|호텔|숙소|펜션|렌터카|택시|맛집|식당|환불|취소|양도|중고|방법|뜻|의미|왜|이유|얼마|가격|요금|코스|일정|동선|디자인|만들|\b(concerts?|movies?|games?|match|refund|cancel|flight|train|hotel|price|how\s*much)\b)/i;
+  function isTicket(q) { var t = String(q || ""); return t.length <= 60 && !TKT_NOT.test(t) && (TKT.test(t) || TKT_EN.test(t)); }
+  function ticketArea(q) {
+    return String(q || "").replace(/(자유\s*이용권|이용권|입장\s*(권|티켓|표)|(시티|현지|일일|데이|당일|반일|야경|가이드|버스|보트)?\s*투어(?=\s|$|예약|예매|상품|티켓)|상품|티켓|(^|\s)표(?=\s|$)|예약|예매|신청|구매|끊어|찾아|추천|알려|보여|있어|해\s*(줘|주세요|줄래)|주세요|줘|봐|좀|싶어|하고|오늘|내일|모레|글피|이번|다음|주말|\d+\s*(명|장|인|매|월|일)|성인|어린이|근처|주변|여기)/g, " ")
+      .replace(/\b(admission|entrance|entry|attractions?|tickets?|pass(es)?|book|find|buy|reserve|city|day|guided|walking|tours?|for|to|in|at|of|a|an|the|me|please|near|entradas?|para|al|de)\b/gi, " ")
+      .replace(/[.,!?~]/g, " ").replace(/(\S{2,})(에서|에|의|행)(?=\s|$)/g, "$1").replace(/(^|\s)(을|를|이|가|은|는|에|요|할)(?=\s|$)/g, " ").replace(/\s+/g, " ").trim();
+  }
+  function ticketHere(c) {
+    if (c === "KR") return { 109: "서울", 105: "강원", 131: "충북", 133: "대전", 146: "전북", 156: "광주", 143: "대구", 159: "부산", 184: "제주" }[hereArea()] || "서울";
+    try { return new Intl.DisplayNames(["en"], { type: "region" }).of(c) || ""; } catch (e) { return ""; }
+  }
+  function ticket(q, area, c) {
+    var a = area || ticketHere(c), res = attr(area || (c === "KR" ? a + " 가볼만한곳" : "tourist attractions in " + a), c, q);
+    if (res.none) { res.w = "입장권·투어"; return res; }
+    res.w = "🎟 입장권·투어";
+    if (res.attr) { res.attr.area = a; res.attr.ticket = 1; res.attr.here = area ? 0 : 1; }
     return res;
   }
   function naviDest(q) {
@@ -1107,6 +1170,8 @@
   /* ── 판별 결과 → 열 주소 ── */
   function build(r, c) {
     var q = r.q, k = r.kind;
+    if (r.urgent) return urgBuild(q, r.urgent, r.where != null ? r.where : urgPlace(q, r.urgent), c);   /* v860 */
+    if (r.ticket) return ticket(q, r.where != null ? r.where : ticketArea(q), c);   /* v860 */
     if (r.lang && !r.query) {
       if (k === "place") r.query = stripL(q, r.lang, ["near"]);
       else if (k === "navi") r.query = stripL(q, r.lang, ["navi"]);
@@ -1188,6 +1253,12 @@
       if (rr.kind === "delivery" && (SANCTIONED[c] || piiKind(rr.q))) { finish(build(rr, c)); return; }
       if (rr.kind === "taxi" && (SANCTIONED[c] || piiKind(rr.q, true))) { finish(build(rr, c)); return; }
       if (rr.kind === "train" && (SANCTIONED[c] || piiKind(rr.q, true))) { finish(build(rr, c)); return; }
+      if (rr.urgent || rr.ticket) {   /* v860: 한국 밖 + 한국어 장소 이름만 영어로 */
+        var up = rr.urgent ? urgPlace(rr.q, rr.urgent) : ticketArea(rr.q);
+        if (c === "KR" || !up || SANCTIONED[c] || piiKind(rr.q, true) || !KO.test(up)) { finish(build(rr, c)); return; }
+        maybeTranslate(up, c, function (en) { finish(build({ kind: "place", q: rr.q, urgent: rr.urgent, ticket: rr.ticket, where: en || up }, c)); });
+        return;
+      }
       if (rr.transit && c !== "KR") {   /* 🚌 v841: 한국어 도착지는 지도·택시와 같이 영어로 바꿔 연다 */
         var tw = transitWhere(rr.q); if (!tw.to) { finish(build(rr, c)); return; }
         maybeTranslate(tw.to, c, function (en) {
@@ -1377,5 +1448,48 @@
     new MutationObserver(function () { try { fix(b); } catch (e) {} }).observe(b, { childList: true }); fix(b); return true;
   }
   function boot() { if (start()) return; var n = 0, t = setInterval(function () { if (start() || ++n > 40) clearInterval(t); }, 500); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
+})();
+
+/* ── v860 🎟 명소 창(cf-attr)을 "입장권·투어"로 물어서 열었을 때 ──
+   · 입장권 칸을 지도보다 위로 올리고, 한국 밖에서는 GetYourGuide · Viator 검색 단추를 더한다 (일반 링크 · 제휴 아님 · 결제는 그 사이트에서 본인이)
+   · "부산 가볼만한곳" 처럼 물었을 때는 전과 같은 창 */
+(function () {
+  if (typeof document === "undefined" || window.__cfTkt) return;
+  window.__cfTkt = 1;
+  var cur = null, busy = false, E = encodeURIComponent;
+  function card(i, t, d, g, u) {
+    var a = document.createElement("a"); a.className = "sp-card"; a.href = u; a.target = "_blank"; a.rel = "noopener"; a.style.background = g; a.setAttribute("data-tkt", "1");
+    a.innerHTML = '<div class="sp-i"></div><div class="sp-t"><b></b><span></span></div><div class="sp-b"></div>';
+    a.children[0].textContent = i; a.querySelector("b").textContent = t; a.querySelector("span").textContent = d; a.children[2].textContent = t; return a;
+  }
+  function fix() {
+    var b = document.getElementById("cf-shop-body"), t = document.getElementById("cf-shop-title");
+    if (!cur || !b || busy || b.querySelector("[data-tkt]")) return;
+    var k = b.querySelector('a.sp-card[href*="klook.com"]'); if (!k) return;
+    busy = true;
+    try {
+      if (t) t.textContent = "🎟 입장권·투어";
+      var q = b.querySelector(".sp-q"); if (q) { q.textContent = cur.area + " 입장권·투어"; q.setAttribute("data-tkt", "1"); }
+      var hs = b.querySelectorAll(".sp-h"), first = hs[0], h = k.previousElementSibling, L = [h], n = k;
+      while (n && n.classList.contains("sp-card")) { L.push(n); n = n.nextElementSibling; }
+      if (cur.c !== "KR") {
+        L.push(card("🎟", "GetYourGuide", cur.area + " 투어·입장권 검색", "linear-gradient(135deg,#ff5533,#d9381e)", "https://www.getyourguide.com/s/?q=" + E(cur.area)));
+        L.push(card("🎫", "Viator", cur.area + " 투어·입장권 검색", "linear-gradient(135deg,#1b8a5a,#0f6b44)", "https://www.viator.com/searchResults/all?text=" + E(cur.area)));
+      }
+      if (h && h.classList.contains("sp-h") && first && first !== h) L.forEach(function (x) { b.insertBefore(x, first); });
+      if (cur.here) { var p = document.createElement("div"); p.className = "sp-sub"; p.textContent = "📍 장소 이름이 없어 지금 계신 곳(" + cur.area + ")으로 찾았어요. \"경복궁 입장권\"처럼 이름을 같이 말하면 그곳만 찾아요."; if (q && q.parentNode) q.parentNode.insertBefore(p, q.nextSibling); }
+    } catch (e) {}
+    busy = false;
+  }
+  function hook() {
+    var f = window.cfAttrOpen; if (typeof f !== "function") return false; if (f.__tkt) return true;
+    var g = function (o) { cur = o && o.ticket ? o : null; var r = f.apply(this, arguments); fix(); return r; };
+    g.__tkt = 1; window.cfAttrOpen = g;
+    ["cfShopOpen", "cfStayOpen", "cfFoodOpen", "cfNaviOpen", "cfDlvOpen", "cfUsedOpen"].forEach(function (n) { var h = window[n]; if (typeof h === "function") window[n] = function () { cur = null; return h.apply(this, arguments); }; });
+    var b = document.getElementById("cf-shop-body"); if (b) try { new MutationObserver(function () { if (cur) fix(); }).observe(b, { childList: true }); } catch (e) {}
+    return true;
+  }
+  function boot() { if (hook()) return; var n = 0, t = setInterval(function () { if (hook() || ++n > 40) clearInterval(t); }, 500); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();
