@@ -1285,3 +1285,66 @@
     }, 120);
   }, true);
 })();
+
+/* ── v854 🛍 홈 'AI 생활비서'의 상품 · 배달 칸 (한국) ──
+   · 상품 → 🥕 중고거래 창(당근 · 번개장터 · 중고나라) · 배달 → 🛵 배달 창(배민 · 쿠팡이츠 · 요기요) — 홈 입력칸에서 "중고 ○○" · "○○ 배달"이라고 할 때와 같은 창
+     (전에는 두 칸이 포도다 pododa.kr 로 열렸다 · 2026-12-26 결정)
+   · 'AI 생활비서' 묶음 안의 두 칸만 바꾼다 — 말로열기 · AI 쇼핑 창의 같은 이름 칸과 한국 밖은 전과 같음
+   · 홈에 그 창(cfUsedOpen · cfDlvOpen)이 없으면 아무것도 막지 않고 전처럼 열린다 */
+(function () {
+  if (typeof document === "undefined" || window.__cfLifeTiles) return;
+  window.__cfLifeTiles = 1;
+  /* 화면 언어를 바꿔도 원래 한국어 글자로 본다 (cf-ui-lang.js 가 글자마다 __ko 에 남겨 둠) */
+  function ko(el) {
+    var s = "", w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null), n;
+    while ((n = w.nextNode())) { var p = n.parentNode && n.parentNode.nodeName; if (p !== "SCRIPT" && p !== "STYLE") s += (n.__ko || n.nodeValue || "") + " "; if (s.length > 4000) break; }
+    return s.replace(/\s+/g, " ").trim();
+  }
+  function word(x) { return String(x || "").replace(/[^가-힣A-Za-z0-9]/g, ""); }
+  function tile(t) {
+    var el = t && t.nodeType === 1 ? t : t && t.parentNode, name = "";
+    var btn = el && el.closest ? el.closest('a,button,[role="button"],[onclick]') : null;
+    if (btn) {   /* 칸 안에 작은 설명 글이 더 있어도 이름 글자로 찾는다 */
+      var w = document.createTreeWalker(btn, NodeFilter.SHOW_TEXT, null), x;
+      if (ko(btn).length <= 60) while ((x = w.nextNode())) { var v = word(x.__ko || x.nodeValue); if (v === "상품" || v === "배달") { name = v; el = btn; break; } }
+    } else {
+      for (var i = 0; el && el !== document.body && i < 6; i++, el = el.parentNode) {
+        var s = word(ko(el));
+        if (s === "상품" || s === "배달") { name = s; break; }
+        if (s) return "";
+      }
+    }
+    if (!name) return "";
+    for (var j = 0; el && el !== document.documentElement && j < 14; j++, el = el.parentNode) {
+      var g = ko(el);
+      if (/AI\s*생활\s*비서/.test(g)) return /AI에게\s*시키기|AI\s*음성\s*비서/.test(g) ? "" : name;   /* 묶음 밖(홈 전체)까지 올라갔으면 이 칸이 아님 */
+    }
+    return "";
+  }
+  function open(name) {
+    var a = document.getElementById("cf-shop"), body = document.getElementById("cf-shop-body");
+    if (!a || !body) return false;
+    if (name === "배달") {
+      if (typeof window.cfDlvOpen !== "function") return false;
+      window.cfLastCmd = null; window.cfDlvOpen({ food: "", app: "", c: "KR" });
+      return a.classList.contains("on");
+    }
+    if (typeof window.cfUsedOpen !== "function") return false;
+    window.cfLastCmd = null; window.cfUsedOpen({ item: "", c: "KR" });
+    /* 물건 이름 없이 연 창 — 빈 따옴표 · 빈 검색 주소를 정리 */
+    var q = body.querySelector(".sp-q"); if (q) q.textContent = "중고 물건 찾기";
+    var HOME = [["daangn.com", "https://www.daangn.com/kr/buy-sell/"], ["bunjang.co.kr", "https://m.bunjang.co.kr/"], ["joongna.com", "https://web.joongna.com/"]];
+    Array.prototype.forEach.call(body.querySelectorAll("a.sp-card"), function (c) {
+      var d = c.querySelector(".sp-t span"); if (d) d.textContent = d.textContent.replace(/^\s*''\s*/, "");
+      HOME.forEach(function (h) { if (String(c.getAttribute("href")).indexOf(h[0]) >= 0) c.setAttribute("href", h[1]); });
+    });
+    return a.classList.contains("on");
+  }
+  window.addEventListener("click", function (e) {
+    try {
+      if (e.button || e.ctrlKey || e.metaKey || !window.cfQuick || window.cfQuick.country() !== "KR") return;
+      var n = tile(e.target); if (!n || !open(n)) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+    } catch (x) {}
+  }, true);
+})();
