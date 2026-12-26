@@ -376,6 +376,34 @@
     if (!to) return { u: "", w: "기차", none: why + " 가려는 곳을 함께 말하면(예: 공항까지 기차표) 구글 지도 대중교통 길찾기를 열어 드려요." };
     return { u: "https://www.google.com/maps/dir/?api=1" + (fr ? "&origin=" + E(fr) : "") + "&destination=" + E(to) + "&travelmode=transit", w: "🚌 Google Maps 대중교통", note: why + " 대신 대중교통 길찾기를 열어요." };
   }
+  /* ── v850 🚌 버스 예매 1단계 — 한국 고속·시외·공항버스의 공식 화면을 연다 ──
+     · 화면을 여는 것까지만: 요금·시간표를 가져오거나 예매를 대신하지 않는다 (입력·결제는 이용자가 직접)
+     · 고속버스 kobus.co.kr · 시외버스 txbus.t-money.co.kr · 공항버스와 그냥 "버스"는 티머니GO(고속·시외·공항 통합 앱)
+     · 판별 결과는 대중교통처럼 kind "train" 에 bus 표시를 붙인 것 — 화면 없이 바로 연다
+     · 해외는 다음 단계. 지금은 영어 "bus ticket from A to B" 를 기차가 아니라 지도 대중교통으로 연다 */
+  var BUS_KO = /버스(?!커|킹)/, BUS_KO_DO = /(예매|예약|끊어|끊을|끊자|(버스|승차)\s*(표|권|티켓)|티켓)/;
+  var BUS_EN = /\b(bus|coach|express\s*bus|intercity\s*bus)\s+(tickets?|reservations?|booking)\b|\btickets?\s+(for|on)\s+(a\s+|the\s+)?(bus|coach)\b|\b(book|reserve)\s+(me\s+)?(a\s+|an\s+|the\s+)?((express|intercity|airport|night)\s+)?(bus|coach)\b/i;
+  var BUS_NOT = /(콘서트|공연|뮤지컬|영화|호텔|숙소|펜션|모텔|리조트|맛집|식당|카페|항공|비행기|기차|열차|ktx|srt|택시|렌터카|렌트카|투어|관광\s*버스|전세|대절|대여|임대|통근|통학|버스\s*(카드|정류장|정류소|기사|요금|노선도|게임)|취소|환불|변경|분실|후기|사고|파업|보고서|메일|문자|\b(hotels?|flights?|train|taxi|tours?|charter|rent(al)?|bus\s*(stop|driver|pass|card|fare)|refund|cancel(l?ed|lation)?|reviews?)\b)/i;
+  function isBus(q) { q = String(q || ""); return !BUS_NOT.test(q) && ((BUS_KO.test(q) && BUS_KO_DO.test(q)) || BUS_EN.test(q)); }
+  /* 영어 "ticket" 은 독일어 기차 낱말이기도 해서 공연·배·버스표까지 기차로 열렸다 → 기차가 아닌 표면 기차로 보지 않는다 */
+  var TICKET_OTHER = /\b(bus(es)?|coach|ferry|ferries|boat|ship|cruise|concerts?|movies?|cinema|theat(er|re)|musical|museum|zoo|aquarium|festival|shows?|events?|games?|match(es)?|football|soccer|baseball|basketball|theme\s*park|amusement\s*park|disney(land)?|lottery|parking|speeding)\b/i;
+  function notTrainTicket(q) { return /\btickets?\b/i.test(q) && TICKET_OTHER.test(q) && !/\b(train|rail(way)?|amtrak|eurostar|shinkansen|zug|bahn|ice|fahrkarte)\b/i.test(q); }
+  function busWhere(q) {
+    var t = String(q || "").replace(/(고속|시외|공항|직행|심야|우등|프리미엄|리무진)?\s*버스\s*(표|티켓|승차권)?/g, " ").replace(/(티켓|승차권)/g, " ").replace(/\b(express|intercity|airport|night)?\s*(bus|coach)(es)?\b/gi, " ").replace(/\b(reservations?|reserve)\b/gi, " ").replace(/\s+/g, " ").trim();
+    var rt = trainRoute(t); return { from: trainDest(rt.from), to: trainDest(rt.to) };
+  }
+  function bus(q, c, wh) {
+    if (SANCTIONED[c]) return { u: "", w: "버스", none: "이 지역에서는 버스 예매 연결을 제공하지 않습니다 (국제 제재 대상 지역)." };
+    var pk = piiKind(q, true);
+    if (pk) return { u: "", w: "버스", none: pk + " 같은 개인정보가 들어 있어 열지 않았어요. 출발지·도착지만 적어 주세요. 이름·연락처·결제 정보는 예매 화면에서 직접 입력해 주세요. (coverfo는 개인정보를 저장하지 않습니다)" };
+    wh = wh || busWhere(q);
+    if (c !== "KR") return { u: "https://www.google.com/maps/dir/?api=1" + (wh.from ? "&origin=" + E(wh.from) : "") + "&destination=" + E(wh.to) + "&travelmode=transit", w: "🚌 Google Maps 대중교통", note: "이 나라의 버스 예매 연결은 아직 준비 중이라 대중교통 길찾기를 열어요." };
+    var pickIt = (wh.from && wh.to ? "출발지(" + wh.from + ")와 도착지(" + wh.to + "), 날짜" : "출발지·도착지·날짜") + "는 열린 화면에서 직접 골라 주세요.";
+    if (/(시외|직행)/.test(q) || /\bintercity\b/i.test(q)) return { u: "https://txbus.t-money.co.kr/", w: "🚌 시외버스 예매 (티머니)", note: pickIt + " 찾는 노선이 없으면 버스타고(bustago.or.kr)에 있을 수 있어요." };
+    if (/(고속|우등|프리미엄)/.test(q) || /\bexpress\b/i.test(q)) return { u: "https://www.kobus.co.kr/", w: "🚌 고속버스 예매 (코버스)", note: pickIt + " 찾는 노선이 없으면 시외버스일 수 있어요 — '시외버스 예매'라고 말해 주세요." };
+    if (isIOS() || isAndroid()) return { u: isIOS() ? "https://apps.apple.com/kr/app/id1483433931" : GS("티머니GO"), w: "🚌 티머니GO", note: "고속·시외·공항버스를 함께 예매하는 앱이에요. 스토어에서 '열기'를 눌러 주세요. " + pickIt };
+    return { u: "https://www.kobus.co.kr/", w: "🚌 고속버스 예매 (코버스)", note: pickIt + " 시외버스는 '시외버스 예매'라고 말해 주세요. 공항버스는 티머니GO 앱에서 예약해요." };
+  }
   /* ── 항공권(v18): 항공권 화면(cf-flight)에서 검색 사이트를 고른다 (전에는 규칙이 없어 채팅으로 넘어갔음) ──
      · 네이버 항공권(한국): flight.naver.com/flights/{international|domestic}/출발-도착-YYYYMMDD[/도착-출발-YYYYMMDD]?adult=N&fareType=Y|YC (네이버가 쓰는 공개 주소 형식)
      · Expedia: /go/flight/search/{oneway|roundtrip}/시작일/종료일?load=1&FromAirport&ToAirport&NumAdult (Expedia Group 공식 deeplink 문서)
@@ -804,7 +832,8 @@
   function classify(t) {
     t = String(t || "").trim(); if (!t) return null;
     var en = classifyKE(t), lr = classifyL(t);
-    if (en && en.transit) return en;   /* 🚌 버스·전철(v841) */
+    if (en && (en.transit || en.bus)) return en;   /* 🚌 버스·전철(v841) · 버스 예매(v850) */
+    if (lr && lr.kind === "train" && notTrainTicket(t)) lr = null;   /* v850 */
     if (en && en.kind === "plan") return en;   /* 🧳 한 번에 준비(v43): 여러 일 부탁은 현지어 규칙보다 먼저 */
     /* 배달 앱 이름(uber eats·doordash·grubhub)이 있으면 현지어 규칙(예: 'uber' → 택시)보다 배달 판정을 먼저 쓴다 (v13) */
     if (en && en.kind === "delivery" && /uber\s*eats|doordash|door\s*dash|grubhub/i.test(t)) return en;
@@ -842,6 +871,10 @@
     if (any(R.used, q) && notQuestion(q) && !/(중고\s*등|중고생|중고교|중고차\s*(시세|보험|등록|이전)|중고\s*거래\s*(사기|방법))/.test(q) && !/\bused\s+(to|for|by|in|as)\b/i.test(q)) return { kind: "used", q: q };
     if (any(R.weather, q) && !/(틀어|재생|들려|노래|play|맛집|가볼만|갈\s*만한|추천|여행지|관광)/i.test(q)) return { kind: "weather", q: q };
     if (any(R.taxi, q) && !/uber\s*eats/i.test(q) && !/(요금|얼마|시세|몇\s*분|후기|리뷰|뭐야|차이|언제\s*오|how\s*much|price)/i.test(q)) return { kind: "taxi", q: q };
+    if (isBus(q) && notQuestion(q)) {   /* 🚌 v850 버스 예매 */
+      if (country() === "KR") return { kind: "train", q: q, bus: true };
+      if (BUS_EN.test(q)) { var bw = busWhere(q); return bw.to ? { kind: "train", q: q, bus: true, where: bw } : null; }   /* 해외는 다음 단계 — 도착지가 없으면 채팅에서 답한다 (쇼핑·기차로 열지 않음) */
+    }
     if (country() !== "KR" && isTransit(q)) return { kind: "train", q: q, transit: true };   /* 🚌 v841 — 한국은 지금처럼 길안내(카카오맵) */
     if (any(R.train, q) && /(예매|예약|표|승차권|끊어|타고\s*가|편도|왕복|자리|좌석|에서.*(까지|행|가는|도착)|book|ticket|from\s+.+\s+to\s+|schedule|to\s+\w+)/i.test(q) && notQuestion(q)) return { kind: "train", q: q };
     if (any(R.delivery, q) && /(시켜|시키|주문|배달|order|deliver|get|doordash|uber\s*eats|grubhub|grab\s*food|배민|쿠팡\s*이츠|요기요)/i.test(q) && !/(배달비|배달료|얼마|몇\s*분|언제\s*오|환불|취소|후기|리뷰|how\s*much|how\s*long)/i.test(q)) return { kind: "delivery", q: q };
@@ -1007,6 +1040,7 @@
       if (!n2) { var bs = bookFind(q); if (bs.e && bs.e.tel) n2 = bs.e.tel; else if (bs.name) return { u: "", w: "문자", need: { kind: "sms", name: bs.name, q: q } }; }
       return { u: "sms:" + n2 + (body ? "?body=" + E(body) : ""), w: "💬 문자" }; }
     if (k === "taxi") return taxi(r.query || taxiDest(q), c, q);
+    if (k === "train" && r.bus) return bus(q, c, r.where);   /* v850 */
     if (k === "train" && r.transit) return transit(q, c, r.where);   /* v841 */
     if (k === "train") return train(q, c, q);
     if (k === "flight") return flight(q, c, q);
