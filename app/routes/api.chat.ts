@@ -17,6 +17,7 @@ import { StreamRecoveryManager } from '~/lib/.server/llm/stream-recovery';
 import { autoSearchQuery, braveSearch, formatBraveResults } from '~/lib/.server/brave'; // coverfo Brave 자동 검색
 import { chatGate, chatGateDone, chatGateUndoer, forceDiscussModel } from '~/lib/engine/chat-gate'; // coverfo 로그인·무료 횟수·크레딧 (서버 확인)
 import { addHereNote } from '~/lib/engine/here-note'; // coverfo v857 📍 지금 있는 나라
+import { cfAnswerRun, cfWeatherReply } from '~/lib/engine/cf-answer'; // coverfo v858 💬 짧은 답 · 🌤 날씨 바로 답
 import { cfStepRun } from '~/lib/.server/cfstep'; // coverfo v674 🪜 chat 단계 모드 (자료 먼저 모으고 AI 는 한 번)
 
 export async function action(args: ActionFunctionArgs) {
@@ -70,6 +71,15 @@ async function chatAction({ context, request }: ActionFunctionArgs) {
       };
       maxLLMSteps: number;
     }>();
+
+  /* v858 🌤 날씨만 묻는 말은 기상청 자료로 바로 답한다 (AI·검색 없음 → 요금 문지기보다 먼저 · 크레딧 0) */
+  if (chatMode === 'discuss') {
+    const wx = await cfWeatherReply({ env: (context.cloudflare?.env || {}) as any, request, messages: messages as any[] });
+
+    if (wx) {
+      return wx;
+    }
+  }
 
   /*
    * coverfo 요금 문지기 (2026-10-10, v210 글 답변 1회 0.2 = 1크레딧에 5회): 로그인 · 크레딧(앱 생성 8)을 서버가 직접 확인합니다.
@@ -150,6 +160,29 @@ async function chatAction({ context, request }: ActionFunctionArgs) {
         let cfStepOn = false;
 
         if (chatMode === 'discuss') {
+          const say = (label: string, message: string, done: boolean) =>
+            dataStream.writeData({
+              type: 'progress',
+              label,
+              status: done ? 'complete' : 'in-progress',
+              order: progressCounter++,
+              message,
+            } satisfies ProgressAnnotation);
+
+          /* v858 💬 여행 코스·비서 일이 아니면 짧은 답 (Brave 본문 검색 1번) — 맡았으면 단계 모드·옛 자동 검색을 건너뜀 */
+          try {
+            cfStepOn = await cfAnswerRun({
+              env: (context.cloudflare?.env || {}) as any,
+              messages: processedMessages as any[],
+              progress: say,
+              annotate: (a: any) => dataStream.writeMessageAnnotation(a),
+            });
+          } catch (e: any) {
+            logger.warn('cf answer skipped: ' + String(e?.message || e));
+          }
+        }
+
+        if (chatMode === 'discuss' && !cfStepOn) {
           try {
             const run = await cfStepRun({
               env: (context.cloudflare?.env || {}) as any,

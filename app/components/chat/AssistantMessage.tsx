@@ -17,6 +17,7 @@ import type {
 } from '@ai-sdk/ui-utils';
 import { ToolInvocations } from './ToolInvocations';
 import { CfStepCard, splitCfStep } from './CfStepCard'; // coverfo v674 🪜 단계 모드 카드
+import { CfAnswerCard, splitCfAsk } from './CfAnswerCard'; // coverfo v858 💬 짧은 답 (날씨 · 이어 묻기 · 출처 접기)
 import type { ToolCallAnnotation } from '~/types/context';
 
 interface AssistantMessageProps {
@@ -100,7 +101,9 @@ export const AssistantMessage = memo(
 
     /* coverfo v674 🪜 단계 모드: 서버가 붙인 'cfstep' 자료가 있으면 ```cfstep 코스 블록은 글에서 빼고 카드로 그림 */
     const cfStep: any = filteredAnnotations.find((annotation: any) => annotation.type === 'cfstep');
-    const shownContent = cfStep ? splitCfStep(content).body : content;
+    const cfAns: any = filteredAnnotations.find((annotation: any) => annotation.type === 'cfanswer');
+    const cfAsk = splitCfAsk(cfStep ? splitCfStep(content).body : content);
+    const shownContent = cfAsk.body;
 
     const toolInvocations = parts?.filter((part) => part.type === 'tool-invocation');
     const toolCallAnnotations = filteredAnnotations.filter(
@@ -185,6 +188,7 @@ export const AssistantMessage = memo(
         {cfStep && (
           <CfStepCard data={cfStep} content={content} messageId={messageId} append={append} model={model} provider={provider} />
         )}
+        {(cfAns || cfAsk.ask) && <CfAnswerCard data={cfAns} ask={cfAsk.ask} append={append} model={model} provider={provider} />}
         {toolInvocations && toolInvocations.length > 0 && (
           <ToolInvocations
             toolInvocations={toolInvocations}

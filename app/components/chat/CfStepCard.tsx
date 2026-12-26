@@ -676,8 +676,8 @@ export function CfStepCard(props: {
       )}
 
       {data.kind !== 'trip' && data.web && data.web.length > 0 && (
-        <>
-          <div style={S.h}>🔍 찾은 자료 (웹 검색)</div>
+        <details style={{ marginTop: 12 }}>
+          <summary style={{ ...S.muted, cursor: 'pointer', padding: '6px 0' }}>🔍 출처 {Math.min(6, data.web.length)}개 보기</summary>
           {data.web.slice(0, 6).map((w: any, i: number) => (
             <div key={i} style={{ fontSize: 14.5 }}>
               [{i + 1}]{' '}
@@ -687,7 +687,7 @@ export function CfStepCard(props: {
               <span style={S.muted}>{hostOf(w.u)}</span>
             </div>
           ))}
-        </>
+        </details>
       )}
 
       {data.page && (

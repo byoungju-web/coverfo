@@ -71,6 +71,7 @@
   function busAsk(text){ try{ var k=window.cfQuick&&window.cfQuick.classify(String(text||"")); if(!k||!k.bus) return false; var b=window.cfQuick.build(k,window.cfQuick.country()); return !!(b&&b.u); }catch(e){ return false; } }
   window.cfStepWant=function(text){
     if(window.cfSosPick&&window.cfSosPick(text)) return false;   /* v856 🆘 */
+    if(wxWant(text)) return false;   /* v858 🌤 */
     var t=String(text||"").replace(/포도야[,，]?\s*/g,"").trim(); if(t.length<4) return false;
     if(busAsk(t)) return false;
     if(EXPLAIN.test(t)) return false;
@@ -166,9 +167,19 @@
   var SOS_NOT=/(노래|영상|게임|그림|이미지|만들|그려|장난감|뜻|역사|소설|꿈|통계|뉴스|채용|시험|되는\s*법|되려면)/;
   function sosPick(text){ var t=String(text||""); if(!t||t.length>60||SOS_NOT.test(t)) return ""; for(var i=0;i<SOS.length;i++) if(SOS[i][1].test(t)) return SOS[i][0]; return ""; }
   window.cfSosPick=sosPick;
+  /* v858 🌤 글로 쓴 "서울 날씨 알려줘"도 말로 할 때와 같은 날씨 창(기상청 · 에어코리아 · 홈 cf-tour)으로 바로 — 크레딧 0
+     · 날씨만 묻는 말일 때만. 3일 넘는 날짜 · 옷 · 여행 · 외국 도시 · 폰이 한국 밖이면 지금 흐름 그대로 */
+  var WX_ASK=/(날씨|기온|일기\s*예보|미세\s*먼지|초미세|우산\s*(챙|필요|가져)|(비|눈)\s*(가|이)?\s*(와|올까|오나|오니|올래|온대))/;
+  var WX_NOT=/(여행|코스|옷|입|노래|음악|영화|갈\s*만|가볼|맛집|데이트|캠핑|이유|왜|원리|뜻|영어로|번역|작년|지난|어제|역사|기후|평균|알림|매일|깨워|뉴스|기사|써\s*줘|만들|그려|앱|비교|다음\s*주|이번\s*주|주간|주말|한\s*달|다음\s*달|\d+\s*월|일주일|열흘|글피|체온|노트북|제습기|청정기|마스크\s*추천)/;
+  var WX_FAR=/(도쿄|동경|오사카|후쿠오카|삿포로|오키나와|교토|나고야|일본|중국|베이징|상하이|홍콩|마카오|대만|타이베이|방콕|태국|푸켓|치앙마이|베트남|하노이|다낭|호치민|나트랑|냐짱|필리핀|마닐라|세부|보라카이|싱가포르|말레이시아|쿠알라|발리|자카르타|인도|몽골|울란바토르|괌|사이판|하와이|미국|뉴욕|엘에이|로스앤젤레스|샌프란시스코|라스베이거스|시애틀|캐나다|밴쿠버|토론토|영국|런던|프랑스|파리|독일|베를린|이탈리아|로마|스페인|바르셀로나|마드리드|유럽|튀르키예|터키|이스탄불|두바이|호주|시드니|멜버른|뉴질랜드|세계|해외)/;
+  function wxWant(text){
+    var t=String(text||"").trim(); if(t.length<2||t.length>40||!WX_ASK.test(t)||WX_NOT.test(t)||WX_FAR.test(t)||abroad()) return false;
+    try{ var T=window.cfTour, p=T&&T.ask&&T.parse&&T.parse(t); return !!(p&&p.kind==="wx"); }catch(e){ return false; }
+  }
   window.cfPaHome=function(text){
     var so=sosPick(text);
     if(so){ toast("🆘 긴급번호 열어요"); setTimeout(function(){ open("/world/help/?sos="+so); },50); return true; }
+    if(wxWant(text)){ try{ if(window.cfTour.ask(String(text))) return true; }catch(e){} }
     var na=nearAsk(text);
     if(na&&window.cfTour&&window.cfTour.hub){ toast("📍 내주변 열어요"); setTimeout(function(){ window.cfTour.hub(na.k); },250); return true; }
     var wr=worldPick(text);
