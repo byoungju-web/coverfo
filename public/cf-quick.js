@@ -33,6 +33,15 @@
   function setCountry(c) { try { if (!c || c === "AUTO") localStorage.removeItem("cf_country"); else localStorage.setItem("cf_country", String(c).toUpperCase()); } catch (e) {} }
   function isIOS() { return /iPhone|iPad|iPod/i.test(navigator.userAgent); }
   function isAndroid() { return /Android/i.test(navigator.userAgent); }
+  /* v845: 홈의 다른 단추에 카카오T 앱 주소(비공개)가 남아 있어도, 누르는 순간 공식 스토어 주소로 바꿔 연다 */
+  try {
+    document.addEventListener("click", function (e) {
+      var l = e.target && e.target.closest && e.target.closest('a[href^="intent:"],a[href^="kakaot:"]');
+      if (!l || !/scheme=kakaot|^kakaot:/i.test(l.getAttribute("href") || "")) return;
+      l.setAttribute("href", isIOS() ? "https://apps.apple.com/kr/app/id981110422" : "https://play.google.com/store/apps/details?id=com.kakao.taxi");
+      l.setAttribute("target", "_blank"); l.setAttribute("rel", "noopener");
+    }, true);
+  } catch (e) {}
 
   /* ── 검색어 정리 (포도톡 그대로 + 영어) ── */
   function clean(q) {
@@ -202,7 +211,7 @@
     if (pk) return { u: "", w: "택시", none: pk + " 같은 개인정보가 들어 있어 열지 않았어요. 도착지(장소 이름)만 적어 주세요. 출발지·연락처는 택시 앱에서 직접 입력해 주세요. (coverfo는 개인정보를 저장하지 않습니다)" };
     dest = String(dest || "").replace(/^\s*(to|for)\s+/i, "").trim();   /* "taxi to Tokyo Tower" → "Tokyo Tower" */
     var res;
-    if (c === "KR") { res = isIOS() ? { u: "https://apps.apple.com/kr/app/id981110422", w: "🚕 카카오T (앱스토어)", note: "아이폰은 카카오T 공개 링크가 없어 앱 설치/열기 화면으로 갑니다." } : { u: "intent://launch#Intent;scheme=kakaot;package=com.kakao.taxi;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.kakao.taxi;end", w: "🚕 카카오T" }; /* v23: 휴대폰이면 택시 화면 없이 카카오T 앱을 바로 연다(자동화 열기). 카카오T 는 도착지를 채우는 공개 링크가 없어 앱의 "어디로 갈까요?"에서 입력. PC 는 앱이 없으므로 화면을 보여 준다 */ if (isAndroid() || isIOS()) { if (dest) res.note = "앱의 '어디로 갈까요?'에 도착지(" + dest + ")를 입력해 주세요"; return res; } res.taxi = { dest: dest, c: c }; return res; }
+    if (c === "KR") { res = isIOS() ? { u: "https://apps.apple.com/kr/app/id981110422", w: "🚕 카카오T (앱스토어)", note: "아이폰은 카카오T 공개 링크가 없어 앱 설치/열기 화면으로 갑니다." } : { u: "https://play.google.com/store/apps/details?id=com.kakao.taxi", w: isAndroid() ? "🚕 카카오T (구글 플레이)" : "🚕 카카오T" }; /* v845: 카카오가 공개한 카카오T 여는 주소를 찾지 못해, 앱 바로 열기 대신 공식 스토어 화면을 연다(아이폰과 같게) */ /* 휴대폰이면 택시 화면 없이 카카오T 스토어 화면을 바로 연다. 카카오T 는 도착지를 채우는 공개 링크가 없어 앱의 "어디로 갈까요?"에서 입력. PC 는 앱이 없으므로 화면을 보여 준다 */ if (isAndroid() || isIOS()) { res.note = "스토어에서 '열기'를 누른 뒤 " + (dest ? "앱의 '어디로 갈까요?'에 도착지(" + dest + ")를 입력해 주세요" : "앱에서 도착지를 입력해 주세요"); return res; } res.taxi = { dest: dest, c: c }; return res; }
     if (UBER[c]) {
       /* Uber 공식 유니버설 링크 (목적지만 채워짐 · 호출 확인은 본인이) */
       var u = "https://m.uber.com/ul/?action=setPickup&pickup=my_location" + (dest ? "&dropoff[formatted_address]=" + E(dest) : "");

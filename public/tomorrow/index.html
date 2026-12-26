@@ -91,13 +91,13 @@ a:focus-visible,button:focus-visible{outline:3px solid #6D28D9;outline-offset:2p
     [/^(내일 정리|내일 준비)$/,"내일 것 미리 챙겨 두는 시간이야"],[/^(퇴근|하교|자율 종료)$/,"그날 일은 여기까지 · 수고했어"],[/^(마감|마감 정리|마무리)$/,"남은 일 정리하는 시간이야"],
     [/^재료·장보기 확인$/,"오픈 전에 빠진 재료 없는지 볼 시간이야"],[/^오픈 준비$/,"문 열기 15분 전이야 · 준비 시작"],[/^재고·주문 확인$/,"손님 적을 때 재고 확인해 둬"],
     [/^정산·매출 확인$/,"매출 정리할 시간이야"],[/^아침 먹기$/,"든든하게 먹고 나가"],[/^저녁 먹기$/,"저녁 먹고 쉬어 가"],[/^수업 준비$/,"접속 10분 전에 알려 줄게"],
-    [/나만의 시간$|^하루 정리$/,"하루 마무리하고 쉬는 시간이야"],[/택시/,"버튼 한 번이면 카카오T가 열려"],[/정하기$/,"투표 만들어서 같이 고르면 돼"],[/전화$/,"시간 되면 알려 줄게 · 바로 걸 수 있어"],[/^(회의|약속)$/,"늦지 않게 시간 맞춰 알려 줄게"]];
+    [/나만의 시간$|^하루 정리$/,"하루 마무리하고 쉬는 시간이야"],[/택시/,"버튼을 누르고 스토어에서 '열기'를 누르면 돼"],[/정하기$/,"투표 만들어서 같이 고르면 돼"],[/전화$/,"시간 되면 알려 줄게 · 바로 걸 수 있어"],[/^(회의|약속)$/,"늦지 않게 시간 맞춰 알려 줄게"]];
   function desc(x){ if(x.title==="저녁 약속"&&x.time){ var p=x.time.split(":"), m=((+p[0])*60+(+p[1])-30+1440)%1440; return x.time+" 약속 · "+p2(Math.floor(m/60))+":"+p2(m%60)+"엔 출발하면 돼"; }
     for(var i=0;i<DESC.length;i++) if(DESC[i][0].test(x.title||"")) return DESC[i][1]; return "시간 되면 알려 줄게"; }
   /* 단추 1개 */
   function btn(x,i){
     var t=x.title||"";
-    if(x.kind==="taxi") return '<a class="go" href="intent://launch#Intent;scheme=kakaot;package=com.kakao.taxi;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.kakao.taxi;end">카카오T 열기</a>';
+    if(x.kind==="taxi") return '<a class="go" href="'+(/iPhone|iPad|iPod/i.test(navigator.userAgent)?"https://apps.apple.com/kr/app/id981110422":"https://play.google.com/store/apps/details?id=com.kakao.taxi")+'" target="_blank" rel="noopener">카카오T 열기</a>';
     if(x.kind==="call") return '<a class="go" href="tel:'+esc(x.tel||"")+'">전화 걸기</a>';
     if(t==="기상") return '<a class="go" href="https://m.search.naver.com/search.naver?query='+encodeURIComponent("내일 날씨")+'" target="_blank" rel="noopener">날씨 자세히</a>';
     if(x.act==="commute"||/^(출근길|등교길|가게 가는 길)$/.test(t)) return '<a class="go" href="https://map.kakao.com/" target="_blank" rel="noopener">길·교통</a>';

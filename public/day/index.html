@@ -218,7 +218,7 @@ button{cursor:pointer}
       <div><b>📝 오늘 일정 이해</b>"10시 회의, 9시 30분 택시, 커피" 한 문장을 읽어요</div><i>↓</i>
       <div><b>🗺 계획 세우기</b>기억으로 빈칸을 채워 시간표로 (모르는 것만 한 번 물어봐요)</div><i>↓</i>
       <div class="pay"><b>✋ 유저 확인 (돈 나갈 때만)</b>택시·커피·선물처럼 돈이 나가면 반드시 확인</div><i>↓</i>
-      <div><b>🚀 실행</b>시간 맞춰 알림 → 버튼 한 번에 카카오T·지도·쇼핑 앱 열기 (결제는 그 앱에서 내가)</div><i>↓</i>
+      <div><b>🚀 실행</b>시간 맞춰 알림 → 버튼으로 카카오T(스토어)·지도·쇼핑 앱 열기 (결제는 그 앱에서 내가)</div><i>↓</i>
       <div><b>📊 결과 보고 + 기억 업데이트</b>쓴 돈 정리 · 새로 알게 된 것은 "기억할까?"로 물어보고 저장</div>
     </div>
   </div>
@@ -398,16 +398,16 @@ function confirmRun(){
 function stepAt(x){ if(!x.time) return 0; var p=x.time.split(":"), d=new Date(st.run.at); d.setHours(+p[0],+p[1],0,0); if(st.run.day) d.setDate(d.getDate()+st.run.day); else if(d.getTime()<st.run.at-6*3600e3) d.setDate(d.getDate()+1); return d.getTime(); }
 function copy(t){ try{ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(t); return; } }catch(e){} try{ var a=document.createElement("textarea"); a.value=t; document.body.appendChild(a); a.select(); document.execCommand("copy"); a.remove(); }catch(e){} }
 var isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent);
-function taxiUrl(){ return isIOS?"https://apps.apple.com/kr/app/id981110422":"intent://launch#Intent;scheme=kakaot;package=com.kakao.taxi;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.kakao.taxi;end"; }
+function taxiUrl(){ return isIOS?"https://apps.apple.com/kr/app/id981110422":"https://play.google.com/store/apps/details?id=com.kakao.taxi"; }
 function mapUrl(q){ return "https://map.kakao.com/link/search/"+encodeURIComponent(q); }
 function actHtml(x,i){
   if(x.st==="done"||x.st==="skip") return "";
   var a="";
   /* v506 단계마다 대신 해 주는 일 (30초 하루 시간표) */
-  if(x.act==="commute") a+='<a class="go" data-act="wx" data-i="'+i+'" href="https://m.search.naver.com/search.naver?query='+encodeURIComponent("날씨")+'" target="_blank" rel="noopener">🌤 날씨</a><a class="go" data-act="road" data-i="'+i+'" href="https://map.kakao.com/" target="_blank" rel="noopener">🚦 길·교통</a><a class="go" data-act="cab" data-i="'+i+'" href="'+taxiUrl()+'" target="_top">🚕 택시</a>';
+  if(x.act==="commute") a+='<a class="go" data-act="wx" data-i="'+i+'" href="https://m.search.naver.com/search.naver?query='+encodeURIComponent("날씨")+'" target="_blank" rel="noopener">🌤 날씨</a><a class="go" data-act="road" data-i="'+i+'" href="https://map.kakao.com/" target="_blank" rel="noopener">🚦 길·교통</a><a class="go" data-act="cab" data-i="'+i+'" href="'+taxiUrl()+'" target="'+(isIOS?"_top":"_blank")+'" rel="noopener">🚕 택시</a>';
   if(x.act==="lunch") a+='<a class="go" data-act="dec" data-i="'+i+'" href="/?dec=lunch" target="_top">👥 같이 정하기 투표</a>';
   if(x.act==="dinner") a+='<button class="go" data-act="share" data-i="'+i+'">💬 친구에게 시간 보내기</button>';
-  if(x.kind==="taxi") a+='<a class="go" data-act="taxi" data-i="'+i+'" href="'+taxiUrl()+'" target="_top">🚕 카카오T 열기</a>';
+  if(x.kind==="taxi") a+='<a class="go" data-act="taxi" data-i="'+i+'" href="'+taxiUrl()+'" target="'+(isIOS?"_top":"_blank")+'" rel="noopener">🚕 카카오T 열기</a>';
   else if(x.kind==="coffee") a+='<a class="go" data-act="map" data-i="'+i+'" href="'+mapUrl((x.place||"")+" 카페")+'" target="_blank" rel="noopener">☕ 근처 카페 찾기</a>';
   else if(x.kind==="food") a+='<a class="go" data-act="map" data-i="'+i+'" href="'+mapUrl((x.place||"")+" "+(x.item||"맛집"))+'" target="_blank" rel="noopener">🍽 근처 가게 찾기</a>';
   else if(x.kind==="gift") a+='<button class="go" data-act="gift" data-i="'+i+'">🎁 주문할까?</button>';
@@ -437,7 +437,7 @@ function drawRun(){
 $("runList").addEventListener("click",function(e){
   var b=e.target.closest("[data-act]"); if(!b) return;
   var r=st.run, i=+b.getAttribute("data-i"), x=r.steps[i], act=b.getAttribute("data-act");
-  if(act==="taxi"){ copy(x.place||""); toast("도착지를 복사했어요 — 카카오T에서 확인하고 호출해 주세요"); return; }
+  if(act==="taxi"){ copy(x.place||""); toast("도착지를 복사했어요 — 스토어에서 '열기'를 누르고 카카오T에서 호출해 주세요"); return; }
   if(act==="map"){ if(x.item) copy(x.item); toast(x.item?"'"+x.item+"' 을(를) 복사했어요":"지도를 열었어요"); return; }
   if(act==="gift"){ e.preventDefault(); giftAsk(i); return; }
   if(act==="share"){ e.preventDefault(); shareTime(x); return; }
