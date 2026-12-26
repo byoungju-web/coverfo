@@ -384,12 +384,32 @@
   var BUS_KO = /버스(?!커|킹)/, BUS_KO_DO = /(예매|예약|끊어|끊을|끊자|(버스|승차)\s*(표|권|티켓)|티켓)/;
   var BUS_EN = /\b(bus|coach|express\s*bus|intercity\s*bus)\s+(tickets?|reservations?|booking)\b|\btickets?\s+(for|on)\s+(a\s+|the\s+)?(bus|coach)\b|\b(book|reserve)\s+(me\s+)?(a\s+|an\s+|the\s+)?((express|intercity|airport|night)\s+)?(bus|coach)\b/i;
   var BUS_NOT = /(콘서트|공연|뮤지컬|영화|호텔|숙소|펜션|모텔|리조트|맛집|식당|카페|항공|비행기|기차|열차|ktx|srt|택시|렌터카|렌트카|투어|관광\s*버스|전세|대절|대여|임대|통근|통학|버스\s*(카드|정류장|정류소|기사|요금|노선도|게임)|취소|환불|변경|분실|후기|사고|파업|보고서|메일|문자|\b(hotels?|flights?|train|taxi|tours?|charter|rent(al)?|bus\s*(stop|driver|pass|card|fare)|refund|cancel(l?ed|lation)?|reviews?)\b)/i;
-  function isBus(q) { q = String(q || ""); return !BUS_NOT.test(q) && ((BUS_KO.test(q) && BUS_KO_DO.test(q)) || BUS_EN.test(q)); }
+  /* v851: "고속버스 알아봐 줘 · 시간표 · 자리 있어 · 서울에서 부산 고속버스" 도 공식 화면으로 (전에는 '예매·예약·표' 만 알아들어 단계 비서로 넘어갔다)
+     · 고속·시외·공항·우등·프리미엄·직행·리무진 버스만. 그냥 "버스" 는 시내버스일 수 있어 날짜와 출발·도착지가 다 있을 때만 */
+  var BUS_BIG = /(고속|시외|공항|우등|프리미엄|직행|리무진)\s*버스(?!\s*(터미널|정류장|정류소|커|킹))/;
+  var BUS_ASK = /(알아\s*봐|알아\s*보|찾아|검색|조회|보여|확인|시간표|배차|첫\s*차|막\s*차|좌석|자리|남(았|은)|있(어|나|을까|는지)|알려|몇\s*시|요금|얼마|타고\s*(갈|가)|타려|열어)/;
+  var BUS_TRIP = /(코스|일정|동선|여행\s*계획|준비물|역사(?!\s*에서)|이유|왜\s|사고|뉴스|기사|파업|창업|회사|노선도|후기|추천|비교|환불|취소|분실|두고\s*(왔|내렸)|수하물|짐\s)/;
+  function isBus(q) {
+    q = String(q || ""); if (BUS_EN.test(q)) return !BUS_NOT.test(q);
+    if (!BUS_KO.test(q)) return false;
+    if (BUS_NOT.test(BUS_BIG.test(q) ? q.replace(/버스\s*요금/g, "버스") : q)) return false;
+    if (BUS_KO_DO.test(q)) return true;
+    if (BUS_TRIP.test(q)) return false;
+    var big = BUS_BIG.test(q), wh = busWhere(q);
+    if (big) return BUS_ASK.test(q) || !!(wh.from && wh.to) || /^\s*\S*\s*버스\s*[.!?]*\s*$/.test(q);
+    return BUS_ASK.test(q) && !!(wh.from && wh.to) && /(오늘|내일|모레|주말|\d{1,2}\s*월|\d{1,2}\s*일)/.test(q);
+  }
+  /* 말한 날짜·시각을 그대로 보여 준다 (주소에 채우는 공개 방법은 없음) */
+  function busWhen(q) {
+    var m = String(q || "").match(/(오늘|내일|모레|글피|\d{1,2}\s*월\s*\d{1,2}\s*일|(^|\s)\d{1,2}\s*일(?=\s|$))/), t = String(q || "").match(/((오전|오후|아침|저녁|밤|새벽)\s*)?\d{1,2}\s*시(\s*반|\s*\d{1,2}\s*분)?/);
+    return [m ? m[0].trim() : "", t ? t[0].trim() : ""].filter(Boolean).join(" ");
+  }
   /* 영어 "ticket" 은 독일어 기차 낱말이기도 해서 공연·배·버스표까지 기차로 열렸다 → 기차가 아닌 표면 기차로 보지 않는다 */
   var TICKET_OTHER = /\b(bus(es)?|coach|ferry|ferries|boat|ship|cruise|concerts?|movies?|cinema|theat(er|re)|musical|museum|zoo|aquarium|festival|shows?|events?|games?|match(es)?|football|soccer|baseball|basketball|theme\s*park|amusement\s*park|disney(land)?|lottery|parking|speeding)\b/i;
   function notTrainTicket(q) { return /\btickets?\b/i.test(q) && TICKET_OTHER.test(q) && !/\b(train|rail(way)?|amtrak|eurostar|shinkansen|zug|bahn|ice|fahrkarte)\b/i.test(q); }
   function busWhere(q) {
-    var t = String(q || "").replace(/(고속|시외|공항|직행|심야|우등|프리미엄|리무진)?\s*버스\s*(표|티켓|승차권)?/g, " ").replace(/(티켓|승차권)/g, " ").replace(/\b(express|intercity|airport|night)?\s*(bus|coach)(es)?\b/gi, " ").replace(/\b(reservations?|reserve)\b/gi, " ").replace(/\s+/g, " ").trim();
+    var t = String(q || "").replace(/(고속|시외|공항|직행|심야|우등|프리미엄|리무진)?\s*버스\s*(표|티켓|승차권)?/g, " ").replace(/(티켓|승차권)/g, " ").replace(/\b(express|intercity|airport|night)?\s*(bus|coach)(es)?\b/gi, " ").replace(/\b(reservations?|reserve)\b/gi, " ")
+      .replace(/((오전|오후|아침|저녁|밤|새벽)\s*)?\d{1,2}\s*시(\s*반|\s*\d{1,2}\s*분)?(에|쯤|경|출발)?(?=\s|$)/g, " ").replace(/(알아\s*봐|알아\s*보|찾아\s*봐?|검색|조회|보여|확인|시간표|배차|첫\s*차|막\s*차|좌석|자리|남(았|은)\S*|있(어|나|을까|는지)\S*|몇\s*시\S*|요금|얼마\S*|열어|주세요|싶어요?)/g, " ").replace(/\s+/g, " ").trim();
     var rt = trainRoute(t); return { from: trainDest(rt.from), to: trainDest(rt.to) };
   }
   function bus(q, c, wh) {
@@ -398,7 +418,7 @@
     if (pk) return { u: "", w: "버스", none: pk + " 같은 개인정보가 들어 있어 열지 않았어요. 출발지·도착지만 적어 주세요. 이름·연락처·결제 정보는 예매 화면에서 직접 입력해 주세요. (coverfo는 개인정보를 저장하지 않습니다)" };
     wh = wh || busWhere(q);
     if (c !== "KR") return { u: "https://www.google.com/maps/dir/?api=1" + (wh.from ? "&origin=" + E(wh.from) : "") + "&destination=" + E(wh.to) + "&travelmode=transit", w: "🚌 Google Maps 대중교통", note: "이 나라의 버스 예매 연결은 아직 준비 중이라 대중교통 길찾기를 열어요." };
-    var pickIt = (wh.from && wh.to ? "출발지(" + wh.from + ")와 도착지(" + wh.to + "), 날짜" : "출발지·도착지·날짜") + "는 열린 화면에서 직접 골라 주세요.";
+    var when = busWhen(q), pickIt = (wh.from && wh.to ? "출발지(" + wh.from + ")와 도착지(" + wh.to + "), 날짜" : "출발지·도착지·날짜") + (when ? "(" + when + ")" : "") + "는 열린 화면에서 직접 골라 주세요.";
     if (/(시외|직행)/.test(q) || /\bintercity\b/i.test(q)) return { u: "https://txbus.t-money.co.kr/", w: "🚌 시외버스 예매 (티머니)", note: pickIt + " 찾는 노선이 없으면 버스타고(bustago.or.kr)에 있을 수 있어요." };
     if (/(고속|우등|프리미엄)/.test(q) || /\bexpress\b/i.test(q)) return { u: "https://www.kobus.co.kr/", w: "🚌 고속버스 예매 (코버스)", note: pickIt + " 찾는 노선이 없으면 시외버스일 수 있어요 — '시외버스 예매'라고 말해 주세요." };
     if (isIOS() || isAndroid()) return { u: isIOS() ? "https://apps.apple.com/kr/app/id1483433931" : GS("티머니GO"), w: "🚌 티머니GO", note: "고속·시외·공항버스를 함께 예매하는 앱이에요. 스토어에서 '열기'를 눌러 주세요. " + pickIt };

@@ -67,8 +67,11 @@
      뜻·의미·왜·이유·설명·원리·역사 같은 "설명해 달라"는 말과 인사·글쓰기·번역·코드는 지금처럼 채팅 */
   var RESEARCH=/(알아\s*봐|알아\s*보|알아\s*내|찾아\s*봐|찾아\s*줘|찾아\s*주|검색|서치|조사|비교\s*해|비교\s*좀|비교\s*분석|확인\s*해\s*줘|확인\s*좀|체크\s*해|살펴\s*봐|뒤져|모아\s*줘|추려|골라\s*줘|추천\s*해|추천\s*좀|정보\s*(알려|좀|찾|모아)|(방법|조건|절차|서류|자격|요금|가격|일정|순서|후기|리뷰)\s*(좀\s*)?(알려|정리))/;
   var EXPLAIN=/(뜻이|뜻\s*(알려|뭐|좀)|의미|역사|이유|왜\s|^왜|설명\s*해|원리|궁금|이란\s|이란\?|란\s*뭐)/;
+  /* v851 🚌 버스 예매·조회("서울에서 부산 고속버스 알아봐 줘")는 단계 비서가 아니라 빠른 실행(cf-quick.js)이 공식 예매 화면을 연다 */
+  function busAsk(text){ try{ var k=window.cfQuick&&window.cfQuick.classify(String(text||"")); if(!k||!k.bus) return false; var b=window.cfQuick.build(k,window.cfQuick.country()); return !!(b&&b.u); }catch(e){ return false; } }
   window.cfStepWant=function(text){
     var t=String(text||"").replace(/포도야[,，]?\s*/g,"").trim(); if(t.length<4) return false;
+    if(busAsk(t)) return false;
     if(EXPLAIN.test(t)) return false;
     if(RESEARCH.test(t)) return true;
     if(CHATY.test(t)) return false;
@@ -158,6 +161,7 @@
     var wr=worldPick(text);
     if(wr){ toast("🌍 "+wr[0]+" 열어요"); setTimeout(function(){ open(wr[1]); },250); return true; }
     if(window.cfItinWant(text)) return window.cfStepOpen(text);
+    if(busAsk(text)) return false;   /* v851 → 빠른 실행으로 */
     var r=pick(text); if(!r) return false;
     if(!PAGE_ONLY[r.p]) return window.cfStepOpen(text);   /* v674 비서 일 18개 + 웨이팅·티켓팅·반려동물 → chat 단계 모드 (실행은 카드의 단추로 비서 화면) */
     toast("🤖 "+r.n+" 비서가 시작해요 · 채팅으로 물으려면 💬");
