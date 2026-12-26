@@ -172,3 +172,9 @@
   var s = document.createElement("script"); s.id = "cf-sori-tidy"; s.async = true; s.src = "/cf-sori-tidy.js?v=859";
   (document.head || document.documentElement).appendChild(s);
 })();
+/* v861 입력칸 아래 '눌러 보는 예시' 한 줄(cf-try.js) 불러오기 */
+(function () {
+  if (window.cfTry || document.getElementById("cf-try-js")) return;
+  var s = document.createElement("script"); s.id = "cf-try-js"; s.async = true; s.src = "/cf-try.js?v=861";
+  (document.head || document.documentElement).appendChild(s);
+})();
