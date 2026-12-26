@@ -389,6 +389,45 @@
   var BUS_BIG = /(고속|시외|공항|우등|프리미엄|직행|리무진)\s*버스(?!\s*(터미널|정류장|정류소|커|킹))/;
   var BUS_ASK = /(알아\s*봐|알아\s*보|찾아|검색|조회|보여|확인|시간표|배차|첫\s*차|막\s*차|좌석|자리|남(았|은)|있(어|나|을까|는지)|알려|몇\s*시|요금|얼마|타고\s*(갈|가)|타려|열어)/;
   var BUS_TRIP = /(코스|일정|동선|여행\s*계획|준비물|역사(?!\s*에서)|이유|왜\s|사고|뉴스|기사|파업|창업|회사|노선도|후기|추천|비교|환불|취소|분실|두고\s*(왔|내렸)|수하물|짐\s)/;
+  /* 🚌 v852 해외 22개국 버스 예매 — 공식 예매 화면을 여는 것까지만 (요금·시간표를 가져오거나 예매를 대신하지 않음)
+     [주소, 이름, 한 줄 안내] · 버스 회사 공식 사이트 또는 여러 회사 표를 파는 redBus 의 그 나라 사이트 (2026-12-26 주소 확인) */
+  var BUS_AB = {
+    US: ["https://www.greyhound.com/", "Greyhound", "그레이하운드와 FlixBus 노선을 함께 예매해요."],
+    CA: ["https://www.flixbus.ca/", "FlixBus", "캐나다와 미국을 오가는 노선이 있어요."],
+    MX: ["https://www.ado.com.mx/", "ADO", "멕시코시티와 남부·동남부(칸쿤·메리다·오악사카 쪽) 노선이 중심이에요. 북부·서부는 다른 회사 버스일 수 있어요."],
+    CL: ["https://www.flixbus.cl/", "FlixBus", ""],
+    PE: ["https://www.redbus.pe/", "redBus", "여러 버스 회사 표를 함께 파는 예매 사이트예요."],
+    CO: ["https://www.redbus.co/", "redBus", "여러 버스 회사 표를 함께 파는 예매 사이트예요."],
+    JP: ["https://willer-travel.com/ko/", "WILLER", "일본 고속버스·야간버스를 한국어 화면으로 예매해요."],
+    IN: ["https://www.redbus.in/", "redBus", "여러 버스 회사 표를 함께 파는 예매 사이트예요."],
+    MY: ["https://www.redbus.my/", "redBus", "여러 버스 회사 표를 함께 파는 예매 사이트예요."],
+    SG: ["https://www.redbus.sg/", "redBus", "싱가포르에서 말레이시아 등으로 가는 국제 버스예요. 시내버스는 예매 없이 타요."],
+    ID: ["https://www.redbus.id/", "redBus", "여러 버스 회사 표를 함께 파는 예매 사이트예요."],
+    KH: ["https://www.redbus.com.kh/", "redBus", "여러 버스 회사 표를 함께 파는 예매 사이트예요."],
+    PH: ["https://www.victoryliner.com/", "Victory Liner", "마닐라와 루손섬 북부(바기오 쪽) 노선이에요. 인터넷에서는 일부 편만 팔아요."],
+    PK: ["https://daewoo.com.pk/", "Daewoo Express", ""],
+    AU: ["https://transportnsw.info/regional-bookings/", "NSW TrainLink", "뉴사우스웨일스주(시드니)와 그 주변의 장거리 버스·기차예요. 다른 주는 다른 회사 버스일 수 있어요."],
+    NZ: ["https://www.intercity.co.nz/", "InterCity", ""],
+    ZA: ["https://www.intercape.co.za/", "Intercape", ""],
+    NA: ["https://www.intercape.co.za/", "Intercape", "나미비아 안과 남아공 등 이웃 나라로 가는 노선이에요."],
+    ZM: ["https://www.intercape.co.za/", "Intercape", "리빙스턴에서 나미비아 쪽으로 가는 국제 노선이에요. 잠비아 안에서만 다니는 버스는 여기에 없을 수 있어요."],
+    IL: ["https://www.egged.co.il/en/information-for-passengers/tickets-information", "Egged", "에일라트 등 좌석을 예약하는 노선 안내 화면이에요. 목록에 없는 노선은 여기서 예약할 수 없어요."],
+    AE: ["https://bus.rta.ae/opentickets.html", "RTA (두바이)", "두바이와 아부다비·알아인을 잇는 시외버스예요. 다른 구간은 여기에 없을 수 있어요."],
+    UA: ["https://www.flixbus.ua/", "FlixBus", "우크라이나 안과 이웃 나라로 가는 노선이에요. 운행이 자주 바뀔 수 있으니 출발 전에 꼭 다시 확인해 주세요."]
+  };
+  /* 그 나라 말로 쓴 버스표 (위 22개국에서만 본다 — 다른 나라는 전과 같음) */
+  var BUS_L = /((boletos?|pasajes?|billetes?|tiquetes?|reserv\w*)\s+(de|en|para)\s+(el\s+|un\s+)?((auto)?b[uú]s(es)?|cami[oó]n(es)?)(?![a-zà-ÿ])|\b(tiket|karcis)\s+(bus|bis|bas)\b|(高速|夜行|長距離)?バス(の)?.{0,8}(予約|チケット|切符|乗車券)|(巴士|大巴|长途车|長途車|客运|客運)\s*(票|车票|車票)|(预订|預訂|订|訂|买|買).{0,6}(巴士|大巴)|(квит|білет|билет)\S*\s+(на\s+)?автобус|автобус\S*\s+(квит|білет|билет)|כרטיס\S*\s+(ל)?אוטובוס|(تذكرة|تذاكر)\s+(ال)?(حافلة|حافلات|باص)|बस\s*(की\s*)?टिकट|بس\s*(کا|کی|کے)?\s*ٹکٹ|សំបុត្រ\s*(ឡានក្រុង|រថយន្តក្រុង))/i;
+  var BUS_L_NOT = /(hotel|concierto|avi[oó]n|vuelo|tren\b|kereta|pesawat|reembols|cancel|devoluci|refund|キャンセル|払い戻し|バスケ|バスツアー|観光バス|バスタオル|退票|取消|возврат|поверн|скасув)/i;
+  var BUS_EN2 = /\b(bus|coach)(es)?\s+(tickets?\s+)?from\s+\S.*\s+to\s+\S|\b(intercity|long[- ]distance|express|night|overnight)\s+(bus|coach)(es)?\b/i;
+  var BUS_EN2_NOT = /(\b(how\s+(long|far)|duration|driver|jobs?|crash|accident|news|history|station|terminal|stop)\b)/i;
+  var BUS_AIR = /공항\s*버스|\bairport\s+(bus|coach)/i;
+  function isBusAbroad(q, c) {   /* 22개국에서만 넓게 알아듣는다 */
+    if (!BUS_AB[c]) return false;
+    if (BUS_AIR.test(q) && c !== "JP") return false;   /* 공항버스는 장거리 버스 회사가 아닌 곳이 많다 → 전과 같게 */
+    if (isBus(q)) return true;
+    if (BUS_L.test(q)) return !BUS_L_NOT.test(q);
+    return BUS_EN2.test(q) && !BUS_EN2_NOT.test(q) && !BUS_NOT.test(q);
+  }
   function isBus(q) {
     q = String(q || ""); if (BUS_EN.test(q)) return !BUS_NOT.test(q);
     if (!BUS_KO.test(q)) return false;
@@ -408,7 +447,7 @@
   var TICKET_OTHER = /\b(bus(es)?|coach|ferry|ferries|boat|ship|cruise|concerts?|movies?|cinema|theat(er|re)|musical|museum|zoo|aquarium|festival|shows?|events?|games?|match(es)?|football|soccer|baseball|basketball|theme\s*park|amusement\s*park|disney(land)?|lottery|parking|speeding)\b/i;
   function notTrainTicket(q) { return /\btickets?\b/i.test(q) && TICKET_OTHER.test(q) && !/\b(train|rail(way)?|amtrak|eurostar|shinkansen|zug|bahn|ice|fahrkarte)\b/i.test(q); }
   function busWhere(q) {
-    var t = String(q || "").replace(/(고속|시외|공항|직행|심야|우등|프리미엄|리무진)?\s*버스\s*(표|티켓|승차권)?/g, " ").replace(/(티켓|승차권)/g, " ").replace(/\b(express|intercity|airport|night)?\s*(bus|coach)(es)?\b/gi, " ").replace(/\b(reservations?|reserve)\b/gi, " ")
+    var t = String(q || "").replace(/(고속|시외|공항|직행|심야|우등|프리미엄|리무진)?\s*버스\s*(표|티켓|승차권)?/g, " ").replace(/(티켓|승차권)/g, " ").replace(/\b(express|intercity|airport|night)?\s*(bus|coach)(es)?\b/gi, " ").replace(/\b(reservations?|reserve|an)\b/gi, " ")
       .replace(/((오전|오후|아침|저녁|밤|새벽)\s*)?\d{1,2}\s*시(\s*반|\s*\d{1,2}\s*분)?(에|쯤|경|출발)?(?=\s|$)/g, " ").replace(/(알아\s*봐|알아\s*보|찾아\s*봐?|검색|조회|보여|확인|시간표|배차|첫\s*차|막\s*차|좌석|자리|남(았|은)\S*|있(어|나|을까|는지)\S*|몇\s*시\S*|요금|얼마\S*|열어|주세요|싶어요?)/g, " ").replace(/\s+/g, " ").trim();
     var rt = trainRoute(t); return { from: trainDest(rt.from), to: trainDest(rt.to) };
   }
@@ -417,7 +456,11 @@
     var pk = piiKind(q, true);
     if (pk) return { u: "", w: "버스", none: pk + " 같은 개인정보가 들어 있어 열지 않았어요. 출발지·도착지만 적어 주세요. 이름·연락처·결제 정보는 예매 화면에서 직접 입력해 주세요. (coverfo는 개인정보를 저장하지 않습니다)" };
     wh = wh || busWhere(q);
-    if (c !== "KR") return { u: "https://www.google.com/maps/dir/?api=1" + (wh.from ? "&origin=" + E(wh.from) : "") + "&destination=" + E(wh.to) + "&travelmode=transit", w: "🚌 Google Maps 대중교통", note: "이 나라의 버스 예매 연결은 아직 준비 중이라 대중교통 길찾기를 열어요." };
+    if (BUS_AB[c] && (c === "JP" || !BUS_AIR.test(q))) {
+      var ab = BUS_AB[c], ko = KO.test(q), lt = /[a-z]/i.test(q) && !BUS_L.test(q), aw = busWhen(q);
+      return { u: ab[0], w: "🚌 " + ab[1] + " 버스 예매", note: (ab[2] ? ab[2] + " " : "") + ((ko || lt) && wh.from && wh.to ? "출발지(" + wh.from + ")와 도착지(" + wh.to + "), 날짜" : "출발지·도착지·날짜") + (aw ? "(" + aw + ")" : "") + "는 열린 화면에서 직접 골라 주세요. 찾는 노선이 없을 수 있어요 — 그때는 '버스로 ○○ 가는 길'이라고 말하면 지도로 찾아 드려요." };
+    }
+    if (c !== "KR") return { u: "https://www.google.com/maps/dir/?api=1" + (wh.from ? "&origin=" + E(wh.from) : "") + "&destination=" + E(wh.to) + "&travelmode=transit", w: "🚌 Google Maps 대중교통", note: BUS_AB[c] ? "공항버스는 예매 연결이 없어 대중교통 길찾기를 열어요." : "이 나라의 버스 예매 연결은 아직 준비 중이라 대중교통 길찾기를 열어요." };
     var when = busWhen(q), pickIt = (wh.from && wh.to ? "출발지(" + wh.from + ")와 도착지(" + wh.to + "), 날짜" : "출발지·도착지·날짜") + (when ? "(" + when + ")" : "") + "는 열린 화면에서 직접 골라 주세요.";
     if (/(시외|직행)/.test(q) || /\bintercity\b/i.test(q)) return { u: "https://txbus.t-money.co.kr/", w: "🚌 시외버스 예매 (티머니)", note: pickIt + " 찾는 노선이 없으면 버스타고(bustago.or.kr)에 있을 수 있어요." };
     if (/(고속|우등|프리미엄)/.test(q) || /\bexpress\b/i.test(q)) return { u: "https://www.kobus.co.kr/", w: "🚌 고속버스 예매 (코버스)", note: pickIt + " 찾는 노선이 없으면 시외버스일 수 있어요 — '시외버스 예매'라고 말해 주세요." };
@@ -891,6 +934,7 @@
     if (any(R.used, q) && notQuestion(q) && !/(중고\s*등|중고생|중고교|중고차\s*(시세|보험|등록|이전)|중고\s*거래\s*(사기|방법))/.test(q) && !/\bused\s+(to|for|by|in|as)\b/i.test(q)) return { kind: "used", q: q };
     if (any(R.weather, q) && !/(틀어|재생|들려|노래|play|맛집|가볼만|갈\s*만한|추천|여행지|관광)/i.test(q)) return { kind: "weather", q: q };
     if (any(R.taxi, q) && !/uber\s*eats/i.test(q) && !/(요금|얼마|시세|몇\s*분|후기|리뷰|뭐야|차이|언제\s*오|how\s*much|price)/i.test(q)) return { kind: "taxi", q: q };
+    if (country() !== "KR" && notQuestion(q) && isBusAbroad(q, country())) return { kind: "train", q: q, bus: true };   /* 🚌 v852 해외 22개국 */
     if (isBus(q) && notQuestion(q)) {   /* 🚌 v850 버스 예매 */
       if (country() === "KR") return { kind: "train", q: q, bus: true };
       if (BUS_EN.test(q)) { var bw = busWhere(q); return bw.to ? { kind: "train", q: q, bus: true, where: bw } : null; }   /* 해외는 다음 단계 — 도착지가 없으면 채팅에서 답한다 (쇼핑·기차로 열지 않음) */
