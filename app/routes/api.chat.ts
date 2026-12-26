@@ -16,7 +16,7 @@ import { MCPService } from '~/lib/services/mcpService';
 import { StreamRecoveryManager } from '~/lib/.server/llm/stream-recovery';
 import { autoSearchQuery, braveSearch, formatBraveResults } from '~/lib/.server/brave'; // coverfo Brave 자동 검색
 import { chatGate, chatGateDone, chatGateUndoer, forceDiscussModel } from '~/lib/engine/chat-gate'; // coverfo 로그인·무료 횟수·크레딧 (서버 확인)
-import { hereNote } from '~/lib/.server/here-note'; // coverfo v856 📍 지금 있는 나라
+import { addHereNote } from '~/lib/engine/here-note'; // coverfo v857 📍 지금 있는 나라
 import { cfStepRun } from '~/lib/.server/cfstep'; // coverfo v674 🪜 chat 단계 모드 (자료 먼저 모으고 AI 는 한 번)
 
 export async function action(args: ActionFunctionArgs) {
@@ -209,6 +209,10 @@ async function chatAction({ context, request }: ActionFunctionArgs) {
           logger.warn('Brave auto search skipped: ' + String(e?.message || e));
         }
 
+        if (chatMode === 'discuss') {
+          addHereNote(processedMessages as any[], cookieHeader); // 📍 지금 있는 나라 기준으로 답하게
+        }
+
         if (processedMessages.length > 3) {
           messageSliceId = processedMessages.length - 3;
         }
@@ -387,7 +391,6 @@ async function chatAction({ context, request }: ActionFunctionArgs) {
               contextOptimization,
               contextFiles: filteredFiles,
               chatMode,
-              hereNote: hereNote(cookieHeader),
               designScheme,
               summary,
               messageSliceId,
@@ -429,7 +432,6 @@ async function chatAction({ context, request }: ActionFunctionArgs) {
           contextOptimization,
           contextFiles: filteredFiles,
           chatMode,
-          hereNote: hereNote(cookieHeader),
           designScheme,
           summary,
           messageSliceId,
