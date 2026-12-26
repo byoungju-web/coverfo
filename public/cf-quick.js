@@ -289,7 +289,14 @@
   TRAIN.TN = ["http://www.sncft.com.tn/", "튀니지철도 (SNCFT)"];
   TRAIN.PK = [isIOS() ? AS + "6446243993" : isAndroid() ? GS("RABTA Pakistan Railways") : "https://www.pakrail.gov.pk/", isIOS() || isAndroid() ? "RABTA (파키스탄철도 앱)" : "파키스탄철도"];
   TRAIN.LA = [isAndroid() ? GS("LCR Ticket") : AS + "6444795307", "LCR Ticket (라오스-중국철도 앱)"];
+  /* v849 3단계: 페루·콜롬비아·싱가포르 (볼리비아·나미비아는 온라인 예매가 없어 아래 TRAIN_NONE) */
+  TRAIN.PE = ["https://www.perurail.com/", "PeruRail"];
+  TRAIN.CO = ["https://turistren.com.co/", "Turistren (관광열차)"];
+  TRAIN.SG = ["https://online.ktmb.com.my/Home/Shuttle", "KTMB 셔틀 (조호르바루행)"];
   var TRAIN_NOTE = {
+    PE: "마추픽추·쿠스코·티티카카 열차예요. 마추픽추 입장권은 따로 사야 해요. 같은 구간에 Inca Rail(incarail.com)도 있어요. ",
+    CO: "보고타–시파키라 관광열차예요. 주말과 공휴일에 다니고, 온라인 표는 Tuboleta에서 팔아요. ",
+    SG: "우드랜즈에서 말레이시아 조호르바루로 가는 셔틀이에요. RTS 새 노선이 열리면 6개월 안에 끝날 예정이에요. ",
     AE: "", NZ: "장거리 관광열차예요. ",
     UA: "전쟁 중이에요. 우리나라 외교부 여행경보를 먼저 확인해 주세요. ",
     AU: "시드니가 있는 뉴사우스웨일스 중심의 지역 열차예요. 다른 주는 노선이 적어요. ",
@@ -318,6 +325,8 @@
     PA: "파나마는 파나마시티–콜론 열차와 시내 지하철이 있지만, 확인된 온라인 예매 화면이 없어요.",
     PY: "파라과이는 엔카르나시온과 아르헨티나 포사다스를 오가는 국경 열차만 있고, 확인된 온라인 예매 화면이 없어요.",
     EC: "에콰도르는 알라우시의 관광열차(나리스 델 디아블로)만 있고 자주 멈춰요. 현지에서 운행을 확인해 주세요.",
+    BO: "볼리비아는 산타크루스–푸에르토키하로 열차가 있지만, 철도 회사 사이트에서 승객 온라인 예매를 찾지 못했어요. 산타크루스 비모달 터미널에서 확인해 주세요.",
+    NA: "나미비아 승객 열차는 2021년부터 멈춘 상태로 확인돼요.",
     QA: "카타르는 지하철 같은 시내 철도만 있어 예매할 기차가 없어요."
   };
   "KW BT TL BN MV GT SV HN NI BZ DO GY SR TT BS DM GU PR VI AS MP PG FJ PW SC".split(" ").forEach(function (k) { TRAIN_NONE[k] = NO_TRAIN; });
