@@ -23,13 +23,13 @@
   /* 관리자 시험용: ?cf_country=US 로 한 번 열면 이 기기에 저장 (AUTO 면 지움). 로드 즉시 처리 */
   try { var _u = new URL(location.href).searchParams.get("cf_country"); if (_u) { _u = _u.toUpperCase(); if (_u === "AUTO") localStorage.removeItem("cf_country"); else localStorage.setItem("cf_country", _u); } } catch (e) {}
   function country() {
-    var o = null; try { o = localStorage.getItem("cf_country"); } catch (e) {}
+    var o = null; try { o = window.cfUiLang && window.cfUiLang.pin ? window.cfUiLang.pin() : localStorage.getItem("cf_country"); } catch (e) {}   /* v856 직접 고른 나라는 12시간만 → 늘 지금 위치 */
     if (o === "AUTO" || o === "") { try { localStorage.removeItem("cf_country"); } catch (e) {} o = null; }
     if (o) return o;
     try { if (window.cfUiLang && window.cfUiLang.country) return window.cfUiLang.country() || "KR"; } catch (e) {}
     return "KR";
   }
-  function isOverride() { try { return !!localStorage.getItem("cf_country"); } catch (e) { return false; } }
+  function isOverride() { try { return window.cfUiLang && window.cfUiLang.pin ? !!window.cfUiLang.pin() : !!localStorage.getItem("cf_country"); } catch (e) { return false; } }
   function setCountry(c) { try { if (!c || c === "AUTO") localStorage.removeItem("cf_country"); else localStorage.setItem("cf_country", String(c).toUpperCase()); } catch (e) {} }
   function isIOS() { return /iPhone|iPad|iPod/i.test(navigator.userAgent); }
   function isAndroid() { return /Android/i.test(navigator.userAgent); }
@@ -170,8 +170,8 @@
     if (SANCTIONED[c]) return { u: "", w: "쇼핑", none: "이 지역에서는 쇼핑 연결을 제공하지 않습니다 (국제 제재 대상 지역)." };
     var pk = piiKind(raw || q) || piiKind(q);
     if (pk) return { u: "", w: "쇼핑", none: pk + " 같은 개인정보가 들어 있어 검색하지 않았어요. 상품 이름만 적어 주세요. (coverfo는 개인정보를 저장하지 않습니다)" };
-    /* 네이버쇼핑(search.shopping.naver.com)은 로그인하지 않으면 로그인·보안확인 화면으로 돌려보냄이 실측으로 확인돼(2026-10-05) 쓰지 않는다. 막힌 곳을 우회하지 않고, 누구나 여는 네이버 통합검색으로 연결한다 */
-    if (c === "KR") return { u: "https://search.naver.com/search.naver?where=nexearch&query=" + E(q + " 최저가"), w: "🛒 네이버 검색", shop: { q: q, c: c } };
+    /* 네이버쇼핑(search.shopping.naver.com)은 로그인하지 않으면 로그인·보안확인 화면으로 돌려보냄이 실측으로 확인돼(2026-10-05) 쓰지 않는다. 막힌 곳을 우회하지 않는다. v855: 한국은 쿠팡 검색(판매량순 — 홈 쇼핑 화면이 이미 쓰는 주소) */
+    if (c === "KR") return { u: "https://www.coupang.com/np/search?q=" + E(q) + "&sorter=saleCountDesc", w: "🛒 쿠팡", shop: { q: q, c: c } };
     if (c === "CN") return { u: "", w: "쇼핑", none: "중국 본토에서는 구글 쇼핑을 열 수 없어요. 타오바오·징둥 앱에서 직접 검색해 주세요." };
     /* 한국 밖: Google 쇼핑 탭 (구글 자체 검색 주소). 쇼핑 화면(cf-shop)이 있으면 그 화면에서 여러 곳을 고르게 한다 */
     return { u: "https://www.google.com/search?tbm=shop&q=" + E(q), w: "🛒 Google 쇼핑", shop: { q: q, c: c } };
@@ -561,7 +561,7 @@
     var info = { from: rt.from, to: rt.to, fc: fr, tc: to, dep: dt.dep, ret: dt.round ? dt.ret : "", guessed: dt.guessed, adults: dt.adults, c: c, dom: !!(KR_AIR[fr] && KR_AIR[to]) };
     return { u: tripFlight(info), w: "✈️ 익스피디아 항공권", flight: info };   /* v36: 항공권은 Trip.com 한 곳만 */
   }
-  /* ── 날씨(v19): 한국은 날씨 화면(cf-weather: 네이버 날씨·기상청 날씨누리·Google), 그 밖의 나라는 Google 날씨 검색을 바로 연다 ──
+  /* ── 날씨(v19): 한국은 날씨 화면(cf-weather: 기상청 날씨누리·Google — v855 네이버 날씨 뺌), 그 밖의 나라는 Google 날씨 검색을 바로 연다 ──
      · 공개 검색 주소만 연다(크롤링 없음). 지역 이름만 검색어로 쓰고 저장하지 않는다. 위치(GPS)는 받지 않는다 — 지역을 안 말하면 각 서비스가 직접 판단.
      · 제재국·개인정보는 다른 기능과 같이 먼저 막는다. */
   function weatherInfo(q) {
@@ -571,12 +571,21 @@
       .replace(/(^|\s)(의|에|은|는|도)(?=\s|$)/g, " ").replace(/(\S{2,})(의|에서|에)(?=\s|$)/g, "$1").replace(/\s+/g, " ").trim();
     return { place: place, when: when, dust: /미세\s*먼지/.test(s) };
   }
+  /* 기상청 날씨누리 예보 화면. 시·도를 말하면 그 지역 예보(화면의 지역 칸이 쓰는 번호) · 동네는 화면의 돋보기에서 고른다 (2026-12-26 주소 확인) */
+  function hereArea() { try { return (window.cfHere && window.cfHere.area && window.cfHere.area()) || ""; } catch (e) { return ""; } }
+  function kma(place) {
+    var p = String(place || ""), M = [[/제주|서귀포/, 184], [/부산|울산|경남|경상남도|창원|김해|거제|통영|진주/, 159], [/대구|경북|경상북도|경주|포항|안동|구미/, 143], [/전남|전라남도|여수|순천|목포|광주(?!시)/, 156], [/전북|전라북도|전주|군산|익산/, 146], [/대전|세종|충남|충청남도|천안|아산|공주/, 133], [/충북|충청북도|청주|충주|제천/, 131], [/강원|강릉|속초|춘천|원주|동해|평창/, 105], [/서울|인천|경기|수원|성남|고양|용인|부천/, 109]], id = "";
+    for (var i = 0; i < M.length; i++) if (M[i][0].test(p)) { id = M[i][1]; break; }
+    /* v856 지역을 말하지 않았으면 지금 위치(동의한 경우 · 폰 안에서만 계산)의 지역 예보 */
+    if (!id && !p.replace(/현재\s*위치|내\s*위치|지금|여기|이곳|오늘|내일|모레|글피|이번\s*주|다음\s*주|주말|아침|저녁|밤|오전|오후|날씨|예보|기온|[\s·,.]/g, "")) id = hereArea();
+    return "https://www.weather.go.kr/w/forecast/overall/short-term.do" + (id ? "?stnId=" + id : "");
+  }
   function weather(q, c, raw) {
     if (SANCTIONED[c]) return { u: "", w: "날씨", none: "이 지역에서는 날씨 연결을 제공하지 않습니다 (국제 제재 대상 지역)." };
     var pk = piiKind(raw || q, true);
     if (pk) return { u: "", w: "날씨", none: pk + " 같은 개인정보가 들어 있어 열지 않았어요. 지역 이름만 적어 주세요. (coverfo는 개인정보를 저장하지 않습니다)" };
     var wi = weatherInfo(q);
-    if (c === "KR") return { u: "https://search.naver.com/search.naver?query=" + E((wi.place ? wi.place + " " : "") + (wi.when ? wi.when + " " : "") + (wi.dust ? "미세먼지" : "날씨")), w: "🌤 네이버 날씨", weather: { place: wi.place, when: wi.when, dust: wi.dust, c: c } };
+    if (c === "KR") return { u: wi.dust ? "https://www.airkorea.or.kr/" : kma(wi.place), w: wi.dust ? "😷 에어코리아 (미세먼지)" : "🌤 기상청 날씨", weather: { place: wi.place, when: wi.when, dust: wi.dust, c: c } };   /* v855 네이버 날씨 → 기상청 날씨누리 */
     if (c === "CN") return { u: "", w: "날씨", none: "중국은 구글이 막혀 있어 휴대폰 날씨 앱을 써 주세요." };
     return { u: "https://www.google.com/search?q=" + E("weather " + (wi.place || "") + (wi.when === "내일" ? " tomorrow" : wi.when === "주말" ? " weekend" : "")), w: "🌤 Google 날씨" };
   }
@@ -1207,7 +1216,7 @@
     aiClassify(text, c, function (j) { if (!j) { cb(null); return; } go({ kind: j.kind, q: text, query: j.query || "", body: j.body || "" }); });
   }
   if (AI_FALLBACK) try { fetch("/api/quick-intent").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.cost != null) AI_COST = Number(j.cost) || 0; })["catch"](function () {}); } catch (e) {}
-  window.cfQuick = { country: country, setCountry: setCountry, isOverride: isOverride, classify: classify, build: build, decide: decide, stayInfo: stayInfo, amountOf: amountOf, trip: { hotel: tripHotel, flight: tripFlight, car: tripCar, saved: tripSaved, core: stayCore }, aiCost: function () { return AI_COST; }, onAI: null,
+  window.cfQuick = { kma: kma, country: country, setCountry: setCountry, isOverride: isOverride, classify: classify, build: build, decide: decide, stayInfo: stayInfo, amountOf: amountOf, trip: { hotel: tripHotel, flight: tripFlight, car: tripCar, saved: tripSaved, core: stayCore }, aiCost: function () { return AI_COST; }, onAI: null,
     /* 세계 주요 경제국 30 (관리자 시험 칩·확인표에 쓰임) */
     COUNTRIES: [["AUTO", "🌐 자동(시간대)"], ["KR", "🇰🇷 대한민국"], ["US", "🇺🇸 미국"], ["JP", "🇯🇵 일본"], ["CN", "🇨🇳 중국"], ["IN", "🇮🇳 인도"], ["GB", "🇬🇧 영국"], ["DE", "🇩🇪 독일"], ["FR", "🇫🇷 프랑스"], ["ES", "🇪🇸 스페인"], ["IT", "🇮🇹 이탈리아"],
       ["CA", "🇨🇦 캐나다"], ["AU", "🇦🇺 호주"], ["BR", "🇧🇷 브라질"], ["MX", "🇲🇽 멕시코"], ["NL", "🇳🇱 네덜란드"], ["CH", "🇨🇭 스위스"], ["SE", "🇸🇪 스웨덴"], ["BE", "🇧🇪 벨기에"], ["AT", "🇦🇹 오스트리아"], ["PL", "🇵🇱 폴란드"], ["TR", "🇹🇷 튀르키예"],
@@ -1227,7 +1236,7 @@
   function dn(l, c) { try { return new Intl.DisplayNames([l], { type: "region" }).of(c) || c; } catch (e) { return c; } }
   function ui() { try { return (window.cfUiLang && window.cfUiLang.lang()) || "ko"; } catch (e) { return "ko"; } }
   function flag(c) { return String.fromCodePoint(0x1F1E6 + c.charCodeAt(0) - 65, 0x1F1E6 + c.charCodeAt(1) - 65); }
-  function saved() { try { return String(localStorage.getItem("cf_country") || "").toUpperCase(); } catch (e) { return ""; } }
+  function saved() { try { if (window.cfUiLang && window.cfUiLang.pin) window.cfUiLang.pin(); return String(localStorage.getItem("cf_country") || "").toUpperCase(); } catch (e) { return ""; } }
   function codes(s) { var m = {}, n = 0; for (var i = 0; i < s.options.length; i++) { var v = s.options[i].value; if (/^[A-Z]{2}$/.test(v) && !m[v]) { m[v] = 1; n++; } } return n >= 100 && m.KR ? m : null; }
   function plain(t) { return String(t || "").replace(/^[^\p{L}]+/u, "").trim(); }
   function fill(s) {
@@ -1347,4 +1356,26 @@
       e.preventDefault(); e.stopImmediatePropagation();
     } catch (x) {}
   }, true);
+})();
+
+/* ── v855 🌤 홈 날씨 창(한국): 네이버 날씨 칸을 빼고 기상청 날씨누리를 맨 위로 (미세먼지를 물으면 에어코리아가 맨 위) ──
+   · 기상청 칸과 네이버 칸이 함께 있는 창만 고친다 — 쇼핑·맛집·배달 등 다른 창과 해외는 그대로 */
+(function () {
+  if (typeof document === "undefined" || window.__cfKma) return;
+  window.__cfKma = 1;
+  function card(b, h) { return b.querySelector('a.sp-card[href*="' + h + '"]'); }
+  function fix(b) {
+    var k = card(b, "weather.go.kr"), n = card(b, "search.naver.com"); if (!k || !n) return;
+    var a = card(b, "airkorea.or.kr"), q = b.querySelector(".sp-q");
+    try { k.setAttribute("href", window.cfQuick.kma(q ? q.textContent : "")); } catch (e) {}
+    n.parentNode.insertBefore(k, n); if (a) n.parentNode.insertBefore(a, k); n.remove();
+    var d = k.querySelector(".sp-t span"); if (d) d.textContent = "공식 예보 · 동네는 화면의 돋보기에서 선택";
+    Array.prototype.forEach.call(b.querySelectorAll(".sp-note p"), function (p) { if (/네이버·기상청/.test(p.textContent)) p.textContent = p.textContent.replace("네이버·기상청", "기상청"); });
+  }
+  function start() {
+    var b = document.getElementById("cf-shop-body"); if (!b) return false;
+    new MutationObserver(function () { try { fix(b); } catch (e) {} }).observe(b, { childList: true }); fix(b); return true;
+  }
+  function boot() { if (start()) return; var n = 0, t = setInterval(function () { if (start() || ++n > 40) clearInterval(t); }, 500); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();

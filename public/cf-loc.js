@@ -42,11 +42,37 @@
 
   /* 동의 철회 — 보호 센터에서 부름 */
   window.cfLocWithdraw = function () {
-    try { localStorage.removeItem(KEY); } catch (e) {}
+    here = null; try { localStorage.removeItem(KEY); sessionStorage.removeItem('cf_here_cc'); } catch (e) {}
     try { for (var i = localStorage.length - 1; i >= 0; i--) { var k = localStorage.key(i); if (k && k.indexOf('cf_loc_last_') === 0) localStorage.removeItem(k); } } catch (e) {}
     return token() ? post({ op: 'loc_withdraw' }) : Promise.resolve({ ok: true, local: true });
   };
   window.cfLocConsented = ok;
+
+  /* ── v856 📍 지금 위치 (window.cfHere) — 동의한 뒤에만 · 이 화면의 메모리에만 두고 저장하지도 서버로 보내지도 않는다 ──
+     · area(): 한국이면 기상청 지역 번호(가까운 시·군으로 어림) · 30분 넘은 위치는 쓰지 않음
+     · 폰 시간대가 실제 위치와 어긋나면(예: 시간대를 한국으로 고정한 채 해외) 접속 나라(/api/where)로 바로잡는다 */
+  var here = null;
+  var CITY = { 109: '37.57,126.98 37.46,126.7 37.26,127.03 37.9,126.9 37.27,127.44 36.99,127.11 37.83,127.51 37.49,127.49 37.3,127.64 37.01,127.28 37.97,124.7 37.75,126.49 37.89,127.2 38.1,127.07', 105: '37.88,127.73 37.34,127.92 37.75,128.88 38.2,128.59 37.16,128.99 38.15,127.31 37.38,128.66 37.7,127.89 37.18,128.46 37.45,129.17 38.07,128.17 37.49,127.98', 131: '36.64,127.49 36.99,127.93 37.13,128.19 36.31,127.57 36.17,127.78 36.81,127.79 36.86,127.44 36.98,128.37 36.94,127.69 36.49,127.73', 133: '36.35,127.38 36.48,127.29 36.81,127.11 36.78,126.45 36.33,126.61 36.45,127.12 36.19,127.1 36.89,126.65 36.11,127.49 36.08,126.69 36.28,126.91', 146: '35.82,127.15 35.97,126.74 35.95,126.96 35.42,127.39 35.57,126.86 36.01,127.66 35.44,126.7 35.65,127.52 35.73,126.73', 156: '35.16,126.85 34.81,126.39 34.76,127.66 34.95,127.49 35.28,126.51 34.57,126.6 35.2,127.46 34.68,125.44 35.32,126.99 34.94,127.7 34.61,127.28 34.31,126.76 35.3,126.78', 143: '35.87,128.6 36.02,129.34 35.86,129.22 36.57,128.73 36.12,128.34 36.14,128.11 36.41,128.16 36.81,128.62 36.99,129.4 36.59,128.19 35.65,128.73 35.73,128.26 37.48,130.91 36.42,129.37 36.89,128.73 35.92,128.28 35.97,128.94', 159: '35.18,129.08 35.54,129.31 35.23,128.68 35.18,128.11 34.88,128.62 34.85,128.43 35.69,127.91 35.5,128.75 35.57,128.17 35.52,127.73 35.07,127.75 34.84,127.89 35.34,129.04 35.23,128.89 35.54,128.49', 184: '33.5,126.53 33.25,126.56' };
+  var ANAME = { 109: '서울·인천·경기', 105: '강원', 131: '충북', 133: '대전·세종·충남', 146: '전북', 156: '광주·전남', 143: '대구·경북', 159: '부산·울산·경남', 184: '제주' };
+  function inKr(a, o) { return a > 33 && a < 38.62 && o > 124.5 && o < 131.9 && !(a > 34 && a < 34.75 && o > 129.15 && o < 129.55) && !(a < 35.2 && o > 129.6) && !(a > 37.7 && o < 126.05 && o > 125.0) && !(a > 37.97 && o < 126.7 && o > 124.95); }   /* 대마도·일본·황해도 빼기 */
+  function area() {
+    if (!ok() || !here || Date.now() - here.at > 1800000 || !inKr(here.lat, here.lng)) return '';
+    var best = '', bd = 1e9; Object.keys(CITY).forEach(function (k) { CITY[k].split(' ').forEach(function (p) { var q = p.split(','), y = q[0] - here.lat, x = (q[1] - here.lng) * 0.8, d = x * x + y * y; if (d < bd) { bd = d; best = k; } }); });
+    return best;
+  }
+  function setHere(pos) {
+    try {
+      var c = pos && pos.coords; if (!c || !isFinite(c.latitude)) return;
+      here = { lat: c.latitude, lng: c.longitude, at: Date.now() };
+      var L = window.cfUiLang, sv = sessionStorage.getItem('cf_here_cc'), k = inKr(here.lat, here.lng);
+      if (sv && (k ? sv !== 'KR' : sv === 'KR')) { sessionStorage.removeItem('cf_here_cc'); sv = ''; }
+      var cc = L && L.country ? L.country() : '';
+      if (!cc || sv) return;
+      if (k && cc !== 'KR') { sessionStorage.setItem('cf_here_cc', 'KR'); if (L.tell) L.tell(); }
+      else if (!k && cc === 'KR') fetch('/api/where', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { if (j && /^[A-Z]{2}$/.test(j.country || '') && j.country !== 'KR') { sessionStorage.setItem('cf_here_cc', j.country); if (L.tell) L.tell(); } })['catch'](function () {});
+    } catch (e) {}
+  }
+  window.cfHere = { area: area, areaName: function () { return ANAME[area()] || ''; }, country: function () { try { return window.cfUiLang.country() || ''; } catch (e) { return ''; } } };
 
   if (!G || !G.getCurrentPosition) return;
   var origGet = G.getCurrentPosition.bind(G), origWatch = G.watchPosition ? G.watchPosition.bind(G) : null, origClear = G.clearWatch ? G.clearWatch.bind(G) : null;
@@ -60,7 +86,7 @@
     if (typeof err !== 'function') return;
     setTimeout(function () { try { err({ code: 1, message: '위치 사용에 동의하지 않았어요', PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 }); } catch (e) {} }, 0);
   }
-  function wrapOk(cb) { return function (pos) { logUse(); if (typeof cb === 'function') cb(pos); }; }
+  function wrapOk(cb) { return function (pos) { logUse(); setHere(pos); if (typeof cb === 'function') cb(pos); }; }
 
   function openDoc() {
     try { if (window.cfDocOpen) { window.cfDocOpen('lbs'); return; } } catch (e) {}
@@ -69,7 +95,7 @@
   }
 
   var asking = null;
-  function ask() {
+  function ask(login) {
     if (asking) return asking;
     asking = new Promise(function (res) {
       var d = document.createElement('div');
@@ -81,9 +107,10 @@
       d.innerHTML =
         '<div style="background:#fff;color:#1d1b2e;max-width:440px;width:100%;border-radius:18px;padding:18px 18px 14px;box-shadow:0 10px 40px rgba(0,0,0,.25);line-height:1.55;font-size:14px">' +
         '<h2 id="cf-loc-h" style="margin:0 0 8px;font-size:17px">📍 위치 사용 동의</h2>' +
-        '<p style="margin:0 0 8px">이 기능은 지금 계신 곳(위도·경도)으로 주변 정보를 찾아요.</p>' +
+        (login ? '<p style="margin:0 0 8px"><b>로그인했어요.</b> 지금 계신 곳에 맞춰 말·글로 시킨 일을 열어 드릴까요?</p>' : '<p style="margin:0 0 8px">이 기능은 지금 계신 곳(위도·경도)으로 주변 정보를 찾아요.</p>') +
         '<ul style="margin:0 0 10px;padding-left:18px">' +
         '<li>위치는 찾을 때만 쓰고 <b>저장하지 않아요</b></li>' +
+        '<li>동의하면 홈을 열 때 지금 위치로 새로 맞춰요. AI에는 <b>나라 이름과 시간대만</b> 가고 위도·경도는 가지 않아요</li>' +
         '<li>언제 어떤 기능에서 썼는지만 <b>1년 기록</b>해요 (위치정보법)</li>' +
         '<li>설정 → 🛡️ 개인정보 보호 센터 → 📍 위치 정보에서 언제든 철회할 수 있어요</li>' +
         '</ul>' +
@@ -119,6 +146,28 @@
     if (!active()) { deny(err); return; }
     ask().then(function (y) { if (y) origGet(wrapOk(cb), err, opt); else deny(err); });
   };
+
+  /* v856 홈: 로그인하면 한 번만 물어보고(전에 답했으면 묻지 않음), 동의한 뒤에는 홈을 열거나 돌아올 때 지금 위치로 새로 맞춘다 */
+  function top0() { try { return window.top === window && /^\/(index\.html)?$/.test(location.pathname); } catch (e) { return false; } }
+  function say(t) { try { var x = document.createElement('div'); x.setAttribute('role', 'status'); x.style.cssText = 'position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:2147483600;background:#1d1b2e;color:#fff;padding:10px 16px;border-radius:14px;font:14px/1.5 system-ui,sans-serif;max-width:88vw;text-align:center'; x.textContent = t; document.body.appendChild(x); setTimeout(function () { x.remove(); }, 4000); } catch (e) {} }
+  function refresh(told) {
+    if (!ok() || (!told && here && Date.now() - here.at < 300000)) return;
+    var go = function () { origGet(wrapOk(function () { if (told) setTimeout(function () { var n = ''; try { n = window.cfUiLang.countryName(window.cfHere.country()); } catch (e) {} var a = window.cfHere.areaName(); say('📍 지금 위치로 맞췄어요' + (n ? ' · ' + n + (a ? ' ' + a : '') : '')); }, 50); }), function () { if (told) say('위치를 받지 못했어요 · 폰 시간대의 나라 기준으로 열어요'); }, { maximumAge: 60000, timeout: 15000 }); };
+    if (told) { go(); return; }
+    try { navigator.permissions.query({ name: 'geolocation' }).then(function (p) { if (p.state === 'granted') go(); })['catch'](function () {}); } catch (e) {}
+  }
+  if (top0()) {
+    refresh(); document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
+    var seen = 0, tm = setInterval(function () {
+      var done = ok(); try { done = done || localStorage.getItem('cf_loc_asked') === VER; } catch (e) { done = true; }
+      if (done) { clearInterval(tm); return; }
+      if (document.hidden || !token()) { seen = 0; return; }
+      if (++seen < 2 || asking) return;
+      var dl = document.querySelectorAll('[aria-modal="true"]'); for (var i = 0; i < dl.length; i++) if (dl[i].offsetParent || dl[i].getClientRects().length) return;
+      clearInterval(tm); try { localStorage.setItem('cf_loc_asked', VER); } catch (e) {}
+      ask(true).then(function (y) { if (y) refresh(true); });
+    }, 2500);
+  }
 
   if (origWatch) {
     var map = {}, seq = 900000;

@@ -95,7 +95,7 @@ export async function onRequestPost(context) {
   if (job === false) return json({ error: '크레딧이 부족합니다', need: cost }, 402);
 
   let out;
-  try { out = OPS[op].clean(await askAI(env, OPS[op].system(b), input, OPS[op].tool, OPS[op].max), b); }
+  try { out = OPS[op].clean(await askAI(env, OPS[op].system(b) + hereLine(context.request), input, OPS[op].tool, OPS[op].max), b); }
   catch (e) {
     await refund(env, job);
     return json({ error: '이 칸을 하지 못했어요 · 크레딧은 돌려드렸어요 (' + String((e && e.message) || e).slice(0, 160) + ')', refunded: true }, 500);
@@ -115,6 +115,18 @@ function nowKst() {
   const d = new Date(Date.now() + 9 * 3600e3);
   const wd = ['일', '월', '화', '수', '목', '금', '토'][d.getUTCDay()];
   return d.toISOString().slice(0, 10) + ' (' + wd + '요일), ' + d.toISOString().slice(11, 16) + ' Asia/Seoul';
+}
+
+/* v856 📍 지금 있는 나라 — 화면(cf-ui-lang.js)이 쿠키로 알려 준 나라 코드·시간대 이름만. 위도·경도·동네는 받지 않는다. 저장하지 않음 */
+function hereLine(req) {
+  try {
+    const m = /(?:^|;\s*)cf_here=([^;]+)/.exec(req.headers.get('Cookie') || '');
+    const p = m ? decodeURIComponent(m[1]).split('|') : [];
+    if (!/^[A-Z]{2}$/.test(p[0] || '')) return '';
+    const name = new Intl.DisplayNames(['en'], { type: 'region' }).of(p[0]) || p[0];
+    let t = ''; if (/^[A-Za-z_]+(\/[A-Za-z0-9_+-]+){1,2}$/.test(p[1] || '')) { try { t = ' Local time there: ' + new Intl.DateTimeFormat('sv-SE', { timeZone: p[1], dateStyle: 'short', timeStyle: 'short' }).format(new Date()) + '.'; } catch {} }
+    return '\nThe user is in ' + name + ' (' + p[0] + ') right now.' + t + ' Base the answer, searches, apps, currency and laws on that country unless the user names another place. You do not know their city or exact position — never guess it.';
+  } catch { return ''; }
 }
 
 const HONEST = [

@@ -8,7 +8,7 @@
      · 보내 주신 coverfo.com/world/help 시안 모양 (머리줄 · 경고 · 소개 · SOS 버튼 · 긴급 유형 · 문장 카드 · 내 안전 정보 · 가까운 안전 장소 · 이용 방법 · 안전 기준 · 요금)
      · 실제로 동작하는 것 (로그인 없이 · 서버 없이 폰에서 바로 — 위급할 때 막히지 않게)
        🆘 SOS 길게 누르기 → 지금 있는 나라의 진짜 긴급번호(경찰 · 구급 · 소방 · 관광경찰) 바로 걸기 + 외교부 영사콜센터 + 내 위치(지도 링크 · 복사 · 가족에게 문자)
-          · 나라는 Cloudflare /cdn-cgi/trace 의 loc 로 자동, 직접 바꿀 수 있음 · 번호는 각국 정부 · 외교부 · 각국 외교부 여행안내 기준(2026-12 확인)
+          · 나라는 폰 시간대 → 접속 나라 순서로 자동(v856 · 저장 안 함), 직접 바꿀 수 있음 · 72개 나라 · 번호는 각국 정부 · 외교부 · 각국 외교부 여행안내 기준(2026-12 확인)
        🗣 긴급 문장 카드 6개 × 8개 언어 — 미리 넣은 번역(AI 아님 · 서버 안 거침) · 🔊 폰 목소리 · 크게 보여주기
        📍 가까운 병원 · 약국 · 경찰서 · 한국 대사관 — 내 위치로 지도 앱 검색 열기 (가짜 장소 · 가짜 번호 없음)
        👪 비상 연락처 — 이 폰에만 저장 · 위치 문자 보내기 · 🛂 AI Passport(알러지 카드) · 🩺 건강비서 연결
@@ -103,6 +103,7 @@ footer{border-top:1px solid var(--line);background:#fff;padding:16px 12px 26px;t
         <div class="bar"><i id="bar"></i></div>
         <p class="hint" id="hint">버튼을 1.5초 누르면 긴급번호 화면이 열려요</p>
       </div>
+      <p class="hint" id="diff" role="status" hidden style="color:var(--sosD);font-weight:700;padding:8px 14px 0"></p>
       <div class="quick" id="quick"></div>
       <p class="src" id="src"></p>
     </section>
@@ -162,7 +163,7 @@ footer{border-top:1px solid var(--line);background:#fff;padding:16px 12px 26px;t
       <h2>이용 방법</h2>
       <div class="box"><ol class="how"><li><i>1</i><div><b>SOS 길게 누르기</b><small>지금 있는 나라의 긴급번호와 내 위치가 한 화면에 떠요.</small></div></li><li><i>2</i><div><b>전화 걸기</b><small>위급하면 현지 긴급번호, 말이 안 통하면 영사콜센터(한국어 · 통역 지원).</small></div></li><li><i>3</i><div><b>현지어 문장 보여주기</b><small>🔊 로 들려주거나 크게 띄워서 보여 줘요.</small></div></li><li><i>4</i><div><b>가족에게 위치 알리기</b><small>저장한 비상 연락처로 지도 링크가 든 문자를 보내요.</small></div></li></ol></div>
       <h2>안전 기준</h2>
-      <div class="box"><ul class="chk"><li>녹음하지 않아요.</li><li>위치는 SOS · 지도 찾기 때만 이 폰에서 쓰고, coverfo 서버로 보내지 않아요.</li><li>비상 연락처는 이 폰에만 저장해요.</li><li>긴급번호는 각국 정부 · 외교부 여행 안내를 기준으로 넣었어요. 현지에서 바뀔 수 있으니 숙소 · 공항 안내도 함께 확인하세요.</li></ul></div>
+      <div class="box"><ul class="chk"><li>녹음하지 않아요.</li><li>위치는 SOS · 지도 찾기 때만 이 폰에서 쓰고, coverfo 서버로 보내지 않아요.</li><li>비상 연락처는 이 폰에만 저장해요.</li><li>긴급번호는 정부 여행 안내와 공개된 번호 목록으로 확인해 넣었고, 나라마다 확인한 곳을 번호 아래에 적었어요. 현지에서 바뀔 수 있으니 숙소 · 공항 안내도 함께 확인하세요.</li></ul></div>
       <h2>요금</h2>
       <div class="price"><div><span>🆘 SOS · 긴급번호 · 위치 · 문장 카드 · 지도 찾기</span><b>무료</b></div><div><span>✍️ 내 문장 AI 번역 한 번</span><b>0.1 크레딧</b></div><div><span>🤝 현지 도우미 연결</span><b>준비 중</b></div></div>
     </section>
@@ -206,8 +207,63 @@ footer{border-top:1px solid var(--line);background:#fff;padding:16px 12px 26px;t
     IT:["🇮🇹 이탈리아","EN",[["112","통합 긴급","p"]],""],
     AU:["🇦🇺 호주","EN",[["000","경찰 · 구급 · 소방","p"],["112","휴대폰 긴급","a"]],""],
     NZ:["🇳🇿 뉴질랜드","EN",[["111","경찰 · 구급 · 소방","p"]],""],
+    /* v856 52개 나라 (2026-12-26 확인) — 끝 글자 G: 영국 정부 여행안내(gov.uk Getting help)에서 확인 · T: 공개된 긴급번호 목록 2곳에 같은 번호 */
+    PR:["🇵🇷 푸에르토리코","ES",[["911","경찰 · 구급 · 소방","p"]],"","T"],
+    GU:["🇬🇺 괌","EN",[["911","경찰 · 구급 · 소방","p"]],"","T"],
+    VI:["🇻🇮 미국령 버진아일랜드","EN",[["911","경찰 · 구급 · 소방","p"]],"","T"],
+    AS:["🇦🇸 아메리칸사모아","EN",[["911","경찰 · 구급 · 소방","p"]],"","T"],
+    MP:["🇲🇵 사이판 · 북마리아나","EN",[["911","경찰 · 구급 · 소방","p"]],"","T"],
+    IN:["🇮🇳 인도","EN",[["112","통합 긴급","p"],["100","경찰","p"],["101","소방","f"]],"구급은 112 로 요청하세요","T"],
+    MN:["🇲🇳 몽골","EN",[["102","경찰","p"],["103","구급","a"],["101","소방","f"]],"","G"],
+    LA:["🇱🇦 라오스","EN",[["1191","경찰","p"],["1195","구급","a"],["1190","소방","f"]],"","G"],
+    AM:["🇦🇲 아르메니아","EN",[["911","통합 긴급","p"],["102","경찰","p"],["103","구급","a"],["101","소방","f"]],"","T"],
+    BN:["🇧🇳 브루나이","EN",[["993","경찰","p"],["991","구급","a"],["995","소방","f"]],"","T"],
+    KH:["🇰🇭 캄보디아","EN",[["117","경찰","p"],["119","구급","a"],["118","소방","f"]],"","G"],
+    NP:["🇳🇵 네팔","EN",[["100","경찰","p"],["102","구급","a"],["101","소방","f"],["1144","관광경찰 (영어)","t"]],"","G"],
+    PK:["🇵🇰 파키스탄","EN",[["15","경찰","p"],["1122","구급 · 소방","a"]],"","G"],
+    MV:["🇲🇻 몰디브","EN",[["119","경찰","p"],["102","구급","a"],["118","소방","f"]],"119 는 경찰이에요 — 구급은 102","G"],
+    BT:["🇧🇹 부탄","EN",[["113","경찰","p"],["112","구급","a"],["110","소방","f"]],"112 는 구급이에요 — 경찰은 113","G"],
+    AE:["🇦🇪 아랍에미리트","EN",[["999","경찰","p"],["998","구급","a"],["997","소방","f"]],"","T"],
+    QA:["🇶🇦 카타르","EN",[["999","경찰 · 구급 · 소방","p"]],"","T"],
+    KW:["🇰🇼 쿠웨이트","EN",[["112","경찰 · 구급 · 소방","p"]],"","T"],
+    IL:["🇮🇱 이스라엘","EN",[["100","경찰","p"],["101","구급","a"],["102","소방","f"]],"","T"],
+    IQ:["🇮🇶 이라크","EN",[["911","통합 긴급 (연방 지역)","p"],["104","쿠르드 지역 경찰","p"],["112","쿠르드 지역 구급","a"],["115","쿠르드 지역 소방","f"]],"지역마다 달라요 — 쿠르드 지역(에르빌 등)은 104 · 112 · 115, 그 밖은 911","G"],
+    TL:["🇹🇱 동티모르","EN",[["112","경찰 · 구급 · 소방","p"]],"","T"],
+    MX:["🇲🇽 멕시코","ES",[["911","경찰 · 구급 · 소방","p"]],"","T"],
+    GT:["🇬🇹 과테말라","ES",[["110","경찰","p"],["122","구급 · 소방","a"],["123","시립 구급 · 소방","a"]],"","T"],
+    BZ:["🇧🇿 벨리즈","EN",[["911","경찰 · 구급 · 소방","p"]],"","T"],
+    SV:["🇸🇻 엘살바도르","ES",[["911","경찰 · 통합 긴급","p"],["132","구급","a"],["913","소방","f"]],"","T"],
+    HN:["🇭🇳 온두라스","ES",[["911","통합 긴급","p"],["198","소방","f"]],"","T"],
+    NI:["🇳🇮 니카라과","ES",[["911","경찰 · 구급 · 소방","p"]],"","G"],
+    CR:["🇨🇷 코스타리카","ES",[["911","경찰 · 구급 · 소방","p"]],"","T"],
+    PA:["🇵🇦 파나마","ES",[["911","경찰 · 구급 · 소방","p"]],"","T"],
+    EC:["🇪🇨 에콰도르","ES",[["911","경찰 · 구급 · 소방","p"]],"","T"],
+    PY:["🇵🇾 파라과이","ES",[["911","경찰 · 구급 · 소방","p"]],"","T"],
+    DO:["🇩🇴 도미니카공화국","ES",[["911","경찰 · 구급 · 소방","p"]],"","T"],
+    CO:["🇨🇴 콜롬비아","ES",[["123","통합 긴급","p"],["125","구급","a"],["119","소방","f"]],"","T"],
+    PE:["🇵🇪 페루","ES",[["105","경찰","p"],["106","구급","a"],["116","소방","f"]],"","G"],
+    BO:["🇧🇴 볼리비아","ES",[["110","경찰","p"],["118","구급","a"],["119","소방","f"]],"119 는 소방이에요 — 구급은 118","G"],
+    CL:["🇨🇱 칠레","ES",[["133","경찰","p"],["131","구급","a"],["132","소방","f"]],"","T"],
+    AR:["🇦🇷 아르헨티나","ES",[["911","경찰 · 통합 긴급","p"],["107","구급","a"],["100","소방","f"]],"","T"],
+    UY:["🇺🇾 우루과이","ES",[["911","통합 긴급","p"],["105","구급","a"],["104","소방","f"]],"","T"],
+    GY:["🇬🇾 가이아나","EN",[["911","경찰","p"],["913","구급","a"],["912","소방","f"]],"","G"],
+    SR:["🇸🇷 수리남","EN",[["115","경찰 · 통합 긴급","p"],["113","구급","a"],["110","소방","f"]],"","G"],
+    PG:["🇵🇬 파푸아뉴기니","EN",[["112","경찰","p"],["111","구급","a"],["110","소방","f"]],"112 는 경찰이에요 — 구급은 111","T"],
+    FJ:["🇫🇯 피지","EN",[["911","통합 긴급","p"],["917","경찰","p"],["910","소방","f"]],"","T"],
+    PW:["🇵🇼 팔라우","EN",[["911","경찰 · 구급 · 소방","p"]],"","G"],
+    TT:["🇹🇹 트리니다드토바고","EN",[["999","경찰","p"],["811","구급","a"],["990","소방","f"]],"","T"],
+    BS:["🇧🇸 바하마","EN",[["911","경찰 · 구급 · 소방","p"],["919","경찰 (또 다른 번호)","p"]],"","T"],
+    DM:["🇩🇲 도미니카 연방","EN",[["999","경찰 · 구급 · 소방","p"]],"","G"],
+    UA:["🇺🇦 우크라이나","EN",[["112","통합 긴급","p"]],"","T"],
+    ZA:["🇿🇦 남아프리카공화국","EN",[["10111","경찰","p"],["10177","구급","a"],["112","휴대폰 긴급","p"]],"","T"],
+    TN:["🇹🇳 튀니지","FR",[["197","경찰","p"],["190","구급","a"],["198","소방","f"]],"","T"],
+    ZM:["🇿🇲 잠비아","EN",[["991","경찰","p"],["992","구급","a"],["993","소방","f"]],"","G"],
+    SC:["🇸🇨 세이셸","EN",[["999","통합 긴급","p"],["151","구급","a"],["133","경찰","p"]],"","T"],
+    NA:["🇳🇦 나미비아","EN",[["10111","경찰 · 구급 · 소방","p"],["112","휴대폰 긴급","p"]],"","G"],
     XX:["🌍 기타 나라","EN",[["112","휴대폰 긴급 (많은 나라)","p"]],"이 목록에 없는 나라예요 — 112 가 안 되면 숙소 · 공항 안내로 현지 번호를 확인하세요"]
   };
+  var NOLN=" IN MN LA AM BN KH NP PK MV BT AE QA KW IL IQ TL SR UA ";   /* 문장 카드에 그 나라 말이 없어 영어로 보여 주는 나라 */
+  function srcTxt(c){ return c===CO.XX?"":c[4]==="G"?"번호는 영국 정부 여행안내에서 확인했어요 (2026-12-26).":c[4]==="T"?"번호는 공개된 긴급번호 목록 2곳에서 같은 것을 확인했어요 (2026-12-26 · 정부 안내로는 아직 확인 전).":"번호는 각국 정부 · 외교부 여행 안내 기준(2026-12 확인)이에요."; }
   var MOFA=["+82232100404","외교부 영사콜센터","24시간 · 한국어 · 통역 지원"];
   var LN={EN:["English","en-US"],JA:["日本語","ja-JP"],ZH:["中文","zh-CN"],TH:["ไทย","th-TH"],VI:["Tiếng Việt","vi-VN"],FR:["Français","fr-FR"],ES:["Español","es-ES"],ID:["Indonesia","id-ID"]};
   /* ── 긴급 문장 (미리 넣은 번역 · 한글은 읽는 법) ── */
@@ -230,15 +286,14 @@ footer{border-top:1px solid var(--line);background:#fff;padding:16px 12px 26px;t
     {k:"emb",l:"대사관 연결",s:["외교부 영사콜센터(24시간)에 전화하면 가까운 한국 대사관 · 영사관과 연결을 도와줘요.","여권 정보 · 지금 위치 · 연락 가능한 번호를 정리하세요.","해외안전여행(0404.go.kr)에서 나라별 공관 연락처를 확인할 수 있어요."],p:"emb",c:"mofa"}
   ];
   var S={co:"XX",ty:"hosp",ln:"EN",loc:null};
-  try{ var sv=JSON.parse(localStorage.getItem("cf_help_v1")||"null")||{}; if(CO[sv.co]) S.co=sv.co; if(LN[sv.ln]) S.ln=sv.ln; }catch(e){}
-  function saveS(){ try{ var o=JSON.parse(localStorage.getItem("cf_help_v1")||"null")||{}; o.co=S.co; o.ln=S.ln; localStorage.setItem("cf_help_v1",JSON.stringify(o)); }catch(e){} }
+  try{ var sv=JSON.parse(localStorage.getItem("cf_help_v1")||"null")||{}; if(sv.co||sv.ln){ delete sv.co; delete sv.ln; localStorage.setItem("cf_help_v1",JSON.stringify(sv)); } }catch(e){}   /* v856 나라는 저장하지 않는다 — 늘 지금 있는 나라 (예전에 저장된 나라 번호가 다른 나라에서 뜨지 않게) */
   function telBtn(n,cls){ return '<a class="call '+cls+'" href="tel:'+esc(n[0])+'"><span>'+(n[2]==="a"?"🚑":n[2]==="f"?"🚒":n[2]==="t"?"🗣":"🚓")+'</span><span><small>'+esc(n[1])+'</small><b>'+esc(n[0])+'</b></span></a>'; }
   function mofaBtn(){ return '<a class="call c4" href="tel:'+MOFA[0]+'" style="grid-column:1/-1"><span>🇰🇷</span><span><small>'+MOFA[1]+' · '+MOFA[2]+'</small><b>+82-2-3210-0404</b></span></a>'; }
-  function quickHtml(){ var c=CO[S.co], cls=["c1","c2","c3","c2"]; return c[2].map(function(n,i){ return telBtn(n,n[2]==="a"?"c2":n[2]==="t"?"c3":i===0?"c1":"c1"); }).join("")+mofaBtn(); }
+  function quickHtml(){ var c=CO[S.co], cls=["c1","c2","c3","c2"]; var f=S.first, a=c[2].slice(); if(f==="a"||f==="p"||f==="f") a.sort(function(x,y){ return (y[2]===f)-(x[2]===f); }); return (f==="m"?mofaBtn():"")+a.map(function(n,i){ return telBtn(n,n[2]==="a"?"c2":n[2]==="t"?"c3":i===0?"c1":"c1"); }).join("")+(f==="m"?"":mofaBtn()); }
   function drawCo(){ var c=CO[S.co];
-    $("co").innerHTML=Object.keys(CO).map(function(k){ return '<option value="'+k+'"'+(k===S.co?" selected":"")+'>'+CO[k][0]+'</option>'; }).join("");
+    $("co").innerHTML=Object.keys(CO).sort(function(a,b){ return a==="XX"?1:b==="XX"?-1:a==="KR"?-1:b==="KR"?1:CO[a][0].replace(/^\S+\s/,"").localeCompare(CO[b][0].replace(/^\S+\s/,""),"ko"); }).map(function(k){ return '<option value="'+k+'"'+(k===S.co?" selected":"")+'>'+CO[k][0]+'</option>'; }).join("");
     $("quick").innerHTML=quickHtml();
-    $("src").textContent=(c[3]?"ℹ️ "+c[3]+" · ":"")+"번호는 각국 정부 · 외교부 여행 안내 기준(2026-12 확인)이에요. 현지에서 바뀔 수 있어요.";
+    $("src").textContent=(c[3]?"ℹ️ "+c[3]+" · ":"")+srcTxt(c)+" 현지에서 바뀔 수 있어요."+(NOLN.indexOf(" "+S.co+" ")>=0?" 이 나라 말 문장은 아직 없어 영어로 보여 줘요.":"");
     drawType(); }
   function ph(k,ln){ var p=PK[k]; return {ko:p.ko,lo:p.t[ln][0],pr:p.t[ln][1]}; }
   function drawType(){ var t=TY.filter(function(x){ return x.k===S.ty; })[0], p=ph(t.p,S.ln);
@@ -278,11 +333,14 @@ footer{border-top:1px solid var(--line);background:#fff;padding:16px 12px 26px;t
   $("sosB").addEventListener("contextmenu",function(e){ e.preventDefault(); });
   $("sosB").addEventListener("click",function(){ var n=Date.now(); if(n-lastTap<450) openSos(); lastTap=n; });
   $("sosB").addEventListener("keydown",function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); openSos(); } });
-  function openSos(){ var c=CO[S.co], p=ph("help",CO[S.co][1]);
+  function openSos(quiet){ var c=CO[S.co], p=ph("help",CO[S.co][1]);
     $("ov").hidden=false; document.body.style.overflow="hidden";
-    $("ovCo").textContent=c[0]+" · 생명이 위급하면 맨 위 번호부터 바로 누르세요"; $("ovQ").innerHTML=quickHtml(); $("ovSrc").textContent=c[3]||"";
+    $("ovCo").textContent=c[0]+" · 번호를 누르면 전화 화면이 열려요 (저절로 걸리지 않아요)"; $("ovQ").innerHTML=quickHtml(); $("ovSrc").textContent=(c[3]?"ℹ️ "+c[3]+" · ":"")+srcTxt(c);
     $("ovLn").textContent=LN[c[1]][0]; $("ovHelp").textContent=p.lo+" ("+p.pr+")"; $("ovSay").setAttribute("data-ln",c[1]);
     $("ovLoc").textContent="위치를 확인하는 중…"; $("ovLB").innerHTML="";
+    if(quiet===true){ $("ovLoc").textContent="위치를 알려야 할 때 누르세요"; $("ovLB").innerHTML='<button type="button" id="ovLocB">📍 내 위치 확인하기</button>'; return; }
+    ovLoc(); }
+  function ovLoc(){ $("ovLoc").textContent="위치를 확인하는 중…"; $("ovLB").innerHTML="";
     getLoc(function(l,err){ if(!l){ $("ovLoc").textContent=err; return; } $("ovLoc").textContent=locText(l); $("ovLB").innerHTML=locBtns(l); drawNear(); }); }
 
   /* ✍️ 내 문장 (로그인 · 0.1) */
@@ -306,7 +364,7 @@ footer{border-top:1px solid var(--line);background:#fff;padding:16px 12px 26px;t
 
   document.addEventListener("click",function(e){ var b=e.target.closest&&e.target.closest("button"); if(!b) return; var id=b.id;
     if(b.hasAttribute("data-ty")){ S.ty=b.getAttribute("data-ty"); drawType(); return; }
-    if(b.hasAttribute("data-ln")&&b.closest("#lsel")){ S.ln=b.getAttribute("data-ln"); saveS(); drawCards(); return; }
+    if(b.hasAttribute("data-ln")&&b.closest("#lsel")){ S.ln=b.getAttribute("data-ln"); drawCards(); return; }
     if(b.hasAttribute("data-say")){ var p=ph(b.getAttribute("data-say"),S.ln); speak(p.lo,S.ln); return; }
     if(b.hasAttribute("data-big")){ var q=ph(b.getAttribute("data-big"),S.ln); big(q.lo,q.ko); return; }
     if(id==="tSay"){ var t=TY.filter(function(x){ return x.k===S.ty; })[0], pp=ph(t.p,S.ln); speak(pp.lo,S.ln); return; }
@@ -315,6 +373,7 @@ footer{border-top:1px solid var(--line);background:#fff;padding:16px 12px 26px;t
     if(id==="myBig"&&myLast){ big(myLast.t,myLast.ko); return; }
     if(id==="ovSay"){ var ln=b.getAttribute("data-ln")||"EN"; speak(ph("help",ln).lo,ln); return; }
     if(id==="ovBig"){ var ln2=CO[S.co][1], p3=ph("help",ln2); big(p3.lo,p3.ko); return; }
+    if(id==="ovLocB"){ ovLoc(); return; }
     if(id==="ovX"){ $("ov").hidden=true; document.body.style.overflow=""; return; }
     if(id==="bigX"){ $("big").hidden=true; return; }
     if(id==="locB"){ $("loc").hidden=false; $("loc").textContent="위치를 확인하는 중…"; getLoc(function(l,err){ if(!l){ $("loc").textContent=err; return; } $("loc").innerHTML=esc(locText(l))+'<div class="btns">'+locBtns(l)+'</div>'; drawNear(); }); return; }
@@ -325,12 +384,20 @@ footer{border-top:1px solid var(--line);background:#fff;padding:16px 12px 26px;t
     if(id==="eDel"){ try{ var o2=JSON.parse(localStorage.getItem("cf_help_v1")||"null")||{}; delete o2.ec; localStorage.setItem("cf_help_v1",JSON.stringify(o2)); }catch(x){} drawEc(); eMsg("지웠어요"); return; }
     if(id==="x"){ try{ if(window.parent!==window&&window.parent.cfPageClose&&history.length<=1){ window.parent.cfPageClose(); return; } }catch(x){} if(history.length>1) history.back(); else location.href="/world/"; return; }
   });
-  $("co").addEventListener("change",function(){ S.co=this.value; S.ln=CO[S.co][1]; saveS(); drawCo(); drawCards(); });
+  $("co").addEventListener("change",function(){ S.co=this.value; S.ln=CO[S.co][1]; picked=true; $("diff").hidden=true; drawCo(); drawCards(); });
 
-  /* 나라 자동 찾기 — Cloudflare /cdn-cgi/trace (loc=XX) · 저장한 나라가 있으면 그대로 */
-  var saved=false; try{ saved=!!(JSON.parse(localStorage.getItem("cf_help_v1")||"null")||{}).co; }catch(e){}
+  /* 나라 자동 찾기 (v856) — 늘 지금 있는 나라. 폰 시간대의 나라가 먼저(해외 로밍이면 접속 나라가 한국으로 잡힐 수 있어서), 없으면 접속 나라(/cdn-cgi/trace).
+     둘이 다르면 지금 있는 나라가 맞는지 확인하라고 알린다. 손으로 고른 나라는 이 화면에서만 */
+  var picked=false, tz="", ip="";
+  S.first=(/[?&]sos=([apfm])\b/.exec(location.search)||[])[1]||"";
+  function useCo(k){ if(picked||!k) return; S.co=CO[k]?k:"XX"; S.ln=CO[S.co][1]; drawCo(); drawCards(); if(!$("ov").hidden) openSos(true); }
+  function nm(k){ if(CO[k]) return CO[k][0]; try{ return new Intl.DisplayNames(["ko"],{type:"region"}).of(k)||k; }catch(e){ return k; } }
+  function differ(){ if(picked||!tz||!ip||tz===ip) return; $("diff").hidden=false; $("diff").textContent="⚠️ 폰 시간대는 "+nm(tz)+", 접속은 "+nm(ip)+" 로 보여요 — 위 나라 칸이 지금 있는 나라가 맞는지 확인하세요"; if(!$("ov").hidden) $("ovCo").textContent="⚠️ 지금 "+CO[S.co][0]+" 번호예요 (접속은 "+nm(ip)+"). 다른 나라에 있으면 ✕ 를 누르고 나라를 바꾸세요"; }
   drawCo(); drawCards(); drawNear(); drawEc();
-  if(!saved){ fetch("/cdn-cgi/trace",{cache:"no-store"}).then(function(r){ return r.text(); }).then(function(t){ var m=/(?:^|\n)loc=([A-Z]{2})/.exec(t||""); if(m){ S.co=CO[m[1]]?m[1]:"XX"; S.ln=CO[S.co][1]; drawCo(); drawCards(); } }).catch(function(){}); }
+  if(S.first) openSos(true);
+  function late(){ try{ tz=(window.cfUiLang&&window.cfUiLang.country&&window.cfUiLang.country())||""; }catch(e){} if(tz) useCo(tz); else if(ip) useCo(ip); differ(); }
+  if(document.readyState==="complete") late(); else window.addEventListener("DOMContentLoaded",late);
+  fetch("/cdn-cgi/trace",{cache:"no-store"}).then(function(r){ return r.text(); }).then(function(t){ var m=/(?:^|\n)loc=([A-Z]{2})/.exec(t||""); if(m&&m[1]!=="XX"&&m[1]!=="T1"){ ip=m[1]; if(!tz) useCo(ip); differ(); } }).catch(function(){});
 })();
 </script>
 <script src="/cf-ui-lang.js?v=12"></script>   <!-- v722 🌐 홈과 같은 화면 언어로 자동 번역 (설정·🌐 에서 고른 말 · 자동이면 시간대) -->

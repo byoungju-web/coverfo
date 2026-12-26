@@ -103,7 +103,26 @@
   function zcode() { try { if (!ZC) { ZC = {}; ZCS.split("|").forEach(function (g) { var p = g.split(":"); p[1].split(",").forEach(function (z) { ZC[z] = p[0]; }); }); } var z = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; return ZC[z] || ""; } catch (e) { return ""; } }
   function where() { var z = zcode(); if (z) return countryName(z); var g = tzGuess(); if (g[2]) return g[1] || ""; var ip = ipCountry(); return ip ? countryName(ip) : (g[1] || ""); }
   /* 나라 코드 (US·KR…): 시간대로 어림. 못 맞추면 "" (cf-quick.js 가 KR 로 본다) */
-  function country() { var z = zcode(); if (z) return z; var g = tzGuess(); if (g[2]) return g[2]; return ipCountry(); }   /* v757 전 세계 시간대 먼저 */
+  /* v856 📍 GPS 로 시간대가 틀렸다고 확인되면(cf-loc.js) 그 나라가 먼저 — 이 탭에서만 */
+  function hereCc() { try { var c = sessionStorage.getItem("cf_here_cc") || ""; return /^[A-Z]{2}$/.test(c) ? c : ""; } catch (e) { return ""; } }
+  function country() { var h = hereCc(); if (h) return h; var z = zcode(); if (z) return z; var g = tzGuess(); if (g[2]) return g[2]; return ipCountry(); }   /* v757 전 세계 시간대 먼저 */
+  /* v856 📍 "항상 지금 있는 곳 기준": 설정에서 직접 고른 나라는 12시간만, 또는 폰이 다른 나라로 옮겨 갈 때까지만 쓰고 저절로 지금 위치로 돌아온다 */
+  function pin() {
+    var o = LS("cf_country"); if (!o) return "";
+    if (o === "AUTO") { try { localStorage.removeItem("cf_country"); } catch (e) {} return ""; }
+    var d = country(), m = String(LS("cf_country_at") || "").split("|"), now = Date.now();
+    if (m[0] !== o || !(+m[2] > 0)) { LSS("cf_country_at", o + "|" + d + "|" + now); return o; }
+    if ((d && m[1] && d !== m[1]) || now - m[2] > 43200000) { try { localStorage.removeItem("cf_country"); localStorage.removeItem("cf_country_at"); } catch (e) {} return ""; }
+    return o;
+  }
+  /* 채팅·단계 비서 서버가 지금 나라를 알게 한다 — 나라 코드와 시간대 이름만(위도·경도·동네는 넣지 않음) */
+  function tell() {
+    try {
+      var p = pin(), d = country(), c = p || d; if (!/^[A-Z]{2}$/.test(c)) return;
+      var z = (!p || p === d) && !hereCc() ? (Intl.DateTimeFormat().resolvedOptions().timeZone || "") : "";
+      document.cookie = "cf_here=" + encodeURIComponent(c + "|" + z) + ";path=/;max-age=43200;SameSite=Lax" + (location.protocol === "https:" ? ";Secure" : "");
+    } catch (e) {}
+  }
   function countryName(code) { for (var k in TZ) if (TZ[k][2] === code) return TZ[k][1]; if (CN[code]) return CN[code]; try { var n = new Intl.DisplayNames(["ko"], { type: "region" }).of(code); if (n && n !== code) return n; } catch (e) {} return code; }   /* v757 모든 나라 이름 (브라우저 내장) */
   function cache(l) { try { return JSON.parse(LS("cf_uic_" + l) || "{}"); } catch (e) { return {}; } }
   /* v651 정해 둔 번역(용어집) — 짧은 이름·단추는 기계 번역이 엉뚱해서("포도야 비서" → "Grape, secretary") 사람이 고른 문장으로 바로 바꾼다.
@@ -252,7 +271,7 @@
     location.reload();
   }
   /* 관리자가 빠른 실행 나라를 시험용으로 바꿔 두었으면 표시 (cf-quick.js 의 localStorage cf_country) */
-  function overrideNote() { var o = null; try { o = localStorage.getItem("cf_country"); } catch (e) {} return o ? ' · 앱은 <b>' + esc(countryName(o)) + "</b> 기준 (직접 고름)" : ""; }
+  function overrideNote() { var o = pin(); return o ? ' · 앱은 <b>' + esc(countryName(o)) + "</b> 기준 (직접 고름 · 12시간 뒤 지금 위치로)" : ""; }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   /* 설정 칸에 넣는 칩 HTML (홈 사이드바·채팅 사이드바 공용). data-cf-noui: 이 칸 글자는 번역하지 않는다 */
   function chipsHtml() {
@@ -280,7 +299,8 @@
       "html[data-theme=dark] .cf-ui-chip{background:#2a2540;color:#eee}html[data-theme=dark] .cf-ui-chip.on{background:#1b1533;border-color:#a78bfa;color:#e9d5ff}html[data-theme=dark] .cf-ui-where{color:#aaa}";
     (document.head || document.documentElement).appendChild(st);
   }
-  window.cfUiLang = { LANGS: LANGS, pick: pick, lang: lang, where: where, country: country, countryName: countryName, translate: translate, set: set, chipsHtml: chipsHtml, mount: mount, paint: paintNow, watch: watch };
+  window.cfUiLang = { LANGS: LANGS, pick: pick, lang: lang, where: where, country: country, pin: pin, tell: tell, countryName: countryName, translate: translate, set: set, chipsHtml: chipsHtml, mount: mount, paint: paintNow, watch: watch };
   try { if (!tzGuess()[2]) askIp(); } catch (e) {}
+  tell(); document.addEventListener("visibilitychange", function () { if (!document.hidden) tell(); }); document.addEventListener("pointerdown", tell, true); document.addEventListener("keydown", function (e) { if (e.key === "Enter") tell(); }, true);
   if (document.body) watch(); else document.addEventListener("DOMContentLoaded", watch);
 })();

@@ -70,6 +70,7 @@
   /* v851 🚌 버스 예매·조회("서울에서 부산 고속버스 알아봐 줘")는 단계 비서가 아니라 빠른 실행(cf-quick.js)이 공식 예매 화면을 연다 */
   function busAsk(text){ try{ var k=window.cfQuick&&window.cfQuick.classify(String(text||"")); if(!k||!k.bus) return false; var b=window.cfQuick.build(k,window.cfQuick.country()); return !!(b&&b.u); }catch(e){ return false; } }
   window.cfStepWant=function(text){
+    if(window.cfSosPick&&window.cfSosPick(text)) return false;   /* v856 🆘 */
     var t=String(text||"").replace(/포도야[,，]?\s*/g,"").trim(); if(t.length<4) return false;
     if(busAsk(t)) return false;
     if(EXPLAIN.test(t)) return false;
@@ -155,7 +156,19 @@
     return {k:k};
   }
   window.cfNearAsk=nearAsk;
+  /* v856 🆘 "구급차 불러줘 · 경찰 번호 · 대사관 연락처 · 불났어" → 지금 있는 나라의 긴급번호 화면을 바로 (크레딧 0 · 전화는 사람이 번호를 눌러야 걸린다) */
+  var SOS=[
+    ["a",/(구급\s*차|구급\s*대|앰뷸런스|앰블런스|엠뷸런스|엠블란스)\s*(좀|를|을)?\s*(불러|호출|번호|전화|신고|연락|필요|와\s*줘)|(구급|응급|긴급)\s*(전화\s*)?(번호|신고|전화|연락처)|119\s*(좀|를|에|로)?\s*(불러|신고)|교통\s*사고\s*(가)?\s*났|\b(call|need|get)\s*(me\s*)?(an?\s*)?ambulance|emergency\s*(number|call)|救急車|叫救护车|叫救護車/i],
+    ["p",/경찰\s*(에|을|좀)?\s*(번호|전화|신고|불러|연락처)|112\s*(좀|를|에|로)?\s*(불러|신고)|\bcall\s*(the\s*)?police|police\s*number|^\s*(살려|도와)\s*(줘|주세요|줘요)\s*[!.~]*\s*$|^\s*help\s*me\s*[!.]*\s*$/i],
+    ["f",/소방\s*(서|차)?\s*(에|를|을|좀)?\s*(번호|전화|신고|불러|연락처)|불\s*(이)?\s*났(어|다|습|는데)|\bcall\s*(the\s*)?fire|fire\s*department\s*number/i],
+    ["m",/^\s*(한국|우리\s*나라|대한민국)?\s*(대사관|영사관|영사\s*콜\s*센터)\s*(에)?\s*(번호|전화|연락|긴급|알려)/]
+  ];
+  var SOS_NOT=/(노래|영상|게임|그림|이미지|만들|그려|장난감|뜻|역사|소설|꿈|통계|뉴스|채용|시험|되는\s*법|되려면)/;
+  function sosPick(text){ var t=String(text||""); if(!t||t.length>60||SOS_NOT.test(t)) return ""; for(var i=0;i<SOS.length;i++) if(SOS[i][1].test(t)) return SOS[i][0]; return ""; }
+  window.cfSosPick=sosPick;
   window.cfPaHome=function(text){
+    var so=sosPick(text);
+    if(so){ toast("🆘 긴급번호 열어요"); setTimeout(function(){ open("/world/help/?sos="+so); },50); return true; }
     var na=nearAsk(text);
     if(na&&window.cfTour&&window.cfTour.hub){ toast("📍 내주변 열어요"); setTimeout(function(){ window.cfTour.hub(na.k); },250); return true; }
     var wr=worldPick(text);
