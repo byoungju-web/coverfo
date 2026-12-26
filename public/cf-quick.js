@@ -125,7 +125,8 @@
   var TRAIN = { US:["https://www.amtrak.com/","Amtrak"], CA:["https://www.viarail.ca/","VIA Rail"], JP:["https://smart-ex.jp/","신칸센 EX"], GB:["https://www.thetrainline.com/","Trainline"],
     DE:["https://www.bahn.de/","DB"], FR:["https://www.sncf-connect.com/","SNCF"], ES:["https://www.renfe.com/","Renfe"], IT:["https://www.trenitalia.com/","Trenitalia"], NL:["https://www.ns.nl/","NS"],
     BE:["https://www.belgiantrain.be/","SNCB"], CH:["https://www.sbb.ch/","SBB"], AT:["https://www.oebb.at/","ÖBB"], SE:["https://www.sj.se/","SJ"], PL:["https://www.intercity.pl/","PKP Intercity"],
-    TR:["https://ebilet.tcddtasimacilik.gov.tr/","TCDD"], IN:["https://www.irctc.co.in/","IRCTC"], CN:["https://www.12306.cn/","12306"], TW:["https://www.thsrc.com.tw/","台灣高鐵"], HK:["https://www.mtr.com.hk/","MTR"],
+    TR:["https://ebilet.tcddtasimacilik.gov.tr/","TCDD"], IN:["https://www.irctc.co.in/","IRCTC"], CN:["https://www.12306.cn/","12306"], TW:["https://www.thsrc.com.tw/","台灣高鐵"], HK:["https://www.highspeed.mtr.com.hk/en/ticket/ticket-purchase-channels.html","홍콩 고속철 예매 안내"],   /* v847 MTR 자체 온라인 예매 종료 → 12306. 그 안내·연결이 있는 공식 화면 */
+   
     GR:["https://www.hellenictrain.gr/","Hellenic Train"], HU:["https://jegy.mav.hu/","MÁV"], SK:["https://www.zssk.sk/","ZSSK"], BG:["https://www.bdz.bg/","БДЖ"], HR:["https://www.hzpp.hr/","HŽPP"], RS:["https://srbvoz.rs/","Srbijavoz"], SI:["https://potniski.sz.si/","SŽ"], MD:["https://www.cfm.md/","CFM"], BY:["https://pass.rw.by/","БЧ"],
     ID:["https://www.kai.id/","KAI"], MY:["https://www.ktmb.com.my/","KTMB"], TH:["https://www.dticket.railway.co.th/","SRT 태국철도"], VN:["https://dsvn.vn/","베트남철도"], SA:["https://www.sar.com.sa/","SAR"] };
   function gmapsOk(c) { return c !== "CN"; }   /* 중국 본토는 구글 서비스가 막혀 있음 */
@@ -274,6 +275,35 @@
      · 예매·결제·승객 정보 입력은 각 사이트에서 이용자가 직접. 제재국·개인정보(전화·이메일·카드·여권 등)는 먼저 막는다. */
   var TRAIN_EU = { GB:1, IE:1, DE:1, FR:1, ES:1, IT:1, NL:1, BE:1, CH:1, AT:1, SE:1, PL:1, PT:1, CZ:1, DK:1, NO:1 };
   var TRAIN_SEA = { TH:1, VN:1, MY:1, ID:1, KH:1, LA:1, PH:1, SG:1, MM:1 };
+  /* ── v847 🚄 공식 예매 화면이 확인된 10개 나라 — 화면만 연다(역·날짜를 채우는 공개 링크 없음 · 입력·결제는 이용자가 직접) ──
+     AE Etihad Rail · UA 우크라이나철도 새 예매 사이트 · AU NSW TrainLink(지역 열차) · NZ Great Journeys(관광열차) · MX 마야 열차(정부 주소 gob.mx 만)
+     CL EFE 가 거는 예매 주소 · AR 정부 화면이 거는 예매 주소 · TN SNCFT · PK RABTA(파키스탄철도 승인 앱) · LA LCR Ticket(라오스-중국철도 공식 앱, 12Go 도 그대로)
+     아르메니아·몽골은 러시아철도 계열이라 넣지 않음 */
+  TRAIN.AE = ["https://www.etihadrail.ae/", "Etihad Rail"];
+  TRAIN.UA = ["https://booking.uz.gov.ua/", "우크라이나철도 (UZ)"];
+  TRAIN.AU = ["https://transportnsw.info/regional-bookings/", "NSW TrainLink"];
+  TRAIN.NZ = ["https://www.greatjourneysnz.com/scenic-trains/", "Great Journeys NZ"];
+  TRAIN.MX = ["https://www.trenmaya.gob.mx/", "Tren Maya"];
+  TRAIN.CL = ["https://ventaonline.trencentral.cl/", "EFE 칠레철도"];
+  TRAIN.AR = ["https://webventas.sofse.gob.ar/", "Trenes Argentinos"];
+  TRAIN.TN = ["http://www.sncft.com.tn/", "튀니지철도 (SNCFT)"];
+  TRAIN.PK = [isIOS() ? AS + "6446243993" : isAndroid() ? GS("RABTA Pakistan Railways") : "https://www.pakrail.gov.pk/", isIOS() || isAndroid() ? "RABTA (파키스탄철도 앱)" : "파키스탄철도"];
+  TRAIN.LA = [isAndroid() ? GS("LCR Ticket") : AS + "6444795307", "LCR Ticket (라오스-중국철도 앱)"];
+  var TRAIN_NOTE = {
+    AE: "", NZ: "장거리 관광열차예요. ",
+    UA: "전쟁 중이에요. 우리나라 외교부 여행경보를 먼저 확인해 주세요. ",
+    AU: "시드니가 있는 뉴사우스웨일스 중심의 지역 열차예요. 다른 주는 노선이 적어요. ",
+    MX: "남동부 마야 열차만 예매돼요. 'Compra Tus Boletos'를 눌러 주세요. ",
+    CL: "산티아고–치얀 등 EFE 중부 열차예요. ",
+    AR: "회원 가입을 해야 살 수 있어요. ",
+    TN: "회원 가입을 해야 살 수 있어요. 'Billets en ligne'을 찾아 눌러 주세요. ",
+    PK: "", LA: "라오스 전화번호가 있어야 가입된다는 후기가 있어요. 안 되면 12Go나 역 창구를 이용해 주세요. ",
+    HK: "중국 본토로 가는 고속철은 중국철도 12306에서 예매해요. 이 화면에 12306 연결이 있어요. "
+  };
+  function trainNote(c, rt) {
+    if (TRAIN_NOTE[c] == null) return "";
+    return TRAIN_NOTE[c] + (rt.from && rt.to ? "출발역(" + rt.from + ")과 도착역(" + rt.to + "), 날짜" : "출발역·도착역·날짜") + "는 열린 화면에서 직접 골라 주세요.";
+  }
   /* 날짜(오늘·내일·모레·글피·N월 N일·N일)와 인원(N명·N인·어른 N) — 예매 사이트 주소에 채울 수 있는 곳(SRT)만 쓴다 */
   function trainWhen(q) {
     var s = String(q || ""), d = new Date(), y, m, dd, people = 0, w;
@@ -299,9 +329,9 @@
     if (pk) return { u: "", w: "기차", none: pk + " 같은 개인정보가 들어 있어 열지 않았어요. 출발역·도착역만 적어 주세요. 이름·연락처·결제 정보는 예매 사이트에서 직접 입력해 주세요. (coverfo는 개인정보를 저장하지 않습니다)" };
     var rt = trainRoute(q), wh = trainWhen(q), res;
     if (c === "KR") { res = { u: "https://www.korail.com/ticket/search/general", w: "🚄 기차 예매" };   /* 2026-09-01 KTX·SRT 통합: SRT 홈페이지·앱 종료, 예매는 코레일+ 앱·korail.com */ res.train = { from: rt.from, to: rt.to, c: c, srt: /srt|수서/i.test(q), date: wh.date, people: wh.people }; return res; }
-    if (TRAIN_EU[c] || TRAIN_SEA[c]) return { u: TRAIN[c] ? TRAIN[c][0] : (TRAIN_EU[c] ? "https://www.thetrainline.com/" : "https://12go.asia/en"), w: "🚄 " + (TRAIN[c] ? TRAIN[c][1] : TRAIN_EU[c] ? "Trainline" : "12Go"), train: { from: rt.from, to: rt.to, c: c, eu: !!TRAIN_EU[c], sea: !!TRAIN_SEA[c], off: TRAIN[c] || null, date: wh.date, people: wh.people } };
+    if (TRAIN_EU[c] || TRAIN_SEA[c]) return { u: TRAIN[c] ? TRAIN[c][0] : (TRAIN_EU[c] ? "https://www.thetrainline.com/" : "https://12go.asia/en"), w: "🚄 " + (TRAIN[c] ? TRAIN[c][1] : TRAIN_EU[c] ? "Trainline" : "12Go"), train: { from: rt.from, to: rt.to, c: c, eu: !!TRAIN_EU[c], sea: !!TRAIN_SEA[c], off: TRAIN[c] || null, date: wh.date, people: wh.people }, note: trainNote(c, rt) || undefined };
     /* v28: 해외는 앱을 열지 않고 공식 사이트만 연다(입력·예매·결제는 이용자가 그 사이트에서 직접) */
-    if (TRAIN[c]) return { u: TRAIN[c][0], w: "🚄 " + TRAIN[c][1] };
+    if (TRAIN[c]) { res = { u: TRAIN[c][0], w: "🚄 " + TRAIN[c][1] }; if (TRAIN_NOTE[c] != null) res.note = trainNote(c, rt); return res; }
     if (!gmapsOk(c)) return { u: "", w: "기차", none: "이 나라의 기차 예매 사이트가 등록돼 있지 않아요." };
     return { u: "https://www.google.com/maps/dir/?api=1&travelmode=transit&destination=" + E(q), w: "🚄 Google Maps 대중교통" };
   }
