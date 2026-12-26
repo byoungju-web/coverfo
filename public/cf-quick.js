@@ -113,7 +113,7 @@
   /* ── 나라별 서비스 표 (30개 주요 경제국) — 각 회사가 공개한 주소 형식·공개 페이지만 ──
      지도: Google Maps URLs (KR 네이버지도, CN 高德 URI API — 구글이 막혀 있음)
      택시: Uber 운영국은 Uber 유니버설 링크, 그 외는 Google Maps 길찾기(택시 앱 공개 링크가 없는 나라: 동남아 Grab·중국 DiDi·브라질 99 등)
-     기차: 각국 국영/대표 철도 예매 사이트 홈, 없으면 Google Maps 대중교통
+     기차: 각국 국영/대표 철도 예매 사이트 홈, 없으면 안내 또는 (도착지가 있을 때) Google Maps 대중교통
      배달: Uber Eats 운영국은 Uber Eats 검색, 미국·캐나다·호주 DoorDash, 동남아 GrabFood 나라 페이지, 그 외 Google Maps "배달" 검색 */
   var UBER = { GR:1, HU:1, SK:1, HR:1, US:1, CA:1, GB:1, IE:1, FR:1, DE:1, ES:1, IT:1, NL:1, BE:1, CH:1, AT:1, PL:1, SE:1, TR:1, AU:1, NZ:1, JP:1, HK:1, TW:1, IN:1, SA:1, AE:1, MX:1, BR:1, AR:1, ZA:1,
     /* v841: Uber 공식 도시 목록(uber.com/…/r/cities)에 있는 나라 17곳 추가 — 나라 안에서도 일부 도시만 될 수 있음 */
@@ -274,7 +274,7 @@
      · 제휴(나중에): Secret TRAINLINE_AFF_LINK·TWELVEGO_AFF_LINK 를 넣으면 그 링크로 연다(배달·택시와 같은 규칙, /api/shop-ids).
      · 예매·결제·승객 정보 입력은 각 사이트에서 이용자가 직접. 제재국·개인정보(전화·이메일·카드·여권 등)는 먼저 막는다. */
   var TRAIN_EU = { GB:1, IE:1, DE:1, FR:1, ES:1, IT:1, NL:1, BE:1, CH:1, AT:1, SE:1, PL:1, PT:1, CZ:1, DK:1, NO:1 };
-  var TRAIN_SEA = { TH:1, VN:1, MY:1, ID:1, KH:1, LA:1, PH:1, SG:1, MM:1 };
+  var TRAIN_SEA = { TH:1, VN:1, MY:1, ID:1, KH:1, LA:1, SG:1, MM:1 };   /* v848 필리핀 뺌: PNR 은 온라인 예매가 없음 → TRAIN_NONE */
   /* ── v847 🚄 공식 예매 화면이 확인된 10개 나라 — 화면만 연다(역·날짜를 채우는 공개 링크 없음 · 입력·결제는 이용자가 직접) ──
      AE Etihad Rail · UA 우크라이나철도 새 예매 사이트 · AU NSW TrainLink(지역 열차) · NZ Great Journeys(관광열차) · MX 마야 열차(정부 주소 gob.mx 만)
      CL EFE 가 거는 예매 주소 · AR 정부 화면이 거는 예매 주소 · TN SNCFT · PK RABTA(파키스탄철도 승인 앱) · LA LCR Ticket(라오스-중국철도 공식 앱, 12Go 도 그대로)
@@ -300,6 +300,34 @@
     PK: "", LA: "라오스 전화번호가 있어야 가입된다는 후기가 있어요. 안 되면 12Go나 역 창구를 이용해 주세요. ",
     HK: "중국 본토로 가는 고속철은 중국철도 12306에서 예매해요. 이 화면에 12306 연결이 있어요. "
   };
+  /* v848 예매는 안 되지만 시간표·문의를 볼 수 있는 공식 화면 */
+  var TRAIN_INFO = {
+    IL: ["https://www.rail.co.il/", "이스라엘철도", "시간표를 볼 수 있어요. 대부분 예약 없이 표를 사서 타요."],
+    ZM: ["https://tazarasite.com/reservations-and-related-passenger-train-enquiries", "TAZARA 열차 문의", "온라인 판매가 없어 역에 문의해야 해요. 이 화면에 역 연락처가 있어요."],
+    CR: [isAndroid() ? GS("Incofer CR") : AS + "1632487842", "Incofer (코스타리카철도 앱)", "산호세 주변 통근 열차예요. 앱에서 시간표와 요금을 볼 수 있어요."]
+  };
+  /* v848 온라인 예매로 이어 줄 기차가 없는 나라 — 2026-12 확인한 내용만 적는다 (운행이 바뀌면 여기만 고침) */
+  var NO_TRAIN = "이 나라에서는 예매할 수 있는 기차를 찾지 못했어요.";
+  var TRAIN_NONE = {
+    PH: "필리핀 국철(PNR)은 온라인 예매가 없고 역 창구에서 표를 사요.",
+    IQ: "이라크 기차는 온라인 예매가 없어 역에서 표를 사요. 운행이 자주 바뀌니 먼저 확인해 주세요.",
+    ZA: "남아공 장거리 열차는 지금 운행을 멈춘 상태예요 (2027년 일부 재개 계획).",
+    NP: "네팔은 남부의 짧은 노선만 있고, 확인된 온라인 예매 화면이 없어요.",
+    AM: "아르메니아 기차 예매는 연결하지 않아요. 역에서 확인해 주세요.",
+    MN: "몽골 기차 예매는 연결하지 않아요. 역에서 확인해 주세요.",
+    PA: "파나마는 파나마시티–콜론 열차와 시내 지하철이 있지만, 확인된 온라인 예매 화면이 없어요.",
+    PY: "파라과이는 엔카르나시온과 아르헨티나 포사다스를 오가는 국경 열차만 있고, 확인된 온라인 예매 화면이 없어요.",
+    EC: "에콰도르는 알라우시의 관광열차(나리스 델 디아블로)만 있고 자주 멈춰요. 현지에서 운행을 확인해 주세요.",
+    QA: "카타르는 지하철 같은 시내 철도만 있어 예매할 기차가 없어요."
+  };
+  "KW BT TL BN MV GT SV HN NI BZ DO GY SR TT BS DM GU PR VI AS MP PG FJ PW SC".split(" ").forEach(function (k) { TRAIN_NONE[k] = NO_TRAIN; });
+  /* 도착지만 남긴다 — "기차 예매"·"제일 빠른 기차표 예약해 주세요"처럼 도착지가 없으면 "" */
+  var TD_KO = /^(고속|야간|침대|직행|왕복|편도|특실|일반실|제일|가장|빠른|싼|저렴한|첫차?|막차|차|오전|오후|아침|저녁|이번|다음|주|주말|지금|온라인(으로)?|어디서|자리|좌석|요금|가격|시간|검색|조회|구매|확인|사|사요|사나요|사고|싶어요?|하고|부탁(해|해요|드려요|합니다)?|해|주세요|세요|해요|할래요?|있(어|나|어요|나요)|찾아|에서|까지|으로|로|을|를|가는|행|타고|\d+)[?!.,]*$/;
+  var TD_EN = /^(cheap(est)?|fast(est)?|next|first|last|today|tomorrow|tonight|online|please|me|my|for|time|times|schedule|timetable|price|fare|reserve|reservation|seats?|find|get|i|want|to|need|now|a|the)[?!.,]*$/i;
+  function trainDest(s) {
+    var t = String(s || "").split(/\s+/).filter(function (w) { return w && !TD_KO.test(w) && !TD_EN.test(w); }).join(" ");
+    return t.replace(/[?!.,]+$/, "").replace(/(까지|으로|로|행|에)$/, "").trim();
+  }
   function trainNote(c, rt) {
     if (TRAIN_NOTE[c] == null) return "";
     return TRAIN_NOTE[c] + (rt.from && rt.to ? "출발역(" + rt.from + ")과 도착역(" + rt.to + "), 날짜" : "출발역·도착역·날짜") + "는 열린 화면에서 직접 골라 주세요.";
@@ -333,7 +361,11 @@
     /* v28: 해외는 앱을 열지 않고 공식 사이트만 연다(입력·예매·결제는 이용자가 그 사이트에서 직접) */
     if (TRAIN[c]) { res = { u: TRAIN[c][0], w: "🚄 " + TRAIN[c][1] }; if (TRAIN_NOTE[c] != null) res.note = trainNote(c, rt); return res; }
     if (!gmapsOk(c)) return { u: "", w: "기차", none: "이 나라의 기차 예매 사이트가 등록돼 있지 않아요." };
-    return { u: "https://www.google.com/maps/dir/?api=1&travelmode=transit&destination=" + E(q), w: "🚄 Google Maps 대중교통" };
+    /* v848 도착지 칸에 "기차 예매" 같은 말이 들어가지 않게 — 도착지가 있으면 지도 대중교통, 없으면 안내만 */
+    var inf = TRAIN_INFO[c], why = TRAIN_NONE[c] || "이 나라는 아직 확인된 공식 기차 예매 화면이 없어요.", to = trainDest(rt.to), fr = trainDest(rt.from);
+    if (inf) return { u: inf[0], w: "🚄 " + inf[1], note: inf[2] };
+    if (!to) return { u: "", w: "기차", none: why + " 가려는 곳을 함께 말하면(예: 공항까지 기차표) 구글 지도 대중교통 길찾기를 열어 드려요." };
+    return { u: "https://www.google.com/maps/dir/?api=1" + (fr ? "&origin=" + E(fr) : "") + "&destination=" + E(to) + "&travelmode=transit", w: "🚌 Google Maps 대중교통", note: why + " 대신 대중교통 길찾기를 열어요." };
   }
   /* ── 항공권(v18): 항공권 화면(cf-flight)에서 검색 사이트를 고른다 (전에는 규칙이 없어 채팅으로 넘어갔음) ──
      · 네이버 항공권(한국): flight.naver.com/flights/{international|domestic}/출발-도착-YYYYMMDD[/도착-출발-YYYYMMDD]?adult=N&fareType=Y|YC (네이버가 쓰는 공개 주소 형식)
