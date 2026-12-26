@@ -166,3 +166,9 @@
   }
   if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
 })();
+/* v859 소리 정리(cf-sori-tidy.js) 불러오기 — [말로 다음 화면] 단추 감추기 · 아이콘 누르면 끝 · 30초 */
+(function () {
+  if (window.cfSoriTidy || document.getElementById("cf-sori-tidy")) return;
+  var s = document.createElement("script"); s.id = "cf-sori-tidy"; s.async = true; s.src = "/cf-sori-tidy.js?v=859";
+  (document.head || document.documentElement).appendChild(s);
+})();
