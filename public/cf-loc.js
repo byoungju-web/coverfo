@@ -15,7 +15,7 @@
   if (window.__cfLoc) return;
   window.__cfLoc = 1;
   var G = navigator.geolocation;
-  var VER = '2026-12-25', KEY = 'cf_loc_ok';
+  var VER = '2026-12-25', KEY = 'cf_loc_ok', MAPKEY = 'cf_loc_map';
   function ok() { try { return localStorage.getItem(KEY) === VER; } catch (e) { return false; } }
   function token() {
     try {
@@ -42,7 +42,7 @@
 
   /* 동의 철회 — 보호 센터에서 부름 */
   window.cfLocWithdraw = function () {
-    here = null; try { localStorage.removeItem(KEY); sessionStorage.removeItem('cf_here_cc'); } catch (e) {}
+    here = null; try { localStorage.removeItem(KEY); localStorage.removeItem(MAPKEY); sessionStorage.removeItem('cf_here_cc'); } catch (e) {}
     try { for (var i = localStorage.length - 1; i >= 0; i--) { var k = localStorage.key(i); if (k && k.indexOf('cf_loc_last_') === 0) localStorage.removeItem(k); } } catch (e) {}
     return token() ? post({ op: 'loc_withdraw' }) : Promise.resolve({ ok: true, local: true });
   };
@@ -111,6 +111,7 @@
         '<ul style="margin:0 0 10px;padding-left:18px">' +
         '<li>위치는 찾을 때만 쓰고 <b>저장하지 않아요</b></li>' +
         '<li>동의하면 홈을 열 때 지금 위치로 새로 맞춰요. AI에는 <b>나라 이름과 시간대만</b> 가고 위도·경도는 가지 않아요</li>' +
+        '<li>"근처 맛집"·"화장실 찾아줘"처럼 주변을 찾을 때는 <b>카카오맵에 지금 위치(약 100m 단위)</b>를 넘겨서 열어요. 회사 서버는 거치지 않아요</li>' +
         '<li>언제 어떤 기능에서 썼는지만 <b>1년 기록</b>해요 (위치정보법)</li>' +
         '<li>설정 → 🛡️ 개인정보 보호 센터 → 📍 위치 정보에서 언제든 철회할 수 있어요</li>' +
         '</ul>' +
@@ -119,11 +120,18 @@
         '<button type="button" data-l="no" style="flex:1;min-height:46px;border-radius:12px;border:1px solid #ddd;background:#fff;font-size:15px;cursor:pointer">취소</button>' +
         '<button type="button" data-l="yes" style="flex:2;min-height:46px;border-radius:12px;border:0;background:#6d4fc2;color:#fff;font-size:15px;font-weight:700;cursor:pointer">동의하고 내 위치 사용</button>' +
         '</div></div>';
+      if (login === 'map') {   /* v862 위치 사용에는 이미 동의한 사람 — 카카오맵에 넘기는 것만 한 번 묻는다 */
+        d.querySelector('h2').textContent = '🧭 카카오맵에 지금 위치를 넘길까요?';
+        var ps = d.querySelectorAll('p'); for (var i = 1; i < ps.length; i++) ps[i].remove();
+        ps[0].textContent = '그래야 "근처 맛집"·"화장실"이 지금 계신 곳 둘레에서 나와요.';
+        d.querySelector('ul').innerHTML = '<li>위치는 <b>약 100m 단위</b>로 줄여서 이 폰의 카카오맵 앱에만 넘겨요</li><li>coverfo 서버나 AI로는 가지 않고 저장하지 않아요</li><li>한 번만 물어요. 설정 → 🛡️ 개인정보 보호 센터 → 📍 위치 정보에서 철회할 수 있어요</li>';
+        d.querySelector('[data-l="no"]').textContent = '위치 없이 열기'; d.querySelector('[data-l="yes"]').textContent = '넘기고 열기';
+      }
       function done(y) {
         try { d.remove(); } catch (e) {}
         asking = null;
         if (y) {
-          try { localStorage.setItem(KEY, VER); } catch (e) {}
+          try { localStorage.setItem(KEY, VER); localStorage.setItem(MAPKEY, VER); } catch (e) {}
           if (token()) post({ op: 'consent', kind: 'location' });
         }
         res(!!y);
@@ -140,6 +148,59 @@
     });
     return asking;
   }
+
+  /* ── v862 🧭 카카오맵을 지금 위치 둘레로 열기 ── (한국 · 안드로이드)
+     · 카카오맵 앱은 위치를 넘기지 않으면 '마지막으로 보던 지도' 둘레에서 찾는다 → 공식 URL Scheme 의 p(중심 좌표)를 함께 넘긴다
+       kakaomap://search?q=맛집&p=위도,경도 (apis.map.kakao.com/android_v2/docs/api-guide/urlscheme)
+     · 좌표는 약 100m 단위로 줄여 이 폰에서 카카오맵 앱으로만 간다 (coverfo 서버 · AI 로 보내지 않고 저장하지 않음)
+     · 처음 한 번 따로 묻는다(MAPKEY) · 위치를 못 받으면 전처럼 위치 없이 연다 */
+  function mapOk() { try { return localStorage.getItem(MAPKEY) === VER; } catch (e) { return false; } }
+  function kakaoOpen(q, p) {
+    var E = encodeURIComponent, web = 'https://map.kakao.com/?q=' + E(q);
+    var u = 'intent://search?q=' + E(q) + (p ? '&p=' + p : '') + '#Intent;scheme=kakaomap;package=net.daum.android.map;S.browser_fallback_url=' + E(web) + ';end';
+    tip('🧭 카카오맵 여는 중… (' + (p ? '지금 위치 둘레 · ' : '') + q + ')');
+    location.href = u;
+    /* 브라우저가 저절로 여는 것을 막았으면 눌러서 열게 한다 */
+    setTimeout(function () { if (!document.hidden && document.hasFocus()) tip('🧭 여기를 누르면 카카오맵이 열려요', function () { location.href = u; }, 8000); }, 2000);
+  }
+  var tipT = 0;
+  function tip(t, fn, ms) {
+    var d = document.getElementById('cf-near-tip');
+    if (!d) { d = document.createElement('button'); d.type = 'button'; d.id = 'cf-near-tip'; d.style.cssText = 'position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:2147483600;max-width:92vw;border:0;border-radius:999px;background:#1d1b2e;color:#fff;padding:12px 18px;font:600 14px/1.4 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25)'; document.body.appendChild(d); }
+    d.textContent = t; d.style.background = fn ? '#5b2ec6' : '#1d1b2e'; d.style.display = 'block';
+    d.onclick = function () { d.style.display = 'none'; if (fn) fn(); };
+    clearTimeout(tipT); tipT = setTimeout(function () { d.style.display = 'none'; }, ms || 2600);
+  }
+  function at(age) { return here && Date.now() - here.at < age && inKr(here.lat, here.lng) ? here.lat.toFixed(3) + ',' + here.lng.toFixed(3) : ''; }
+  function kakaoNear(q) {
+    var done = false, end = function (p) { if (done) return; done = true; if (p) logUse(); kakaoOpen(q, p); };
+    var find = function () {
+      if (at(120000)) { end(at(120000)); return; }
+      tip('📍 지금 위치를 확인하고 있어요…', null, 5000);
+      setTimeout(function () { end(at(1800000)); }, 3600);
+      origGet(wrapOk(function () { end(at(1800000)); }), function () { end(at(1800000)); }, { timeout: 3400, maximumAge: 60000, enableHighAccuracy: false });
+    };
+    if (ok() && mapOk()) find(); else ask(ok() ? 'map' : false).then(function (y) { if (y) find(); else end(''); });
+  }
+  /* "근처 맛집" · "화장실" 처럼 곳 이름이 없는 말만 (→ 카카오맵에 넘길 검색어) · "강남역 근처 맛집" · "부산 화장실" 은 '' */
+  var NEARW = /^(지금\s*)?(제일\s*|가장\s*)?(내\s*(위치\s*)?(근처|주변)|(이|요)\s*(근처|주변|근방)|여기\s*(근처|주변)?|근처|주변|근방|가까운)(에|의|에서|에\s*있는)?\s+/;
+  var KIND = /^(맛집|맛있는\s*집|음식점|식당|밥집|카페|커피숍?|술집|빵집|베이커리|분식집?|치킨집?|피자집?|고기집|국밥집?|횟집|초밥집?|중국집|한식집?|일식집?|양식집?|편의점|마트|슈퍼|시장|은행|atm|현금\s*인출기|병원|응급실|약국|(공중\s*)?화장실|환전소|주유소|주차장|(전기차\s*)?충전소|물품\s*보관함|세탁소|빨래방|미용실|공원|우체국|주민센터|경찰서|pc방|피시방|노래방|찜질방|목욕탕|사우나|영화관|헬스장|동물병원|서점|다이소)$/i;
+  function nearQ(q) {
+    var t = String(q || '').replace(/\s+/g, ' ').trim(), r = t.replace(NEARW, '').trim();
+    if (!r || r.length > 20) return '';
+    if (KIND.test(r)) return r;
+    return r !== t && !/(근처|주변|역|동|구|시|도)(\s|$)/.test(r) ? r : '';
+  }
+  function droid() { return /Android/i.test(navigator.userAgent || ''); }
+  function inKorea() { try { return window.cfHere.country() === 'KR'; } catch (e) { return false; } }
+  /* 지금 위치로 열었으면 true — 아니면 부른 쪽이 전처럼 연다 */
+  window.cfKakaoNear = function (q) { var n = droid() && inKorea() ? nearQ(q) : ''; if (!n) return false; kakaoNear(n); return true; };
+  /* 홈의 맛집·가볼 곳·말로열기가 함께 쓰는 여는 함수(cfKakaoSearch)도 같은 길로 */
+  function hook() {
+    var f = window.cfKakaoSearch; if (typeof f !== 'function') return false; if (f.__near) return true;
+    var g = function (q) { if (window.cfKakaoNear(q)) return; return f.apply(this, arguments); }; g.__near = 1; window.cfKakaoSearch = g; return true;
+  }
+  if (!hook()) { var hn = 0, ht = setInterval(function () { if (hook() || ++hn > 40) clearInterval(ht); }, 500); }
 
   G.getCurrentPosition = function (cb, err, opt) {
     if (ok()) return origGet(wrapOk(cb), err, opt);

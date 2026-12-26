@@ -199,6 +199,7 @@ button,input{font:inherit;color:inherit}
       </ul>
       <ul>
         <li>위치(위도·경도)는 찾을 때만 쓰고 <b>저장하지 않아요</b>.</li>
+        <li>🧭 "근처 맛집"·"화장실 찾아줘"처럼 주변을 찾을 때는 이 폰에서 <b>카카오맵 앱</b>에 지금 위치(약 100m 단위)를 넘겨요. 처음 한 번 물어보고, coverfo 서버는 거치지 않아요.</li>
         <li>언제 어떤 기능에서 썼는지만 <b>1년 기록</b>해요 (위치정보법). 좌표는 기록에 없어요.</li>
         <li>🆘 SOS · 🩺 건강 카드의 위치는 이 폰에서만 써요(지도 링크·문자). coverfo로 보내지 않아요.</li>
       </ul>
@@ -411,7 +412,7 @@ function loadLoc(){
   },function(e){ box.innerHTML=h+'<p>⚠️ '+esc((e&&e.msg)||"기록을 불러오지 못했어요")+'</p>'; });
 }
 function locWithdraw(){
-  try{ localStorage.removeItem("cf_loc_ok"); for(var i=localStorage.length-1;i>=0;i--){ var k=localStorage.key(i); if(k&&k.indexOf("cf_loc_last_")===0) localStorage.removeItem(k); } }catch(e){}
+  try{ localStorage.removeItem("cf_loc_ok"); localStorage.removeItem("cf_loc_map"); for(var i=localStorage.length-1;i>=0;i--){ var k=localStorage.key(i); if(k&&k.indexOf("cf_loc_last_")===0) localStorage.removeItem(k); } }catch(e){}
   if(!SES){ toast("이 기기의 위치 사용 동의를 철회했어요."); loadLoc(); return; }
   post("/api/geo-policy",{op:"loc_withdraw"},SES.access_token).then(function(j){ toast(j&&j.deleted?"위치 사용 동의를 철회하고 서버의 위치 이용 기록을 지웠어요.":"이 기기의 동의를 철회했어요. 서버 기록은 잠시 뒤 다시 시도해 주세요."); loadLoc(); },function(){ toast("이 기기의 동의를 철회했어요. 서버 기록은 잠시 뒤 다시 시도해 주세요."); loadLoc(); });
 }

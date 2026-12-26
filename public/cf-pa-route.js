@@ -178,6 +178,19 @@
     var t=String(text||"").trim(); if(t.length<2||t.length>40||!WX_ASK.test(t)||WX_NOT.test(t)||WX_FAR.test(t)||abroad()) return false;
     try{ var T=window.cfTour, p=T&&T.ask&&T.parse&&T.parse(t); return !!(p&&p.kind==="wx"); }catch(e){ return false; }
   }
+  /* v862 🧭 한국: 곳 이름 없이 찾는 말("화장실 찾아줘" · "근처 편의점" · "근처 맛집")은 카카오맵을 지금 위치 둘레로 연다 (cf-loc.js cfKakaoNear)
+     · 약국·주유소·주차장은 홈의 목록 창이 있으면 그대로 · 소리 앱의 맛집은 홈의 장소 목록 흐름 그대로 · 단계 비서로 가던 말도 그대로 */
+  function nearOpen(text,k){
+    try{
+      if(!window.cfKakaoNear||abroad()) return false;
+      k=k||(window.cfQuick&&window.cfQuick.classify(String(text||""))); if(!k||k.kind!=="place"||k.ticket) return false;
+      if(!k.urgent&&window.cfStepWant(text)) return false;
+      var T=window.cfTour, p=T&&T.parse&&T.parse(String(text)); if(p&&/^(gas|park|pharm)$/.test(p.kind||"")) return false;
+      var b=window.cfQuick.build(k,"KR"), m=b&&!b.none&&!b.attr&&/^https:\/\/map\.kakao\.com\/\?q=([^&]+)$/.exec(b.u||""); if(!m) return false;
+      if(b.food&&window.cfKakaoSearch&&(window.CoverfoApp||/CoverfoSori/i.test(navigator.userAgent||""))) return false;
+      return window.cfKakaoNear(decodeURIComponent(m[1]));
+    }catch(e){ return false; }
+  }
   window.cfPaHome=function(text){
     var so=sosPick(text);
     if(so){ toast("🆘 긴급번호 열어요"); setTimeout(function(){ open("/world/help/?sos="+so); },50); return true; }
@@ -190,8 +203,10 @@
     var qk=quickAsk(text);
     if(qk){   /* v860 한국의 주유소·주차장은 홈에 있는 목록 창(가격·거리)으로, 나머지는 빠른 실행(지도·입장권 창)으로 */
       if(qk.urgent&&(qk.urgent[0]==="gas"||qk.urgent[0]==="park")&&!abroad()) try{ var T=window.cfTour, p=T&&T.ask&&T.parse&&T.parse(String(text)); if(p&&p.kind===qk.urgent[0]&&T.ask(String(text))) return true; }catch(e){}
+      if(nearOpen(text,qk)) return true;   /* v862 */
       return false;
     }
+    if(nearOpen(text)) return true;   /* v862 */
     if(busAsk(text)) return false;   /* v851 → 빠른 실행으로 */
     var r=pick(text); if(!r) return false;
     if(!PAGE_ONLY[r.p]) return window.cfStepOpen(text);   /* v674 비서 일 18개 + 웨이팅·티켓팅·반려동물 → chat 단계 모드 (실행은 카드의 단추로 비서 화면) */
