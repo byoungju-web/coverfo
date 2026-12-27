@@ -178,3 +178,10 @@
   var s = document.createElement("script"); s.id = "cf-try-js"; s.async = true; s.src = "/cf-try.js?v=861";
   (document.head || document.documentElement).appendChild(s);
 })();
+
+/* v864 홈 AI 묶음 4칸(해·달·별·구름 · cf-four.js) 불러오기 */
+(function () {
+  if (window.cfFour || document.getElementById("cf-four-js")) return;
+  var s = document.createElement("script"); s.id = "cf-four-js"; s.async = true; s.src = "/cf-four.js?v=864";
+  (document.head || document.documentElement).appendChild(s);
+})();
