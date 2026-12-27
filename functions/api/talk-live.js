@@ -813,7 +813,7 @@ export async function onRequestPost(context) {
       voicePref(env, uid).catch(() => ({ voice: '', style: '' })), personaLine(env, uid, !!b.name).catch(() => ''),
       memLine(env, uid).catch(() => ''), vocabOf(env, uid).catch(() => []),
     ]);
-    return appToken(env, uid, cost, b.name ? cleanName(b.name) : '', !!(b.name && b.relay), contextLine(b, context.request) + pl + ml, false /* v571 🖐 화면 도우미 종료: 예전 소리 앱이 screen:1 을 보내도 화면 도구를 주지 않음 */, (s) => { tuneSession(s, b, vv, !!b.name); applyVoice(s, vp); return Promise.resolve(); }, !!(b.name && b.phone), !!(b.name && (b.rtc || asdp)), asdp, op === 'token' && gemOn(env, b));   /* v745 🟦 소리 앱(v60~)도 Gemini */
+    return appToken(env, uid, cost, b.name ? cleanName(b.name) : '', !!(b.name && b.relay), contextLine(b, context.request) + pl + ml, false /* v571 🖐 화면 도우미 종료: 예전 소리 앱이 screen:1 을 보내도 화면 도구를 주지 않음 */, (s) => { tuneSession(s, b, vv, !!b.name); applyVoice(s, vp); return Promise.resolve(); }, !!(b.name && b.phone), !!(b.name && (b.rtc || asdp)), asdp, op === 'token' && gemOn(env, b), context.waitUntil ? (x) => context.waitUntil(x) : null);   /* v745 🟦 소리 앱(v60~)도 Gemini */
   }
   if (op === 'search') return json(await webSearch(env, b));
   if (op === 'places') return json(await placeSearch(env, b, context.request));
@@ -1038,11 +1038,7 @@ async function gemTokenOp(env, uid, b) {
 /* ── v267 안드로이드 앱용 임시 키 (OpenAI POST /v1/realtime/client_secrets → value) ──
    · 키는 120초 안에 연결을 시작할 때만 쓰인다(연결 후 대화는 계속). 앱 화면·기기에 진짜 OpenAI 키가 남지 않는다.
    · 오디오는 PCM 16bit 24kHz 모노 (앱의 AudioRecord · AudioTrack 과 같은 형식). */
-async function appToken(env, uid, cost, name, relay, ctx, screen, tune, phone, rtc, sdp, gem) {
-  let job;
-  try { job = await spend(env, uid, cost, 'live:start'); }
-  catch (e) { return json({ error: '크레딧 처리 실패: ' + String(e.message || e).slice(0, 200) }, 500); }
-  if (job === false) return json({ error: '크레딧이 부족합니다', need: cost }, 402);
+async function appToken(env, uid, cost, name, relay, ctx, screen, tune, phone, rtc, sdp, gem, wait) {
   const model = env.REALTIME_MODEL || MODEL_DEFAULT;
   const fmt = { type: 'audio/pcm', rate: 24000 };
   const session = {
@@ -1063,6 +1059,17 @@ async function appToken(env, uid, cost, name, relay, ctx, screen, tune, phone, r
   };
   /* v404 소리 앱 v26 WebRTC 연결: 소리 형식은 WebRTC 가 정하므로 PCM 형식 지정을 뺀다 (기본값도 PCM 24kHz 라 WebSocket 으로 돌아가도 그대로 맞음) */
   if (rtc) { delete session.audio.input.format; delete session.audio.output.format; }
+  /* v876 빠르게: Gemini 임시 키는 크레딧 처리를 기다리는 동안 같이 받는다 — 크레딧이 부족하면 버리고 앱에 주지 않는다 */
+  const gemP = gem && !sdp ? (async () => {
+    if (tune) { try { await tune(session); } catch {} }
+    delete session.audio.input.format; delete session.audio.output.format;
+    return gemStart(env, uid, session);
+  })() : null;
+  if (gemP) gemP.catch(() => {});
+  let job;
+  try { job = await spend(env, uid, cost, 'live:start'); }
+  catch (e) { return json({ error: '크레딧 처리 실패: ' + String(e.message || e).slice(0, 200) }, 500); }
+  if (job === false) return json({ error: '크레딧이 부족합니다', need: cost }, 402);
   const ask = (cfg) => fetch('https://api.openai.com/v1/realtime/client_secrets', {
     method: 'POST',
     headers: { Authorization: `Bearer ${env.OPENAI_API_KEY}`, 'Content-Type': 'application/json', 'OpenAI-Safety-Identifier': userHash(uid) },
@@ -1093,13 +1100,11 @@ async function appToken(env, uid, cost, name, relay, ctx, screen, tune, phone, r
     }
   }
   let gemErr = '';
-  if (gem) {
+  if (gemP) {
     /* v745 🟦 소리 앱 Gemini: 임시 키 + 설정을 앱에 준다 (앱 v60 GemLink 가 연결) · 실패하면 아래 OpenAI 로 이어서 */
     try {
-      if (tune) { try { await tune(session); } catch {} }
-      delete session.audio.input.format; delete session.audio.output.format;
-      const g = await gemStart(env, uid, session);
-      if (g.ok) { await done(env, job); return json({ engine: 'gemini', token: g.token, setup: g.setup, gt: g.gt, model: g.model, cost }); }
+      const g = await gemP;
+      if (g.ok) { const fin = done(env, job); if (wait) wait(fin); else await fin; return json({ engine: 'gemini', token: g.token, setup: g.setup, gt: g.gt, model: g.model, cost }); }
       gemErr = String(g.error || 'Gemini 준비 실패').slice(0, 300);
       console.log('[sori-gem] app start failed, fallback to OpenAI:', gemErr);
     } catch (e) { gemErr = 'Gemini 준비 오류: ' + String(e.message || e).slice(0, 200); }
