@@ -14,6 +14,8 @@
       — 마이크 표시는 소리 단추(#cf-live-btn) 안에 넣어서, 누르면 소리 아이콘과 똑같이 열림 (길게 누르기도 같음)
    ⑨ v686 소리 아이콘과 ➤ 보내기 사이를 조금 더 띄움 (2px → 12px)
    ⑩ v871 ⑦⑧⑨ 의 ➤ 보내기 단추는 지움 — 쓴 글은 키보드 [이동](Enter)으로 바로 실행, 말로 하기는 소리 아이콘
+   ⑪ v872 ⑧ 의 마이크 표시 대신 진짜 🎙 단추를 소리 아이콘 오른쪽에 — 🎙 = 한 번 듣고 바로 실행 · 소리 아이콘 = 소리 대화
+      (단추가 하는 일·틱 소리 끄기는 landing 과 소리 앱의 예전 코드 그대로 · 소리 아이콘 길게 누르기도 그대로)
    헤더는 React 가 그리므로, 그려진 뒤에 찾아서 바꾸고 다시 그려지면 또 바꾼다. */
 (function () {
   if (window.__cfHlang) return; window.__cfHlang = 1;
@@ -91,13 +93,12 @@
     ".v4-inwrap.cf-in2 .cf-action-row>.cf-action-btn[style*='display: none']{display:none!important}" +
     ".v4-inwrap.cf-in2 .cf-action-btn.ask .low-tag{display:none}" +
     /* ⑥ v681 🎙 대신 소리 아이콘 · 아래 4칸은 3칸으로 */
-    ".v4-inwrap.cf-sori-in button[data-cf-mic],.v4-inwrap.cf-sori-in button[title='음성 입력']{display:none!important}" +
+    ".v4-inwrap.cf-sori-in button[title='음성 입력']:not([data-cf-mic]){display:none!important}" +
+    ".v4-inwrap.cf-sori-in button[data-cf-mic]{width:40px!important;height:40px!important;min-width:40px;margin:0 0 0 6px!important;flex:none;-webkit-tap-highlight-color:transparent}" +   /* v872 🎙 따로 누르는 단추 */
     ".v4-inwrap #cf-live-btn{width:auto!important;height:42px!important;min-width:42px;gap:0;padding:0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important;border-radius:12px!important;display:inline-flex!important;align-items:center;justify-content:center;cursor:pointer;position:relative;flex:none}" +
     ".v4-inwrap #cf-live-btn>span{display:none!important}" +
     ".v4-inwrap #cf-live-btn>i{display:flex;width:40px;height:40px;align-items:center;justify-content:center;font-style:normal}" +
     ".v4-inwrap #cf-live-btn svg.tk-sori{width:36px!important;height:36px!important}" +
-    ".v4-inwrap #cf-live-btn>b.cf-mic-mark{display:inline-flex;align-items:center;justify-content:center;width:12px;height:40px;margin:0 2px 0 -2px;color:#7c5cff;animation:none!important;transform:none!important;pointer-events:none}" +
-    ".v4-inwrap #cf-live-btn>b.cf-mic-mark svg{width:11px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;animation:none!important}" +
     "body.cf-sori-up #cf-talk .tk-card .tk-head[data-cf-fn]{grid-template-columns:repeat(4,minmax(0,1fr))!important}" +
     ".cf-bub{display:inline-flex;margin-right:6px}.cf-bub svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}";
   (document.head || document.documentElement).appendChild(css);
@@ -114,23 +115,20 @@
     var ask = w.querySelector(".cf-action-btn.ask");
     if (ask && !ask.querySelector(".cf-bub")) { var i = document.createElement("span"); i.className = "cf-bub"; i.innerHTML = BUB; ask.insertBefore(i, ask.firstChild); }
     /* ⑥ v681 입력칸 🎙 자리에 🟣 소리 아이콘 — 아래 칸(말로열기·릴레이·마켓·소리)의 소리 단추(#cf-live-btn)를 그대로 옮겨 옴
-       누르기 = 소리 대화(지금처럼) · 0.6초 길게 누르기 = 빠른 받아쓰기(숨긴 🎙) — 단추가 하는 일은 landing 의 #cf-live-btn 처리 그대로
+       누르기 = 소리 대화(지금처럼) · 0.6초 길게 누르기 = 빠른 받아쓰기(🎙 와 같음) — 단추가 하는 일은 landing 의 #cf-live-btn 처리 그대로
        소리 앱(안드로이드)도 같은 coverfo 화면을 쓰므로 똑같이 바뀐다 */
     var mic = w.querySelector("button[data-cf-mic]") || w.querySelector('button[title="음성 입력"]');
     var live = document.getElementById("cf-live-btn");
     if (mic && live && mic.parentNode) {
-      if (mic.nextSibling !== live) mic.parentNode.insertBefore(live, mic.nextSibling);
+      if (live.nextSibling !== mic) mic.parentNode.insertBefore(live, mic);   /* v872 소리 아이콘 다음에 🎙 */
+      if (mic.getAttribute("aria-label") !== "마이크 · 말하면 바로 실행") mic.setAttribute("aria-label", "마이크 · 말하면 바로 실행");
       w.classList.add("cf-sori-in"); document.body.classList.add("cf-sori-up");
-    }
-    /* ⑧ v685 소리 아이콘 오른쪽 가는 마이크 표시 (단추 안 · 누르면 소리와 같음) */
-    if (live && w.contains(live) && !live.querySelector("b.cf-mic-mark")) {
-      var mk = document.createElement("b"); mk.className = "cf-mic-mark"; mk.setAttribute("aria-hidden", "true"); mk.innerHTML = MIC; live.appendChild(mk);
     }
     /* v871 소리 옆 → 단추 지움 (2026-12-27 결정) — 쓴 글은 키보드의 [이동]·Enter 로 바로 실행. 단추가 없어졌으니 키보드 글쇠가 '이동'으로 보이게 */
     var snd = w.querySelector(".cf-sori-send"); if (snd) snd.parentNode.removeChild(snd);
     if (box.getAttribute("enterkeyhint") !== "go") box.setAttribute("enterkeyhint", "go");
   }
-  var MIC = '<svg viewBox="0 0 11 20"><rect x="3" y="1" width="5" height="10" rx="2.5"/><path d="M1 9a4.5 4.5 0 0 0 9 0M5.5 13.5V19"/></svg>';
+
 
   var t = 0;
   function apply() { try { hinput(); } catch (e) {} var h = document.querySelector("header"); if (!h) return; try { brand(h); } catch (e) {} try { langBox(h); var b = document.getElementById("cf-hlang"); if (b) place(h, b); } catch (e) {} try { hinput(); } catch (e) {} }
