@@ -49,12 +49,18 @@
     }
   }
 
+  /* v875 안내 글은 소리 창 맨 아래(설명 글 바로 위)로 — 대화 기록과 빨간 [대화 끝내기]가 한 화면에 보이게 */
+  function down(ov, go, g) {
+    var n = ov.querySelector('.lv-note'), box = go.parentNode; if (n && !box.contains(n)) n = null;
+    if (n) { if (n.previousElementSibling !== g) n.parentNode.insertBefore(g, n); } else if (box.lastElementChild !== g) box.appendChild(g);
+  }
   /* 소리 창 안내 */
   function name() { var w = wake(); return (w && w.name) || '소리야'; }
   function guide() {
     var ov = $('cf-live'), go = $('cf-live-go'); if (!ov || !go || !go.parentNode) return;
     var g = $('cf-sori-guide');
-    if (!g) { g = document.createElement('div'); g.id = 'cf-sori-guide'; go.parentNode.insertBefore(g, go); }
+    if (!g) { g = document.createElement('div'); g.id = 'cf-sori-guide'; }
+    down(ov, go, g);
     var w = wake(), back = w && w.on ? '"' + name() + '" 하고 부르거나 소리 단추를 누르면' : '소리 단추를 누르면';
     var key = back;
     if (g.getAttribute('data-k') !== key) {
@@ -77,7 +83,7 @@
           try { app().wakeSet(JSON.stringify({ on: !n.on, name: '', token: token(), v: 2 })); } catch (e) {}
           setTimeout(guide, 500);
         });
-        g.parentNode.insertBefore(c, g.nextSibling);
+        go.parentNode.insertBefore(c, go.nextSibling);   /* v875 켜기·끄기는 빨간 [대화 끝내기] 바로 아래 */
       }
       c.classList.toggle('on', !!w.on); c.setAttribute('aria-pressed', w.on ? 'true' : 'false');
       set(c.querySelector('b'), '🔔 "' + name() + '" 하고 부르면 다시 나오기');

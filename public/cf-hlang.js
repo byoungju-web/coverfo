@@ -143,7 +143,7 @@
 /* v859 소리 정리(cf-sori-tidy.js) 불러오기 — [말로 다음 화면] 단추 감추기 · 아이콘 누르면 끝 · 30초 */
 (function () {
   if (window.cfSoriTidy || document.getElementById("cf-sori-tidy")) return;
-  var s = document.createElement("script"); s.id = "cf-sori-tidy"; s.async = true; s.src = "/cf-sori-tidy.js?v=874";
+  var s = document.createElement("script"); s.id = "cf-sori-tidy"; s.async = true; s.src = "/cf-sori-tidy.js?v=875";
   (document.head || document.documentElement).appendChild(s);
 })();
 /* v861 입력칸 아래 '눌러 보는 예시' 한 줄(cf-try.js) 불러오기 */
