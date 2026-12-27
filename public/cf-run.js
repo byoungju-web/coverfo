@@ -7,14 +7,14 @@
 (function () {
   'use strict';
   if (window.cfRun21) return;
-  /* 그림 · 이름 · 한국 · 해외 · 합계 · [단추 글, 하는 일, 값, (해외 단추 글)] …  하는 일: run 실행 · life 홈 칸 · page 화면 · put 입력칸에 쓰기 */
+  /* 그림 · 이름 · 한국 · 해외 · 합계 · [단추 글, 하는 일, 값, (해외 단추 글)] …  하는 일: run 실행 · life 홈 칸 · page 화면 · transit 지하철·버스 길찾기 창(cf-transit.js) · put 입력칸에 쓰기 */
   var L = [
     ['🚌', '버스 예매', '코버스 · 시외버스 티머니 · 티머니GO', '39개국 예매 화면', '40개국', [['버스 예매', 'run']]],
     ['🚄', '기차 예매', '코레일', '25개국 예매·문의 화면', '26개국', [['기차 예매', 'run']]],
     ['🚕', '택시', '카카오T', '50개국 택시 앱 · 13개국 구글 지도', '앱 51개국', [['공항 가는 택시', 'run']]],
     ['📍', '맛집·가볼 곳·약국', '카카오맵', '구글 지도', '64개국', [['근처 맛집', 'run'], ['근처 약국', 'run']]],
     ['🧭', '길안내', '카카오맵', '구글 지도 내비', '64개국', [['서울역 길안내', 'run', '', '공항 길안내']]],
-    ['🚇', '지하철·대중교통', '카카오맵', '구글 지도', '64개국', [['강남역 가는 길', 'run', '', '지하철로 공항 가는 법']]],
+    ['🚇', '지하철·대중교통', '카카오맵', '구글 지도', '64개국', [['지하철로 강남역 가는 법', 'run', '', '지하철로 공항 가는 법'], ['목적지 직접 쓰기', 'transit']], '자동차 내비가 아니라 대중교통 길찾기가 열려요'],
     ['🏨', '숙소', 'Hotels.com', 'Hotels.com', '64개국', [['숙소 예약', 'run']]],
     ['✈️', '항공권', '익스피디아', '익스피디아', '64개국', [['항공권 예약', 'run']]],
     ['🚗', '렌터카', '익스피디아', '익스피디아', '64개국', [['렌터카 예약', 'run']]],
@@ -61,6 +61,7 @@
   function act(k, v) {
     lastFocus = null; close();
     if (k === 'run') { if (window.cfTry && window.cfTry.run) window.cfTry.run(v); else put(v); }
+    else if (k === 'transit') { if (window.cfTransit) window.cfTransit.open(''); }
     else if (k === 'put') put(v);
     else if (k === 'life') { try { if (window.cfV16) window.cfV16.life(v); } catch (e) {} }
     else if (k === 'page') { if (!(window.cfPageOpen && window.cfPageOpen(v))) location.href = v; }
@@ -68,9 +69,10 @@
   function draw() {
     var K = kr(), h = '<p class="r-lead">보라색 단추를 누르면 바로 실행돼요. 홈 입력칸에 말하거나 써도 똑같아요.</p>';
     L.forEach(function (x, i) {
+      var B = x[5].filter(function (a) { return a[1] !== 'transit' || (K && window.cfTransit); });   /* v866 한국만 */
       h += '<section class="r-it"><div class="r-t"><span class="r-n">' + (i + 1) + '</span><span aria-hidden="true">' + x[0] + '</span><b>' + esc(x[1]) + '</b><span class="r-c">' + esc(x[4]) + '</span></div>' +
         '<div class="r-l"><i>🇰🇷 한국</i><span>' + esc(x[2]) + '</span></div><div class="r-l"><i>🌍 해외</i><span>' + esc(x[3]) + '</span></div>' + (x[6] ? '<p class="r-w">' + esc(x[6]) + '</p>' : '') +
-        '<div class="r-g">' + x[5].map(function (a) { var t = !K && a[3] ? a[3] : a[0]; return '<button type="button" data-k="' + a[1] + '" data-v="' + esc(a[2] || t) + '">' + esc(t) + '</button>'; }).join('') + '</div></section>';
+        '<div class="r-g">' + B.map(function (a) { var t = !K && a[3] ? a[3] : a[0]; return '<button type="button" data-k="' + a[1] + '" data-v="' + esc(a[2] || t) + '">' + esc(t) + '</button>'; }).join('') + '</div></section>';
     });
     w.querySelector('.rg-b').innerHTML = h; w.querySelector('.rg-b').scrollTop = 0;
   }

@@ -101,7 +101,7 @@
     var top = p.getBoundingClientRect().top + window.scrollY - g0, room = tr.top - (top + 92), gap, ch = 92, low = 0;
     if (room < 24) ch = Math.max(76, 92 - Math.ceil(24 - room));
     room = tr.top - (top + ch);
-    if (room >= 18) { gap = Math.min(30, Math.max(10, Math.round(room * 0.6))); low = Math.max(0, Math.ceil(room - gap + 4 - 7)); }   /* 7 = 원래 줄 사이 */
+    if (room >= 18) { gap = Math.max(12, Math.floor(room - 6)); low = Math.max(0, Math.ceil(room - gap + 4 - 7)); }   /* v866 카드를 하단 탭 바로 위(6px)까지 내리고 남는 자리는 모두 말로열기 줄과의 사이로 · 7 = 원래 줄 사이 */
     else gap = 12;
     var k = [gap, ch, low].join(); if (k === fk && g0 === gap && h0 === ch) return; fk = k;
     st.setProperty('--f-gap', gap + 'px'); st.setProperty('--f-low', low + 'px'); st.setProperty('--f-h', ch + 'px');
