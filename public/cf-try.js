@@ -31,7 +31,7 @@
 
   var css = document.createElement('style'); css.id = 'cf-try-css';
   css.textContent =
-    '#cf-talk #cf-try{display:flex!important;align-items:center;gap:var(--ty-g,6px);width:100%;box-sizing:border-box;height:34px;margin:0 0 12px;padding:0;overflow:hidden}' +
+    '#cf-talk #cf-try{display:flex!important;align-items:center;gap:var(--ty-g,6px);width:100%;box-sizing:border-box;height:34px;margin:10px 0 12px;padding:0;overflow:hidden}' +
     '#cf-talk #cf-try .ty-g{display:flex;gap:var(--ty-g,6px);min-width:0;flex:1 1 auto;animation:cfTryIn .22s ease-out}#cf-talk #cf-try .ty-g[hidden]{display:none!important}' +
     '#cf-talk #cf-try button{all:unset;box-sizing:border-box;-webkit-tap-highlight-color:transparent;cursor:pointer;font-family:inherit;touch-action:manipulation}' +
     '#cf-talk #cf-try .ty-b{display:flex;align-items:center;gap:3px;min-width:0;flex:0 1 auto;height:32px;padding:0 var(--ty-p,9px);border-radius:999px;background:#fff;border:1px solid #d9d0f7;color:#2a2340;font-size:var(--ty-f,12.5px);font-weight:600;letter-spacing:-.03em;white-space:nowrap}' +
