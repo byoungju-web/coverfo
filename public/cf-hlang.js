@@ -173,3 +173,10 @@
   var s = document.createElement("script"); s.id = "cf-transit-js"; s.async = true; s.src = "/cf-transit.js?v=866";
   (document.head || document.documentElement).appendChild(s);
 })();
+
+/* v873 ⚡ 소리 아이콘: 누르자마자 듣기 (연결은 뒤에서) */
+(function () {
+  if (window.cfSoriFast || document.getElementById("cf-sori-fast-js")) return;
+  var s = document.createElement("script"); s.id = "cf-sori-fast-js"; s.async = true; s.src = "/cf-sori-fast.js?v=873";
+  (document.head || document.documentElement).appendChild(s);
+})();
