@@ -13,6 +13,7 @@
    ⑧ v685 ➤ 보내기는 소리 아이콘과 같은 크기(36px) · 소리 아이콘 오른쪽에 가는 🎙 마이크 표시(움직이지 않음)
       — 마이크 표시는 소리 단추(#cf-live-btn) 안에 넣어서, 누르면 소리 아이콘과 똑같이 열림 (길게 누르기도 같음)
    ⑨ v686 소리 아이콘과 ➤ 보내기 사이를 조금 더 띄움 (2px → 12px)
+   ⑩ v871 ⑦⑧⑨ 의 ➤ 보내기 단추는 지움 — 쓴 글은 키보드 [이동](Enter)으로 바로 실행, 말로 하기는 소리 아이콘
    헤더는 React 가 그리므로, 그려진 뒤에 찾아서 바꾸고 다시 그려지면 또 바꾼다. */
 (function () {
   if (window.__cfHlang) return; window.__cfHlang = 1;
@@ -98,10 +99,6 @@
     ".v4-inwrap #cf-live-btn>b.cf-mic-mark{display:inline-flex;align-items:center;justify-content:center;width:12px;height:40px;margin:0 2px 0 -2px;color:#7c5cff;animation:none!important;transform:none!important;pointer-events:none}" +
     ".v4-inwrap #cf-live-btn>b.cf-mic-mark svg{width:11px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;animation:none!important}" +
     "body.cf-sori-up #cf-talk .tk-card .tk-head[data-cf-fn]{grid-template-columns:repeat(4,minmax(0,1fr))!important}" +
-    /* ⑦ v684 소리 옆 ➤ 보내기 */
-    ".v4-inwrap .cf-sori-send{width:36px;height:36px;min-width:36px;margin:0 0 0 12px;padding:0;border:0;border-radius:50%;background:linear-gradient(135deg,#8b6bff,#5b3ce6);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none;box-shadow:0 4px 12px -4px rgba(91,60,230,.55);-webkit-tap-highlight-color:transparent;transition:opacity .15s,transform .15s}" +
-    ".v4-inwrap .cf-sori-send:active{transform:scale(.93)}.v4-inwrap .cf-sori-send.off{opacity:.38}" +
-    ".v4-inwrap .cf-sori-send svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;margin-left:-2px}" +
     ".cf-bub{display:inline-flex;margin-right:6px}.cf-bub svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}";
   (document.head || document.documentElement).appendChild(css);
 
@@ -129,32 +126,11 @@
     if (live && w.contains(live) && !live.querySelector("b.cf-mic-mark")) {
       var mk = document.createElement("b"); mk.className = "cf-mic-mark"; mk.setAttribute("aria-hidden", "true"); mk.innerHTML = MIC; live.appendChild(mk);
     }
-    /* ⑦ v684 ➤ 보내기 — 소리 아이콘 바로 옆 · 쓴 글을 소리에게 보내 소리 대화로 (글이 없으면 입력칸으로) */
-    if (live && live.parentNode && w.contains(live)) {
-      var snd = w.querySelector(".cf-sori-send");
-      if (!snd) {
-        snd = document.createElement("button"); snd.type = "button"; snd.className = "cf-sori-send off";
-        snd.title = "소리에게 보내기"; snd.setAttribute("aria-label", "입력한 글을 소리에게 보내기");
-        snd.innerHTML = SEND;
-        snd.addEventListener("click", function (e) {
-          e.preventDefault(); e.stopPropagation();
-          var bx = w.querySelector('textarea[placeholder*="시켜만"]'); if (!bx) return;
-          var tx = String(bx.value || "").trim();
-          if (!tx) { try { bx.focus(); } catch (x) {} return; }
-          if (typeof window.cfSoriAsk !== "function") return;
-          try { var vs = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set; vs.call(bx, ""); bx.dispatchEvent(new Event("input", { bubbles: true })); bx.blur(); } catch (x) {}
-          sendOn(snd, bx);
-          window.cfSoriAsk(tx);
-        });
-      }
-      if (live.nextSibling !== snd) live.parentNode.insertBefore(snd, live.nextSibling);
-      if (!box.__cfSendOn) { box.__cfSendOn = 1; box.addEventListener("input", function () { sendOn(snd, box); }); }
-      sendOn(snd, box);
-    }
+    /* v871 소리 옆 → 단추 지움 (2026-12-27 결정) — 쓴 글은 키보드의 [이동]·Enter 로 바로 실행. 단추가 없어졌으니 키보드 글쇠가 '이동'으로 보이게 */
+    var snd = w.querySelector(".cf-sori-send"); if (snd) snd.parentNode.removeChild(snd);
+    if (box.getAttribute("enterkeyhint") !== "go") box.setAttribute("enterkeyhint", "go");
   }
   var MIC = '<svg viewBox="0 0 11 20"><rect x="3" y="1" width="5" height="10" rx="2.5"/><path d="M1 9a4.5 4.5 0 0 0 9 0M5.5 13.5V19"/></svg>';
-  var SEND = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12 5l7 7-7 7"/></svg>';
-  function sendOn(b, bx) { try { b.classList.toggle("off", !String(bx.value || "").trim()); } catch (e) {} }
 
   var t = 0;
   function apply() { try { hinput(); } catch (e) {} var h = document.querySelector("header"); if (!h) return; try { brand(h); } catch (e) {} try { langBox(h); var b = document.getElementById("cf-hlang"); if (b) place(h, b); } catch (e) {} try { hinput(); } catch (e) {} }
