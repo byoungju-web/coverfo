@@ -1484,7 +1484,13 @@
   }
   function hook() {
     var f = window.cfAttrOpen; if (typeof f !== "function") return false; if (f.__tkt) return true;
-    var g = function (o) { cur = o && o.ticket ? o : null; var r = f.apply(this, arguments); fix(); return r; };
+    var g = function (o) {
+      cur = o && o.ticket ? o : null;
+      /* v865 홈의 '지도 바로 열기'(cfMapGo)가 먼저 가로채 입장권 창이 안 뜨던 것 — 입장권으로 물었을 때만 이 한 번은 창을 연다 */
+      var mg = window.cfMapGo, r; if (cur && mg) window.cfMapGo = null;
+      try { r = f.apply(this, arguments); } finally { if (cur && mg) window.cfMapGo = mg; }
+      fix(); return r;
+    };
     g.__tkt = 1; window.cfAttrOpen = g;
     ["cfShopOpen", "cfStayOpen", "cfFoodOpen", "cfNaviOpen", "cfDlvOpen", "cfUsedOpen"].forEach(function (n) { var h = window[n]; if (typeof h === "function") window[n] = function () { cur = null; return h.apply(this, arguments); }; });
     var b = document.getElementById("cf-shop-body"); if (b) try { new MutationObserver(function () { if (cur) fix(); }).observe(b, { childList: true }); } catch (e) {}

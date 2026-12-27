@@ -32,6 +32,11 @@
     '#cf-v17 #cf-four .f-s{display:block;margin-top:9px;font-size:12.5px;line-height:1.4;font-weight:600;letter-spacing:-.03em;color:#5d5876;word-break:keep-all}' +
     '#cf-v17 #cf-four button:active{background:#f6f3ff}#cf-v17 #cf-four button[aria-expanded="true"]{box-shadow:inset 0 0 0 2.5px #6d3df0,0 4px 12px rgba(80,70,160,.12)}' +
     '#cf-v17 #cf-four button:focus-visible{outline:3px solid rgba(47,91,255,.45);outline-offset:2px}' +
+    /* v865 말로열기 줄 ↔ 포도야 카드 간격 (값은 fold 가 정함) */
+    '#cf-h3.cf-h3 .h3pw{margin-top:var(--f-gap,12px)!important;margin-bottom:var(--f-low,0px)!important}#cf-h3.cf-h3 .h3pw .h3p{min-height:var(--f-h,92px)!important;height:var(--f-h,92px)!important;box-sizing:border-box!important}' +
+    /* v865 이용약관 ~ © 줄 사이를 좁게 */
+    'body.v17 #cf-biz.v4-moved{margin-top:10px!important;padding-top:4px!important;padding-bottom:0!important}body.v17 #cf-biz .cf-biz-links{padding-top:2px!important;margin-bottom:0!important}body.v17 #cf-biz .cf-biz-links a,body.v17 #cf-biz .cf-biz-links button{padding-top:6px!important;padding-bottom:6px!important}body.v17 #cf-biz .cf-biz-box{margin-top:0!important;padding-top:0!important}' +
+    'body.v17 main.v4-main{padding-bottom:0!important}body.v17 footer.v4-foot{margin-top:4px!important;padding-top:6px!important;padding-bottom:10px!important;gap:2px!important}' +
     '@media(min-width:768px){#cf-v17 #cf-four{grid-template-columns:repeat(4,minmax(0,1fr))}}';
   (document.head || document.documentElement).appendChild(css);
 
@@ -83,7 +88,26 @@
     try { if (window.cfFitHome) window.cfFitHome(); } catch (e) {}
     return true;
   }
+  /* v865 첫 화면 간격 (폰): 말로열기 줄과 포도야 카드 두 칸 사이를 띄우고, 하단 탭 위에는 카드 두 칸까지만 보이게 말로실행 줄을 탭 아래로 내린다
+     · 화면이 짧으면 카드 높이를 조금 줄인다(92 → 76까지). 그래도 모자라면 간격만 띄운다. 내리면 말로실행 줄이 이어서 나온다 */
+  var fk = '';
+  function fold() {
+    var h = $('cf-h3'), p = h && h.querySelector('.h3pw'), tab = $('v4-tabbar'); if (!p || !h.offsetHeight) return;
+    var st = h.style, ae = document.activeElement;
+    if (innerWidth >= 768) { if (fk !== 'pc') { fk = 'pc'; st.setProperty('--f-gap', '12px'); st.setProperty('--f-low', '0px'); st.setProperty('--f-h', '92px'); } return; }
+    if (ae && /^(TEXTAREA|INPUT|SELECT)$/.test(ae.tagName) && fk) return;   /* 자판이 올라와 화면이 줄어든 동안은 그대로 */
+    var tr = tab && tab.getBoundingClientRect(); if (!tr || !tr.height || tr.top < innerHeight / 2) return;
+    var g0 = parseFloat(st.getPropertyValue('--f-gap')) || 0, h0 = parseFloat(st.getPropertyValue('--f-h')) || 92;
+    var top = p.getBoundingClientRect().top + window.scrollY - g0, room = tr.top - (top + 92), gap, ch = 92, low = 0;
+    if (room < 24) ch = Math.max(76, 92 - Math.ceil(24 - room));
+    room = tr.top - (top + ch);
+    if (room >= 18) { gap = Math.min(30, Math.max(10, Math.round(room * 0.6))); low = Math.max(0, Math.ceil(room - gap + 4 - 7)); }   /* 7 = 원래 줄 사이 */
+    else gap = 12;
+    var k = [gap, ch, low].join(); if (k === fk && g0 === gap && h0 === ch) return; fk = k;
+    st.setProperty('--f-gap', gap + 'px'); st.setProperty('--f-low', low + 'px'); st.setProperty('--f-h', ch + 'px');
+  }
   window.cfFour = { open: function (id) { if ($('cf-four')) { set(id || ''); } } };
-  function start() { place(); setInterval(place, 300); }   /* 홈을 다시 그리면 다시 붙임 */
+  function tick() { place(); try { fold(); } catch (e) {} }
+  function start() { tick(); setInterval(tick, 300); }   /* 홈을 다시 그리면 다시 붙임 */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

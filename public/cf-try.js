@@ -4,7 +4,7 @@
    · 누르면 그 말을 홈 입력칸에 쓰고 Enter 를 친 것과 같은 길로 실행 (빠른 실행 · 크레딧 없는 것만)
    · 지금 있는 나라에서 열 수 없는 것(그 나라 기차 없음 등)은 빼고 보여 준다
    · 돈·전화가 걸린 것(송금 · AI 전화 · 전화 · 긴급 SOS)은 실수로 눌리지 않게 넣지 않는다
-   · [전체 ›] = 말로열기 창 */
+   · [전체 ›] = ⚡ 실행 비서 창의 '기능 21가지' (v865 · cf-run.js 가 없으면 말로열기 창) */
 (function () {
   'use strict';
   if (window.cfTry) return;
@@ -59,7 +59,7 @@
       }
       groups.push(g); row.appendChild(g);
     }
-    var a = document.createElement('button'); a.type = 'button'; a.className = 'ty-all'; a.textContent = '전체 ›'; a.setAttribute('aria-label', '말로열기 전체 보기'); row.appendChild(a);
+    var a = document.createElement('button'); a.type = 'button'; a.className = 'ty-all'; a.textContent = '전체 ›'; a.setAttribute('aria-label', '기능 21가지 전체 보기'); row.appendChild(a);
     at = Date.now(); changed = 0;
     return true;
   }
@@ -89,6 +89,7 @@
     setTimeout(function () { if (im == null) b.removeAttribute('inputmode'); else b.setAttribute('inputmode', im); if (b.value === t) put(b, old === t ? '' : old); }, 700);
   }
   function openAll() {
+    if (window.cfRun21) { window.cfRun21.open(); return; }   /* v865 ⚡ 실행 비서의 '기능 21가지' (cf-run.js) */
     if (typeof window.cfFnOpen === 'function') { window.cfFnOpen(); return; }
     var k = q('#cf-talk .tk-head .tk-kinds'); if (k) k.click();
   }
