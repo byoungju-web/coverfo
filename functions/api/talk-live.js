@@ -830,13 +830,8 @@ export async function onRequestPost(context) {
   const sdp = String(b.sdp || '');
   if (!/^v=0/.test(sdp) || sdp.length > 20000) return json({ error: '연결 정보(SDP)가 올바르지 않습니다' }, 400);
 
-  let job;
-  try { job = await spend(env, uid, cost, 'live:start'); }
-  catch (e) { return json({ error: '크레딧 처리 실패: ' + String(e.message || e).slice(0, 200) }, 500); }
-  if (job === false) return json({ error: '크레딧이 부족합니다', need: cost }, 402);
-
-  try {
-    /* v578 빠르게: 4가지를 한꺼번에 읽는다 */
+  /* v578 빠르게: 4가지를 한꺼번에 읽는다 · v874 크레딧 처리를 기다리는 동안 같이 (Gemini 임시 키도) — 크레딧이 부족하면 만든 것은 버리고 화면에 주지 않는다 */
+  const prep = (async () => {
     const [wpl, wml, wvv, wvp] = await Promise.all([
       personaLine(env, uid, false).catch(() => ''), memLine(env, uid).catch(() => ''),
       vocabOf(env, uid).catch(() => []), voicePref(env, uid).catch(() => ({ voice: '', style: '' })),
@@ -856,6 +851,18 @@ export async function onRequestPost(context) {
       tool_choice: 'auto',
       max_output_tokens: MAX_OUT,
     };
+    tuneSession(session, b, wvv, false);
+    applyVoice(session, wvp);   /* v544 고른 목소리 · 스타일 */
+    return { session, g: gemOn(env, b) ? await gemStart(env, uid, session) : null };
+  })();
+  prep.catch(() => {});
+  let job;
+  try { job = await spend(env, uid, cost, 'live:start'); }
+  catch (e) { return json({ error: '크레딧 처리 실패: ' + String(e.message || e).slice(0, 200) }, 500); }
+  if (job === false) return json({ error: '크레딧이 부족합니다', need: cost }, 402);
+
+  try {
+    const { session, g } = await prep;
     const create = (cfg) => {
       const fd = new FormData();
       fd.set('sdp', sdp);
@@ -866,15 +873,13 @@ export async function onRequestPost(context) {
         body: fd,
       });
     };
-    tuneSession(session, b, wvv, false);
-    applyVoice(session, wvp);   /* v544 고른 목소리 · 스타일 */
     /* v741 🟦 소리 엔진 전환: Cloudflare 설정 SORI_ENGINE=gemini (+ GEMINI_API_KEY) 이고 새 화면(gem:1)이면 Gemini Live 로.
        설정을 지우거나 openai 로 바꾸면 예전(OpenAI) 그대로. 크레딧은 OpenAI 와 똑같이 시작할 때 한 번 · 실패하면 돌려줌 */
     let gemErr = '';
-    if (gemOn(env, b)) {
-      const g = await gemStart(env, uid, session);
+    if (g) {
       if (g.ok) {
-        await done(env, job);
+        const fin = done(env, job);   /* v874 '끝남' 표시는 답을 보낸 뒤에 마저 */
+        if (context.waitUntil) context.waitUntil(fin); else await fin;
         return json({ engine: 'gemini', token: g.token, setup: g.setup, gt: g.gt, model: g.model, cost });
       }
       /* v743 Gemini 준비가 실패하면 그 자리에서 OpenAI 로 이어서 연결 (이유는 화면 기록 칸 · Cloudflare 실시간 로그에) */

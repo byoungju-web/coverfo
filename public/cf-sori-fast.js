@@ -1,9 +1,11 @@
-/* coverfo 소리 — 누르자마자 듣기 · public/cf-sori-fast.js (v873 · 웹만)
+/* coverfo 소리 — 누르자마자 듣기 · public/cf-sori-fast.js (v874 · 웹만)
    예전: 소리 아이콘 → 서버·Gemini 연결이 다 끝난 뒤에야 폰 음성 인식을 켬 (몇 초 동안 한 말은 놓침)
    지금: 누른 순간 폰 음성 인식을 켜고, 연결은 홈 코드가 뒤에서 그대로 한다.
      · 연결 전에 한 말은 들고 있다가, 연결되어 홈 코드가 듣기를 켤 때 그 말을 넘겨준다 → 바로 대답
      · 아직 말하는 중이면 듣던 것을 끊지 않고 그대로 이어 준다 (음성 인식을 켜는 횟수가 늘지 않음)
      · 한 마디를 들었으면 연결될 때까지 다시 켜지 않는다
+     · v874 '폰 음성 인식' 대신 마이크 소리를 그대로 보내는 폰(cf_live_stt=ai · 틱 소리 없음)은 마이크가 열린 순간부터 소리를 모아 두었다가
+       연결되면 모은 것부터 보낸다 (sori-gem.js 가 이어받음 · 폰 안에만 있고 저장하지 않음)
      · 음성 인식이 안 되면 아무것도 하지 않는다 → 홈 코드가 예전 방식대로 처리
    홈 화면 코드·크레딧·서버는 바꾸지 않는다. 소리 앱 안에서는 앱이 직접 듣기 때문에 쉬게 둔다. */
 (function () {
@@ -42,9 +44,9 @@
 
   /* ── 미리 듣기 ── */
   function begin() {
-    if (S || app() || live() || !busy() || get('cf_live_stt') === 'ai' || !signed()) return;
+    if (S || app() || live() || !busy() || !signed()) return;
     var s = S = { t0: Date.now(), ear: 0, q: '', rec: null, last: null, spoke: false, to: null, p: null, a: '', b: '' };
-    try { var k = document.createElement('link'); k.rel = 'preload'; k.as = 'script'; k.href = '/sori-gem.js?v=741'; if (!window.cfSoriGem) document.head.appendChild(k); } catch (e) {}   /* 연결 파일도 미리 */
+    if (!window.cfSoriGem && !$('cf-sori-gem-js')) { var k = document.createElement('script'); k.id = 'cf-sori-gem-js'; k.async = true; k.src = '/sori-gem.js?v=874'; document.head.appendChild(k); }   /* 연결 파일도 미리 */
     s.mo = new MutationObserver(function () {
       if (S !== s) return;
       if (live()) { done(s); return; }
@@ -53,7 +55,44 @@
     });
     ['cf-live-go', 'cf-live-st'].forEach(function (id) { var e = $(id); if (e) s.mo.observe(e, { attributes: true, childList: true, characterData: true, subtree: true }); });
     s.kill = setTimeout(function () { if (S === s && !live()) end(s); }, 30000);
-    listen(s);
+    if (!SR || get('cf_live_stt') === 'ai') raw(s); else listen(s);
+  }
+  /* ── v874 마이크 소리를 그대로 보내는 방식: 홈 코드가 여는 마이크를 받아 연결될 때까지 모은다 ── */
+  function raw(s) {
+    var md = navigator.mediaDevices, AC = window.AudioContext || window.webkitAudioContext; if (!md || !AC || !window.AudioWorkletNode) { end(s); return; }
+    var ctx; try { ctx = new AC(); if (ctx.state === 'suspended') ctx.resume(); } catch (e) { end(s); return; }   /* 누른 순간에 만들어야 폰에서 바로 돈다 */
+    var pre = s.pre = { ms: null, ctx: ctx, node: null, q: [], n: 0, close: function () { try { if (pre.node) pre.node.port.onmessage = null; ctx.close(); } catch (e) {} pre.q = []; } };
+    if (M && M.p) got(M.p); else if (M) M.cb = got;
+    s.back = function () { if (M) M.off(); };
+    function got(p) { p.then(function (ms) { if (S === s && !live()) tap(s, pre, ms); }, function () {}); }
+  }
+  /* 홈 코드가 마이크를 여는 순간을 받는다 — 누르자마자 열기 때문에 누름을 받은 그 자리에서 걸어 두고, 한 번 받으면 바로 푼다 */
+  var M = null;
+  function arm() {
+    var md = navigator.mediaDevices; if (!md || !md.getUserMedia) return; if (M) M.off();
+    var own = Object.prototype.hasOwnProperty.call(md, 'getUserMedia'), gum = md.getUserMedia, m = M = { p: null, cb: null };
+    var mine = function (c) { m.off(true); var p = gum.call(md, c); m.p = p; if (m.cb) m.cb(p); return p; };
+    m.off = function (keep) { if (md.getUserMedia === mine) { if (own) md.getUserMedia = gum; else delete md.getUserMedia; } if (!keep && M === m) M = null; };
+    md.getUserMedia = mine;
+  }
+  function tap(s, pre, ms) {
+    var ctx = pre.ctx, u = URL.createObjectURL(new Blob(["class P extends AudioWorkletProcessor{process(i){var c=i[0]&&i[0][0];if(c)this.port.postMessage(c.slice(0));return true;}}registerProcessor('cf-gem-pre',P);"], { type: 'application/javascript' }));
+    ctx.audioWorklet.addModule(u).then(function () {
+      URL.revokeObjectURL(u); if (S !== s || live()) { pre.close(); return; }
+      var node = new AudioWorkletNode(ctx, 'cf-gem-pre'), src = ctx.createMediaStreamSource(ms), g = ctx.createGain(); g.gain.value = 0;
+      var max = ctx.sampleRate * 20, low = 1, loud = 0, last = 0, sum = 0, cnt = 0;
+      node.port.onmessage = function (e) {
+        var f = e.data; pre.q.push(f); pre.n += f.length; while (pre.n > max) pre.n -= pre.q.shift().length;   /* 길어도 20초 */
+        if (!s.ear) { s.ear = Date.now(); say(s, '말씀하세요', '지금 듣고 있어요 · 연결은 뒤에서 하고 있어요'); }
+        for (var i = 0; i < f.length; i++) sum += f[i] * f[i]; cnt += f.length;
+        if (cnt < ctx.sampleRate / 20) return;       /* 0.05초마다 크기 */
+        var v = Math.sqrt(sum / cnt), t = Date.now(); sum = cnt = 0; low = Math.min(low * 1.02, Math.max(v, 0.0005));
+        if (v > Math.max(low * 4, 0.012)) { loud++; last = t; if (loud === 3) say(s, '듣고 있어요…', '연결은 뒤에서 하고 있어요'); }
+        else if (loud >= 3 && t - last > 900) { loud = 0; say(s, '잘 들었어요', '연결되면 바로 대답할게요'); }
+      };
+      src.connect(node); node.connect(g); g.connect(ctx.destination);
+      pre.ms = ms; pre.node = node; pre.src = src; pre.gain = g; window.cfSoriPre = pre;
+    }, function () { pre.close(); if (S === s) end(s); });
   }
   function listen(s) {
     if (S !== s || s.q || s.to) return;
@@ -83,13 +122,15 @@
   }
   /* 연결 끝 → 걸린 시간을 기록 칸에 (화면 글자는 이제 홈 코드가) */
   function done(s) {
-    if (s.ok) return; s.ok = true; s.a = ''; if (s.mo) s.mo.disconnect(); clearTimeout(s.kill);
+    if (s.ok) return; s.ok = true; s.a = ''; if (s.back) s.back(); if (s.mo) s.mo.disconnect(); clearTimeout(s.kill);
     var f = function (t) { return (Math.max(0, t - s.t0) / 1000).toFixed(1) + '초'; };
     line('run', '⏱ ' + (s.ear ? '듣기 시작 ' + f(s.ear) + ' · ' : '') + '연결 ' + f(Date.now()));
+    if (s.pre) { if (window.cfSoriPre === s.pre) { window.cfSoriPre = null; s.pre.close(); } else if (!s.pre.node) s.pre.close(); s.pre = null; S = null; return; }   /* 이어받지 않은 녹음(다른 엔진)은 닫음 */
     s.kill = setTimeout(function () { if (S === s && !s.to) end(s); }, 5000);   /* 홈 코드가 이어받지 않으면 정리 */
   }
   function end(s) {
     if (S === s) S = null;
+    if (s.back) s.back(); if (s.pre) { if (window.cfSoriPre === s.pre) window.cfSoriPre = null; s.pre.close(); s.pre = null; }
     if (s.mo) s.mo.disconnect(); clearTimeout(s.kill); clearTimeout(s.gap);
     if (s.p && s.p.parentNode) s.p.parentNode.removeChild(s.p);
     var o = $('cf-live'); if (o && !live()) o.classList.remove('listen');
@@ -131,7 +172,8 @@
   window.addEventListener('click', function (e) {
     var b = e.target && e.target.closest ? e.target.closest('#cf-live-btn,#cf-live-go') : null;
     if (!b || live() || busy()) return;
-    setTimeout(begin, 0);
+    if (!app() && signed() && (!SR || get('cf_live_stt') === 'ai')) arm();
+    setTimeout(function () { begin(); if (!S && M) M.off(); }, 0);
   }, true);
   window.addEventListener('pagehide', function () { if (S) end(S); });
   window.cfSoriFast = { on: function () { return !!S; } };

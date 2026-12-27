@@ -70,6 +70,10 @@
     function micStop(){ try{ if(cnode){ cnode.port&&(cnode.port.onmessage=null); cnode.onaudioprocess=null; cnode.disconnect(); } }catch(e){} try{ if(csrc) csrc.disconnect(); }catch(e){} try{ if(cgain) cgain.disconnect(); }catch(e){} try{ if(cctx) cctx.close(); }catch(e){} cctx=cnode=csrc=cgain=null; rem=new Float32Array(0); outQ=[]; outN=0; }
     function micStart(ms){
       micStop(); if(!ms||closed) return;
+      /* v874 ⚡ 누른 순간부터 cf-sori-fast.js 가 모아 둔 마이크 소리가 있으면: 그 녹음 줄을 그대로 이어받아 모은 것부터 보낸다 (끊김 없음) */
+      var pre=window.cfSoriPre; window.cfSoriPre=null;
+      if(pre&&pre.ms===ms&&pre.node){ cctx=pre.ctx; csrc=pre.src; cgain=pre.gain; cnode=pre.node; var pq=pre.q; pre.q=[]; cnode.port.onmessage=function(e){ feed(e.data); }; pq.forEach(feed); return; }
+      if(pre&&pre.close) pre.close();
       try{ cctx=new AC(); if(cctx.state==="suspended") cctx.resume(); csrc=cctx.createMediaStreamSource(ms); cgain=cctx.createGain(); cgain.gain.value=0; }catch(e){ note("⚠️ 마이크 연결 실패"); return; }
       var useSP=function(){ try{ cnode=cctx.createScriptProcessor(4096,1,1); cnode.onaudioprocess=function(e){ feed(new Float32Array(e.inputBuffer.getChannelData(0))); }; csrc.connect(cnode); cnode.connect(cgain); cgain.connect(cctx.destination); }catch(e){ note("⚠️ 마이크 연결 실패"); } };
       if(cctx.audioWorklet&&window.AudioWorkletNode){
@@ -150,5 +154,5 @@
     open(o.token);
     return dc;
   }
-  window.cfSoriGem={ connect:connect, v:741 };
+  window.cfSoriGem={ connect:connect, v:874 };
 })();

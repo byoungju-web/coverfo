@@ -143,7 +143,7 @@
 /* v859 소리 정리(cf-sori-tidy.js) 불러오기 — [말로 다음 화면] 단추 감추기 · 아이콘 누르면 끝 · 30초 */
 (function () {
   if (window.cfSoriTidy || document.getElementById("cf-sori-tidy")) return;
-  var s = document.createElement("script"); s.id = "cf-sori-tidy"; s.async = true; s.src = "/cf-sori-tidy.js?v=859";
+  var s = document.createElement("script"); s.id = "cf-sori-tidy"; s.async = true; s.src = "/cf-sori-tidy.js?v=874";
   (document.head || document.documentElement).appendChild(s);
 })();
 /* v861 입력칸 아래 '눌러 보는 예시' 한 줄(cf-try.js) 불러오기 */
@@ -177,6 +177,13 @@
 /* v873 ⚡ 소리 아이콘: 누르자마자 듣기 (연결은 뒤에서) */
 (function () {
   if (window.cfSoriFast || document.getElementById("cf-sori-fast-js")) return;
-  var s = document.createElement("script"); s.id = "cf-sori-fast-js"; s.async = true; s.src = "/cf-sori-fast.js?v=873";
+  var s = document.createElement("script"); s.id = "cf-sori-fast-js"; s.async = true; s.src = "/cf-sori-fast.js?v=874";
+  (document.head || document.documentElement).appendChild(s);
+})();
+
+/* v874 🎙 소리 앱: "소리야" 이름 듣기가 켜져 있으면 마이크 단추를 쓰는 동안 잠깐 쉬게 (둘이 마이크를 같이 쓰면 말을 못 들음) */
+(function () {
+  if (window.cfMicFree || document.getElementById("cf-mic-free-js")) return;
+  var s = document.createElement("script"); s.id = "cf-mic-free-js"; s.async = true; s.src = "/cf-mic-free.js?v=874";
   (document.head || document.documentElement).appendChild(s);
 })();

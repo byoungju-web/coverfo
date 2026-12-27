@@ -121,10 +121,11 @@
     var m = pd.m; pd = null; if (m) return;
     e.stopImmediatePropagation(); e.preventDefault();
     try { $('cf-live-fab').dispatchEvent(new PointerEvent('pointercancel', { pointerId: e.pointerId })); } catch (x) {}   /* 홈의 끌기 상태 풀기 */
-    noClick = Date.now(); end();
+    noClick = Date.now(); at = { x: e.clientX, y: e.clientY }; end();
   }, true);
-  var noClick = 0;
-  window.addEventListener('click', function (e) { if (Date.now() - noClick < 600 && onFab(e)) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  var noClick = 0, at = null;
+  /* v874 아이콘이 먼저 들어가면 폰이 '누름'을 그 밑의 카드(포도야 비서 등)로 보내서 다른 화면이 열렸다 → 같은 자리의 누름을 막는다 */
+  window.addEventListener('click', function (e) { if (Date.now() - noClick < 600 && (onFab(e) || (e.isTrusted && at && Math.abs(e.clientX - at.x) + Math.abs(e.clientY - at.y) < 24))) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 
   /* ③ 30초 */
   var last = Date.now(), lastSt = '', was = false;
