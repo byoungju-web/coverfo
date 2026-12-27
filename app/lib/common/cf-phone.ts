@@ -19,7 +19,7 @@ function loadLoc(): Promise<boolean> {
   if (!loading) {
     loading = new Promise((res) => {
       const s = document.createElement('script');
-      s.src = '/cf-loc.js?v=869';
+      s.src = '/cf-loc.js?v=870';
       s.onload = () => res(true);
       s.onerror = () => {
         loading = null;

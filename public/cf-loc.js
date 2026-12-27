@@ -15,7 +15,7 @@
   if (window.__cfLoc) return;
   window.__cfLoc = 1;
   var G = navigator.geolocation;
-  var VER = '2026-12-25', KEY = 'cf_loc_ok', MAPKEY = 'cf_loc_map', CHATKEY = 'cf_loc_chat';   /* v869 CHATKEY: chat 에서 지역 없이 장소를 물을 때 서버로 보내는 것에 동의 */
+  var VER = '2026-12-25', KEY = 'cf_loc_ok', MAPKEY = 'cf_loc_map', CHATKEY = 'cf_loc_chat2';   /* v869 CHATKEY: chat 에서 지역 없이 장소를 물을 때 서버로 보내는 것에 동의 · v870 해외(구글) 안내를 더해 새 이름 */
   function ok() { try { return localStorage.getItem(KEY) === VER; } catch (e) { return false; } }
   function token() {
     try {
@@ -42,7 +42,7 @@
 
   /* 동의 철회 — 보호 센터에서 부름 */
   window.cfLocWithdraw = function () {
-    here = null; try { localStorage.removeItem(KEY); localStorage.removeItem(MAPKEY); localStorage.removeItem(CHATKEY); sessionStorage.removeItem('cf_here_cc'); } catch (e) {}
+    here = null; try { localStorage.removeItem(KEY); localStorage.removeItem(MAPKEY); localStorage.removeItem(CHATKEY); localStorage.removeItem('cf_loc_chat'); sessionStorage.removeItem('cf_here_cc'); } catch (e) {}
     try { for (var i = localStorage.length - 1; i >= 0; i--) { var k = localStorage.key(i); if (k && k.indexOf('cf_loc_last_') === 0) localStorage.removeItem(k); } } catch (e) {}
     return token() ? post({ op: 'loc_withdraw' }) : Promise.resolve({ ok: true, local: true });
   };
@@ -119,7 +119,7 @@
         '<li>위치는 찾을 때만 쓰고 <b>저장하지 않아요</b></li>' +
         '<li>동의하면 홈을 열 때 지금 위치로 새로 맞춰요. AI에는 <b>나라 이름과 시간대만</b> 가고 위도·경도는 가지 않아요</li>' +
         '<li>"근처 맛집"·"화장실 찾아줘"처럼 주변을 찾을 때는 <b>카카오맵에 지금 위치(약 100m 단위)</b>를 넘겨서 열어요. 이때는 회사 서버를 거치지 않아요</li>' +
-        '<li>chat에서 "맛집 알려줘"처럼 지역 없이 물으면 지금 위치(약 100m 단위)를 <b>회사 서버로 보내 한국관광공사 자료를 찾고 바로 버려요</b>. AI로는 보내지 않아요</li>' +
+        '<li>chat에서 "맛집 알려줘"처럼 지역 없이 물으면 지금 위치(약 100m 단위)를 <b>회사 서버로 보내 한국관광공사(해외는 구글 지도) 자료를 찾고 바로 버려요</b>. AI로는 보내지 않아요</li>' +
         '<li>언제 어떤 기능에서 썼는지만 <b>1년 기록</b>해요 (위치정보법)</li>' +
         '<li>설정 → 🛡️ 개인정보 보호 센터 → 📍 위치 정보에서 언제든 철회할 수 있어요</li>' +
         '</ul>' +
@@ -139,7 +139,7 @@
         d.querySelector('h2').textContent = '📍 지금 위치로 찾을까요?';
         var pc = d.querySelectorAll('p'); for (var k = 1; k < pc.length; k++) pc[k].remove();
         pc[0].textContent = '지역을 말하지 않아서, 지금 계신 곳 둘레에서 찾으려고 해요.';
-        d.querySelector('ul').innerHTML = '<li>위치를 <b>약 100m 단위</b>로 줄여 coverfo 서버로 보내고, 서버가 한국관광공사 자료에서 가까운 곳을 찾아요</li><li>찾은 뒤 <b>바로 버리고 저장하지 않아요</b>. AI로는 보내지 않아요</li><li>한 번만 물어요. 설정 → 🛡️ 개인정보 보호 센터 → 📍 위치 정보에서 철회할 수 있어요</li>';
+        d.querySelector('ul').innerHTML = '<li>위치를 <b>약 100m 단위</b>로 줄여 coverfo 서버로 보내고, 서버가 한국관광공사(해외는 구글 지도) 자료에서 가까운 곳을 찾아요</li><li>찾은 뒤 <b>바로 버리고 저장하지 않아요</b>. AI로는 보내지 않아요</li><li>한 번만 물어요. 설정 → 🛡️ 개인정보 보호 센터 → 📍 위치 정보에서 철회할 수 있어요</li>';
         d.querySelector('[data-l="yes"]').textContent = '내 위치로 찾기';
       }
       function done(y) {

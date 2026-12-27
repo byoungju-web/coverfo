@@ -24,6 +24,7 @@ const KINDS = {
   mart:  { t: ['convenience_store', 'supermarket'], rad: 3000, rank: 'DISTANCE', w: 'convenience store', zh: '便利店' },
   atm:   { t: ['atm', 'bank'], rad: 3000, rank: 'DISTANCE', w: 'ATM', zh: 'ATM' },
   gas:   { t: ['gas_station'], rad: 8000, rank: 'DISTANCE', w: 'gas station', zh: '加油站' },
+  stay:  { t: ['lodging'], rad: 5000, rank: 'POPULARITY', w: 'hotels', zh: '酒店' },   /* v870 chat 해외 숙소 */
   park:  { t: ['parking'], rad: 3000, rank: 'DISTANCE', w: 'parking', zh: '停车场' },
   /* v731 🎟 여행 비서 · Visit Korea 의 체험하기 탭 — 구글 장소 종류(Places API (New) Table A · 2026-12-15 확인) */
   exp:   { t: ['art_studio', 'cultural_center', 'farm', 'ranch', 'planetarium', 'botanical_garden', 'observation_deck'], rad: 20000, rank: 'POPULARITY', w: 'experiences things to do', zh: '体验' },
@@ -141,6 +142,7 @@ export async function onRequestPost(context) {
   if (!uid) return json({ error: '로그인이 필요합니다', login: true }, 401);
   const gk = String(env.GOOGLE_PLACES_KEY || '').trim();
   if (!gk) return json({ error: '해외 장소 검색 설정이 아직 없어요 (GOOGLE_PLACES_KEY)', setup: true }, 500);
+  if (b.op === 'more') return json(await more(gk, b));   /* v870 📷 한 곳의 사진·영업시간 */
   const kind = KINDS[b.kind] ? String(b.kind) : 'food';
   const K = KINDS[kind];
   let x = Number(b.x), y = Number(b.y), approx = false;
@@ -193,6 +195,62 @@ export async function onRequestPost(context) {
   } catch (e) {
     return json({ ok: false, error: '장소를 찾지 못했어요' });
   }
+}
+
+/* ── v870 📷 chat 해외 카드의 '사진·영업시간' — 이용자가 누를 때만 한 곳씩 { op:'more', q:'가게 이름 도시' | pid, lang }
+   · q 는 장소 번호만 찾는 검색(무료 등급) → 상세 1번 + 사진 1장. 결과는 저장·캐시하지 않고 사진은 이 응답에 담아 준다(주소를 따로 열지 않음)
+   · 사진 찍은 이를 함께 준다 (구글 지도 약관) · 한국 · 제재 대상 나라면 주지 않는다 */
+const PRICE = { PRICE_LEVEL_INEXPENSIVE: '저렴한 편', PRICE_LEVEL_MODERATE: '보통 가격', PRICE_LEVEL_EXPENSIVE: '비싼 편', PRICE_LEVEL_VERY_EXPENSIVE: '아주 비싼 편' };
+async function more(gk, b) {
+  const lg = String(b.lang || 'ko'), lang = LANGS[lg] || LANGS[lg.split('-')[0]] || 'en';
+  const none = { ok: false, note: '구글 지도에서 찾지 못했어요' };
+  let id = /^[\w-]{10,300}$/.test(String(b.pid || '')) ? String(b.pid) : '';
+  try {
+    if (!id) {
+      const q = str(b.q, 100);
+      if (q.length < 2) return none;
+      const r = await fetch('https://places.googleapis.com/v1/places:searchText', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': gk, 'X-Goog-FieldMask': 'places.id' },
+        body: JSON.stringify({ textQuery: q, languageCode: lang, pageSize: 1 }), signal: AbortSignal.timeout(8000),
+      });
+      const d = r.ok ? await r.json().catch(() => ({})) : {};
+      id = String((d.places && d.places[0] && d.places[0].id) || '');
+      if (!/^[\w-]{10,300}$/.test(id)) return none;
+    }
+    const r = await fetch('https://places.googleapis.com/v1/places/' + id + '?languageCode=' + lang, {
+      headers: { 'X-Goog-Api-Key': gk, 'X-Goog-FieldMask': 'id,displayName,formattedAddress,addressComponents,location,googleMapsUri,primaryTypeDisplayName,rating,userRatingCount,priceLevel,currentOpeningHours.openNow,regularOpeningHours.weekdayDescriptions,photos' },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!r.ok) return none;
+    const p = await r.json().catch(() => ({}));
+    const cc = (Array.isArray(p.addressComponents) ? p.addressComponents : []).find((c) => Array.isArray(c.types) && c.types.includes('country'));
+    const country = String((cc && cc.shortText) || '').toUpperCase();
+    if (BLOCK.has(country)) return blocked(country);
+    if (country === 'KR') return none;
+    const ph = Array.isArray(p.photos) && p.photos[0] && /^places\/[\w-]+\/photos\/[\w-]+$/.test(String(p.photos[0].name || '')) ? p.photos[0] : null;
+    const au = (ph && Array.isArray(ph.authorAttributions) && ph.authorAttributions[0]) || {};
+    const by = String(au.uri || '').replace(/^\/\//, 'https://');
+    const oh = p.currentOpeningHours, wd = p.regularOpeningHours && p.regularOpeningHours.weekdayDescriptions;
+    return { ok: true, item: {
+      name: str(p.displayName && p.displayName.text, 80), cat: str(p.primaryTypeDisplayName && p.primaryTypeDisplayName.text, 40), addr: str(p.formattedAddress, 160),
+      lat: Number(p.location && p.location.latitude) || 0, lng: Number(p.location && p.location.longitude) || 0,
+      rating: typeof p.rating === 'number' ? Math.round(p.rating * 10) / 10 : null, count: typeof p.userRatingCount === 'number' ? p.userRatingCount : null,
+      open: oh && typeof oh.openNow === 'boolean' ? oh.openNow : null, hours: (Array.isArray(wd) ? wd : []).slice(0, 7).map((h) => str(h, 100)), price: PRICE[p.priceLevel] || '',
+      url: /^https:\/\/(maps\.google\.com|www\.google\.com\/maps)/.test(String(p.googleMapsUri || '')) ? String(p.googleMapsUri) : '',
+      img: ph ? await photoData(gk, ph.name) : '', by: str(au.displayName, 60), byUrl: /^https:\/\/(maps|www)\.google\.com\//.test(by) ? by : '',
+    } };
+  } catch { return none; }
+}
+async function photoData(gk, name) {
+  try {
+    const r = await fetch('https://places.googleapis.com/v1/' + name + '/media?maxWidthPx=640&key=' + encodeURIComponent(gk), { signal: AbortSignal.timeout(8000) });
+    const type = String(r.headers.get('Content-Type') || '').split(';')[0];
+    if (!r.ok || !/^image\/(jpeg|png|webp)$/.test(type)) return '';
+    const u = new Uint8Array(await r.arrayBuffer());
+    if (!u.length || u.length > 600000) return '';
+    let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192));
+    return 'data:' + type + ';base64,' + btoa(s);
+  } catch { return ''; }
 }
 
 /* 주소에서 나라 · 도시 (없으면 접속 나라) */

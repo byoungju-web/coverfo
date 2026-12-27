@@ -9,6 +9,7 @@
  *     원가 ≈ Brave 1번 $0.005 + gpt-6-luna 약 $0.001. 여행 코스와 비서 일은 지금처럼 단계 모드(cfstep.ts).
  *  3) 📍 cfNearReply (v869) — 지역 없이 "맛집 알려줘": 폰 위치 둘레를 관광공사 자료로 바로 답 (AI 없음 · 크레딧 0)
  *     지역을 말하면 2) 에 관광공사 목록을 더해 가게마다 카드를 붙인다 (화면 CfPlaceCards.tsx)
+ *  4) 🌍 해외 (v870) — 지역을 말하면 웹 자료로 답 + 구글 지도 단추 카드 · 말하지 않으면 화면이 /api/near-world 로. 구글 자료는 AI 에 넣지 않음
  *  · 결제·충전 코드는 건드리지 않음. 검색 결과·날씨는 서버에 저장하지 않음.
  */
 import { createDataStream } from 'ai';
@@ -300,6 +301,7 @@ export async function cfNearReply(o: { env: Env; request: Request; messages: any
     const name = NEAR_NAME[ask.kind];
     let text = '';
     let near: any = null;
+    let world = false;
 
     if (!has) {
       const cm = /(?:^|;\s*)cf_here=([^;]+)/.exec(o.request.headers.get('Cookie') || '');
@@ -311,17 +313,21 @@ export async function cfNearReply(o: { env: Env; request: Request; messages: any
         cc = '';
       }
 
-      if ((cc || String(((o.request as any).cf || {}).country || 'KR')) !== 'KR') {
-        return null;
-      }
+      const abroad = (cc || String(((o.request as any).cf || {}).country || 'KR')) !== 'KR';
 
-      text = `지금 위치를 받지 못해서 어디 둘레를 찾을지 모르겠어요. 아래 단추를 누르거나, "정선 ${name} 알려줘"처럼 지역을 함께 말해 주세요.`;
+      text = `지금 위치를 받지 못해서 어디 둘레를 찾을지 모르겠어요. 아래 단추를 누르거나, "${abroad ? '방콕' : '정선'} ${name} 알려줘"처럼 지역을 함께 말해 주세요.`;
       near = { kind: ask.kind, items: [], ask: said.slice(0, 60) };
     } else {
-      if (!(x > 124 && x < 132 && y > 33 && y < 39.5)) {
-        return null;
-      }
+      world = !(x > 124 && x < 132 && y > 33 && y < 39.5) || (x < 126 && y > 38);
+    }
 
+    if (world) {
+      /* v870 🌍 해외: 구글 장소 자료는 약관 때문에 대화에 남기지 않는다 → 화면(CfWorldCards)이 /api/near-world 에서 바로 받아 보여 준다 */
+      text =
+        `지금 계신 곳 둘레의 ${name}이에요. 구글 지도 자료이고, 많이 찾는 곳이 먼저 나와요.`.replace(/(카페|숙소)이에요/, '$1예요') +
+        (ask.extra ? ` "${ask.extra}" 조건에 맞는지는 확인하지 못했으니, 카드의 내용을 보고 골라 주세요.` : '');
+      near = { kind: ask.kind, items: [], world: 1, k: Math.random().toString(36).slice(2, 12), at: Date.now() };
+    } else if (has) {
       const r = await tourSpots(o.env, auth, { kind: ask.kind, x: +x.toFixed(3), y: +y.toFixed(3) }, true);
 
       if (!r.ok) {
@@ -550,8 +556,9 @@ export async function cfAnswerRun(o: {
   /* v869 📍 "강원도 정선 맛집" → 그 지역의 관광공사 목록도 함께 (카드에 사진·주소) */
   const place = placeAsk(textOf(last));
   const spotAsk = place && place.region && !place.abroad && o.auth ? place : null;
+  const worldAsk = place && place.region && place.abroad ? place : null; // v870 🌍
 
-  if (spotAsk && !q) {
+  if ((spotAsk || worldAsk) && !q) {
     q = plain(textOf(last)).slice(0, 120);
   }
 
@@ -585,16 +592,23 @@ export async function cfAnswerRun(o: {
             '전체 주소·전화번호·영업시간·주차는 카드에 나오므로 글에는 특징·메뉴·분위기·누구에게 맞는지를 쓰세요.',
           ].join('\n')
         : '',
+      worldAsk
+        ? [
+            '고른 곳마다 제목을 "### 1. 이름" 으로 쓰세요. 이름은 자료에 나온 것만, 한국어 이름 뒤 괄호에 자료에 있는 현지 이름이나 영어 이름을 쓰세요 (모양: "### 1. 한국어 이름 (English Name)"). 화면이 그 이름으로 지도·길안내·사진 단추를 바로 아래에 붙입니다.',
+            `가게 이름이 아닌 동네·음식 이름을 번호 제목으로 쓰지 마세요. ${worldAsk.region}에 있지 않은 곳은 빼세요. 자료에서 이름을 확인한 곳이 적으면 적게 쓰세요.`,
+          ].join('\n')
+        : '',
     ].join('\n'),
   );
 
-  if (list.length || spots.length) {
+  if (list.length || spots.length || worldAsk) {
     o.annotate({
       type: 'cfanswer',
       v: 1,
       wx: null,
       web: list.map((s) => ({ t: s.t, u: s.u, age: s.age })),
       ...(spotAsk && spots.length ? { places: { kind: spotAsk.kind, region: spotAsk.region, items: spots } } : {}),
+      ...(worldAsk ? { places: { kind: worldAsk.kind, region: worldAsk.region, items: [], world: 1 } } : {}),
     });
   }
 

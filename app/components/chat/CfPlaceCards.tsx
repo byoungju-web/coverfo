@@ -10,6 +10,7 @@ import { createPortal } from 'react-dom';
 import { supabase } from '~/lib/supabaseClient';
 import { phonePos, type Pos } from '~/lib/common/cf-phone';
 import { PlaceSheet } from './CfStepCard';
+import { CfWorldNear, WorldCard, worldDir, worldMap } from './CfWorldCards'; // v870 🌍
 
 export type CfPlace = { id: string; ct: string; n: string; a: string; img: string; x: number; y: number; tel: string; d?: number };
 type Detail = { id: string; about: string; info: Array<{ k: string; v: string }> };
@@ -47,7 +48,7 @@ export function splitByPlace(body: string): Array<{ text: string; name: string }
       out.push(cur);
 
       const m = /^\**\s*\d{1,2}\s*[.)]\s*(.+)$/.exec(h[1]);
-      cur = { text: '', name: m ? m[1].replace(/\*|\[\d+\]/g, '').split(/\s+[—–-]\s+|:\s/)[0].trim().slice(0, 40) : '' };
+      cur = { text: '', name: m ? m[1].replace(/\*|\[\d+\]/g, '').split(/\s+[—–-]\s+|:\s/)[0].trim().slice(0, 60) : '' };
     }
 
     cur.text += line + '\n';
@@ -119,7 +120,7 @@ function useDetails(places: CfPlace[]): Record<string, Detail> {
 }
 
 /* ── ⭐ 저장 (이 폰에만) ── */
-type Saved = { n: string; a: string; x: number; y: number };
+export type Saved = { n: string; a: string; x: number; y: number; w?: 1 }; // w 해외 (구글 지도로 엶 · v870)
 const SKEY = 'cf_saved_places';
 const SEVT = 'cf-saved-places';
 
@@ -132,7 +133,7 @@ function savedAll(): Saved[] {
     return [];
   }
 }
-function savedPut(a: Saved[]) {
+export function savedPut(a: Saved[]) {
   try {
     localStorage.setItem(SKEY, JSON.stringify(a.slice(0, 100)));
   } catch {
@@ -141,7 +142,7 @@ function savedPut(a: Saved[]) {
 
   window.dispatchEvent(new Event(SEVT));
 }
-function useSaved(): Saved[] {
+export function useSaved(): Saved[] {
   const [a, setA] = useState<Saved[]>([]);
 
   useEffect(() => {
@@ -154,13 +155,18 @@ function useSaved(): Saved[] {
 
   return a;
 }
-const same = (a: Saved, b: Saved) => key(a.n) === key(b.n) && (!a.a || !b.a || a.a === b.a);
+export const sameSaved = (a: Saved, b: Saved) => key(a.n) === key(b.n) && (!a.a || !b.a || a.a === b.a);
 
 /* ── 카카오맵 ── */
 const nm = (s: string) => encodeURIComponent(s.replace(/[,/]/g, ' '));
-const mapUrl = (p: Saved) => (p.x && p.y ? `https://map.kakao.com/link/map/${nm(p.n)},${p.y},${p.x}` : `https://map.kakao.com/?q=${encodeURIComponent((p.a + ' ' + p.n).trim())}`);
+const mapUrl = (p: Saved) => (p.w ? worldMap(p) : p.x && p.y ? `https://map.kakao.com/link/map/${nm(p.n)},${p.y},${p.x}` : `https://map.kakao.com/?q=${encodeURIComponent((p.a + ' ' + p.n).trim())}`);
 
 async function goThere(p: Saved, fail: (m: string) => void) {
+  if (p.w) {
+    window.open(worldDir(p), '_blank', 'noopener');
+    return;
+  }
+
   let { x, y } = p;
 
   if (!x || !y) {
@@ -185,7 +191,7 @@ async function goThere(p: Saved, fail: (m: string) => void) {
   window.open(`https://map.kakao.com/link/to/${nm(p.n)},${y},${x}`, '_blank', 'noopener');
 }
 
-const S = {
+export const S = {
   card: {
     border: '1px solid var(--bolt-elements-borderColor)',
     borderRadius: 18,
@@ -223,9 +229,9 @@ const ROWS: Array<[string, RegExp]> = [
   ['📅', /^쉬는 날$/],
   ['🅿️', /^주차$/],
 ];
-const km = (m: number) => (m < 1000 ? `${Math.max(10, Math.round(m / 10) * 10)}m` : `${(m / 1000).toFixed(m < 10000 ? 1 : 0)}km`);
+export const km = (m: number) => (m < 1000 ? `${Math.max(10, Math.round(m / 10) * 10)}m` : `${(m / 1000).toFixed(m < 10000 ? 1 : 0)}km`);
 
-function meters(a: Pos, x: number, y: number) {
+export function meters(a: Pos, x: number, y: number) {
   const r = Math.PI / 180;
   const h = Math.sin(((y - a.y) * r) / 2) ** 2 + Math.cos(a.y * r) * Math.cos(y * r) * Math.sin(((x - a.x) * r) / 2) ** 2;
 
@@ -239,7 +245,7 @@ function Card(props: { p: CfPlace; region: string; kind: string; d?: Detail; pos
   const [bad, setBad] = useState(false);
   const saved = useSaved();
   const me: Saved = { n: p.n, a: p.a || props.region, x: p.x, y: p.y };
-  const on = saved.some((s) => same(s, me));
+  const on = saved.some((s) => sameSaved(s, me));
   const far = p.d ? p.d : props.pos && p.x && p.y ? meters(props.pos, p.x, p.y) : 0;
   const rows = ROWS.map(([i, re]) => ({ i, r: d && d.info.find((x) => re.test(x.k)) })).filter((x) => x.r) as Array<{ i: string; r: { k: string; v: string } }>;
 
@@ -271,7 +277,7 @@ function Card(props: { p: CfPlace; region: string; kind: string; d?: Detail; pos
         <a style={S.btn} href={mapUrl(me)} target="_blank" rel="noopener noreferrer">
           🗺 지도
         </a>
-        <button type="button" style={S.btn} aria-pressed={on} onClick={() => savedPut(on ? saved.filter((s) => !same(s, me)) : [me, ...saved])}>
+        <button type="button" style={S.btn} aria-pressed={on} onClick={() => savedPut(on ? saved.filter((s) => !sameSaved(s, me)) : [me, ...saved])}>
           {on ? '✅ 저장됨' : '⭐ 저장'}
         </button>
         {p.id && (
@@ -295,7 +301,7 @@ function Card(props: { p: CfPlace; region: string; kind: string; d?: Detail; pos
   );
 }
 
-function SavedList() {
+export function SavedList() {
   const saved = useSaved();
   const [open, setOpen] = useState(false);
   const [msg, setMsg] = useState('');
@@ -355,7 +361,7 @@ function SavedList() {
 const SRC = '사진·주소·시간: 한국관광공사 · 시간과 쉬는 날은 바뀔 수 있어요. 가기 전에 확인해 주세요.';
 
 /** 지역을 말한 답: 설명 글 사이사이에 카드 */
-export function CfPlaceText(props: { body: string; data: { kind: string; region: string; items: CfPlace[] }; render: (text: string, k: number) => any }) {
+export function CfPlaceText(props: { body: string; data: { kind: string; region: string; items: CfPlace[]; world?: 1 }; render: (text: string, k: number) => any }) {
   const { data } = props;
   const parts = splitByPlace(props.body).map((s) => ({
     ...s,
@@ -383,7 +389,8 @@ export function CfPlaceText(props: { body: string; data: { kind: string; region:
       {parts.map((x, i) => (
         <div key={i} style={{ marginBottom: 12 }}>
           {props.render(x.text, i)}
-          {x.p && (i < parts.length - 1 || x.text.split('\n').filter((l) => l.trim()).length > 1) && <Card p={x.p} region={data.region} kind={data.kind} d={det[x.p.id]} pos={pos} />}
+          {x.p && (i < parts.length - 1 || x.text.split('\n').filter((l) => l.trim()).length > 1) &&
+            (data.world ? <WorldCard name={x.name} region={data.region} /> : <Card p={x.p} region={data.region} kind={data.kind} d={det[x.p.id]} pos={pos} />)}
         </div>
       ))}
       <SavedList />
@@ -393,7 +400,7 @@ export function CfPlaceText(props: { body: string; data: { kind: string; region:
 }
 
 /** 지역을 말하지 않은 답: 폰 위치에서 가까운 순서 */
-export function CfNearList(props: { data: { kind: string; items: CfPlace[]; ask?: string }; onRetry?: (t: string) => void }) {
+export function CfNearList(props: { data: { kind: string; items: CfPlace[]; ask?: string; world?: 1; k?: string; at?: number }; onRetry?: (t: string) => void }) {
   const { data } = props;
   const [n, setN] = useState(5);
   const [msg, setMsg] = useState('');
@@ -423,6 +430,10 @@ export function CfNearList(props: { data: { kind: string; items: CfPlace[]; ask?
         )}
       </div>
     );
+  }
+
+  if (data.world) {
+    return <CfWorldNear data={{ kind: data.kind, k: String(data.k), at: Number(data.at) || 0 }} />;
   }
 
   return (
