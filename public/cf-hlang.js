@@ -189,7 +189,7 @@
 /* v865 ⚡ 실행 비서 창 '기능 21가지'(cf-run.js) 불러오기 */
 (function () {
   if (window.cfRun21 || document.getElementById("cf-run-js")) return;
-  var s = document.createElement("script"); s.id = "cf-run-js"; s.async = true; s.src = "/cf-run.js?v=866";
+  var s = document.createElement("script"); s.id = "cf-run-js"; s.async = true; s.src = "/cf-run.js?v=867";
   (document.head || document.documentElement).appendChild(s);
 })();
 
