@@ -1,10 +1,10 @@
 /*
- * coverfo 💬 짧은 답 (서버 전용) — v858 (2026-12-26)
+ * coverfo 💬 찾아서 답하기 (서버 전용) — v858 (2026-12-26) · v868 짧은 답 → 자세한 답 + 이어서 물어볼 문장 4개
  *   app/routes/api.chat.ts 가 부른다. 점(.)으로 시작하는 폴더는 GitHub 끌어다 놓기에서 빠져서 이 폴더에 둔다.
  *
  *  1) 🌤 cfWeatherReply — "서울 날씨 알려줘" 처럼 날씨만 묻는 말: AI·웹 검색 없이 기상청·에어코리아 자료(functions/api/tour.js)로 바로 답한다.
  *     요금 문지기보다 먼저 답하므로 크레딧이 들지 않는다 (로그인 확인은 tour.js 가 한다). 자료가 없으면 null → 평소 chat.
- *  2) 🔎 cfAnswerRun — 최신 정보·알아보기: Brave 본문 검색(LLM Context) 1번 → 핵심만 짧게 답 + 이어 묻는 질문(```cfask) + 출처 접기.
+ *  2) 🔎 cfAnswerRun — 최신 정보·알아보기: Brave 본문 검색(LLM Context) 1번 → 자세한 답 + 이어 묻는 질문(```cfask) + 출처 접기.
  *     전에는 단계 모드(검색 2번 · 제목과 짧은 요약만 · 0.6크레딧)였다. 이제 평소 chat 답 1번(0.2크레딧)만 쓴다.
  *     원가 ≈ Brave 1번 $0.005 + gpt-6-luna 약 $0.001. 여행 코스와 비서 일은 지금처럼 단계 모드(cfstep.ts).
  *  · 결제·충전 코드는 건드리지 않음. 검색 결과·날씨는 서버에 저장하지 않음.
@@ -238,7 +238,7 @@ export async function cfWeatherReply(o: { env: Env; request: Request; messages: 
   }
 }
 
-/* ───────────── 2) 찾아서 짧게 답하기 ───────────── */
+/* ───────────── 2) 찾아서 답하기 ───────────── */
 
 export type Src = { t: string; u: string; age: string; d: string };
 
@@ -316,6 +316,32 @@ export async function braveContext(env: Env, q: string): Promise<{ list: Src[]; 
   };
 }
 
+/* v868 "강원도 정선 맛집" 처럼 '알려줘' 없이 장소만 말해도 자료를 찾아 답한다 (자료 없이 가게 이름을 말하지 않게) */
+const PLACE = /(맛집|식당|음식점|카페|빵집|술집|가\s*볼\s*만?|갈\s*만한|명소|관광지|숙소|호텔|펜션|민박|캠핑장|온천|체험\s*(장|할|거리))/;
+const PLACE_NOT = /(만들|써\s*줘|작성|번역|영어로|뜻|의미|예절|매너|창업|차리|운영|코드|디자인|로고|이름\s*지)/;
+
+const words = (s: string) =>
+  String(s || '')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+
+/** 앞 답의 '이어서 물어보세요' 문장 (누른 말인지 알아보려고) */
+export function nextOf(prev: string): string[] {
+  const m = /```cfask\s*(\{[\s\S]*?\})\s*```/.exec(prev);
+
+  if (!m) {
+    return [];
+  }
+
+  try {
+    const j = JSON.parse(m[1]);
+
+    return Array.isArray(j.next) ? j.next.map((x: any) => words(x)).filter(Boolean) : [];
+  } catch {
+    return [];
+  }
+}
+
 /** 이번 말에 맞는 검색어 (검색이 필요 없으면 '') · 단계 모드(여행 코스·비서 일)가 받을 말이면 null */
 export function answerQuery(messages: any[]): string | null {
   const users = messages.filter((m) => m && m.role === 'user').map((m) => plain(textOf(m)));
@@ -337,23 +363,33 @@ export function answerQuery(messages: any[]): string | null {
       .replace(/\s+/g, ' ')
       .trim() || s;
 
-  if (det) {
+  /* v868 "쉬는 날도 알려줘"처럼 무엇의 이야기인지 빠진 짧은 말은 아래에서 앞 질문과 합친다 */
+  if (det && !(clean(t).length <= 8 && /```cfask/.test(prev) && !PLACE.test(t))) {
     return clean(t);
   }
 
-  const auto = autoSearchQuery(t);
+  /* v868 '이어서 물어보세요'에서 누른 말은 그 자체로 온전한 문장 → 앞 질문과 합치지 않고 그 말로 새로 찾는다
+     (앞 대화가 자료를 찾아 답한 것이었을 때만. 그냥 설명하던 대화면 아래 규칙대로) */
+  const look = (x: string) => !!autoSearchQuery(x) || (cfStepDetect(x) || {}).kind === 'research' || (PLACE.test(x) && !PLACE_NOT.test(x));
+  const tapped = nextOf(prev).includes(words(t));
+
+  if (tapped && users.slice(-4, -1).some((x) => x.length <= 200 && look(x))) {
+    return clean(t);
+  }
+
+  const auto = autoSearchQuery(t) || (t.length <= 80 && PLACE.test(t) && !PLACE_NOT.test(t) ? t : null);
 
   /* 이어 묻는 질문에 짧게 답한 말("10~20평") → 앞 질문과 합쳐서 찾는다 */
   if (t.length <= 40 && /```cfask/.test(prev) && users.length > 1 && !/(고마워|감사|안녕|됐어|괜찮아|ㅋㅋ|ㅎㅎ)/.test(t)) {
     const back = users.slice(-4, -1).filter((x) => x.length <= 200);
-    const first = back.findIndex((x) => !!autoSearchQuery(x) || (cfStepDetect(x) || {}).kind === 'research');
+    const first = back.findIndex((x) => look(x));
 
     if (first >= 0) {
       return (back.slice(first).map(clean).join(' ') + ' ' + clean(t)).slice(0, 300);
     }
   }
 
-  return auto ? clean(auto) : '';
+  return auto || det ? clean(auto || t) : '';
 }
 
 function append(m: any, note: string) {
@@ -376,7 +412,7 @@ function append(m: any, note: string) {
   }
 }
 
-/** 짧은 답이 맡으면 true (단계 모드·옛 자동 검색을 건너뜀) */
+/** 찾아서 답하기가 맡으면 true (단계 모드·옛 자동 검색을 건너뜀) */
 export async function cfAnswerRun(o: {
   env: Env;
   messages: any[];
@@ -407,7 +443,7 @@ export async function cfAnswerRun(o: {
       `오늘: ${today} (한국) · 찾은 말: ${q}`,
       list.map((s, i) => `[${i + 1}] ${s.t}${s.age ? ` (${s.age})` : ''}\n${s.d}`).join('\n\n') || '(맞는 자료 없음)',
       '[자료 끝]',
-      '이 자료로 질문에 바로 답하세요. 자료에서 온 사실 뒤에는 [번호]를 붙이세요. 자료끼리 다르면 더 최근 것을 쓰고 다르다고 짧게 말하세요.',
+      '이 자료로 질문에 답하세요. 자료 여러 개를 함께 읽고, 고르는 데 도움이 되는 사실(특징·메뉴·위치·가격·시간·주의할 점)은 빠뜨리지 말고 항목마다 풀어서 설명하세요. 자료에서 온 사실 뒤에는 [번호]를 붙이세요. 자료끼리 다르면 더 최근 것을 쓰고 다르다고 짧게 말하세요.',
       '숫자·날짜·가격·이름은 자료에 있는 것만 쓰고, 답이 없으면 "찾은 자료에서는 확인하지 못했어요"라고 하세요. "사이트에서 확인하세요"만으로 답을 끝내지 마세요. 주소(URL)와 출처 목록은 쓰지 마세요 — 화면이 따로 보여 줍니다.',
     ].join('\n'),
   );

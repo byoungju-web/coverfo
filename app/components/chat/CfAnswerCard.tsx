@@ -1,13 +1,17 @@
 /*
- * coverfo 💬 짧은 답 카드 — v858 (2026-12-26)
+ * coverfo 💬 답 카드 — v858 (2026-12-26) · v868 고르기 단추 → 이어서 물어볼 문장 줄
  *  · 🌤 날씨: 서버(app/lib/engine/cf-answer.ts)가 붙인 기상청·에어코리아 자료를 한 화면에 (지금 · 시간별 · 날짜별 · 미세먼지)
- *  · ✍️ 이어 묻기: 답 끝의 ```cfask 블록 {"q","opts"} 을 글에서 빼고 누르는 단추로. 누르면 그 말을 그대로 보낸다
+ *  · ✍️ 이어 묻기: 답 끝의 ```cfask 블록을 글에서 빼고 누르는 줄로. 누르면 그 말을 그대로 보낸다 (맨 앞 그림은 빼고)
+ *      {"q","next":[문장 4개]} = 이어서 물어보세요 (v868) · {"q","opts"} = 짧은 단추 (날씨, v867 까지의 대화)
  *  · 🔍 출처: 접어 두고, 누르면 펼친다 (번호는 글의 [1] [2] 와 같음)
  */
 import type { CSSProperties } from 'react';
 import type { ChatRequestOptions, Message } from 'ai';
 
-export type Ask = { q: string; opts: string[] };
+export type Ask = { q: string; opts: string[]; next?: { i: string; t: string }[] };
+
+/* 문장 맨 앞의 그림(이모지) 하나 — 가족·깃발처럼 여러 개가 붙은 것도 한 덩어리로 */
+const EMOJI = /^((?:\p{Regional_Indicator}{2}|\p{Extended_Pictographic}[\u{1F3FB}-\u{1F3FF}\uFE0F]*(?:\u200D\p{Extended_Pictographic}[\u{1F3FB}-\u{1F3FF}\uFE0F]*)*))\s*/u;
 
 /** 답 글에서 ```cfask 블록을 떼어 냄 (받는 중이면 덜 온 블록도 보이지 않게) */
 export function splitCfAsk(content: string): { body: string; ask: Ask | null } {
@@ -31,6 +35,19 @@ export function splitCfAsk(content: string): { body: string; ask: Ask | null } {
     const j = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));
     const opts = (Array.isArray(j.opts) ? j.opts : []).map((x: any) => String(x || '').trim().slice(0, 40)).filter(Boolean).slice(0, 4);
     const q = String(j.q || '').trim().slice(0, 160);
+    const next = (Array.isArray(j.next) ? j.next : [])
+      .map((x: any) => {
+        const s1 = String(x || '').trim();
+        const m = EMOJI.exec(s1);
+
+        return { i: m ? m[1] : '', t: (m ? s1.slice(m[0].length) : s1).trim().slice(0, 80) };
+      })
+      .filter((x: { t: string }) => x.t)
+      .slice(0, 4);
+
+    if (next.length) {
+      return { body, ask: { q, opts: [], next } };
+    }
 
     return { body, ask: q || opts.length ? { q, opts } : null };
   } catch {
@@ -103,6 +120,24 @@ const S = {
     minHeight: 44,
     fontSize: 15,
     fontWeight: 600,
+    cursor: 'pointer',
+  } as CSSProperties,
+  row: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 10,
+    width: '100%',
+    minHeight: 50,
+    padding: '10px 4px',
+    border: 0,
+    borderBottom: '1px solid var(--bolt-elements-borderColor)',
+    background: 'transparent',
+    color: 'var(--bolt-elements-textPrimary)',
+    fontSize: 15.5,
+    lineHeight: 1.4,
+    fontWeight: 600,
+    textAlign: 'left',
+    wordBreak: 'keep-all',
     cursor: 'pointer',
   } as CSSProperties,
 };
@@ -198,7 +233,24 @@ export function CfAnswerCard(props: {
         </div>
       )}
 
-      {ask && (
+      {ask && ask.next && (
+        <div style={{ marginTop: 18 }} data-cf-next="1">
+          <div style={{ fontSize: 16, fontWeight: 700, marginBottom: 2 }}>{ask.q || '이어서 물어보세요'}</div>
+          {ask.next.map((n) => (
+            <button key={n.t} type="button" style={S.row} onClick={() => send(n.t)} disabled={!props.append}>
+              <span aria-hidden="true" style={{ flex: 'none', width: 24, textAlign: 'center', fontSize: 18 }}>
+                {n.i || '💬'}
+              </span>
+              <span style={{ flex: 1, minWidth: 0 }}>{n.t}</span>
+              <span aria-hidden="true" style={{ flex: 'none', color: '#6C4DFF', fontSize: 20, lineHeight: 1 }}>
+                ›
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {ask && !ask.next && (
         <div style={{ marginTop: 14 }}>
           {ask.q && <div style={{ fontSize: 15.5, fontWeight: 700, marginBottom: 8 }}>{ask.q}</div>}
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
