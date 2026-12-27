@@ -101,7 +101,7 @@ function img(u: string) {
   return u ? '/api/cfimg?u=' + encodeURIComponent(u) : '';
 }
 /* v676 📖 장소 자세히 — chat 화면 안에서 (사진은 /api/cfimg 로 · 관광공사 상세 op tdetail) */
-function PlaceSheet(props: { p: Place; onClose: () => void; onMap?: () => void }) {
+export function PlaceSheet(props: { p: Place; onClose: () => void; onMap?: () => void }) {
   const { p } = props;
   const [pics, setPics] = useState<string[]>(p.img ? [p.img] : []);
   const [cur, setCur] = useState(0);

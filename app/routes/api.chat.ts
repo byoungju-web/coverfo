@@ -17,7 +17,7 @@ import { StreamRecoveryManager } from '~/lib/.server/llm/stream-recovery';
 import { autoSearchQuery, braveSearch, formatBraveResults } from '~/lib/.server/brave'; // coverfo Brave 자동 검색
 import { chatGate, chatGateDone, chatGateUndoer, forceDiscussModel } from '~/lib/engine/chat-gate'; // coverfo 로그인·무료 횟수·크레딧 (서버 확인)
 import { addHereNote } from '~/lib/engine/here-note'; // coverfo v857 📍 지금 있는 나라
-import { cfAnswerRun, cfWeatherReply } from '~/lib/engine/cf-answer'; // coverfo v858 💬 짧은 답 · 🌤 날씨 바로 답
+import { cfAnswerRun, cfNearReply, cfWeatherReply } from '~/lib/engine/cf-answer'; // coverfo v858 💬 짧은 답 · 🌤 날씨 바로 답
 import { cfStepRun } from '~/lib/.server/cfstep'; // coverfo v674 🪜 chat 단계 모드 (자료 먼저 모으고 AI 는 한 번)
 
 export async function action(args: ActionFunctionArgs) {
@@ -53,7 +53,7 @@ async function chatAction({ context, request }: ActionFunctionArgs) {
     },
   });
 
-  const { messages, files, promptId, contextOptimization, supabase, chatMode, designScheme, maxLLMSteps } =
+  const { messages, files, promptId, contextOptimization, supabase, chatMode, designScheme, maxLLMSteps, cfNear } =
     await request.json<{
       messages: Messages;
       files: any;
@@ -70,6 +70,7 @@ async function chatAction({ context, request }: ActionFunctionArgs) {
         };
       };
       maxLLMSteps: number;
+      cfNear?: { x: number; y: number } | null; // coverfo v869 📍 폰 위치 (지역 없이 장소를 물었을 때만)
     }>();
 
   /* v858 🌤 날씨만 묻는 말은 기상청 자료로 바로 답한다 (AI·검색 없음 → 요금 문지기보다 먼저 · 크레딧 0) */
@@ -78,6 +79,13 @@ async function chatAction({ context, request }: ActionFunctionArgs) {
 
     if (wx) {
       return wx;
+    }
+
+    /* v869 📍 지역 없이 "맛집 알려줘" → 폰 위치 둘레의 관광공사 자료로 바로 답한다 (AI 없음 · 크레딧 0 · 위치는 저장하지 않음) */
+    const near = await cfNearReply({ env: (context.cloudflare?.env || {}) as any, request, messages: messages as any[], pos: cfNear });
+
+    if (near) {
+      return near;
     }
   }
 
@@ -173,6 +181,7 @@ async function chatAction({ context, request }: ActionFunctionArgs) {
           try {
             cfStepOn = await cfAnswerRun({
               env: (context.cloudflare?.env || {}) as any,
+              auth: request.headers.get('Authorization') || '',
               messages: processedMessages as any[],
               progress: say,
               annotate: (a: any) => dataStream.writeMessageAnnotation(a),

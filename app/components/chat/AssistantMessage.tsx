@@ -18,6 +18,7 @@ import type {
 import { ToolInvocations } from './ToolInvocations';
 import { CfStepCard, splitCfStep } from './CfStepCard'; // coverfo v674 🪜 단계 모드 카드
 import { CfAnswerCard, splitCfAsk } from './CfAnswerCard'; // coverfo v858 💬 짧은 답 (날씨 · 이어 묻기 · 출처 접기)
+import { CfNearList, CfPlaceText } from './CfPlaceCards'; // coverfo v869 📍 가게·장소 카드
 import type { ToolCallAnnotation } from '~/types/context';
 
 interface AssistantMessageProps {
@@ -182,9 +183,36 @@ export const AssistantMessage = memo(
             </div>
           </div>
         </>
-        <Markdown append={append} chatMode={chatMode} setChatMode={setChatMode} model={model} provider={provider} html>
-          {shownContent}
-        </Markdown>
+        {cfAns?.places ? (
+          <CfPlaceText
+            body={shownContent}
+            data={cfAns.places}
+            render={(text) => (
+              <Markdown append={append} chatMode={chatMode} setChatMode={setChatMode} model={model} provider={provider} html>
+                {text}
+              </Markdown>
+            )}
+          />
+        ) : (
+          <Markdown append={append} chatMode={chatMode} setChatMode={setChatMode} model={model} provider={provider} html>
+            {shownContent}
+          </Markdown>
+        )}
+        {cfAns?.near && (
+          <CfNearList
+            data={cfAns.near}
+            onRetry={(t) =>
+              append?.(
+                {
+                  id: `cfnear-${Date.now()}`,
+                  role: 'user',
+                  content: [{ type: 'text', text: `[Model: ${model}]\n\n[Provider: ${provider?.name}]\n\n${t}` }] as any,
+                },
+                { body: { chatMode: 'discuss' } },
+              )
+            }
+          />
+        )}
         {cfStep && (
           <CfStepCard data={cfStep} content={content} messageId={messageId} append={append} model={model} provider={provider} />
         )}

@@ -30,6 +30,8 @@ import { useMCPStore } from '~/lib/stores/mcp';
 import type { LlmErrorAlertType } from '~/types/actions';
 import { tryTemplateRoute } from '~/lib/agents/templateRoute';
 import { cfTrace } from '~/utils/cfTrace';
+import { placeAsk } from '~/lib/common/cf-near'; // coverfo v869 📍
+import { phonePos } from '~/lib/common/cf-phone'; // coverfo v869 📍
 import { supabase } from '~/lib/supabaseClient';
 
 const logger = createScopedLogger('Chat');
@@ -97,8 +99,39 @@ const cfAuthFetch: typeof fetch = async (input, init) => {
     headers.set('Authorization', 'Bearer ' + token);
   }
 
-  return fetch(input, { ...init, headers });
+  return fetch(input, { ...init, body: await cfNearBody(init?.body), headers });
 };
+
+/*
+ * coverfo v869 📍 지역 없이 "맛집 알려줘"라고 물으면 지금 폰 위치(약 100m 단위)를 함께 보냄 → 서버가 주변 장소만 찾고 버림 (AI 로는 보내지 않음)
+ * 처음 한 번 위치 동의 창(cf-loc.js). 위치를 못 받으면 비워 보내고, 답에 [내 위치로 찾기] 단추가 나온다
+ */
+async function cfNearBody(body: any): Promise<any> {
+  if (typeof body !== 'string') {
+    return body;
+  }
+
+  try {
+    const j = JSON.parse(body);
+
+    if (j.chatMode !== 'discuss' || !Array.isArray(j.messages)) {
+      return body;
+    }
+
+    const m = j.messages[j.messages.length - 1];
+    const c = m && m.role === 'user' ? m.content : '';
+    const t = typeof c === 'string' ? c : Array.isArray(c) ? String((c.find((x: any) => x?.type === 'text') || {}).text || '') : '';
+    const ask = placeAsk(t);
+
+    if (ask && ask.near) {
+      return JSON.stringify({ ...j, cfNear: await phonePos() });
+    }
+
+    return body;
+  } catch {
+    return body;
+  }
+}
 
 /* coverfo: 서버가 막은 이유(로그인·크레딧)는 오류 상자 대신 안내 문구로 보여 줍니다. 처리했으면 true */
 function cfGateNotice(e: any): boolean {

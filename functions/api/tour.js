@@ -64,7 +64,7 @@ export async function onRequestPost(context) {
   const key = String(env.TOUR_API_KEY || '').trim();
   if (!key) return json({ error: '관광정보 설정이 아직 없어요 (TOUR_API_KEY)', setup: true }, 500);
   const op = String(b.op || '');
-  if (!['festival', 'spot', 'pet', 'free', 'camp', 'petinfo', 'freeinfo', 'campimg', 'wx', 'trip', 'tdetail'].includes(op)) return json({ error: '잘못된 요청입니다' }, 400);
+  if (!['festival', 'spot', 'pet', 'free', 'camp', 'petinfo', 'freeinfo', 'campimg', 'wx', 'trip', 'tdetail', 'tcard'].includes(op)) return json({ error: '잘못된 요청입니다' }, 400);
   /* v387 🌤 날씨·🌫 미세먼지만 (홈 입력칸 "부산 날씨 알려줘" · "미세먼지 어때") — 지역 이름 또는 휴대폰 위치(x·y) */
   if (op === 'wx') {
     try {
@@ -144,6 +144,13 @@ export async function onRequestPost(context) {
       return json({ error: String((e && e.message) || e).slice(0, 200) }, 502);
     }
   }
+  /* v869 📍 chat 가게 카드: 여러 곳(5곳까지)의 설명·영업시간·쉬는 날·주차를 한 번에 — 사진·객실은 부르지 않아 조회 수를 아낀다 (한 곳 2번 · 6시간 캐시) */
+  if (op === 'tcard') {
+    const ids = (Array.isArray(b.ids) ? b.ids : []).map((x) => ({ id: String((x && x.id) || ''), ct: String((x && x.ct) || '') })).filter((x) => /^\d{1,12}$/.test(x.id) && /^\d{2}$/.test(x.ct)).slice(0, 5);
+    if (!ids.length) return json({ error: '잘못된 요청입니다' }, 400);
+    const items = await Promise.all(ids.map((x) => tripBrief(env, key, x.id, x.ct).catch(() => null)));
+    return json({ ok: true, items: items.filter(Boolean), source: '한국관광공사 TourAPI' });
+  }
   /* v585 🧳 여행 앱 상세 */
   if (op === 'tdetail') {
     const id = String(b.id || ''), ct = String(b.ct || '');
@@ -167,7 +174,7 @@ export async function onRequestPost(context) {
     if (region && !geo) return json({ ok: false, notFound: true, note: '"' + region + '" 지역을 찾지 못했어요' });
     let all, from = '', to = '';
     /* v381 🌤 첫 쪽만: 그 지역(도시 좌표 · 시·도면 시청·도청) 날씨를 함께 (실패해도 목록은 그대로) */
-    const wxP = page === 1 && geo ? Promise.all([
+    const wxP = page === 1 && geo && !b.nowx ? Promise.all([
       center(env, geo).then((c) => (c ? weather(env, c) : null)).catch(() => null),
       dust(env, geo).catch(() => null),   /* v384 🌫 미세먼지 (에어코리아) */
     ]).then(([w, d]) => (d ? Object.assign({}, w || {}, { dust: d }) : w)) : Promise.resolve(null);
@@ -184,9 +191,10 @@ export async function onRequestPost(context) {
     } else {
       all = await places(env, key, geo, op, String(b.type || 'all'));
     }
-    const items = all.slice((page - 1) * PER, page * PER);
+    const per = op === 'trip' ? Math.max(PER, Math.min(60, parseInt(b.n, 10) || PER)) : PER;   /* v869 chat 가게 카드는 한 번에 60곳까지 (조회 수는 같음) */
+    const items = all.slice((page - 1) * per, page * per);
     const wx = await wxP;
-    return json({ ok: true, kind: op, lang, wx: wx || undefined, region: geo ? (nearMe ? '내 주변 (' + geo.label + ')' : geo.label) : (lang === 'ko' ? '전국' : ''), from, to, page, total: all.length, more: all.length > page * PER, items, x: geo && geo.x ? geo.x : undefined, y: geo && geo.y ? geo.y : undefined, source: op === 'spot' && svcL === 'kor' ? '카카오맵 · 사진 한국관광공사' : '한국관광공사 TourAPI' });
+    return json({ ok: true, kind: op, lang, wx: wx || undefined, region: geo ? (nearMe ? '내 주변 (' + geo.label + ')' : geo.label) : (lang === 'ko' ? '전국' : ''), from, to, page, total: all.length, more: all.length > page * per, items, x: geo && geo.x ? geo.x : undefined, y: geo && geo.y ? geo.y : undefined, source: op === 'spot' && svcL === 'kor' ? '카카오맵 · 사진 한국관광공사' : '한국관광공사 TourAPI' });
   } catch (e) {
     if (e && e.status) return json({ error: e.message }, e.status);
     return json({ error: String((e && e.message) || e).slice(0, 200) }, 502);
@@ -372,13 +380,14 @@ async function places(env, key, geo, svc, type) {
   return list.filter((x) => x.img).concat(list.filter((x) => !x.img));
 }
 /* ── v585 🧳 여행 앱 목록: 관광공사 국문 관광정보(KorService2)만 · 반경 20km 가까운 순 (장소를 말하면 그 장소 기준) ── */
-const TRIP_CT = { spot: ['12', '14'], food: ['39'], stay: ['32'], course: ['25'], activity: ['28'], shop: ['38'], exp: ['12', '14', '28'], play: ['28', '12'] };
+const TRIP_CT = { spot: ['12', '14'], food: ['39'], stay: ['32'], course: ['25'], activity: ['28'], shop: ['38'], exp: ['12', '14', '28'], play: ['28', '12'], eat: ['39'], cafe: ['39'] };   /* v869 eat 카페 뺀 음식점 · cafe 카페·찻집 (chat 가게 카드) */
 /* v731 🎟 체험 · 놀이 거르기 — 관광공사 분류(신분류 lclsSystm1 'EX' 체험관광 · 예전 분류 cat2 'A0203' 체험관광)가 있으면 그것으로, 없으면 이름으로 */
 const EXP_RE = /체험|공방|만들기|농장|목장|다도|도예|템플스테이|전통마을|민속마을|쿠킹|클래스|학교/;
 const PLAY_RE = /테마파크|랜드|월드|어드벤처|아쿠아|수족관|동물원|놀이|워터파크|레일바이크|루지|짚라인|집라인|케이블카|카트|썰매|스키|서핑|래프팅|패러글라이딩|번지/;
 function tripKeep(kind, r) {
   const ex = String(r.lclsSystm1 || '') === 'EX' || String(r.cat2 || '') === 'A0203', t = String(r.title || '');
   if (kind === 'exp') return ex || EXP_RE.test(t);
+  if (kind === 'eat' || kind === 'cafe') { const cf = String(r.cat3 || '') === 'A05020900' || (!r.cat3 && /카페|커피|찻집|다방|베이커리/.test(t)); return kind === 'cafe' ? cf : !cf; }   /* v869 A05020900 = 관광공사 분류 '카페/전통찻집' */
   if (kind === 'play') return String(r.contenttypeid) === '28' || PLAY_RE.test(t);
   return true;
 }
@@ -409,6 +418,15 @@ const INTRO_LABEL = {
 };
 function txt(v, n) { return clean(String(v == null ? '' : v).replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&'), n); }
 function urlOf(v) { const m = String(v || '').match(/https?:\/\/[^\s"'<>]+/); return m ? m[0].replace(/^http:\/\//, 'https://').slice(0, 300) : ''; }
+async function tripBrief(env, key, id, ct) {   /* v869 */
+  const [co, intro] = await Promise.all([
+    call(env, key, 'detailCommon2', { contentId: id }).catch(() => []),
+    call(env, key, 'detailIntro2', { contentId: id, contentTypeId: ct }).catch(() => []),
+  ]);
+  const c = co[0] || {}, it = intro[0] || {}, info = [];
+  for (const k of Object.keys(INTRO_LABEL)) { const v = txt(it[k], 160); if (v && v !== '0' && !info.some((o) => o.k === INTRO_LABEL[k])) info.push({ k: INTRO_LABEL[k], v }); }
+  return { id, about: txt(c.overview, 600), info };
+}
 async function tripDetail(env, key, id, ct) {
   const sub = ct === '25' || ct === '32';
   const [co, intro, imgs, info] = await Promise.all([
