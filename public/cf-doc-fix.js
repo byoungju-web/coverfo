@@ -1,4 +1,4 @@
-/* coverfo 🔒 개인정보 처리방침 문장 바로잡기 — public/cf-doc-fix.js (v885)
+/* coverfo 🔒 개인정보 처리방침 문장 바로잡기 — public/cf-doc-fix.js (v886)
    처리방침 본문은 app/landing-html.ts 의 DOCS.privacy 에 있다. 아래 문장만 문서 창(#cf-doc-body)이 열릴 때 바꿔 보여 준다.
    · 📒 송금을 화면에서 빼고 계좌 저장 칸을 없앤 것(v878~v881)에 맞춤 · 🗣️ 소리 비서 음성 회사를 실제 쓰는 대로(Google Gemini 또는 OpenAI — functions/api/talk-live.js)
    · 나중에 본문을 직접 고치면 이 파일은 지워도 된다 (같은 문장이 없으면 아무 일도 하지 않음) */
@@ -16,7 +16,7 @@
     ['소리 대화(OpenAI)에는', '소리 대화(' + AI + ')에는'],
     ['최근 기억 30줄을 OpenAI 실시간 음성(소리 비서)에', '최근 기억 30줄을 ' + AI + ' 실시간 음성(소리 비서)에'],
     ['인공지능 모델로 글·이미지·영상 생성, 사진 분석', '인공지능 모델로 글·이미지·영상 생성, 🗣️ 소리 비서 음성 대화(' + AI + '), 사진 분석'],
-    ['(🧭 카카오맵을 지금 위치 둘레로 열기 — 2항·13항)', '(🧭 카카오맵을 지금 위치 둘레로 열기 · 📒 내 연락처에서 계좌번호 뺌 · 🗣️ 소리 비서에 쓰는 회사 표기 · 🌍 인도네시아·아랍에미리트를 서비스 준비 중으로 — 1항·2항·3항·6항·11항·12항·13항) · 2027년 1월 6일 시행 (🌏 아시아·중동 21개국 부속서 · 국외 이전 동의를 받는 나라 넓힘 · 네 나라에서 커뮤니티 기능 끔 — 11항·12항·13항)'],
+    ['(🧭 카카오맵을 지금 위치 둘레로 열기 — 2항·13항)', '(🧭 카카오맵을 지금 위치 둘레로 열기 · 📒 내 연락처에서 계좌번호 뺌 · 🗣️ 소리 비서에 쓰는 회사 표기 · 🌍 인도네시아·아랍에미리트를 서비스 준비 중으로 — 1항·2항·3항·6항·11항·12항·13항) · 2027년 1월 6일 시행 (🌏 아시아·중동 21개국 부속서 · 국외 이전 동의를 받는 나라 넓힘 · 네 나라에서 커뮤니티 기능 끔 · 📋 맡기는 회사 표를 더 자세히 — 1항·2항·3항·5항·7항·11항·12항·13항)'],
     /* v883 인도네시아·아랍에미리트 준비 중 (functions/api/geo-registry.js 와 같게) */
     ['필리핀·브루나이·인도네시아·캄보디아·', '필리핀·브루나이·캄보디아·'],
     ['몰디브·부탄 · 아랍에미리트·카타르', '몰디브·부탄 · 카타르'],
@@ -26,7 +26,12 @@
     ['12. 일본·동남아·인도·중남미·몽골·라오스·아르메니아 이용자', '12. 아시아(한국 제외)·중동·중남미·아르메니아 이용자'],
     ['일본·싱가포르·말레이시아·필리핀·브루나이·인도·중남미(멕시코', '일본·대만·홍콩·싱가포르·말레이시아·필리핀·브루나이·캄보디아·인도·네팔·파키스탄·몰디브·부탄·카타르·쿠웨이트·이스라엘·이라크·동티모르·중남미(멕시코'],
     ['아르메니아 개인정보보호법 등)', '아르메니아 개인정보보호법 등 · 법에 동의가 꼭 정해져 있지 않은 나라에서도 같은 방법으로 받습니다)'],
-    ['일본·동남아·인도·중남미 이용자에게는 12항에 따라', '12항에 적은 나라의 이용자에게는 12항에 따라']
+    ['일본·동남아·인도·중남미 이용자에게는 12항에 따라', '12항에 적은 나라의 이용자에게는 12항에 따라'],
+    /* v886 공통 본문 */
+    ['이들 중 일부는 해외에 있습니다.', '이들 중 일부는 해외에 있습니다. 회사마다 정보가 보관되는 기간과 쓰지 않을 때 멈추는 기능을 함께 적었습니다. 회사가 바뀌면 이 표와 13항에 알립니다.'],
+    ['계정·크레딧 정보는 가입할 때부터 클라우드 데이터베이스(Supabase)에 보관', '계정·크레딧 정보는 가입할 때부터 대한민국 서울에 있는 클라우드 데이터베이스(Supabase — 운영 회사는 해외 회사)에 보관'],
+    ['인공지능·검색 사업자는 답을 만든 뒤 각 사업자 약관에 정한 기간(악용 방지 기록 등)만 보관하고 학습에 쓰지 않음', '인공지능·검색 사업자는 답을 만든 뒤 위 표에 적은 기간만 보관하고 학습에 쓰지 않음'],
+    ['피해를 줄이는 방법·회사의 대응과 연락처를 알리고', '피해를 줄이는 방법·회사의 대응과 연락처·손해배상 청구와 분쟁조정 신청 방법을 알리고(정보가 위조·변조·훼손된 경우도 같음)']
   ];
   /* 13항 변경 이력 '2027년 1월 4일 시행' 묶음에 더할 줄 */
   var LOG = [
@@ -37,7 +42,34 @@
   var LOG6 = [
     '🌏 나라별 부속서(11항): 아시아·중동 21개국마다 적용되는 법·알려야 할 내용·감독기관을 11항과 🛡️ 개인정보 보호 센터에 넣음 (영어 요약 포함 · 말레이시아는 말레이어 요약도)',
     '✈️ 국외 이전 동의(12항): 동의를 따로 받는 나라에 대만·홍콩·캄보디아·네팔·파키스탄·몰디브·부탄·카타르·쿠웨이트·이스라엘·이라크·동티모르를 더함 (이용자를 더 보호하는 변경이라 시행일 전부터 받음)',
-    '🚫 일부 기능을 끈 나라(11항): 파키스탄·네팔·라오스·이라크에 있는 동안 게시판·라이브·친구방·채팅처럼 이용자끼리 글을 주고받는 기능을 쓸 수 없게 함 (외국 소셜미디어의 등록 규정이 있거나 기준이 분명하지 않아 시행일 전에 먼저 적용)'
+    '🚫 일부 기능을 끈 나라(11항): 파키스탄·네팔·라오스·이라크에 있는 동안 게시판·라이브·친구방·채팅처럼 이용자끼리 글을 주고받는 기능을 쓸 수 없게 함 (외국 소셜미디어의 등록 규정이 있거나 기준이 분명하지 않아 시행일 전에 먼저 적용)',
+    '📋 맡기는 회사(3항): 계정 데이터베이스가 대한민국 서울에 있음을 적고, 회사마다 보관 기간과 쓰지 않을 때 멈추는 기능을 더함 · 이미 쓰고 있었지만 빠져 있던 네이버 검색·Open-Meteo 날씨·스마트택배·공공데이터포털을 표에 더함',
+    '✋ 공통 내용(1항·2항·5항·7항): 나이 확인·동의 기록, 광고·판매·학습에 쓰지 않는다는 것, 동의 철회·이동·반대·인공지능 설명 요구, 유출 때 피해 구제 안내를 더함'
+  ];
+  /* v886 3항 맡기는 회사 표 — [사업자 칸 첫 글, 위치(빈칸이면 그대로), 보관, 쓰지 않으면] · 기간은 각 회사 공식 문서를 확인한 것만(2026-12-28), 확인 못 한 곳은 '그 회사 처리방침에 따름' */
+  var OWN = '그 회사의 개인정보 처리방침에 따름';
+  var V = [
+    ['Supabase', '대한민국 (서울) — 운영 회사는 해외 회사', '2항의 기간 (탈퇴하면 삭제, 백업은 최대 7일)', '로그인과 모든 로그인 기능'],
+    ['Cloudflare', '전 세계 분산 — 미국 회사', '만든 파일과 분석 결과는 2항의 기간', '사이트 전체 (꼭 필요함)'],
+    ['Anthropic, OpenAI', '미국 — Google 은 시설이 있는 다른 나라에서도 잠깐 처리할 수 있음', 'Anthropic·OpenAI 최대 30일, Google Gemini 55일 (악용 방지용 · 약관 위반이나 법에 따른 경우 더 길 수 있음)', '인공지능 답·만들기·소리 비서'],
+    ['포도랑', '', '이용 표는 12시간 · 통화 연결 기록은 포도랑과 Twilio 의 개인정보 처리방침에 따름', '전화통역'],
+    ['Samsung SmartThings', '', OWN, '집안 기기 켜고 끄기'],
+    ['Composio', '', "'끊기'를 누를 때까지", '커넥션 허브'],
+    ['Telegram', '해외 (여러 나라의 서버에 나눠 보관)', '이용자의 텔레그램 대화방에 남음 (이용자가 지울 수 있음)', '텔레그램 알림·봇·미니앱'],
+    ['브라우저 알림', '해외 (미국 등)', '알림이 전달될 때까지 · ' + OWN, '웹 알림'],
+    ['Brave Software', '', '검색어 최대 90일 (이용자와 연결되지 않음)', '최신 정보 검색'],
+    ['MET Norway', '', OWN, '해외 날씨'],
+    ['카카오', '', OWN, '길안내 도착지 찾기·내주변'],
+    ['Google (Places', '', OWN, '해외 내주변'],
+    ['Ticketmaster', '', OWN, '해외 행사 찾기'],
+    ['Google (YouTube', '', OWN, '음악 바로 재생'],
+    ['토스페이먼츠', '', '전자금융거래법 등 법에서 정한 기간', '충전·결제']
+  ];
+  var VNEW = [   /* 이미 쓰고 있었지만 표에 없던 곳 (functions/api 에서 확인) */
+    ['네이버 (검색 API)', '상품·뉴스·장소·블로그 검색, 홈 입력칸의 한/영 오타 고치기 (검색어나 입력한 낱말만 전달, 이용자 정보는 전달하지 않음)', '대한민국', OWN, '상품 가격·뉴스·후기 찾기, 오타 고치기'],
+    ['스마트택배 (스윗트래커)', '배송 조회·배송완료 확인 (택배사·송장번호만 전달)', '대한민국', OWN, '배송 조회·배송완료 알림'],
+    ['공공데이터포털 (한국관광공사 등)', '관광지·축제 찾기 등 (지역 이름이나 찾는 곳의 좌표만 전달, 이용자 정보는 전달하지 않음)', '대한민국', OWN, '관광지·축제 찾기'],
+    ['Open-Meteo', '일정·아침 브리핑의 날씨 (날씨를 볼 곳의 좌표나 도시 이름만 전달, 이용자 정보는 전달하지 않음)', '해외 (유럽)', OWN, '일정 비 소식·브리핑 날씨']
   ];
   /* v884 🌏 나라별 부속서 — 11항 끝(12항 제목 앞). 글은 서버 한 곳(functions/api/geo-annex.js) */
   function esc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
@@ -53,6 +85,38 @@
       }).join('') + '<details style="border-top:1px solid #e9e4f7;padding:9px 0"><summary style="cursor:pointer;font-weight:700">English summary</summary><p lang="en">' + esc(j.en) + '</p></details>';
     }).catch(function () { d.querySelector('.cf-ax').innerHTML = '부속서를 불러오지 못했어요. <a href="/privacy-center/">🛡️ 개인정보 보호 센터</a>에서도 볼 수 있어요.'; });
   }
+  function more(td, keep, off) { var s = document.createElement('div'); s.className = 'cf-v886'; s.style.cssText = 'margin-top:6px;padding-top:6px;border-top:1px dashed #ddd6f3;font-size:.92em'; s.innerHTML = '⏳ <b>보관</b>: ' + esc(keep) + '<br>⛔ <b>쓰지 않으면 멈추는 기능</b>: ' + esc(off); td.appendChild(s); }
+  function li(ul, t, before) { var x = document.createElement('li'); x.textContent = t; ul.insertBefore(x, before || null); return x; }
+  /* v886 공통 본문 보강 */
+  function common(b, h) {
+    var i, j, r, c, tb = b.querySelectorAll('table');
+    for (i = 0; i < tb.length; i++) {
+      r = tb[i].rows; if (!r.length) continue;
+      var k = r[0].textContent;
+      if (k.indexOf('사업자') >= 0 && k.indexOf('위치') >= 0) {
+        for (j = 1; j < r.length; j++) { c = r[j].cells; if (c.length < 3) continue;
+          for (var n = 0; n < V.length; n++) if (c[0].textContent.trim().indexOf(V[n][0]) === 0) { if (V[n][1]) c[2].textContent = V[n][1]; more(c[1], V[n][2], V[n][3]); break; } }
+        VNEW.forEach(function (v) { var tr = r[1].cloneNode(false); [v[0], v[1], v[2]].forEach(function (t, q) { var td = r[1].cells[q].cloneNode(false); td.textContent = t; tr.appendChild(td); }); more(tr.cells[1], v[3], v[4]); r[1].parentNode.appendChild(tr); });
+      } else if (k.indexOf('수집 시점') >= 0) {
+        var tr2 = r[1].cloneNode(false);
+        ['✅ 나이 확인·동의 기록: 만 18세 이상 확인(로그인할 때 누른 것은 이용자 기기에, 게시판은 계정에 저장) · 동의의 종류·날짜·접속 나라·동의 문구 판', '만 18세 이상만 쓰게 하기 · 언제 무엇에 동의했는지 이용자와 회사가 확인하기', '로그인하거나 동의·철회할 때'].forEach(function (t, q) { var td = r[1].cells[q].cloneNode(false); td.textContent = t; tr2.appendChild(td); });
+        r[1].parentNode.insertBefore(tr2, r[2] || null);
+        var p = document.createElement('p'); p.innerHTML = '<b>쓰지 않는 목적:</b> 위 정보는 표에 적은 목적에만 씁니다. 맞춤 광고에 쓰거나 다른 회사에 팔지 않고, 인공지능 학습에 쓰지 않습니다. 위치로 이동 기록을 만들지 않습니다.';
+        var box = tb[i]; while (box.parentNode && box.parentNode !== h[0].parentNode && box.parentNode !== b) box = box.parentNode; box.parentNode.insertBefore(p, box.nextSibling);
+      }
+    }
+    var top = b.querySelector('ul'); if (top) li(top, '🚫 하지 않는 것: 맞춤 광고에 쓰기 · 다른 회사에 팔기 · 인공지능 학습에 쓰기 (1항)');
+    for (i = 0; i < h.length; i++) {
+      var t = h[i].textContent, u = h[i].nextElementSibling; while (u && u.tagName !== 'UL' && u.tagName !== 'H3') u = u.nextElementSibling; if (!u || u.tagName !== 'UL') continue;
+      if (t.indexOf('2. 보관 기간') === 0) li(u, '✅ 동의 기록·게시판 나이 확인: 탈퇴할 때까지 (탈퇴하면 함께 삭제)', u.children[1]);
+      if (t.indexOf('5. 이용자의 권리') === 0) {
+        li(u, '동의 철회: 📍 위치·🧠 기억하기·국외 이전 동의는 보호 센터에서 끄거나 철회하고(국외 이전은 로그아웃 또는 계정 삭제), 철회하면 그 기능만 멈춥니다. 철회하기 전의 처리에는 영향이 없습니다.');
+        li(u, '이동: 📥 내 데이터 다운로드로 받은 파일을 다른 곳에 옮겨 쓸 수 있습니다.');
+        li(u, '반대·처리 제한: 원하지 않는 기능을 끄거나 연결을 끊으면 그 처리가 바로 멈춥니다.');
+        li(u, '인공지능 결과에 대한 설명과 이의: 인공지능이 만든 답이 틀리거나 불편하면 다시 만들거나 쓰지 않을 수 있고, 설명이 필요하면 9항의 연락처로 물어볼 수 있습니다.');
+      }
+    }
+  }
   function fix(b) {
     var d = b.querySelector('.dc-date'); if (!d || d.getAttribute('data-fix')) return;
     if (b.textContent.indexOf('개인정보') < 0 || b.textContent.indexOf('13. 변경 이력') < 0) return;   /* 처리방침 창만 */
@@ -66,6 +130,7 @@
       var x = document.createElement('li'); x.textContent = '🚫 파키스탄·네팔·라오스·이라크에서는 로그인 기능을 쓸 수 있지만, 그곳에 있는 동안 게시판·여행 커뮤니티·라이브·세계 배틀·친구방·포도야 친구·채팅·통역톡 방은 쓸 수 없습니다. 예전에 쓴 글은 🛡️ 개인정보 보호 센터에서 내려받거나 계정 삭제로 지울 수 있습니다.';
       L[k].parentNode.insertBefore(x, L[k]); break;
     }
+    common(b, h);   /* v886 */
     for (var a = 0; a < h.length; a++) if (h[a].textContent.indexOf('12. ') === 0) annex(b, h[a]);   /* v884 */
     for (var j = 0; j < h.length; j++) if (h[j].textContent.indexOf('13. 변경 이력') === 0) {
       var p = h[j].nextElementSibling, u = p && p.nextElementSibling;
