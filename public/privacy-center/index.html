@@ -12,6 +12,7 @@
        🌍 나라별 보호 모드 : /api/geo-policy?modes=1 — 서버 코드(geo-policy.js)에 정해진 그대로 보여 주기만 함 (이 화면에서 바꾸지 않음)
        개인정보 관리      : 🧠 기억(기억 센터) · 💬 대화 기록(이 폰 개수) · 🌐 외부 AI 전송(처리방침 3항 요약) · 🔗 연결된 서비스
                            · 📥 내 데이터 다운로드(/api/my-data) · 🚪 계정 삭제(기존 계정 탈퇴 창)
+       v888              : 🎛️ 마이크·위치를 이 화면에서 바로 켜고 끄는 스위치로 (cf-loc.js 의 동의 창을 그대로 씀)
        v887              : 🎛️ 기능별 켜기·끄기 칸 · 로그인 필수 동의 기록 · 처리방침 버전 줄 (public/cf-consent.js)
        v886              : 맡기는 회사 표 — 데이터베이스 위치(서울)와 빠져 있던 네 곳
        v884              : 🌏 나라별 부속서 칸 (아시아·중동 21개국 — functions/api/geo-annex.js)
@@ -47,6 +48,16 @@ button,input{font:inherit;color:inherit}
 .btn{border:0;border-radius:12px;background:var(--ink);color:#fff;font-weight:800;font-size:13.5px;padding:10px 13px;cursor:pointer}
 .btn.s{background:#F3EEFF;color:var(--ink)}.btn.r{background:#FFF0EE;color:var(--warn)}
 .btn:disabled{opacity:.55}
+/* v888 켜기·끄기 스위치 */
+.swrow{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:11px 0;border:0;border-top:1px solid var(--ln);background:none;text-align:left;font:inherit;font-size:14px;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.swrow:first-child{border-top:0}.swrow .t{flex:1;color:var(--ink)}.swrow small{color:var(--mu)}.swrow:disabled{opacity:.6}
+.swrow .st{flex:none;min-width:30px;text-align:right;font-weight:800;color:var(--mu2)}.swrow[aria-checked=true] .st{color:var(--ok)}
+.swrow .k{flex:none;position:relative;width:52px;height:30px;border-radius:999px;background:#C9C2DB;transition:background .15s}
+.swrow .k:after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(36,26,69,.3);transition:left .15s}
+.swrow[aria-checked=true] .k{background:var(--ok)}.swrow[aria-checked=true] .k:after{left:25px}
+.swrow .go{flex:none;font-weight:800;color:var(--pu)}
+.swh{margin:14px 2px 6px;font-size:12.5px;font-weight:800;color:var(--mu)}
+.swhelp{padding:10px 12px;margin:0 0 10px;border-radius:12px;background:#FFF6E5;color:#6B4A00;font-size:13px;line-height:1.6}
 /* 나라별 보호 모드 카드 (가로로 넘기기) */
 .sum3{background:rgba(109,79,194,.08);border:1px solid rgba(109,79,194,.22);border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:14px;line-height:1.55}
 .tw{overflow-x:auto;margin:4px 0 8px}.pt{width:100%;border-collapse:collapse;font-size:12.5px;line-height:1.45}.pt th,.pt td{border-bottom:1px solid rgba(0,0,0,.08);padding:6px 5px;text-align:left;vertical-align:top}.pt th{font-weight:700;white-space:nowrap}.pt td:first-child{font-weight:600;min-width:86px}
@@ -141,8 +152,10 @@ button,input{font:inherit;color:inherit}
   <section class="card" id="cMe"><h2>나의 개인정보</h2><div class="kv" id="kv"><div><span>불러오는 중…</span></div></div></section>
 
   <section class="card" id="swCard"><h2>🎛️ 기능별 켜기·끄기</h2>
-    <p class="sub">처음 쓸 때 하나씩 물어보고, 여기서 언제든 끌 수 있어요. 꺼도 다른 기능은 그대로예요.</p>
+    <p class="sub">줄을 누르면 바로 켜지고 꺼져요. 꺼도 다른 기능은 그대로예요.</p>
     <div class="kv" id="swL"></div>
+    <p class="swh">눌러서 관리하기</p><div class="kv" id="swM"></div>
+    <p class="swh">늘 이렇게 해요 (누를 것 없음)</p><div class="kv" id="swF"></div>
   </section>
 
   <section class="card"><h2>🌍 나라별 보호 모드</h2>
@@ -365,22 +378,61 @@ function loadAnnex(){
  }).catch(function(){ L.innerHTML='<div class="note">부속서를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</div>'; });
 }
 /* v887 🎛️ 기능별 켜기·끄기 — 화면의 상태는 이 폰에 남은 실제 값만 */
-var MICP="";
-function drawSw(){
- var L=$("swL"); if(!L) return; var mv=""; try{ mv=localStorage.getItem("cf_mic_ok")||""; }catch(e){}
- var app=/CoverfoSori/i.test(navigator.userAgent||""), mic=mv!=="off"&&(!!mv||MICP==="granted"), loc=locOn();
- function row(t,d,on,btn){ return '<div style="align-items:center;gap:10px"><span style="flex:1"><b>'+t+'</b><br><small style="color:var(--mu)">'+d+'</small></span>'+(btn||'<b>'+on+'</b>')+'</div>'; }
- function b(k,n){ return '<button type="button" class="btn s" '+k+' style="flex:none">'+n+'</button>'; }
- L.innerHTML=
-  row("🎙 마이크 · 음성",app?"소리 앱의 마이크 권한은 폰 설정에서 켜고 꺼요":mic?"켜짐 — 말로 시킬 때만 쓰고 녹음은 저장하지 않아요":"꺼짐 — 마이크 단추를 처음 누를 때 물어봐요",mic?"켜짐":"꺼짐",!app&&mic?b('data-sw="mic"',"끄기"):"")+
-  row("📍 현재 위치",loc?"켜짐 — 장소 찾기·날씨에만 쓰고 좌표는 저장하지 않아요":"꺼짐 — 장소를 처음 찾을 때 물어봐요","꺼짐",loc?b('data-sw="loc"',"끄기"):"")+
-  row("🧠 기억하기","대화에서 기억할 것을 저장 · 처음에는 꺼져 있어요","",b('data-go="mem"',"관리"))+
-  row("👣 발자취 · 🔗 캘린더·메일 연결","연결한 앱만 써요 · 끄거나 연결을 끊을 수 있어요","",b('data-page="/perm/"',"관리"))+
-  row("💬 AI 대화 기록","이 폰에만 저장해요 (서버에 올리지 않음)","폰에만")+
-  row("🤖 AI 학습에 쓰기","쓰지 않아요 · 켜는 기능이 없어요","안 함")+
-  row("📣 광고 알림","보내지 않아요 · 켜는 기능이 없어요","안 함");
+var MICP="", GEOP="", SWB="", HELP="";
+/* v888: 줄 전체가 스위치 · 켜기도 여기서 됨 (위치는 동의 창을 거침 · 폰이 막아 둔 권한은 푸는 곳을 알려 줌) */
+function inSori(){ return /CoverfoSori/i.test(navigator.userAgent||""); }
+function micV(){ try{ return localStorage.getItem("cf_mic_ok")||""; }catch(e){ return ""; } }
+function micOn(){ var v=micV(); return MICP!=="denied"&&v!=="off"&&(!!v||MICP==="granted"); }
+function helpT(k){
+ var n=k==="mic"?"마이크":"위치";
+ if(k==="mic"&&inSori()) return "소리 앱의 마이크는 폰이 관리해요. <b>폰 설정 → 애플리케이션 → 소리 앱 → 권한 → 마이크</b>에서 켜고 꺼 주세요.";
+ return "폰이 "+n+"를 막아 두어서 여기서는 켤 수 없어요.<br>· 크롬: 주소창 왼쪽 표시 → <b>권한 → "+n+" 허용</b><br>· 홈 화면에 설치한 앱: 앱 아이콘 길게 누르기 → <b>앱 정보 → 권한 → "+n+" 허용</b><br>바꾼 뒤 이 화면을 다시 열어 주세요.";
 }
-try{ navigator.permissions.query({name:"microphone"}).then(function(p){ MICP=p.state; drawSw(); }).catch(function(){}); }catch(e){}
+function drawSw(){
+ var L=$("swL"); if(!L) return;
+ var app=inSori(), mic=micOn(), loc=locOn()&&GEOP!=="denied";
+ function sw(k,t,d,on){ var w=SWB===k; return '<button type="button" class="swrow" role="switch" aria-checked="'+(on?"true":"false")+'" data-sw="'+k+'"'+(w?" disabled":"")+'><span class="t"><b>'+t+'</b><br><small>'+d+'</small></span><span class="st">'+(w?"…":on?"켜짐":"꺼짐")+'</span><span class="k" aria-hidden="true"></span></button>'+(HELP===k?'<p class="swhelp">'+helpT(k)+'</p>':""); }
+ function go(a,t,d){ return '<button type="button" class="swrow" '+a+'><span class="t"><b>'+t+'</b><br><small>'+d+'</small></span><span class="go">열기 ›</span></button>'; }
+ function fix(t,d,v){ return '<div style="align-items:center"><span style="flex:1"><b>'+t+'</b><br><small>'+d+'</small></span><b>'+v+'</b></div>'; }
+ L.innerHTML=
+  (app?'<button type="button" class="swrow" data-sw="mic" aria-expanded="'+(HELP==="mic")+'"><span class="t"><b>🎙 마이크 · 음성</b><br><small>소리 앱에서는 폰 설정에서 켜고 꺼요</small></span><span class="go">방법 보기</span></button>'+(HELP==="mic"?'<p class="swhelp">'+helpT("mic")+'</p>':"")
+      :sw("mic","🎙 마이크 · 음성",mic?"말로 시킬 때만 쓰고 녹음은 저장하지 않아요":MICP==="denied"?"폰에서 막아 두었어요 · 누르면 푸는 방법이 나와요":"지금은 듣지 않아요 · 마이크 단추를 누르면 먼저 물어봐요",mic))+
+  sw("loc","📍 현재 위치",loc?"장소 찾기·날씨에만 쓰고 좌표는 저장하지 않아요":GEOP==="denied"?"폰에서 막아 두었어요 · 누르면 푸는 방법이 나와요":"지금은 쓰지 않아요 · 장소를 찾을 때 먼저 물어봐요",loc);
+ $("swM").innerHTML=go('data-go="mem"',"🧠 기억하기","대화에서 기억할 것을 저장 · 처음에는 꺼져 있어요")+go('data-page="/perm/"',"👣 발자취 · 🔗 캘린더·메일 연결","연결한 앱만 써요 · 끄거나 연결을 끊을 수 있어요");
+ $("swF").innerHTML=fix("💬 AI 대화 기록","서버에 올리지 않아요","이 폰에만")+fix("🤖 AI 학습","내 대화를 학습에 쓰지 않아요","안 써요")+fix("📣 광고 알림","광고를 보내지 않아요","안 보내요");
+}
+function swMic(){
+ if(inSori()||(MICP==="denied"&&!micOn())){ HELP=HELP==="mic"?"":"mic"; drawSw(); return; }
+ HELP="";
+ if(micOn()){ try{ localStorage.setItem("cf_mic_ok","off"); }catch(x){} drawSw(); toast("🎙 마이크를 껐어요."); return; }
+ var md=navigator.mediaDevices, C=window.cfConsent, seen=micV()==="off", raw=md&&md.getUserMedia;
+ if(!C||!raw){ toast("이 브라우저에서는 홈의 마이크 단추로 켜 주세요."); return; }
+ /* 처음이면 설명을 먼저 보여 주고, 껐다 켜는 것이면 바로 */
+ (seen?Promise.resolve(true):C.micAsk()).then(function(y){
+  if(!y) return;
+  try{ localStorage.setItem("cf_mic_ok",C.ver); }catch(x){}
+  if(MICP==="granted"){ drawSw(); toast("🎙 마이크를 켰어요."); return; }
+  SWB="mic"; drawSw();
+  return md.getUserMedia({audio:true}).then(function(st){ st.getTracks().forEach(function(t){ t.stop(); }); MICP="granted"; SWB=""; drawSw(); toast("🎙 마이크를 켰어요."); },function(e){
+   try{ localStorage.setItem("cf_mic_ok","off"); }catch(x){} SWB="";
+   var no=e&&e.name==="NotAllowedError"; perms(function(){ if(no&&MICP==="denied") HELP="mic"; drawSw(); }); toast(no?"폰에서 마이크를 허용하지 않아 켜지 못했어요.":"마이크를 찾지 못해 켜지 못했어요."); });
+ });
+}
+function swLoc(){
+ if(locOn()&&GEOP!=="denied"){ HELP=""; locWithdraw(); drawSw(); return; }
+ if(GEOP==="denied"){ HELP=HELP==="loc"?"":"loc"; drawSw(); return; }
+ HELP=""; if(!window.cfLocChat){ toast("잠시 뒤 다시 눌러 주세요."); return; }
+ window.cfLocChat().then(function(){ drawSw(); loadLoc(); if(locOn()) toast(GEOP==="granted"?"📍 현재 위치를 켰어요.":"📍 켰어요. 처음 찾을 때 폰이 한 번 더 물어봐요."); });
+}
+/* 폰(브라우저)의 실제 권한 상태 — 폰에서 바꾸면 이 화면도 따라 바뀜 */
+function perms(cb){
+ var n=2, end=function(){ if(--n===0){ drawSw(); if(cb) cb(); } };
+ [["microphone",function(v){ MICP=v; }],["geolocation",function(v){ GEOP=v; }]].forEach(function(a){
+  try{ navigator.permissions.query({name:a[0]}).then(function(p){ a[1](p.state); p.onchange=function(){ a[1](p.state); if(p.state!=="denied") HELP=""; drawSw(); }; end(); },end); }catch(e){ end(); }
+ });
+}
+perms();
+document.addEventListener("visibilitychange",function(){ if(!document.hidden) perms(); });
 function drawModes(){
   if(!MODES){ $("modes").innerHTML='<div class="note">보호 모드를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</div>'; return; }
   var my=GEO&&GEO.country||"", mm=modeOf(my);
@@ -521,8 +573,8 @@ document.addEventListener("click",function(e){
   if(b.id==="rights"){ needLogin("가입했던 계정으로 로그인해 주세요."); return; }
   if(b.id==="locOff"){ locWithdraw(); drawSw(); return; }
   var sw=b.getAttribute("data-sw");   /* v887 */
-  if(sw==="loc"){ locWithdraw(); drawSw(); return; }
-  if(sw==="mic"){ try{ localStorage.setItem("cf_mic_ok","off"); }catch(x){} drawSw(); toast("마이크를 껐어요. 다음에 마이크 단추를 누르면 다시 물어봐요."); return; }
+  if(sw==="loc"){ swLoc(); return; }
+  if(sw==="mic"){ swMic(); return; }
   var mo=b.getAttribute("data-more");
   if(mo){ var x=$("m-"+mo), on=!x.classList.contains("on"); x.classList.toggle("on",on); b.setAttribute("aria-expanded",on?"true":"false"); if(mo==="chat"&&on) countChats(); if(mo==="consent"&&on) loadConsents(); if(mo==="loc"&&on) loadLoc(); return; }
   var pg=b.getAttribute("data-page");
@@ -548,5 +600,6 @@ Promise.all([
 })();
 </script>
 <script src="/cf-kmark.js?v=1"></script>
+<script src="/cf-loc.js?v=888"></script>
 </body>
 </html>
