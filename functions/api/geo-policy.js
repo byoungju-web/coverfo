@@ -64,7 +64,7 @@
 //   GET ?registry=1 (Authorization: 운영자 로그인키, Secret ADMIN_EMAILS) → 나라별 준비 현황(할 일·끝낸 일)
 // 다른 파일: functions/_middleware.js (로그인키가 붙은 /api 요청을 막음) · tg.js (텔레그램 미니앱)
 
-import { PICK, OPEN, EUROPE, TODO, NEED, REP, DONE, LAW, regStatus, needsOf, isDone, allCodes, packHint, authOf, repOf, repList } from './geo-registry.js';   // v840
+import { PICK, OPEN, EUROPE, TODO, NEED, REP, DONE, LAW, regStatus, needsOf, isDone, allCodes, packHint, authOf, repOf, repList, LIMIT } from './geo-registry.js';   // v840
 import { ANNEX, SUMMARY_EN, CHECKED, annexOf } from './geo-annex.js';   // v884 🌏 나라별 부속서 (아시아·중동 21개국)
 
 /* v840 아래 세 목록은 geo-registry.js 에서 계산됨 (v839 까지 손으로 적던 목록과 같은 결과) — 나라를 열고 막는 것은 geo-registry.js 에서
@@ -74,6 +74,8 @@ export const GEO_BLOCK = new Set(allCodes().filter((c) => regStatus(c) === 'bloc
 export const GEO_OK = new Set(allCodes().filter((c) => regStatus(c) === 'ok'));
 
 export const GEO_MSG = '지금 계신 지역에서는 서비스 준비 중이에요. 폰 안에서만 도는 기능(🩺 건강 카드·SOS · 🌍 글로벌 매너 · 📅 내일 시간표)만 쓸 수 있어요.';   // v821 해외 가벼운 모드
+
+export const COMM_MSG = '지금 계신 지역에서는 게시판·라이브·친구방·채팅을 쓸 수 없어요. 다른 기능은 그대로 쓸 수 있어요.';   // v885 커뮤니티만 끈 나라
 
 export function geoStatus(cc) {
   return regStatus(cc);   /* v840 geo-registry.js — '' → ok · 대장에 없는 나라 → block · 할 일 남음 → block (유럽 대리인만 남음 → pause) · 다 끝남 → ok */
@@ -146,7 +148,7 @@ export async function onRequestGet({ request, env }) {
   try { if (new URL(request.url).searchParams.get('modes') === '1') return new Response(JSON.stringify({ ok: true, modes: geoModes() }), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } }); } catch {}   /* v822 */
   const cc = countryOf(request), st = geoStatus(cc), pk = geoPack(cc), R = PACKS[pk] || PACKS.base;
   const gpc = (request.headers.get('Sec-GPC') || '') === '1';   /* v808 ③ 브라우저의 '판매·공유 거부' 신호 — coverfo 는 원래 판매·공유를 안 함 */
-  return new Response(JSON.stringify({ ok: true, country: cc, status: st, pack: pk, msg: st === 'ok' ? '' : GEO_MSG, rule: { minAge: R.minAge, memDefault: R.memDefault, consentVer: R.consentVer, law: (ANNEX[cc] && ANNEX[cc].law) || R.law, gpc, xfer: !!R.xfer, xferTo: R.xfer ? XFER_TO : [] } }), {
+  return new Response(JSON.stringify({ ok: true, country: cc, status: st, pack: pk, msg: st === 'ok' ? '' : GEO_MSG, off: LIMIT[cc] || [], rule: { minAge: R.minAge, memDefault: R.memDefault, consentVer: R.consentVer, law: (ANNEX[cc] && ANNEX[cc].law) || R.law, gpc, xfer: !!R.xfer, xferTo: R.xfer ? XFER_TO : [] } }), {
     headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
   });
 }
@@ -242,7 +244,7 @@ async function geoRegistry(request, env) {
   const rows = allCodes().map((c) => {
     const n = needsOf(c) || [];
     const st = regStatus(c);
-    const why = TODO[c] ? TODO[c][1] : (EUROPE[c] ? 'GDPR 계열 — 해외 회사도 대리인 지정 의무' : (ANNEX[c] && ANNEX[c].watch ? '📅 ' + ANNEX[c].watch : ''));   /* v884 열린 나라의 지켜볼 일 */
+    const why = (LIMIT[c] ? '🚫 커뮤니티 기능 끔 (게시판·라이브·친구방·채팅) · ' : '') + (TODO[c] ? TODO[c][1] : (EUROPE[c] ? 'GDPR 계열 — 해외 회사도 대리인 지정 의무' : (ANNEX[c] && ANNEX[c].watch ? '📅 ' + ANNEX[c].watch : '')));   /* v884 열린 나라의 지켜볼 일 */
     return { cc: c, pick: pick.has(c), status: st, sanction: n.includes('sanction'), pack: st === 'ok' ? geoPack(c) : (packHint(c) || (EUROPE[c] ? 'gdpr' : 'base')), why,
       needs: n.filter((k) => k !== 'sanction').map((k) => ({ key: k, label: NEED[k] || k, done: isDone(c, k) })) };
   });

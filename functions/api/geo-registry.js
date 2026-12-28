@@ -57,6 +57,14 @@ EUROPE.CH = ['rep_ch'];
 ['GI', 'IM', 'JE', 'GG'].forEach((c) => { EUROPE[c] = ['rep_local']; });
 const EUROPE_NEEDS = new Set(['rep_eu', 'rep_uk', 'rep_ch', 'rep_local']);
 
+/* 🚫 v885 열려 있지만 일부 기능을 끈 나라 — 외국 소셜미디어의 등록·현지 담당자 규정이 있거나 기준이 분명하지 않은 곳
+   community = 게시판·여행 커뮤니티·라이브·세계 배틀·친구방·포도야 친구·채팅·통역톡 방 (막는 곳: functions/_middleware.js)
+   ▶ 다시 켜려면 여기서 그 나라를 빼고 geo-annex.js 의 '쓸 수 없는 기능' 줄과 처리방침 11항·13항(public/cf-doc-fix.js)을 고친다 */
+export const LIMIT = {
+  PK: ['community'], NP: ['community'], LA: ['community'], IQ: ['community'],
+};
+export function isOff(cc, feat) { const l = LIMIT[String(cc || '').toUpperCase()]; return !!(l && l.includes(feat)); }
+
 /* ⏳ 준비 중 — [할 일, 이유(v807~v819 에 확인한 내용), 열 때 쓸 묶음(없으면 공통 기본)] */
 export const TODO = {
   ID: [['register', 'review'], 'v883 다시 준비 중: 외국 서비스도 전자시스템(PSE) 등록 의무(장관령 5/2020) + 시행규정 GR 33/2026(2026-07-16): 이용자 동의만으로 하는 국외 이전은 좁은 예외', 'id'],

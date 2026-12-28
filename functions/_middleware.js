@@ -8,7 +8,11 @@
 //   결제사·텔레그램 서버의 알림, 알림 깨우기 워커처럼 서버끼리 오는 요청(Sec-Fetch-Site·Origin 없음)은 지금처럼 통과.
 // v822 🛡️ 개인정보 보호 센터: 준비 중인 지역에서도 📥 내 데이터 다운로드(/api/my-data)와 🚪 계정 탈퇴(/api/account-delete)는 열어 둔다 (열람·삭제 권리).
 // 이 파일에서 오류가 나도 사이트가 멈추지 않게, 모든 오류는 그냥 통과시킨다.
-import { geoStatus, countryOf, GEO_MSG } from './api/geo-policy.js';
+// v885 🚫 열려 있지만 커뮤니티만 끈 나라(geo-registry.js LIMIT — 파키스탄·네팔·라오스·이라크):
+//   게시판·여행 커뮤니티·라이브·세계 배틀·친구방·포도야 친구·채팅·통역톡 방의 /api 요청을 451 로 막고, 커뮤니티만 있는 화면은 안내 화면으로 바꾼다.
+//   지우기·나가기·차단·신고는 열어 둔다 (이용자 권리). 한 마디 번역·전화통역, 결제·크레딧은 그대로 (통역톡의 이 기능들은 막지 않음).
+import { geoStatus, countryOf, GEO_MSG, COMM_MSG } from './api/geo-policy.js';
+import { isOff } from './api/geo-registry.js';
 
 const OPEN = new Set(['/api/geo-policy', '/api/where', '/api/my-data', '/api/account-delete']);   // v821 나라 코드만 돌려주는 주소 · v822 📥 내 데이터 다운로드·🚪 계정 탈퇴(이용자 권리)는 어디서나
 function fromOurPage(req) {   // v821 브라우저에서 coverfo 화면이 보낸 요청인가
@@ -18,10 +22,39 @@ function fromOurPage(req) {   // v821 브라우저에서 coverfo 화면이 보�
   try { const h = new URL(o).hostname; return h === 'coverfo.com' || h.endsWith('.coverfo.com') || h.endsWith('.pages.dev'); } catch { return false; }
 }
 
+/* v885 커뮤니티 */
+const COMM_API = new Set(['/api/chatroom', '/api/ticket', '/api/trip', '/api/world-live', '/api/world-friend', '/api/world-battle', '/api/pal']);
+const COMM_KEEP = new Set(['del', 'delete', 'comment_del', 'tmap_del', 'plan_del', 'leave', 'unfriend', 'end', 'report', 'block', 'blocks', 'unblock', 'unblock_all', 'notify', 'notify_set']);
+const TRANS_ROOM = new Set(['rooms', 'create', 'join', 'lang', 'msgs', 'send']);   // 통역톡은 '방'만 끔
+const COMM_PAGE = new Set(['/world/live', '/world/friend', '/world/battle', '/world-battle', '/trip', '/tripc', '/pal']);   // 커뮤니티가 전부인 화면
+const COMM_PART = new Set(['/brag', '/cheer', '/due', '/duet', '/fan', '/home1', '/kortrip', '/meme', '/ootd', '/playlist', '/room', '/roulette', '/short', '/shorts', '/taste', '/ticket', '/world/learn', '/world/memory', '/world/shop', '/world/task']);   // 게시판이 함께 있는 화면 → 아래쪽 안내 띠
+async function commBlocked(req, p) {   // 막을 요청이면 true
+  const trans = p === '/api/trans';
+  if (!trans && !COMM_API.has(p)) return false;
+  let op = '';
+  if (req.method === 'GET') op = new URL(req.url).searchParams.get('op') || '';
+  else if (req.method === 'POST') { try { op = String((await req.clone().json()).op || ''); } catch {} }
+  return trans ? TRANS_ROOM.has(op) : !COMM_KEEP.has(op);
+}
+const COMM_HTML = '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>이 지역에서 쓸 수 없는 기능 — coverfo</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f6f3ff;font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif;color:#1c1440}main{max-width:420px;margin:20px;padding:28px 24px;background:#fff;border-radius:24px;box-shadow:0 8px 30px rgba(91,61,245,.12);text-align:center;line-height:1.65}h1{font-size:20px;margin:10px 0}p{margin:8px 0;color:#5b5478}a{display:block;margin-top:12px;padding:14px;border-radius:16px;font-weight:700;text-decoration:none;background:#5b3df5;color:#fff}a.s{background:#f1edff;color:#4a2fd0}</style></head><body><main><div style="font-size:42px">🌏</div><h1>이 지역에서는 쓸 수 없는 기능이에요</h1><p>' + COMM_MSG + '</p><p>예전에 쓴 글은 개인정보 보호 센터에서 내려받거나 계정과 함께 지울 수 있어요.</p><p lang="en">Community features (boards, live, friend rooms and chat) are not available in your current region. Other features work as usual.</p><a href="/">홈으로 · Home</a><a class="s" href="/privacy-center/">🛡️ 개인정보 보호 센터 · Privacy Center</a></main></body></html>';
+const COMM_BAR = '<div id="cf-nocomm" role="status" style="position:fixed;left:12px;right:12px;bottom:12px;z-index:2147482000;background:#1c1440;color:#fff;border-radius:16px;padding:12px 14px;font:600 14px/1.5 system-ui,sans-serif;display:flex;gap:10px;align-items:center"><span style="flex:1">🌏 지금 계신 지역에서는 이 화면의 게시판을 쓸 수 없어요. 다른 기능은 그대로 쓸 수 있어요.</span><button type="button" aria-label="닫기" onclick="this.parentNode.remove()" style="border:0;background:rgba(255,255,255,.16);color:#fff;border-radius:12px;min-width:40px;height:40px;font-size:16px">✕</button></div>';
+
 export async function onRequest(context) {
   try {
     const req = context.request;
     const p = new URL(req.url).pathname;
+    if (isOff(countryOf(req), 'community')) {   // v885
+      if (await commBlocked(req, p)) return new Response(JSON.stringify({ ok: false, geo: 'community', error: COMM_MSG }), { status: 451, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
+      const page = p.replace(/\/(index\.html)?$/, '');
+      if (req.method === 'GET' && COMM_PAGE.has(page)) return new Response(COMM_HTML, { status: 451, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+      if (req.method === 'GET' && COMM_PART.has(page)) {
+        const r = await context.next();
+        if (r.status !== 200 || !/text\/html/i.test(r.headers.get('Content-Type') || '')) return r;
+        const h = new Headers(r.headers); h.delete('ETag'); h.delete('Content-Length'); h.set('Cache-Control', 'no-store');
+        const t = await r.text(), i = t.lastIndexOf('</body>');
+        return new Response(i < 0 ? t + COMM_BAR : t.slice(0, i) + COMM_BAR + t.slice(i), { status: 200, headers: h });
+      }
+    }
     if (p.startsWith('/api/') && !OPEN.has(p) && (/^Bearer\s+\S/i.test(req.headers.get('Authorization') || '') || fromOurPage(req))) {   // v821 로그인 없는 화면 요청도
       const st = geoStatus(countryOf(req));
       if (st !== 'ok') {
