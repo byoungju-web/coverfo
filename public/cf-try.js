@@ -1,32 +1,21 @@
-/* coverfo 입력칸 아래 '눌러 보는 예시' 한 줄 — public/cf-try.js (v861)
+/* coverfo 입력칸 아래 '실행 비서 기능' 한 줄 — public/cf-try.js (v878)
    · 자리: 홈 입력칸과 말로열기 줄 사이 (#cf-talk .tk-card 안, .tk-head 바로 위)
-   · 예시 3개씩 2.5초마다 바뀐다 · 누르고 있는 동안 · 다른 창이 떠 있거나 화면이 안 보일 때는 멈춘다
-   · 누르면 그 말을 홈 입력칸에 쓰고 Enter 를 친 것과 같은 길로 실행 (빠른 실행 · 크레딧 없는 것만)
+   · ⚡ 실행 비서의 기능(cf-run.js 의 목록)을 번호 순서대로 3개씩 — 1~3번, 4~6번 … 2.5초마다 바뀐다. 목록·순서·숨김은 cf-run.js 한 곳에서만 고친다
+   · 누르고 있는 동안 · 다른 창이 떠 있거나 화면이 안 보일 때는 멈춘다
+   · 누르면 그 기능이 바로 열린다. 고를 것이 있는 기능(길안내·쇼핑·전화·급한 곳·한 번에 준비)은 실행 비서 창의 그 칸이 열린다
+   · 전화·SOS 도 화면만 열린다 — 거는 것은 이용자가 직접 누른다
    · 지금 있는 나라에서 열 수 없는 것(그 나라 기차 없음 등)은 빼고 보여 준다
-   · 돈·전화가 걸린 것(송금 · AI 전화 · 전화 · 긴급 SOS)은 실수로 눌리지 않게 넣지 않는다
-   · [전체 ›] = ⚡ 실행 비서 창의 '기능 21가지' (v865 · cf-run.js 가 없으면 말로열기 창) */
+   · [전체 ›] = 실행 비서 창 */
 (function () {
   'use strict';
   if (window.cfTry) return;
   var EVERY = 2500, SETTLE = 250;
-  /* 그림 · 보이는 말 · 실행하는 말 */
-  var ALL = [
-    ['🚻', '화장실 찾아줘', '화장실 찾아줘'], ['🚕', '공항 가는 택시', '공항 가는 택시'], ['🌤', '오늘 날씨', '오늘 날씨'],
-    ['🏧', 'ATM 찾아줘', 'ATM 찾아줘'], ['🍽', '근처 맛집', '근처 맛집'], ['🚄', '기차 예매', '기차 예매'],
-    ['⛽', '주유소 찾아줘', '주유소 찾아줘'], ['🎟', '입장권 예약', '입장권 예약'], ['🎵', '신나는 노래', '신나는 노래 재생'],
-    ['💱', '환전소 찾아줘', '환전소 찾아줘'], ['🏨', '숙소 예약', '숙소 예약'], ['🚌', '버스 예매', '버스 예매'],
-    ['🅿️', '주차장 찾아줘', '주차장 찾아줘'], ['✈️', '항공권 예약', '항공권 예약'], ['🛵', '치킨 배달', '치킨 배달 주문'],
-    ['🛒', '운동화 최저가', '운동화 최저가'], ['🚗', '렌터카 예약', '렌터카 예약'], ['💊', '근처 약국', '근처 약국']
-  ];
   function q(s, r) { return (r || document).querySelector(s); }
   function box() { return q('.v4-inwrap textarea[placeholder*="시켜만"]') || q('textarea[placeholder*="시켜만"]'); }
   function country() { try { return window.cfQuick.country(); } catch (e) { return ''; } }
-  function usable(t) {
-    try {
-      if (window.cfStepWant && window.cfStepWant(t)) return false;
-      var k = window.cfQuick.classify(t); if (!k) return false;
-      var b = window.cfQuick.build(k, country()); return !!(b && b.u && !b.none);
-    } catch (e) { return false; }
+  function usable(c) {
+    if (c.k !== 'run') return true;
+    try { var k = window.cfQuick.classify(c.v); if (!k) return true; var b = window.cfQuick.build(k, country()); return !!(b && b.u && !b.none); } catch (e) { return false; }
   }
 
   var css = document.createElement('style'); css.id = 'cf-try-css';
@@ -45,25 +34,24 @@
   var row = null, groups = [], cur = 0, at = 0, changed = 0, holding = false, forC = null, downBtn = null;
 
   function build() {
-    var c = country(), L = ALL.filter(function (x) { return usable(x[2]); });
+    var c = country(), L = window.cfRun21.chips().filter(usable);
     forC = c;
     if (L.length < 3) return false;
-    while (L.length % 3) L.push(L[L.length % 3]);   /* 마지막 묶음도 3개로 */
     row.textContent = ''; groups = []; cur = 0;
     for (var i = 0; i < L.length; i += 3) {
       var g = document.createElement('div'); g.className = 'ty-g'; g.hidden = i > 0;
-      for (var j = i; j < i + 3; j++) {
+      for (var j = i; j < i + 3 && j < L.length; j++) {
         var b = document.createElement('button'), ic = document.createElement('i'), s = document.createElement('span');
-        b.type = 'button'; b.className = 'ty-b'; b.setAttribute('data-say', L[j][2]); ic.textContent = L[j][0]; ic.setAttribute('aria-hidden', 'true'); s.textContent = L[j][1];
+        b.type = 'button'; b.className = 'ty-b'; b._c = L[j]; ic.textContent = L[j].i; ic.setAttribute('aria-hidden', 'true'); s.textContent = L[j].t;
         b.appendChild(ic); b.appendChild(s); g.appendChild(b);
       }
       groups.push(g); row.appendChild(g);
     }
-    var a = document.createElement('button'); a.type = 'button'; a.className = 'ty-all'; a.textContent = '전체 ›'; a.setAttribute('aria-label', '기능 21가지 전체 보기'); row.appendChild(a);
+    var a = document.createElement('button'); a.type = 'button'; a.className = 'ty-all'; a.textContent = '전체 ›'; a.setAttribute('aria-label', window.cfRun21.title + ' 전체 보기'); row.appendChild(a);
     at = Date.now(); changed = 0;
     return true;
   }
-  /* 좁은 폰 · 긴 번역에서도 글자가 잘리지 않게 여섯 묶음 모두 들어가는 크기로 줄인다 (묶음마다 크기가 달라지지 않게 한 번에) */
+  /* 좁은 폰 · 긴 번역에서도 글자가 잘리지 않게 모든 묶음이 들어가는 크기로 줄인다 (묶음마다 크기가 달라지지 않게 한 번에) */
   var STEP = [[12.5, 9, 6], [12.5, 7, 5], [12, 6, 5], [11.5, 6, 4], [11, 5, 4], [10.5, 4, 3]], step = 0, fitW = 0;
   function size(n) { step = n; row.style.setProperty('--ty-f', STEP[n][0] + 'px'); row.style.setProperty('--ty-p', STEP[n][1] + 'px'); row.style.setProperty('--ty-g', STEP[n][2] + 'px'); }
   function cut(g) { var l = g.querySelectorAll('span'); for (var i = 0; i < l.length; i++) if (l[i].scrollWidth > l[i].clientWidth) return true; return false; }
@@ -89,13 +77,13 @@
     setTimeout(function () { if (im == null) b.removeAttribute('inputmode'); else b.setAttribute('inputmode', im); if (b.value === t) put(b, old === t ? '' : old); }, 700);
   }
   function openAll() {
-    if (window.cfRun21) { window.cfRun21.open(); return; }   /* v865 ⚡ 실행 비서의 '기능 21가지' (cf-run.js) */
+    if (window.cfRun21) { window.cfRun21.open(); return; }   /* v865 ⚡ 실행 비서 (cf-run.js) */
     if (typeof window.cfFnOpen === 'function') { window.cfFnOpen(); return; }
     var k = q('#cf-talk .tk-head .tk-kinds'); if (k) k.click();
   }
 
   function make() {
-    row = document.createElement('div'); row.id = 'cf-try'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', '눌러 보는 예시');
+    row = document.createElement('div'); row.id = 'cf-try'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', '실행 비서 기능');
     row.addEventListener('pointerdown', function (e) {
       holding = true; var b = e.target.closest ? e.target.closest('.ty-b') : null; downBtn = b;
       /* 막 바뀐 순간(0.25초 안)에 눌렀으면 바뀌기 전에 보고 누른 것으로 본다 */
@@ -106,11 +94,11 @@
       e.preventDefault(); e.stopPropagation();
       if (e.target.closest('.ty-all')) { openAll(); return; }
       var b = e.target.closest('.ty-b'); if (!b) return;
-      var d = downBtn && e.detail ? downBtn : b; downBtn = null; at = Date.now(); run(d.getAttribute('data-say'));
+      var d = downBtn && e.detail ? downBtn : b; downBtn = null; at = Date.now(); if (d._c) window.cfRun21.tap(d._c);
     });
   }
   function place() {
-    var h = q('#cf-talk .tk-card .tk-head'); if (!h || !box() || !window.cfQuick || !window.cfPaHome) return false;
+    var h = q('#cf-talk .tk-card .tk-head'); if (!h || !box() || !window.cfQuick || !window.cfPaHome || !window.cfRun21 || !window.cfRun21.chips) return false;
     if (!row) make();
     if (forC === null || forC !== country()) { if (!build()) { if (row.parentNode) row.parentNode.removeChild(row); return true; } }
     if (groups.length && h.previousElementSibling !== row) h.parentNode.insertBefore(row, h);

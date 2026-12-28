@@ -150,7 +150,7 @@
 /* v861 입력칸 아래 '눌러 보는 예시' 한 줄(cf-try.js) 불러오기 */
 (function () {
   if (window.cfTry || document.getElementById("cf-try-js")) return;
-  var s = document.createElement("script"); s.id = "cf-try-js"; s.async = true; s.src = "/cf-try.js?v=865";
+  var s = document.createElement("script"); s.id = "cf-try-js"; s.async = true; s.src = "/cf-try.js?v=878";
   (document.head || document.documentElement).appendChild(s);
 })();
 
@@ -161,10 +161,10 @@
   (document.head || document.documentElement).appendChild(s);
 })();
 
-/* v865 ⚡ 실행 비서 창 '기능 21가지'(cf-run.js) 불러오기 */
+/* v865 ⚡ 실행 비서 창 '기능 20가지'(cf-run.js) 불러오기 */
 (function () {
   if (window.cfRun21 || document.getElementById("cf-run-js")) return;
-  var s = document.createElement("script"); s.id = "cf-run-js"; s.async = true; s.src = "/cf-run.js?v=867";
+  var s = document.createElement("script"); s.id = "cf-run-js"; s.async = true; s.src = "/cf-run.js?v=878";
   (document.head || document.documentElement).appendChild(s);
 })();
 

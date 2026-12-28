@@ -1,4 +1,4 @@
-/* coverfo ⚡ 실행 비서 창 = 🌍 64개국 기능 21가지 — public/cf-run.js (v865)
+/* coverfo ⚡ 실행 비서 창 = 🌍 64개국 기능 20가지 — public/cf-run.js (v878)
    · 전의 첫 탭(🧭 찾고·예약·길안내 6단계 설명)은 🎤 말로실행과 겹쳐서 뺐다 (2026-12-27 결정). 두 번째 탭 🎤 말로실행은 그대로
    · 열리는 곳: 홈 ⚡ 실행 비서 단추 · 입력칸 아래 예시 줄의 [전체 ›](cf-try.js) · 말로실행 창의 첫 탭
    · 보라색 단추를 누르면 그 말이 홈 입력칸에서 쓴 것과 같은 길로 실행된다. 전화·송금은 화면만 열리고 이용자가 직접 누른다
@@ -8,30 +8,35 @@
   'use strict';
   if (window.cfRun21) return;
   /* 순서는 2026-12-27 정한 것 (v867) — 번호는 이 순서대로 저절로 붙는다 */
+  /* 맨 뒤 [짧은 이름, 하는 일, 값] = 입력칸 아래 줄(cf-try.js)의 단추 · card = 이 창의 그 칸으로 (골라야 하는 것) · ask = 입력칸에 쓰고 맨 앞에 커서 */
   /* 그림 · 이름 · 한국 · 해외 · 합계 · [단추 글, 하는 일, 값, (해외 단추 글)] …  하는 일: run 실행 · life 홈 칸 · page 화면 · transit 지하철·버스 길찾기 창(cf-transit.js) · put 입력칸에 쓰기 */
   var L = [
-    ['📍', '맛집·가볼 곳·약국', '카카오맵', '구글 지도', '64개국', [['근처 맛집', 'run'], ['근처 약국', 'run']]],
-    ['🧭', '길안내', '카카오맵', '구글 지도 내비', '64개국', [['서울역 길안내', 'run', '', '공항 길안내']]],
-    ['🛒', '쇼핑', '쿠팡', '구글 쇼핑', '64개국', [['운동화 쇼핑', 'run']]],
-    ['🥕', '중고', '당근 · 번개장터 · 중고나라', '7개국 eBay · 56개국 구글 검색', '64개국', [['중고 자전거', 'run']]],
-    ['🛵', '배달', '배달의민족 · 쿠팡이츠 · 요기요', '16개국 배달 앱 · 47개국 구글 지도', '앱 17개국', [['치킨 배달 주문', 'run']]],
-    ['🎵', '음악', '유튜브', '유튜브', '64개국', [['신나는 노래 재생', 'run']]],
-    ['📞', '전화·문자·카톡', '됨', '됨', '64개국', [['전화', 'life'], ['문자', 'life'], ['카톡', 'life']], '전화와 보내기는 직접 눌러요'],
-    ['🤖', 'AI 전화 걸기', '됨', '9개국', '10개국', [['AI 전화 걸기', 'page', '/call/']], '번호를 직접 넣고 요금을 확인한 뒤 눌러야 걸려요'],
-    ['🚻', '급한 곳 찾기', '카카오맵 · 주유소와 주차장은 목록 창', '구글 지도', '64개국', [['화장실 찾아줘', 'run'], ['ATM 찾아줘', 'run'], ['주유소 찾아줘', 'run']]],
-    ['🚕', '택시', '카카오T', '50개국 택시 앱 · 13개국 구글 지도', '앱 51개국', [['공항 가는 택시', 'run']]],
-    ['🚇', '지하철·대중교통', '카카오맵', '구글 지도', '64개국', [['지하철로 강남역 가는 법', 'run', '', '지하철로 공항 가는 법'], ['목적지 직접 쓰기', 'transit']], '자동차 내비가 아니라 대중교통 길찾기가 열려요'],
-    ['🚌', '버스 예매', '코버스 · 시외버스 티머니 · 티머니GO', '39개국 예매 화면', '40개국', [['버스 예매', 'run']]],
-    ['🚄', '기차 예매', '코레일', '25개국 예매·문의 화면', '26개국', [['기차 예매', 'run']]],
-    ['🧳', '한 번에 준비', '항공·숙소·렌터카·날씨를 한 화면에 (1크레딧)', '한국과 같음', '64개국', [['내일 제주 1박 여행 준비해줘', 'put', '', '내일 도쿄 1박 여행 준비해줘']]],
-    ['🏨', '숙소', 'Hotels.com', 'Hotels.com', '64개국', [['숙소 예약', 'run']]],
-    ['✈️', '항공권', '익스피디아', '익스피디아', '64개국', [['항공권 예약', 'run']]],
-    ['🚗', '렌터카', '익스피디아', '익스피디아', '64개국', [['렌터카 예약', 'run']]],
-    ['🎟', '입장권·투어', 'Klook · KKday', 'Klook · KKday · GetYourGuide · Viator', '64개국', [['입장권 예약', 'run']], '상품이 적은 나라가 있을 수 있어요'],
-    ['🌤', '날씨', '기상청', '구글 날씨', '64개국', [['오늘 날씨', 'run']]],
+    ['📍', '맛집·가볼 곳·약국', '카카오맵', '구글 지도', '64개국', [['근처 맛집', 'run'], ['근처 약국', 'run']], '', ['맛집', 'run', '근처 맛집']],
+    ['🧭', '길안내', '카카오맵', '구글 지도 내비', '64개국', [['서울역 길안내', 'run', '', '공항 길안내'], ['목적지 직접 쓰기', 'ask', ' 길안내']], '', ['길안내', 'card']],
+    ['🛒', '쇼핑', '쿠팡', '구글 쇼핑', '64개국', [['운동화 쇼핑', 'run'], ['살 것 직접 쓰기', 'ask', ' 쇼핑']], '', ['쇼핑', 'card']],
+    ['🥕', '중고', '당근 · 번개장터 · 중고나라', '7개국 eBay · 56개국 구글 검색', '64개국', [['중고 자전거', 'run']], '', ['중고', 'run', '중고거래']],
+    ['🛵', '배달', '배달의민족 · 쿠팡이츠 · 요기요', '16개국 배달 앱 · 47개국 구글 지도', '앱 17개국', [['치킨 배달 주문', 'run']], '', ['배달', 'run', '배달 주문']],
+    ['🎵', '음악', '유튜브', '유튜브', '64개국', [['신나는 노래 재생', 'run']], '', ['음악', 'run', '음악 틀어줘']],
+    ['📞', '전화·문자·카톡', '됨', '됨', '64개국', [['전화', 'life'], ['문자', 'life'], ['카톡', 'life']], '전화와 보내기는 직접 눌러요', ['전화·문자', 'card']],
+    ['🤖', 'AI 전화 걸기', '됨', '9개국', '10개국', [['AI 전화 걸기', 'page', '/call/']], '번호를 직접 넣고 요금을 확인한 뒤 눌러야 걸려요', ['AI 전화', 'page', '/call/']],
+    ['🚻', '급한 곳 찾기', '카카오맵 · 주유소와 주차장은 목록 창', '구글 지도', '64개국', [['화장실 찾아줘', 'run'], ['ATM 찾아줘', 'run'], ['주유소 찾아줘', 'run']], '', ['급한 곳', 'card']],
+    ['🚕', '택시', '카카오T', '50개국 택시 앱 · 13개국 구글 지도', '앱 51개국', [['공항 가는 택시', 'run']], '', ['택시', 'run', '택시 불러줘']],
+    ['🚇', '지하철·대중교통', '카카오맵', '구글 지도', '64개국', [['지하철로 강남역 가는 법', 'run', '', '지하철로 공항 가는 법'], ['목적지 직접 쓰기', 'transit']], '자동차 내비가 아니라 대중교통 길찾기가 열려요', ['지하철', 'transit']],
+    ['🚌', '버스 예매', '코버스 · 시외버스 티머니 · 티머니GO', '39개국 예매 화면', '40개국', [['버스 예매', 'run']], '', ['버스 예매', 'run', '버스 예매']],
+    ['🚄', '기차 예매', '코레일', '25개국 예매·문의 화면', '26개국', [['기차 예매', 'run']], '', ['기차 예매', 'run', '기차 예매']],
+    ['🧳', '한 번에 준비', '항공·숙소·렌터카·날씨를 한 화면에 (1크레딧)', '한국과 같음', '64개국', [['내일 제주 1박 여행 준비해줘', 'put', '', '내일 도쿄 1박 여행 준비해줘']], '', ['한 번에 준비', 'card']],
+    ['🏨', '숙소', 'Hotels.com', 'Hotels.com', '64개국', [['숙소 예약', 'run']], '', ['숙소', 'run', '숙소 예약']],
+    ['✈️', '항공권', '익스피디아', '익스피디아', '64개국', [['항공권 예약', 'run']], '', ['항공권', 'run', '항공권 예약']],
+    ['🚗', '렌터카', '익스피디아', '익스피디아', '64개국', [['렌터카 예약', 'run']], '', ['렌터카', 'run', '렌터카 예약']],
+    ['🎟', '입장권·투어', 'Klook · KKday', 'Klook · KKday · GetYourGuide · Viator', '64개국', [['입장권 예약', 'run']], '상품이 적은 나라가 있을 수 있어요', ['입장권', 'run', '입장권 예약']],
+    ['🌤', '날씨', '기상청', '구글 날씨', '64개국', [['오늘 날씨', 'run']], '', ['날씨', 'run', '오늘 날씨']],
     ['💸', '송금', '토스', '인도 UPI · 62개국 PayPal', '64개국', [['송금', 'run']], '보내기는 그 앱에서 직접 눌러요. PayPal은 나라에 따라 안 될 수 있어요'],
-    ['🆘', '긴급 SOS', '112 · 119', '나라별 긴급번호', '64개국', [['긴급 번호 알려줘', 'run']], '번호를 직접 눌러야 걸려요']
+    ['🆘', '긴급 SOS', '112 · 119', '나라별 긴급번호', '64개국', [['긴급 번호 알려줘', 'run']], '번호를 직접 눌러야 걸려요', ['긴급 SOS', 'run', '긴급 번호 알려줘']]
   ];
+  /* v878 숨긴 기능 (2026-12-28 결정: 송금은 일단 안 보이게) — 다시 보이려면 이 줄에서 이름만 지우면 된다. 번호·개수·입력칸 아래 줄은 저절로 맞춰진다 */
+  var HIDE = { '송금': 1 };
+  L = L.filter(function (x) { return !HIDE[x[1]]; });
+  var TITLE = '기능 ' + L.length + '가지';
   var w = null, lastFocus = null;
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function kr() { try { var c = window.cfQuick.country(); return !c || c === 'KR'; } catch (e) { return true; } }
@@ -46,7 +51,7 @@
     '#cf-rg .rg-b{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:10px 12px calc(20px + env(safe-area-inset-bottom))}' +
     '#cf-rg .r-lead{margin:2px 4px 10px;font-size:13.5px;line-height:1.55;color:#5b5675;word-break:keep-all}' +
     '#cf-rg .r-it{background:#fff;border-radius:18px;padding:12px;margin:0 0 9px;box-shadow:0 3px 10px rgba(80,70,160,.08)}' +
-    '#cf-rg .r-t{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:800;letter-spacing:-.03em}#cf-rg .r-n{flex:none;width:26px;height:26px;border-radius:50%;background:#efe9ff;color:#5b3fd8;display:grid;place-items:center;font-size:12.5px;font-weight:900;letter-spacing:0}#cf-rg .r-t b{flex:1;min-width:0;font-weight:800;word-break:keep-all}' +
+    '#cf-rg .r-it.r-on{outline:2.5px solid #8b6cf0;outline-offset:-1px}#cf-rg .r-t{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:800;letter-spacing:-.03em}#cf-rg .r-n{flex:none;width:26px;height:26px;border-radius:50%;background:#efe9ff;color:#5b3fd8;display:grid;place-items:center;font-size:12.5px;font-weight:900;letter-spacing:0}#cf-rg .r-t b{flex:1;min-width:0;font-weight:800;word-break:keep-all}' +
     '#cf-rg .r-c{flex:none;padding:4px 9px;border-radius:999px;background:#e8f7ef;color:#0b6b45;font-size:12px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}' +
     '#cf-rg .r-l{display:flex;gap:8px;margin:7px 0 0;font-size:13.5px;line-height:1.45;color:#4d4868;word-break:keep-all}#cf-rg .r-l i{flex:none;font-style:normal;width:58px;color:#6b6585;font-weight:700}' +
     '#cf-rg .r-w{margin:7px 0 0;font-size:12.5px;line-height:1.45;color:#7a4a00;word-break:keep-all}' +
@@ -64,6 +69,7 @@
     if (k === 'run') { if (window.cfTry && window.cfTry.run) window.cfTry.run(v); else put(v); }
     else if (k === 'transit') { if (window.cfTransit) window.cfTransit.open(''); }
     else if (k === 'put') put(v);
+    else if (k === 'ask') { put(v); try { document.querySelector('textarea[placeholder*="시켜만"]').setSelectionRange(0, 0); } catch (e) {} }
     else if (k === 'life') { try { if (window.cfV16) window.cfV16.life(v); } catch (e) {} }
     else if (k === 'page') { if (!(window.cfPageOpen && window.cfPageOpen(v))) location.href = v; }
   }
@@ -71,18 +77,18 @@
     var K = kr(), h = '<p class="r-lead">보라색 단추를 누르면 바로 실행돼요. 홈 입력칸에 말하거나 써도 똑같아요.</p>';
     L.forEach(function (x, i) {
       var B = x[5].filter(function (a) { return a[1] !== 'transit' || (K && window.cfTransit); });   /* v866 한국만 */
-      h += '<section class="r-it"><div class="r-t"><span class="r-n">' + (i + 1) + '</span><span aria-hidden="true">' + x[0] + '</span><b>' + esc(x[1]) + '</b><span class="r-c">' + esc(x[4]) + '</span></div>' +
+      h += '<section class="r-it" data-n="' + i + '"><div class="r-t"><span class="r-n">' + (i + 1) + '</span><span aria-hidden="true">' + x[0] + '</span><b>' + esc(x[1]) + '</b><span class="r-c">' + esc(x[4]) + '</span></div>' +
         '<div class="r-l"><i>🇰🇷 한국</i><span>' + esc(x[2]) + '</span></div><div class="r-l"><i>🌍 해외</i><span>' + esc(x[3]) + '</span></div>' + (x[6] ? '<p class="r-w">' + esc(x[6]) + '</p>' : '') +
         '<div class="r-g">' + B.map(function (a) { var t = !K && a[3] ? a[3] : a[0]; return '<button type="button" data-k="' + a[1] + '" data-v="' + esc(a[2] || t) + '">' + esc(t) + '</button>'; }).join('') + '</div></section>';
     });
     w.querySelector('.rg-b').innerHTML = h; w.querySelector('.rg-b').scrollTop = 0;
   }
-  function open() {
+  function open(at) {
     if (!w || !w.isConnected) {
       var o = document.getElementById('cf-rg'); if (o) o.parentNode.removeChild(o);   /* 전 창이 먼저 만들어졌으면 바꾼다 */
       w = document.createElement('div'); w.id = 'cf-rg'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', '실행 비서');
       w.innerHTML = '<div class="rg-bg" data-x="1"></div><div class="rg-p"><div class="rg-top"><div class="rg-h"><b>⚡ 실행 비서</b><button type="button" class="rg-x" data-x="1" aria-label="닫기">✕</button></div>' +
-        '<div class="cf-xtabs" role="tablist"><button type="button" class="on" role="tab" aria-selected="true">🌍 기능 21가지</button><button type="button" role="tab" aria-selected="false" data-voice="1">🎤 말로실행</button></div></div><div class="rg-b"></div></div>';
+        '<div class="cf-xtabs" role="tablist"><button type="button" class="on" role="tab" aria-selected="true">🌍 ' + TITLE + '</button><button type="button" role="tab" aria-selected="false" data-voice="1">🎤 말로실행</button></div></div><div class="rg-b"></div></div>';
       document.body.appendChild(w);
       w.addEventListener('click', function (e) {
         var t = e.target.closest && e.target.closest('[data-x],[data-voice],[data-k]'); if (!t) return;
@@ -94,13 +100,18 @@
     }
     lastFocus = document.activeElement; draw(); w.classList.add('on');
     try { w.querySelector('.rg-x').focus({ preventScroll: true }); } catch (e) {}
+    var c = typeof at === 'number' ? w.querySelector('.r-it[data-n="' + at + '"]') : null;
+    if (c) { var bd = w.querySelector('.rg-b'); bd.scrollTop = c.offsetTop - bd.offsetTop - 10; c.classList.add('r-on'); }
   }
   /* 🎤 말로실행 창의 첫 탭 이름도 같게 */
   function hookVoice() {
     var f = window.cfVoiceOpen; if (typeof f !== 'function' || f.__r21) return;
-    var g = function () { var r = f.apply(this, arguments), b = document.querySelector('#cf-vs [data-rgt]'); if (b) b.textContent = '🌍 기능 21가지'; return r; };
+    var g = function () { var r = f.apply(this, arguments), b = document.querySelector('#cf-vs [data-rgt]'); if (b) b.textContent = '🌍 ' + TITLE; return r; };
     g.__r21 = 1; window.cfVoiceOpen = g;
   }
-  window.cfRun21 = { open: open, close: close };
-  window.cfRunGuide = open; hookVoice();
+  /* v878 입력칸 아래 줄이 쓰는 목록 (번호 순서 그대로) */
+  function chips() { return L.map(function (x, i) { var c = x[7]; return { n: i, i: x[0], t: c[0], k: c[1] === 'transit' && !(kr() && window.cfTransit) ? 'card' : c[1], v: c[2] || '' }; }); }
+  function tap(c) { if (c.k === 'card') open(c.n); else act(c.k, c.v); }
+  window.cfRun21 = { open: function () { open(); }, close: close, chips: chips, tap: tap, title: TITLE };
+  window.cfRunGuide = function () { open(); }; hookVoice();
 })();
