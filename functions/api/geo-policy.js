@@ -52,6 +52,7 @@
 //          · 모나코(법 1.565 제25조 대리인 — 모나코 또는 EU) · 베네수엘라(화면 나라 선택 HSANC 가 제재 대상으로 빼 둔 나라 — 서버도 같게) → GEO_BLOCK
 //          · 몰디브·부탄·나미비아(종합 법 없음)·세이셸(등록 의무 없음)·팔라우(종합 법 확인 안 됨)는 공통 기본
 //   mnla ⑨ 몽골 개인정보보호법(국외 이전은 조약 또는 이용자 동의) · 라오스 전자데이터보호법(국외 이전은 동의 + 받는 곳의 보호) — 만 18세 · 국외 이전 동의 (xfer)
+//        ※ v883 인도네시아(PSE 등록 의무 · GR 33/2026 국외 이전) · 아랍에미리트(아동 디지털 안전법·소셜미디어 규정의 나이 확인)는 다시 GEO_BLOCK (열림 64 → 62) — 이유는 geo-registry.js TODO
 //   base 공통 기본 — 만 18세 · 기억하기 처음 꺼짐
 //
 // POST /api/geo-policy { op:'consent', kind:'xfer' }  (Authorization: Bearer 로그인키) → cf_consent 에 국외 이전 동의 기록 (표가 없으면 그냥 넘어감)
@@ -125,6 +126,7 @@ export function geoModes() {
     const gst = pk === 'gdpr' ? (countries.every((c) => regStatus(c) === 'ok') ? 'ok' : 'pause') : 'ok';   /* v840 */
     return { pack: pk, icon, name, status: gst, countries, minAge: R.minAge, memDefault: !!R.memDefault, xfer: !!R.xfer, law: R.law };
   });
+  for (let i = out.length - 1; i >= 0; i--) if (out[i].pack !== 'gdpr' && !out[i].countries.length) out.splice(i, 1);   /* v883 지금 열린 나라가 없는 묶음(인도네시아)은 보이지 않게 — 다시 열면 저절로 보임 */
   out.push({ pack: 'wait', icon: '⏳', name: '그 밖의 나라·지역', status: 'block', countries: [], minAge: PACKS.base.minAge, memDefault: false, xfer: false, law: '' });
   return out;
 }

@@ -41,9 +41,9 @@ export const DONE = {};
 export const OPEN = [
   'KR',
   'US', 'PR', 'GU', 'VI', 'AS', 'MP',
-  'JP', 'SG', 'MY', 'PH', 'BN', 'ID', 'IN', 'MN', 'LA', 'AM',
+  'JP', 'SG', 'MY', 'PH', 'BN', 'IN', 'MN', 'LA', 'AM',
   'MX', 'GT', 'BZ', 'SV', 'HN', 'NI', 'CR', 'PA', 'CO', 'EC', 'PE', 'BO', 'CL', 'AR', 'UY', 'PY', 'DO', 'GY', 'SR',
-  'CA', 'TW', 'HK', 'KH', 'NP', 'PK', 'MV', 'BT', 'AE', 'QA', 'KW', 'IL', 'IQ',
+  'CA', 'TW', 'HK', 'KH', 'NP', 'PK', 'MV', 'BT', 'QA', 'KW', 'IL', 'IQ',
   'AU', 'NZ', 'PG', 'FJ', 'TL', 'PW', 'TT', 'BS', 'DM', 'UA', 'ZA', 'TN', 'ZM', 'SC', 'NA',
 ];
 /* 🇪🇺 유럽 — 대리인만 남은 곳 ('유럽 대기': 그곳에 있는 동안 로그인 기능 멈춤 · 다른 곳에선 그대로) */
@@ -59,6 +59,8 @@ const EUROPE_NEEDS = new Set(['rep_eu', 'rep_uk', 'rep_ch', 'rep_local']);
 
 /* ⏳ 준비 중 — [할 일, 이유(v807~v819 에 확인한 내용), 열 때 쓸 묶음(없으면 공통 기본)] */
 export const TODO = {
+  ID: [['register', 'review'], 'v883 다시 준비 중: 외국 서비스도 전자시스템(PSE) 등록 의무(장관령 5/2020) + 시행규정 GR 33/2026(2026-07-16): 이용자 동의만으로 하는 국외 이전은 좁은 예외', 'id'],
+  AE: [['age', 'review'], 'v883 다시 준비 중: 아동 디지털 안전법(2027-01-01까지 준수) + 소셜미디어 규정(2027-06-30까지): 해외 서비스에도 적용, 나이 자기 신고는 인정 안 됨'],
   VN: [['dpia'], '국외 이전 영향평가 제출 전'],
   CN: [['review'], '중국 개인정보보호법(PIPL) 확인 전'],
   TH: [['review', 'rep'], '현지 대리인 규정 확인 전 (PDPA 제5조: 해외 회사에도 적용)', 'sea'],
