@@ -700,7 +700,7 @@
     if (c === "KR") {
       var acc = numIn(s.replace(/\d+\s*(만|천|원)/g, " ")), bank = (s.match(/(국민|KB|신한|우리|하나|농협|NH|기업|IBK|카카오뱅크|카뱅|토스뱅크|토뱅|케이뱅크|케뱅|새마을금고|새마을|우체국|부산|대구|아이엠뱅크|경남|광주|전북|수협|신협|산업|SC제일|SC|씨티)/) || [])[1] || "";
       if (acc && acc.length < 9) acc = "";
-      if (!acc) { var bp = bookFind(s); if (bp.e && bp.e.acc) { acc = bp.e.acc; bank = bank || bp.e.bank || ""; } else if (bp.name) return { u: "", w: "송금", need: { kind: "pay", name: bp.name, q: q } }; }
+      if (!acc) { var bp = bookFind(s); if (bp.e && bp.e.acc) { acc = bp.e.acc; bank = bank || bp.e.bank || ""; } }   /* v880 저장된 계좌가 없어도 계좌를 저장하라고 묻지 않는다 (계좌 추가 삭제) → 토스에서 직접 고른다 */
       var qs = "send?bank=" + E(bank) + "&accountNo=" + E(acc) + (amt ? "&amount=" + amt : "");
       var web = "https://toss.im/";
       var u = isAndroid() ? "intent://" + qs + "#Intent;scheme=supertoss;package=viva.republica.toss;S.browser_fallback_url=" + E("https://play.google.com/store/apps/details?id=viva.republica.toss") + ";end" : "supertoss://" + qs;
