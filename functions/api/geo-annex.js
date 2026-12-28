@@ -1,0 +1,95 @@
+// functions/api/geo-annex.js — coverfo 🌏 나라별 부속서 (v884 · 아시아·중동 21개국)
+// © 2026 coverfo All Rights Reserved
+//
+// 처리방침(공통)에 더해 나라마다 알려야 할 것을 한 곳에 적는다. 쓰는 곳:
+//   · GET /api/geo-policy?notice=1 → 지금 계신 나라의 부속서 (처리방침 11항 맨 위 칸)
+//   · GET /api/geo-policy?annex=1  → 21개국 전체 (처리방침 11항 아래 목록 · 🛡️ 보호 센터 '나라별 부속서')
+//   · watch 는 이용자에게 내보내지 않음 — 운영자 '나라별 준비 현황'에만 보임
+// ▶ 사실만 적는다: coverfo 가 실제로 하는 것 + 확인한 법. 법이 바뀌면 이 파일의 그 나라 줄과 CHECKED 날짜를 고치고 처리방침 13항에 남긴다.
+// ▶ 감독기관 이름·주소는 geo-registry.js 의 AUTH. 정해진 기관이 없는 나라는 여기 none 에 적는다.
+export const CHECKED = '2026-12-28';
+
+const XFER = ['국외 이전', '정보가 대한민국과 미국 등에서 처리되며, 로그인할 때 따로 동의를 받아요 (받는 곳·보호조치는 12항). 동의하지 않아도 로그인 없이 보는 정보는 쓸 수 있어요'];
+const OPTIN = ['내는 것이 의무인지', '법으로 꼭 내야 하는 정보는 없어요. 내지 않으면 그 정보가 필요한 기능만 쓸 수 없어요'];
+const NOAD = ['광고·판매', '맞춤 광고에 쓰거나 다른 회사에 팔지 않아요'];
+const NOLAW = (t) => ['법의 상태', t];
+
+export const ANNEX = {
+  KR: { law: '개인정보 보호법 · 위치정보법 · 통신비밀보호법',
+    items: [['국외 이전', '개인정보 보호법 제28조의8에 따라 처리방침 3항에 공개하는 방법으로 알려요'],
+      ['유출 알림', '유출됐거나 유출됐을 가능성을 알면 72시간 안에 알려요. 위조·변조·훼손도 알림 대상이며, 손해배상 청구·분쟁조정 신청 방법도 함께 안내해요'],
+      ['위치정보', '위치기반서비스 이용약관에 따라 따로 동의를 받고, 보호 센터에서 철회할 수 있어요']],
+    watch: '' },
+  JP: { law: '個人情報保護法 (APPI)',
+    items: [XFER, ['동의 근거', 'APPI 제28조에 따라 받는 나라 이름·그 나라의 제도·받는 곳의 보호조치를 12항에 알려요'], NOAD],
+    watch: 'APPI 개정법 2026-07-17 공포 → 2년 안 시행 (과징금·16세 미만 규정): 시행일이 정해지면 다시 확인' },
+  TW: { law: '個人資料保護法 (PDPA)',
+    items: [['수집 고지 (제8조)', '목적·항목은 1항, 기간은 2항, 이용 지역과 받는 곳은 3항·12항에 있어요'], OPTIN, ['권리 (제3조)', '열람, 사본, 정정, 처리 중지, 삭제를 요구할 수 있어요'], XFER],
+    watch: '2025-11-11 공포 개정법·개인정보보호위원회: 시행일 미정 → 정해지면 다시 확인' },
+  HK: { law: 'Personal Data (Privacy) Ordinance, Cap. 486 (PDPO)',
+    items: [['수집 고지 (PICS)', '목적은 1항, 받는 곳은 3항, 열람·정정을 요구하는 방법은 5항·9항에 있어요'], OPTIN, XFER, NOAD],
+    watch: '유출 48시간 안 신고 의무 제안(2026-12-21 입법회 논의) → 2027년 상반기 법안 예정' },
+  SG: { law: 'Personal Data Protection Act 2012 (PDPA)',
+    items: [XFER, ['동의 철회', '언제든 철회할 수 있어요. 철회하면 그 기능은 쓸 수 없어요'], ['정보보호책임자(DPO)', '9항의 개인정보 보호책임자가 맡아요'], ['유출 신고', '법에서 정한 유출이면 판단한 날부터 3일 안에 PDPC 에 신고해요']],
+    watch: '' },
+  MY: { law: 'Personal Data Protection Act 2010 (2024 개정)',
+    items: [XFER, OPTIN, ['유출 신고', '법에서 정한 유출이면 72시간 안에 감독기관에 신고하고, 피해가 큰 경우 이용자에게도 알려요'], ['고지 언어', '아래에 말레이어·영어 요약이 있어요']],
+    more: ['ms', 'Bahasa Melayu', 'coverfo (Korea) memproses e-mel log masuk, rekod kredit dan kandungan yang anda minta diproses, hanya untuk menyediakan perkhidmatan ini. Data diproses di Korea dan Amerika Syarikat dengan persetujuan anda semasa log masuk. Pemberian data adalah sukarela; tanpanya, fungsi berkaitan tidak dapat digunakan. Anda boleh mengakses, membetulkan, memuat turun dan memadam data anda serta menarik balik persetujuan di Pusat Perlindungan Privasi. Hubungi: lihat Perkara 9 dasar privasi.'],
+    watch: '이용자 2만 명(민감정보 1만 명)을 넘으면 보호책임자 지정·신고' },
+  PH: { law: 'Data Privacy Act of 2012 (RA 10173)',
+    items: [XFER, ['권리', '알 권리, 열람, 정정, 삭제·차단, 반대, 이동, 손해배상, 감독기관에 불만 제기'], ['자동화된 결정', '인공지능만으로 이용자의 권리에 큰 영향을 주는 결정을 하지 않아요']],
+    watch: 'NPC 등록: 직원 250명 · 민감정보 1,000명 · 위험이 큰 처리 중 하나면 대상 → 이용자가 늘기 전에 다시 확인' },
+  BN: { law: 'Personal Data Protection Order, 2025 (PDPO)',
+    items: [XFER, ['동의 철회', '언제든 철회할 수 있어요. 철회하면 그 기능은 쓸 수 없어요'], ['정보보호책임자(DPO)', '9항의 개인정보 보호책임자가 맡아요']],
+    watch: '국외 이전 세부 규정이 나오면 다시 확인' },
+  KH: { law: '전자상거래법 (2019) 등 — 개인정보 보호법은 아직 초안',
+    none: '전담 감독기관이 아직 없음',
+    items: [NOLAW('개인정보 보호법이 아직 만들어지는 중이에요. 그 전에도 이 처리방침을 똑같이 지켜요'), XFER, NOAD],
+    watch: '개인정보 보호법 초안(2026-08 검토 회의): 통과되면 현지 대리인·국외 이전 규정 확인' },
+  LA: { law: '전자데이터보호법 No. 25/NA (2017)',
+    items: [XFER, ['권리', '열람, 정정, 전송 중지, 삭제를 요구할 수 있어요'], NOAD],
+    watch: '' },
+  MN: { law: '개인정보보호법 (2022-05-01 시행)',
+    items: [XFER, ['동의 근거', '몽골 밖으로 옮기려면 이용자 동의가 필요해서, 동의 없이는 로그인 기능을 열지 않아요'], ['권리', '열람, 정정, 삭제, 동의 철회, 감독기관에 불만 제기']],
+    watch: '' },
+  IN: { law: 'Digital Personal Data Protection Act 2023 · Rules 2025',
+    items: [XFER, ['동의', '항목과 목적을 1항에 나눠 적었고, 철회는 동의만큼 쉬워요 (보호 센터)'], ['불만 처리', '10일 안에 답해요 (인도 규칙의 기준은 90일)'], ['감독기관 불만 제기', '이용자 권리와 불만 제기 절차는 2027년 5월 13일부터 시행돼요'], ['결제', '카드번호를 저장하지 않아요']],
+    watch: '2027-05-13 주요 의무 시행: 따로 된 고지문·불만 절차·위원회 신고 방법 넣기' },
+  NP: { law: 'Individual Privacy Act, 2075 (2018)',
+    none: '전담 감독기관이 없음 (법원에 구제 신청)',
+    items: [['동의 근거', '이용자 동의로 처리하며, 알린 목적 밖으로 쓰지 않아요'], XFER, NOAD],
+    watch: '새 개인정보 보호법 추진 중 · 소셜미디어 등록 지침 확인' },
+  PK: { law: '포괄적인 개인정보 보호법은 아직 법안',
+    none: '전담 감독기관이 아직 없음',
+    items: [NOLAW('개인정보 보호법이 아직 법안이에요. 그 전에도 이 처리방침을 똑같이 지켜요'), XFER, NOAD],
+    watch: '개인정보 보호법안 · 소셜미디어 규제기관(SMPRA) 등록 규정 확인' },
+  MV: { law: '개인정보 보호법 (2026-12-23 비준 · 관보에 실린 날부터 6개월 뒤 시행)',
+    none: '법이 시행되면 Privacy Commissioner (정보위원회가 겸임)',
+    items: [NOLAW('새 법이 비준됐고 시행을 기다리는 중이에요. 그 전에도 이 처리방침을 똑같이 지켜요'), ['권리', '열람, 정정, 삭제, 이용 제한을 지금도 똑같이 할 수 있어요'], XFER],
+    watch: '2027년 6월 말쯤부터 시행 예정, 외국 회사에도 적용 → 관보 날짜·국외 이전·신고 의무를 시행 전에 확인' },
+  BT: { law: 'Information, Communications and Media Act of Bhutan 2018',
+    items: [XFER, ['민감한 정보', '건강·종교 같은 민감한 정보를 따로 모으지 않아요 (1항)'], NOAD],
+    watch: '법 개정 검토 중 (개인정보 보호 포함) → 바뀌면 다시 확인' },
+  QA: { law: 'Law No. 13 of 2016 (PDPPL)',
+    items: [XFER, ['권리', '동의 철회, 반대, 삭제, 정정, 열람을 요구할 수 있어요'], ['민감한 정보', '건강·종교 같은 민감한 정보와 아동의 정보를 모으지 않아요 (1항·8항)'], ['유출 신고', '심각한 피해가 생길 수 있는 유출이면 72시간 안에 감독기관에 신고하고 이용자에게 알려요']],
+    watch: '국외 이전 해석이 자료마다 달라 이용자가 늘기 전에 전문가 확인' },
+  KW: { law: '일반 개인정보 보호법 없음 (CITRA 규정 26/2024는 허가받은 통신 사업자 대상)',
+    none: '전담 감독기관이 없음',
+    items: [NOLAW('coverfo 같은 앱에 바로 적용되는 일반 개인정보 보호법은 없어요. 그래도 이 처리방침을 똑같이 지켜요'), XFER, NOAD],
+    watch: '' },
+  IL: { law: 'Protection of Privacy Law, 5741-1981 (Amendment 13)',
+    items: [['수집 고지 (제11조)', '운영자는 대한민국의 커버포(coverfo)이고, 목적은 1항, 받는 곳과 그 목적은 3항에 있어요'], OPTIN, ['권리', '열람과 정정을 요구할 수 있어요'], XFER],
+    watch: '이용자 1만 명을 넘거나 큰 규모 처리가 되면 보호책임자 지정·등록 확인' },
+  IQ: { law: '포괄적인 개인정보 보호법 없음',
+    none: '전담 감독기관이 없음',
+    items: [NOLAW('민간 회사에 적용되는 포괄적인 개인정보 보호법은 아직 없어요. 그래도 이 처리방침을 똑같이 지켜요'), XFER, NOAD],
+    watch: '' },
+  TL: { law: '동티모르 헌법 제38조 (개인정보 보호)',
+    none: '전담 감독기관이 아직 없음',
+    items: [NOLAW('개인정보 보호법은 아직 없고 헌법이 열람·정정과 수집 목적을 알 권리를 보장해요'), XFER, NOAD],
+    watch: '사이버 법 묶음에 개인정보 보호법 포함 추진 → 통과되면 확인' },
+};
+/* 모든 나라 공통 영어 요약 — 부속서마다 아래에 보임 (원문은 한국어) */
+export const SUMMARY_EN = 'coverfo (operated by Coverfo, Republic of Korea) processes your login e-mail, credit records and the content you ask us to handle, only to provide the service. Data is processed mainly in Korea and the United States, with your consent at login (users in Korea: disclosed in Section 3 of the policy). Providing data is voluntary; without it the related feature cannot be used. We do not sell your data or use it for targeted advertising. You can view, correct, download and delete your data and withdraw consent in the Privacy Center. You must be 18 or older. Contact: Section 9 of the privacy policy.';
+
+export function annexOf(cc) { return ANNEX[String(cc || '').toUpperCase()] || null; }

@@ -12,6 +12,7 @@
        🌍 나라별 보호 모드 : /api/geo-policy?modes=1 — 서버 코드(geo-policy.js)에 정해진 그대로 보여 주기만 함 (이 화면에서 바꾸지 않음)
        개인정보 관리      : 🧠 기억(기억 센터) · 💬 대화 기록(이 폰 개수) · 🌐 외부 AI 전송(처리방침 3항 요약) · 🔗 연결된 서비스
                            · 📥 내 데이터 다운로드(/api/my-data) · 🚪 계정 삭제(기존 계정 탈퇴 창)
+       v884              : 🌏 나라별 부속서 칸 (아시아·중동 21개국 — functions/api/geo-annex.js)
        v882              : 📒 내 연락처 줄에서 계좌번호 뺌 (송금 숨김 · 계좌 추가 삭제에 맞춤)
        v838              : 📍 위치 정보 칸(동의 상태·최근 이용 기록·철회) · 📝 위치 동의 표시 · ⏳ 위치 이용 기록 1년
        v837              : 🧾 접속 기록 3개월 보관(cf_access_log) 안내
@@ -144,6 +145,11 @@ button,input{font:inherit;color:inherit}
     <div class="bar"><button type="button" class="btn s" data-doc="privacy">🔒 처리방침 11·12항 (해외 이용자) 보기</button></div>
   </section>
 
+  <section class="card" id="annexCard"><h2>🌏 나라별 부속서 <small style="font-size:12px;color:#8a7fb0">아시아·중동</small></h2>
+    <p class="note">공통 처리방침에 더해 나라마다 알려 드릴 내용이에요. 나라를 누르면 펼쳐져요.</p>
+    <input type="search" id="axQ" placeholder="🔍 나라 찾기" aria-label="부속서 나라 찾기" style="width:100%;box-sizing:border-box;padding:11px 14px;border:1px solid #ddd6f3;border-radius:14px;font:inherit;margin:8px 0">
+    <div id="axList"><div class="note">불러오는 중…</div></div>
+  </section>
   <section class="card" id="adminGeo" hidden><h2>🌍 나라별 준비 현황 <small style="font-size:12px;color:#8a7fb0">운영자만 보여요</small></h2>
  <p class="sub">나라마다 열려면 해야 할 일과 끝낸 일이에요. 일을 끝내고 <b>geo-registry.js</b>에 적으면 그 나라가 저절로 열려요. 나라 목록은 <b>설정 → 📍 지금 있는 나라</b>와 같아요.</p>
  <div id="agSum" class="note">불러오는 중…</div>
@@ -331,6 +337,22 @@ function drawAdminGeo(){
  $("agSteps").innerHTML='<b>나라를 여는 순서</b><ol style="margin:4px 0 0;padding-left:18px">'+(j.openSteps||[]).map(function(t){ return '<li>'+esc(t)+'</li>'; }).join("")+'</ol>';
  Array.prototype.forEach.call(document.querySelectorAll("[data-agt]"),function(b){ b.onclick=function(){ AGT=b.getAttribute("data-agt"); drawAdminGeo(); }; });
 }
+/* v884 🌏 나라별 부속서 (/api/geo-policy?annex=1 — 처리방침 11항과 같은 글) */
+function loadAnnex(){
+ var L=$("axList"), Q=$("axQ"); if(!L) return;
+ fetch("/api/geo-policy?annex=1",{cache:"no-store"}).then(function(r){ return r.json(); }).then(function(j){
+  if(!j||!j.ok||!j.list) throw 0;
+  var a=j.list.slice().sort(function(x,y){ return (y.cc===j.country)-(x.cc===j.country)||cname(x.cc).localeCompare(cname(y.cc),"ko"); });
+  L.innerHTML=a.map(function(x){ var me=x.cc===j.country, li=function(k,v){ return '<li><b>'+esc(k)+'</b>: '+v+'</li>'; };
+   return '<details data-n="'+esc((cname(x.cc)+" "+x.cc).toLowerCase())+'"'+(me?' open':'')+' style="border-top:1px solid #eee;padding:10px 0"><summary style="cursor:pointer;font-weight:700">'+flag(x.cc)+' '+esc(cname(x.cc))+(me?' <small style="color:#5b3df5">지금 내 지역</small>':'')+'</summary><ul style="margin:8px 0 0;padding-left:18px;line-height:1.65">'+
+    li("적용되는 법",esc(x.law))+x.items.map(function(i){ return li(i[0],esc(i[1])); }).join("")+
+    li("감독기관",esc(x.authority.name)+(x.authority.url?' · <a href="'+esc(x.authority.url)+'" target="_blank" rel="noopener">누리집</a>':''))+'</ul>'+
+    (x.more?'<p class="note" lang="'+esc(x.more[0])+'"><b>'+esc(x.more[1])+'</b><br>'+esc(x.more[2])+'</p>':'')+
+    '<p class="note" lang="en"><b>English</b><br>'+esc(j.en)+'</p></details>'; }).join("")+
+   '<p class="note">'+esc(j.checked)+' 에 확인한 내용이에요. 영어와 그 나라 말 요약은 이해를 돕는 글이며, 한국어 원문이 우선해요.</p>';
+  Q.oninput=function(){ var v=Q.value.trim().toLowerCase(); [].forEach.call(L.querySelectorAll("details"),function(d){ d.style.display=!v||d.getAttribute("data-n").indexOf(v)>=0?"":"none"; }); };
+ }).catch(function(){ L.innerHTML='<div class="note">부속서를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</div>'; });
+}
 function drawModes(){
   if(!MODES){ $("modes").innerHTML='<div class="note">보호 모드를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</div>'; return; }
   var my=GEO&&GEO.country||"", mm=modeOf(my);
@@ -490,7 +512,7 @@ Promise.all([
   session()
 ]).then(function(r){
   GEO=r[0]; MODES=r[1]&&Array.isArray(r[1].modes)?r[1].modes:null; SES=r[2];
-  drawGeo(); drawMe(); drawModes(); loadReps(); loadAdminGeo(); /* v840 */
+  drawGeo(); drawMe(); drawModes(); loadAnnex(); /* v884 */ loadReps(); loadAdminGeo(); /* v840 */
 });
 })();
 </script>

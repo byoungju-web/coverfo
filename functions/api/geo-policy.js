@@ -53,6 +53,8 @@
 //          · 몰디브·부탄·나미비아(종합 법 없음)·세이셸(등록 의무 없음)·팔라우(종합 법 확인 안 됨)는 공통 기본
 //   mnla ⑨ 몽골 개인정보보호법(국외 이전은 조약 또는 이용자 동의) · 라오스 전자데이터보호법(국외 이전은 동의 + 받는 곳의 보호) — 만 18세 · 국외 이전 동의 (xfer)
 //        ※ v883 인도네시아(PSE 등록 의무 · GR 33/2026 국외 이전) · 아랍에미리트(아동 디지털 안전법·소셜미디어 규정의 나이 확인)는 다시 GEO_BLOCK (열림 64 → 62) — 이유는 geo-registry.js TODO
+//   asme ⑩ v884 아시아·중동(대만·홍콩·캄보디아·네팔·파키스탄·몰디브·부탄·카타르·쿠웨이트·이스라엘·이라크·동티모르) — 만 18세 · 국외 이전 동의 (xfer)
+//        → 한국 뺀 아시아·중동 20개국(jp 1 · sea 4 · in 1 · mnla 몽골·라오스 2 · asme 12) 모두 국외 이전 동의를 받음 · 나라별 글은 geo-annex.js
 //   base 공통 기본 — 만 18세 · 기억하기 처음 꺼짐
 //
 // POST /api/geo-policy { op:'consent', kind:'xfer' }  (Authorization: Bearer 로그인키) → cf_consent 에 국외 이전 동의 기록 (표가 없으면 그냥 넘어감)
@@ -63,6 +65,7 @@
 // 다른 파일: functions/_middleware.js (로그인키가 붙은 /api 요청을 막음) · tg.js (텔레그램 미니앱)
 
 import { PICK, OPEN, EUROPE, TODO, NEED, REP, DONE, LAW, regStatus, needsOf, isDone, allCodes, packHint, authOf, repOf, repList } from './geo-registry.js';   // v840
+import { ANNEX, SUMMARY_EN, CHECKED, annexOf } from './geo-annex.js';   // v884 🌏 나라별 부속서 (아시아·중동 21개국)
 
 /* v840 아래 세 목록은 geo-registry.js 에서 계산됨 (v839 까지 손으로 적던 목록과 같은 결과) — 나라를 열고 막는 것은 geo-registry.js 에서
    GEO_PAUSE: 🇪🇺 유럽(EU·EEA·영국·스위스·해외 영토·왕실령) 중 대리인만 남은 곳 · GEO_BLOCK: 준비 중(할 일 남음)·제재 대상 · GEO_OK: 할 일이 없는 나라 */
@@ -85,10 +88,13 @@ export const PACKS = {
   in: { minAge: 18, memDefault: false, consentVer: '2026-12-24', law: 'DPDP Act 2023 · DPDP Rules 2025 (인도)', xfer: true },
   mnla: { minAge: 18, memDefault: false, consentVer: '2026-12-24', law: '몽골 개인정보보호법 · 라오스 전자데이터보호법 · 아르메니아 개인정보보호법', xfer: true },   /* v814 ⑨ · v818 아르메니아 */
   latam: { minAge: 18, memDefault: false, consentVer: '2026-12-24', law: '중남미 각 나라 개인정보보호법 (멕시코 LFPDPPP · 칠레 법 21.719 · 아르헨티나 법 25.326 · 콜롬비아 법 1581 등)', xfer: true },
+  asme: { minAge: 18, memDefault: false, consentVer: '2026-12-28', law: '나라마다 다름 — 아래 나라별 부속서', xfer: true },   /* v884 ⑩ */
   base: { minAge: 18, memDefault: false, consentVer: '2026-12-23', law: '' },
 };
 /* ⑧ 중남미 (브라질·베네수엘라는 GEO_BLOCK) */
 const LATAM_CC = new Set(['MX', 'GT', 'BZ', 'SV', 'HN', 'NI', 'CR', 'PA', 'CO', 'EC', 'PE', 'BO', 'CL', 'AR', 'UY', 'PY', 'DO', 'GY', 'SR']);
+/* v884 ⑩ 아시아·중동 */
+const ASME_CC = new Set(['TW', 'HK', 'KH', 'NP', 'PK', 'MV', 'BT', 'QA', 'KW', 'IL', 'IQ', 'TL']);
 /* 국외 이전 동의 때 알리는 받는 나라 (개인정보처리방침 3항·12항과 같은 내용) */
 export const XFER_TO = ['대한민국', '미국'];
 const GDPR_CC = new Set(Object.keys(EUROPE));   /* v840 유럽 전체(대리인 지정으로 열려도) = ② GDPR 계열 */
@@ -103,6 +109,7 @@ export function geoPack(cc) {
   if (c === 'IN') return 'in';
   if (LATAM_CC.has(c)) return 'latam';
   if (c === 'MN' || c === 'LA' || c === 'AM') return 'mnla';   /* v814 ⑨ 몽골·라오스 · v818 아르메니아(AM) */
+  if (ASME_CC.has(c)) return 'asme';   /* v884 */
   if (packHint(c) && PACKS[packHint(c)] && regStatus(c) === 'ok') return packHint(c);   /* v840 준비를 끝내 새로 연 나라 (예: 태국 → sea) */
   return 'base';
 }
@@ -117,7 +124,7 @@ export function countryOf(request) {
 /* v822 🛡️ 개인정보 보호 센터 — 나라별 보호 모드 (위 목록·묶음을 그대로 보여 주기만 함 · 막힌 나라 이름은 내보내지 않음) */
 const MODES = [
   ['kr', '🇰🇷', '한국'], ['us', '🇺🇸', '미국'], ['jp', '🇯🇵', '일본'], ['sea', '🌏', '싱가포르·말레이시아·필리핀·브루나이'], ['id', '🇮🇩', '인도네시아'],
-  ['in', '🇮🇳', '인도'], ['latam', '🌎', '중남미'], ['mnla', '🏔️', '몽골·라오스·아르메니아'], ['base', '🌐', '공통 기본'], ['gdpr', '🇪🇺', '유럽'],
+  ['in', '🇮🇳', '인도'], ['latam', '🌎', '중남미'], ['mnla', '🏔️', '몽골·라오스·아르메니아'], ['asme', '🏙️', '대만·홍콩·서남아시아·중동 등'], ['base', '🌐', '공통 기본'], ['gdpr', '🇪🇺', '유럽'],
 ];
 export function geoModes() {
   const out = MODES.map(([pk, icon, name]) => {
@@ -135,10 +142,11 @@ export async function onRequestGet({ request, env }) {
   let qs = null; try { qs = new URL(request.url).searchParams; } catch {}
   if (qs && qs.get('notice') === '1') return geoNotice(request);   /* v840 */
   if (qs && qs.get('registry') === '1') return geoRegistry(request, env);   /* v840 */
+  if (qs && qs.get('annex') === '1') return geoAnnexAll(request);   /* v884 */
   try { if (new URL(request.url).searchParams.get('modes') === '1') return new Response(JSON.stringify({ ok: true, modes: geoModes() }), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } }); } catch {}   /* v822 */
   const cc = countryOf(request), st = geoStatus(cc), pk = geoPack(cc), R = PACKS[pk] || PACKS.base;
   const gpc = (request.headers.get('Sec-GPC') || '') === '1';   /* v808 ③ 브라우저의 '판매·공유 거부' 신호 — coverfo 는 원래 판매·공유를 안 함 */
-  return new Response(JSON.stringify({ ok: true, country: cc, status: st, pack: pk, msg: st === 'ok' ? '' : GEO_MSG, rule: { minAge: R.minAge, memDefault: R.memDefault, consentVer: R.consentVer, law: R.law, gpc, xfer: !!R.xfer, xferTo: R.xfer ? XFER_TO : [] } }), {
+  return new Response(JSON.stringify({ ok: true, country: cc, status: st, pack: pk, msg: st === 'ok' ? '' : GEO_MSG, rule: { minAge: R.minAge, memDefault: R.memDefault, consentVer: R.consentVer, law: (ANNEX[cc] && ANNEX[cc].law) || R.law, gpc, xfer: !!R.xfer, xferTo: R.xfer ? XFER_TO : [] } }), {
     headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
   });
 }
@@ -199,13 +207,25 @@ function geoNotice(request) {
   const cc = countryOf(request), st = geoStatus(cc), pk = geoPack(cc), R = PACKS[pk] || PACKS.base;
   const a = authOf(cc), r = repOf(cc);
   const out = {
-    ok: true, country: cc.slice(0, 2), status: st, pack: pk, law: LAW[cc] || R.law || '', minAge: R.minAge,
-    xfer: !!R.xfer, xferTo: R.xfer ? XFER_TO : [], rights: RIGHTS_HOW,
-    authority: a ? { name: a[0], url: a[1] } : null,
+    ok: true, country: cc.slice(0, 2), status: st, pack: pk, law: (ANNEX[cc] && ANNEX[cc].law) || LAW[cc] || R.law || '', minAge: R.minAge,
+    xfer: !!R.xfer, xferTo: R.xfer ? XFER_TO : [], rights: annexItems(cc).concat(RIGHTS_HOW),   /* v884 부속서 줄을 먼저 — 처리방침 11항 칸이 이 목록을 그대로 그림 */
+    authority: a ? { name: a[0], url: a[1] } : (ANNEX[cc] && ANNEX[cc].none ? { name: ANNEX[cc].none + ' · 회사 문의는 9항', url: '' } : null),
     rep: r ? { name: String(r.name || ''), addr: String(r.addr || ''), email: String(r.email || '') } : null,
     reps: repList(),
   };
   return new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
+}
+
+/* v884 🌏 나라별 부속서 — 국외 이전 줄은 11항 칸이 따로 보여 주므로 뺌 */
+function annexItems(cc) { const x = annexOf(cc); return x ? x.items.filter((i) => i[0] !== '국외 이전' || cc === 'KR') : []; }
+/* 21개국 전체 (로그인 없이 · 저장 안 함 · watch 는 내보내지 않음) */
+function geoAnnexAll(request) {
+  const my = countryOf(request).slice(0, 2);
+  const list = Object.keys(ANNEX).filter((c) => regStatus(c) === 'ok').map((c) => {
+    const x = ANNEX[c], a = authOf(c), R = geoRule(c);
+    return { cc: c, law: x.law, items: x.items, xfer: !!R.xfer, minAge: R.minAge, authority: a ? { name: a[0], url: a[1] } : { name: x.none || '', url: '' }, more: x.more || null };
+  });
+  return new Response(JSON.stringify({ ok: true, country: my, checked: CHECKED, en: SUMMARY_EN, list }), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
 
 /* v840 🌍 운영자 — 나라별 준비 현황 (막힌 나라 이름과 이유가 들어 있어 운영자만) */
@@ -222,7 +242,7 @@ async function geoRegistry(request, env) {
   const rows = allCodes().map((c) => {
     const n = needsOf(c) || [];
     const st = regStatus(c);
-    const why = TODO[c] ? TODO[c][1] : (EUROPE[c] ? 'GDPR 계열 — 해외 회사도 대리인 지정 의무' : '');
+    const why = TODO[c] ? TODO[c][1] : (EUROPE[c] ? 'GDPR 계열 — 해외 회사도 대리인 지정 의무' : (ANNEX[c] && ANNEX[c].watch ? '📅 ' + ANNEX[c].watch : ''));   /* v884 열린 나라의 지켜볼 일 */
     return { cc: c, pick: pick.has(c), status: st, sanction: n.includes('sanction'), pack: st === 'ok' ? geoPack(c) : (packHint(c) || (EUROPE[c] ? 'gdpr' : 'base')), why,
       needs: n.filter((k) => k !== 'sanction').map((k) => ({ key: k, label: NEED[k] || k, done: isDone(c, k) })) };
   });
