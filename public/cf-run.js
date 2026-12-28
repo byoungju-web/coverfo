@@ -1,4 +1,4 @@
-/* coverfo ⚡ 실행 비서 창 = 🌍 64개국 기능 20가지 — public/cf-run.js (v878)
+/* coverfo ⚡ 실행 비서 창 = 🌍 64개국 기능 20가지 — public/cf-run.js (v879)
    · 전의 첫 탭(🧭 찾고·예약·길안내 6단계 설명)은 🎤 말로실행과 겹쳐서 뺐다 (2026-12-27 결정). 두 번째 탭 🎤 말로실행은 그대로
    · 열리는 곳: 홈 ⚡ 실행 비서 단추 · 입력칸 아래 예시 줄의 [전체 ›](cf-try.js) · 말로실행 창의 첫 탭
    · 보라색 단추를 누르면 그 말이 홈 입력칸에서 쓴 것과 같은 길로 실행된다. 전화·송금은 화면만 열리고 이용자가 직접 누른다
@@ -33,7 +33,7 @@
     ['💸', '송금', '토스', '인도 UPI · 62개국 PayPal', '64개국', [['송금', 'run']], '보내기는 그 앱에서 직접 눌러요. PayPal은 나라에 따라 안 될 수 있어요'],
     ['🆘', '긴급 SOS', '112 · 119', '나라별 긴급번호', '64개국', [['긴급 번호 알려줘', 'run']], '번호를 직접 눌러야 걸려요', ['긴급 SOS', 'run', '긴급 번호 알려줘']]
   ];
-  /* v878 숨긴 기능 (2026-12-28 결정: 송금은 일단 안 보이게) — 다시 보이려면 이 줄에서 이름만 지우면 된다. 번호·개수·입력칸 아래 줄은 저절로 맞춰진다 */
+  /* v878 숨긴 기능 (2026-12-28 결정: 송금은 일단 안 보이게) — 다시 보이려면 이 줄에서 이름만 지우면 된다. 번호·개수·입력칸 아래 줄·말로열기·AI에게 시키기도 저절로 맞춰진다 */
   var HIDE = { '송금': 1 };
   L = L.filter(function (x) { return !HIDE[x[1]]; });
   var TITLE = '기능 ' + L.length + '가지';
@@ -56,6 +56,15 @@
     '#cf-rg .r-l{display:flex;gap:8px;margin:7px 0 0;font-size:13.5px;line-height:1.45;color:#4d4868;word-break:keep-all}#cf-rg .r-l i{flex:none;font-style:normal;width:58px;color:#6b6585;font-weight:700}' +
     '#cf-rg .r-w{margin:7px 0 0;font-size:12.5px;line-height:1.45;color:#7a4a00;word-break:keep-all}' +
     '#cf-rg .r-g{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 0}#cf-rg .r-g button{border:1.5px solid #b9a6f5;background:#faf8ff;color:#4c1d95;border-radius:999px;min-height:40px;padding:6px 14px;font:inherit;font-size:13.5px;font-weight:800;letter-spacing:-.03em;cursor:pointer;touch-action:manipulation}#cf-rg .r-g button:active{background:#e9e2ff}#cf-rg button:focus-visible{outline:3px solid rgba(47,91,255,.5);outline-offset:1px}';
+  /* v879 송금을 숨기면 말로열기 목록과 홈 'AI에게 시키기'의 송금 칸도 같이 숨긴다 (HIDE 에서 지우면 셋 다 다시 보임). 입력칸에 쓰거나 말하는 송금은 그대로 된다 */
+  if (HIDE['송금']) {
+    css.textContent += '#cf-fn-list .fn-it[data-cf-book="pay"],.v17-t[data-v17="life:송금"]{display:none!important}';
+    var tries = 0, bookT = setInterval(function () {   /* 📒 내 연락처 설명에서도 송금 말을 뺀다 */
+      var e = document.querySelector('#cf-fn-list .fn-it[data-cf-book="1"] .fn-say');
+      if (e && e.textContent.indexOf('송금') >= 0) e.textContent = '📒 전화·문자에 쓰는 이름·번호';
+      if (e || ++tries > 40) clearInterval(bookT);
+    }, 250);
+  }
   (document.head || document.documentElement).appendChild(css);
 
   function close() { if (w && w.classList.contains('on')) { w.classList.remove('on'); try { if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true }); } catch (e) {} } }
