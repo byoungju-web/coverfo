@@ -170,6 +170,7 @@
 
   /* 소리 아이콘 · [대화 시작]을 누르면 — 홈 코드가 연결을 시작했을 때만(단추가 잠김) 듣기를 켠다. 길게 누르기(🎙)는 연결을 시작하지 않으므로 그대로 */
   window.addEventListener('click', function (e) {
+    if (window.cfConsent && !window.cfConsent.micOk()) return;   /* v887 마이크 첫 설명을 보는 동안에는 미리 듣지 않음 */
     var b = e.target && e.target.closest ? e.target.closest('#cf-live-btn,#cf-live-go') : null;
     if (!b || live() || busy()) return;
     if (!app() && signed() && (!SR || get('cf_live_stt') === 'ai')) arm();

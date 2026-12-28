@@ -12,6 +12,7 @@
        🌍 나라별 보호 모드 : /api/geo-policy?modes=1 — 서버 코드(geo-policy.js)에 정해진 그대로 보여 주기만 함 (이 화면에서 바꾸지 않음)
        개인정보 관리      : 🧠 기억(기억 센터) · 💬 대화 기록(이 폰 개수) · 🌐 외부 AI 전송(처리방침 3항 요약) · 🔗 연결된 서비스
                            · 📥 내 데이터 다운로드(/api/my-data) · 🚪 계정 삭제(기존 계정 탈퇴 창)
+       v887              : 🎛️ 기능별 켜기·끄기 칸 · 로그인 필수 동의 기록 · 처리방침 버전 줄 (public/cf-consent.js)
        v886              : 맡기는 회사 표 — 데이터베이스 위치(서울)와 빠져 있던 네 곳
        v884              : 🌏 나라별 부속서 칸 (아시아·중동 21개국 — functions/api/geo-annex.js)
        v882              : 📒 내 연락처 줄에서 계좌번호 뺌 (송금 숨김 · 계좌 추가 삭제에 맞춤)
@@ -139,6 +140,11 @@ button,input{font:inherit;color:inherit}
 
   <section class="card" id="cMe"><h2>나의 개인정보</h2><div class="kv" id="kv"><div><span>불러오는 중…</span></div></div></section>
 
+  <section class="card" id="swCard"><h2>🎛️ 기능별 켜기·끄기</h2>
+    <p class="sub">처음 쓸 때 하나씩 물어보고, 여기서 언제든 끌 수 있어요. 꺼도 다른 기능은 그대로예요.</p>
+    <div class="kv" id="swL"></div>
+  </section>
+
   <section class="card"><h2>🌍 나라별 보호 모드</h2>
     <p class="sub">접속한 나라에 따라 아래 모드가 저절로 적용돼요. 서버 규칙 그대로 보여 주는 화면이라, 여기서 바꾸지는 않아요. 옆으로 넘겨 보세요.</p>
     <div class="modes" id="modes"><div class="note">불러오는 중…</div></div>
@@ -191,10 +197,13 @@ button,input{font:inherit;color:inherit}
     <div class="more" id="m-consent"><div id="consentL"><p>불러오는 중…</p></div>
       <ul>
         <li><b>🧠 기억하기 동의</b> 철회: 🧠 AI 기억 관리에서 기억하기를 끄면 새로 저장하지 않고, 끈 날짜도 여기에 남아요.</li>
+        <li><b>📄 이용약관 · 👤 기본 정보 동의</b> 철회: 계정에 꼭 필요한 동의라, 그만두려면 🚪 계정 삭제를 하면 돼요.</li>
         <li><b>🌏 국외 이전 동의</b> 철회: 로그아웃하면 로그인 기능을 쓰지 않고, 🚪 계정 삭제를 하면 서버 정보가 지워져요.</li>
         <li><b>📍 위치 사용 동의</b> 철회: 아래 📍 위치 정보에서 [위치 사용 동의 철회]를 누르면 돼요.</li>
         <li>동의 기록은 동의했다는 증거라 남겨 두고, 탈퇴하면 함께 지워져요. 이 화면은 이미 있는 기록을 읽기만 해요.</li>
       </ul></div>
+
+    <button type="button" class="row" data-doc="privacy"><span class="ic">🔒</span><span class="t"><b>처리방침 버전</b><small>지금 시행 2026-10-10 판 · 다음 개정 2027-01-04, 2027-01-06 (바뀐 내용은 13항)</small></span><span class="ar">›</span></button>
 
     <button type="button" class="row" data-more="loc" aria-expanded="false"><span class="ic">📍</span><span class="t"><b>위치 정보</b><small>위치를 쓰는 기능 · 이용 기록 · 동의 철회</small></span><span class="ar">›</span></button>
     <div class="more" id="m-loc"><div id="locS"><p>확인하는 중…</p></div>
@@ -355,6 +364,23 @@ function loadAnnex(){
   Q.oninput=function(){ var v=Q.value.trim().toLowerCase(); [].forEach.call(L.querySelectorAll("details"),function(d){ d.style.display=!v||d.getAttribute("data-n").indexOf(v)>=0?"":"none"; }); };
  }).catch(function(){ L.innerHTML='<div class="note">부속서를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</div>'; });
 }
+/* v887 🎛️ 기능별 켜기·끄기 — 화면의 상태는 이 폰에 남은 실제 값만 */
+var MICP="";
+function drawSw(){
+ var L=$("swL"); if(!L) return; var mv=""; try{ mv=localStorage.getItem("cf_mic_ok")||""; }catch(e){}
+ var app=/CoverfoSori/i.test(navigator.userAgent||""), mic=mv!=="off"&&(!!mv||MICP==="granted"), loc=locOn();
+ function row(t,d,on,btn){ return '<div style="align-items:center;gap:10px"><span style="flex:1"><b>'+t+'</b><br><small style="color:var(--mu)">'+d+'</small></span>'+(btn||'<b>'+on+'</b>')+'</div>'; }
+ function b(k,n){ return '<button type="button" class="btn s" '+k+' style="flex:none">'+n+'</button>'; }
+ L.innerHTML=
+  row("🎙 마이크 · 음성",app?"소리 앱의 마이크 권한은 폰 설정에서 켜고 꺼요":mic?"켜짐 — 말로 시킬 때만 쓰고 녹음은 저장하지 않아요":"꺼짐 — 마이크 단추를 처음 누를 때 물어봐요",mic?"켜짐":"꺼짐",!app&&mic?b('data-sw="mic"',"끄기"):"")+
+  row("📍 현재 위치",loc?"켜짐 — 장소 찾기·날씨에만 쓰고 좌표는 저장하지 않아요":"꺼짐 — 장소를 처음 찾을 때 물어봐요","꺼짐",loc?b('data-sw="loc"',"끄기"):"")+
+  row("🧠 기억하기","대화에서 기억할 것을 저장 · 처음에는 꺼져 있어요","",b('data-go="mem"',"관리"))+
+  row("👣 발자취 · 🔗 캘린더·메일 연결","연결한 앱만 써요 · 끄거나 연결을 끊을 수 있어요","",b('data-page="/perm/"',"관리"))+
+  row("💬 AI 대화 기록","이 폰에만 저장해요 (서버에 올리지 않음)","폰에만")+
+  row("🤖 AI 학습에 쓰기","쓰지 않아요 · 켜는 기능이 없어요","안 함")+
+  row("📣 광고 알림","보내지 않아요 · 켜는 기능이 없어요","안 함");
+}
+try{ navigator.permissions.query({name:"microphone"}).then(function(p){ MICP=p.state; drawSw(); }).catch(function(){}); }catch(e){}
 function drawModes(){
   if(!MODES){ $("modes").innerHTML='<div class="note">보호 모드를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</div>'; return; }
   var my=GEO&&GEO.country||"", mm=modeOf(my);
@@ -414,9 +440,9 @@ function loadConsents(){
     var cs=Array.isArray(j.consents)?j.consents:[];
     var ba=j.boardAge===true?"만 18세 이상으로 확인했어요":j.boardAge===false?"18세 미만으로 골라서 글쓰기·반응을 할 수 없어요":"아직 확인하지 않았어요 (게시판에서 닉네임을 정할 때 확인해요)";
     var h=ageLine+'<p>💬 <b>게시판 나이 확인</b>: '+esc(ba)+'</p>';
-    if(!cs.length) h+='<p>서버에 남은 동의 기록이 없어요. (🧠 기억하기를 켜거나, 국외 이전 동의가 필요한 나라에서 로그인하면 기록돼요.)</p>';
+    if(!cs.length) h+='<p>서버에 남은 동의 기록이 없어요. (로그인할 때 누른 필수 동의, 🧠 기억하기, 국외 이전 동의가 여기에 기록돼요.)</p>';
     else h+='<ul>'+cs.map(function(c){
-      var k=c.kind==="memory"?"🧠 기억하기 켜기 (동의)":c.kind==="memory_off"?"🧠 기억하기 끄기 (철회)":c.kind==="xfer"?"🌏 국외 이전 (동의)":c.kind==="location"?"📍 위치 사용 (동의)":c.kind==="location_off"?"📍 위치 사용 (철회)":esc(c.kind);
+      var k=c.kind==="memory"?"🧠 기억하기 켜기 (동의)":c.kind==="memory_off"?"🧠 기억하기 끄기 (철회)":c.kind==="xfer"?"🌏 국외 이전 (동의)":c.kind==="terms"?"📄 이용약관 (동의)":c.kind==="privacy"?"🔒 처리방침 (확인)":c.kind==="basic"?"👤 계정 기본 정보 처리 (동의)":c.kind==="location"?"📍 위치 사용 (동의)":c.kind==="location_off"?"📍 위치 사용 (철회)":esc(c.kind);
       var cc=String(c.country||"").toUpperCase();
       return '<li><b>'+k+'</b> · '+when(c.created_at)+'<br><small>'+(cc?flag(cc)+' '+esc(cname(cc))+' · ':'')+esc(packName(c.pack))+' · 문구 판 '+esc(c.ver||"-")+'</small></li>';
     }).join("")+'</ul>';
@@ -438,7 +464,7 @@ function loadLoc(){
   },function(e){ box.innerHTML=h+'<p>⚠️ '+esc((e&&e.msg)||"기록을 불러오지 못했어요")+'</p>'; });
 }
 function locWithdraw(){
-  try{ localStorage.removeItem("cf_loc_ok"); localStorage.removeItem("cf_loc_map"); for(var i=localStorage.length-1;i>=0;i--){ var k=localStorage.key(i); if(k&&k.indexOf("cf_loc_last_")===0) localStorage.removeItem(k); } }catch(e){}
+  try{ localStorage.removeItem("cf_loc_ok"); localStorage.removeItem("cf_loc_map"); localStorage.removeItem("cf_loc_chat2"); /* v887 */ for(var i=localStorage.length-1;i>=0;i--){ var k=localStorage.key(i); if(k&&k.indexOf("cf_loc_last_")===0) localStorage.removeItem(k); } }catch(e){}
   if(!SES){ toast("이 기기의 위치 사용 동의를 철회했어요."); loadLoc(); return; }
   post("/api/geo-policy",{op:"loc_withdraw"},SES.access_token).then(function(j){ toast(j&&j.deleted?"위치 사용 동의를 철회하고 서버의 위치 이용 기록을 지웠어요.":"이 기기의 동의를 철회했어요. 서버 기록은 잠시 뒤 다시 시도해 주세요."); loadLoc(); },function(){ toast("이 기기의 동의를 철회했어요. 서버 기록은 잠시 뒤 다시 시도해 주세요."); loadLoc(); });
 }
@@ -493,7 +519,10 @@ document.addEventListener("click",function(e){
   var b=e.target.closest("button"); if(!b) return;
   if(b.id==="close"){ try{ if(P&&P.cfPageClose){ P.cfPageClose(); return; } }catch(x){} if(history.length>1) history.back(); else location.href="/"; return; }
   if(b.id==="rights"){ needLogin("가입했던 계정으로 로그인해 주세요."); return; }
-  if(b.id==="locOff"){ locWithdraw(); return; }
+  if(b.id==="locOff"){ locWithdraw(); drawSw(); return; }
+  var sw=b.getAttribute("data-sw");   /* v887 */
+  if(sw==="loc"){ locWithdraw(); drawSw(); return; }
+  if(sw==="mic"){ try{ localStorage.setItem("cf_mic_ok","off"); }catch(x){} drawSw(); toast("마이크를 껐어요. 다음에 마이크 단추를 누르면 다시 물어봐요."); return; }
   var mo=b.getAttribute("data-more");
   if(mo){ var x=$("m-"+mo), on=!x.classList.contains("on"); x.classList.toggle("on",on); b.setAttribute("aria-expanded",on?"true":"false"); if(mo==="chat"&&on) countChats(); if(mo==="consent"&&on) loadConsents(); if(mo==="loc"&&on) loadLoc(); return; }
   var pg=b.getAttribute("data-page");
@@ -514,7 +543,7 @@ Promise.all([
   session()
 ]).then(function(r){
   GEO=r[0]; MODES=r[1]&&Array.isArray(r[1].modes)?r[1].modes:null; SES=r[2];
-  drawGeo(); drawMe(); drawModes(); loadAnnex(); /* v884 */ loadReps(); loadAdminGeo(); /* v840 */
+  drawGeo(); drawMe(); drawModes(); drawSw(); /* v887 */ loadAnnex(); /* v884 */ loadReps(); loadAdminGeo(); /* v840 */
 });
 })();
 </script>

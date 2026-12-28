@@ -65,7 +65,7 @@
 // 다른 파일: functions/_middleware.js (로그인키가 붙은 /api 요청을 막음) · tg.js (텔레그램 미니앱)
 
 import { PICK, OPEN, EUROPE, TODO, NEED, REP, DONE, LAW, regStatus, needsOf, isDone, allCodes, packHint, authOf, repOf, repList, LIMIT } from './geo-registry.js';   // v840
-import { ANNEX, SUMMARY_EN, CHECKED, annexOf } from './geo-annex.js';   // v884 🌏 나라별 부속서 (아시아·중동 21개국)
+import { ANNEX, WATCH, SUMMARY_EN, CHECKED, annexOf } from './geo-annex.js';   // v884 🌏 나라별 부속서 (아시아·중동 21개국)
 
 /* v840 아래 세 목록은 geo-registry.js 에서 계산됨 (v839 까지 손으로 적던 목록과 같은 결과) — 나라를 열고 막는 것은 geo-registry.js 에서
    GEO_PAUSE: 🇪🇺 유럽(EU·EEA·영국·스위스·해외 영토·왕실령) 중 대리인만 남은 곳 · GEO_BLOCK: 준비 중(할 일 남음)·제재 대상 · GEO_OK: 할 일이 없는 나라 */
@@ -91,6 +91,7 @@ export const PACKS = {
   mnla: { minAge: 18, memDefault: false, consentVer: '2026-12-24', law: '몽골 개인정보보호법 · 라오스 전자데이터보호법 · 아르메니아 개인정보보호법', xfer: true },   /* v814 ⑨ · v818 아르메니아 */
   latam: { minAge: 18, memDefault: false, consentVer: '2026-12-24', law: '중남미 각 나라 개인정보보호법 (멕시코 LFPDPPP · 칠레 법 21.719 · 아르헨티나 법 25.326 · 콜롬비아 법 1581 등)', xfer: true },
   asme: { minAge: 18, memDefault: false, consentVer: '2026-12-28', law: '나라마다 다름 — 아래 나라별 부속서', xfer: true },   /* v884 ⑩ */
+  za: { minAge: 18, memDefault: false, consentVer: '2026-12-28', law: 'POPIA (남아프리카공화국)', xfer: true },   /* v887 ⑪ 국외 이전(제72조) 동의 */
   base: { minAge: 18, memDefault: false, consentVer: '2026-12-23', law: '' },
 };
 /* ⑧ 중남미 (브라질·베네수엘라는 GEO_BLOCK) */
@@ -111,6 +112,7 @@ export function geoPack(cc) {
   if (c === 'IN') return 'in';
   if (LATAM_CC.has(c)) return 'latam';
   if (c === 'MN' || c === 'LA' || c === 'AM') return 'mnla';   /* v814 ⑨ 몽골·라오스 · v818 아르메니아(AM) */
+  if (c === 'ZA') return 'za';   /* v887 */
   if (ASME_CC.has(c)) return 'asme';   /* v884 */
   if (packHint(c) && PACKS[packHint(c)] && regStatus(c) === 'ok') return packHint(c);   /* v840 준비를 끝내 새로 연 나라 (예: 태국 → sea) */
   return 'base';
@@ -126,7 +128,7 @@ export function countryOf(request) {
 /* v822 🛡️ 개인정보 보호 센터 — 나라별 보호 모드 (위 목록·묶음을 그대로 보여 주기만 함 · 막힌 나라 이름은 내보내지 않음) */
 const MODES = [
   ['kr', '🇰🇷', '한국'], ['us', '🇺🇸', '미국'], ['jp', '🇯🇵', '일본'], ['sea', '🌏', '싱가포르·말레이시아·필리핀·브루나이'], ['id', '🇮🇩', '인도네시아'],
-  ['in', '🇮🇳', '인도'], ['latam', '🌎', '중남미'], ['mnla', '🏔️', '몽골·라오스·아르메니아'], ['asme', '🏙️', '대만·홍콩·서남아시아·중동 등'], ['base', '🌐', '공통 기본'], ['gdpr', '🇪🇺', '유럽'],
+  ['in', '🇮🇳', '인도'], ['latam', '🌎', '중남미'], ['mnla', '🏔️', '몽골·라오스·아르메니아'], ['asme', '🏙️', '대만·홍콩·서남아시아·중동 등'], ['za', '🇿🇦', '남아프리카공화국'], ['base', '🌐', '공통 기본'], ['gdpr', '🇪🇺', '유럽'],
 ];
 export function geoModes() {
   const out = MODES.map(([pk, icon, name]) => {
@@ -160,7 +162,7 @@ export async function onRequestPost({ request, env }) {
   try { b = await request.json(); } catch { return J({ error: '잘못된 요청입니다' }, 400); }
   const op = String(b.op || '');
   const LOC_OP = op === 'loc_use' || op === 'loc_withdraw' || (op === 'consent' && b.kind === 'location');   /* v838 📍 위치 */
-  if (!LOC_OP && (op !== 'consent' || b.kind !== 'xfer')) return J({ error: '알 수 없는 요청입니다' }, 400);
+  if (!LOC_OP && (op !== 'consent' || (b.kind !== 'xfer' && b.kind !== 'need'))) return J({ error: '알 수 없는 요청입니다' }, 400);
   const url = String((env && env.SUPABASE_URL) || '').replace(/\/+$/, ''), svc = (env && env.SUPABASE_SERVICE_ROLE_KEY) || '';
   const tok = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
   if (!url || !svc) return J({ error: '서버 설정이 아직 없어요' }, 500);
@@ -185,6 +187,14 @@ export async function onRequestPost({ request, env }) {
     try { await fetch(url + '/rest/v1/cf_consent', { method: 'POST', headers: H, body: JSON.stringify({ user_id: uid, kind: 'location_off', pack: pk, country: cc.slice(0, 2), ver: LOC_VER }) }); } catch {}
     return J({ ok: true, deleted });
   }
+  if (op === 'consent' && b.kind === 'need') {   /* v887 로그인 필수 동의 3가지 — 이용약관 · 처리방침 확인 · 계정 기본 정보 (화면 public/cf-consent.js) */
+    let saved = false;
+    try {
+      const r = await fetch(url + '/rest/v1/cf_consent', { method: 'POST', headers: H, body: JSON.stringify(['terms', 'privacy', 'basic'].map((k) => ({ user_id: uid, kind: k, pack: pk, country: cc.slice(0, 2), ver: NEED_VER }))) });
+      saved = r.ok;
+    } catch {}
+    return J({ ok: true, saved, ver: NEED_VER });
+  }
   const kind = op === 'consent' && b.kind === 'location' ? 'location' : 'xfer';
   const ver = kind === 'location' ? LOC_VER : R.consentVer;
   let saved = false;
@@ -195,6 +205,7 @@ export async function onRequestPost({ request, env }) {
   } catch {}
   return J({ ok: true, saved, pack: pk, ver });
 }
+const NEED_VER = '2026-12-28';   /* v887 로그인 필수 동의 문구 판 (public/cf-consent.js VER 과 같게) */
 const LOC_VER = '2026-12-25';   /* v838 📍 위치 사용 동의 문구 판 (위치기반서비스 이용약관 개정일) */
 
 /* v840 📍 지금 계신 나라의 추가 고지 — 처리방침 11항 위 칸이 보여 줌 (나라 코드는 Cloudflare 가 알려 준 것만 쓰고 저장하지 않음) */
@@ -244,7 +255,7 @@ async function geoRegistry(request, env) {
   const rows = allCodes().map((c) => {
     const n = needsOf(c) || [];
     const st = regStatus(c);
-    const why = (LIMIT[c] ? '🚫 커뮤니티 기능 끔 (게시판·라이브·친구방·채팅) · ' : '') + (TODO[c] ? TODO[c][1] : (EUROPE[c] ? 'GDPR 계열 — 해외 회사도 대리인 지정 의무' : (ANNEX[c] && ANNEX[c].watch ? '📅 ' + ANNEX[c].watch : '')));   /* v884 열린 나라의 지켜볼 일 */
+    const why = (LIMIT[c] ? '🚫 커뮤니티 기능 끔 (게시판·라이브·친구방·채팅) · ' : '') + (TODO[c] ? TODO[c][1] : (EUROPE[c] ? 'GDPR 계열 — 해외 회사도 대리인 지정 의무' : (ANNEX[c] && ANNEX[c].watch ? '📅 ' + ANNEX[c].watch : WATCH[c] ? '📅 ' + WATCH[c] : '')));   /* v884 열린 나라의 지켜볼 일 */
     return { cc: c, pick: pick.has(c), status: st, sanction: n.includes('sanction'), pack: st === 'ok' ? geoPack(c) : (packHint(c) || (EUROPE[c] ? 'gdpr' : 'base')), why,
       needs: n.filter((k) => k !== 'sanction').map((k) => ({ key: k, label: NEED[k] || k, done: isDone(c, k) })) };
   });

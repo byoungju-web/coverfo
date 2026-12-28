@@ -257,3 +257,10 @@
     if (origClear) G.clearWatch = function (id) { if (id in map) { var r = map[id]; map[id] = -1; if (r !== -1 && r != null) origClear(r); return; } map[id] = -1; origClear(id); };
   }
 })();
+
+/* v887 📝 동의 화면(로그인 필수 동의 나눔 · 🎙 마이크 첫 설명) 불러오기 — 한 번만 */
+(function () {
+  if (window.cfConsent || document.getElementById("cf-consent-js")) return;
+  var s = document.createElement("script"); s.id = "cf-consent-js"; s.async = true; s.src = "/cf-consent.js?v=887";
+  (document.head || document.documentElement).appendChild(s);
+})();

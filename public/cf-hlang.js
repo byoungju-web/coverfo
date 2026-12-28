@@ -178,7 +178,7 @@
 /* v873 ⚡ 소리 아이콘: 누르자마자 듣기 (연결은 뒤에서) */
 (function () {
   if (window.cfSoriFast || document.getElementById("cf-sori-fast-js")) return;
-  var s = document.createElement("script"); s.id = "cf-sori-fast-js"; s.async = true; s.src = "/cf-sori-fast.js?v=874";
+  var s = document.createElement("script"); s.id = "cf-sori-fast-js"; s.async = true; s.src = "/cf-sori-fast.js?v=887";
   (document.head || document.documentElement).appendChild(s);
 })();
 
@@ -192,6 +192,6 @@
 /* v882 🔒 처리방침 문장 바로잡기 (송금·계좌 뺌 · 소리 비서 회사 표기) */
 (function () {
   if (window.cfDocFix || document.getElementById("cf-doc-fix-js")) return;
-  var s = document.createElement("script"); s.id = "cf-doc-fix-js"; s.async = true; s.src = "/cf-doc-fix.js?v=886";
+  var s = document.createElement("script"); s.id = "cf-doc-fix-js"; s.async = true; s.src = "/cf-doc-fix.js?v=887";
   (document.head || document.documentElement).appendChild(s);
 })();

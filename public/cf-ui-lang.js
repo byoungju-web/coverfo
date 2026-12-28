@@ -304,3 +304,10 @@
   tell(); document.addEventListener("visibilitychange", function () { if (!document.hidden) tell(); }); document.addEventListener("pointerdown", tell, true); document.addEventListener("keydown", function (e) { if (e.key === "Enter") tell(); }, true);
   if (document.body) watch(); else document.addEventListener("DOMContentLoaded", watch);
 })();
+
+/* v887 📝 동의 화면(로그인 필수 동의 나눔 · 🎙 마이크 첫 설명) 불러오기 — 한 번만 */
+(function () {
+  if (window.cfConsent || document.getElementById("cf-consent-js")) return;
+  var s = document.createElement("script"); s.id = "cf-consent-js"; s.async = true; s.src = "/cf-consent.js?v=887";
+  (document.head || document.documentElement).appendChild(s);
+})();

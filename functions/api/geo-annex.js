@@ -93,4 +93,10 @@ export const ANNEX = {
 /* 모든 나라 공통 영어 요약 — 부속서마다 아래에 보임 (원문은 한국어) */
 export const SUMMARY_EN = 'coverfo (operated by Coverfo, Republic of Korea) processes your login e-mail, credit records and the content you ask us to handle, only to provide the service. Data is processed mainly in Korea and the United States, with your consent at login (users in Korea: disclosed in Section 3 of the policy). Providing data is voluntary; without it the related feature cannot be used. We do not sell your data or use it for targeted advertising. You can view, correct, download and delete your data and withdraw consent in the Privacy Center. You must be 18 or older. Contact: Section 9 of the privacy policy.';
 
+/* v887 부속서가 없는 열린 나라의 지켜볼 일 (운영자 화면에만) */
+export const WATCH = {
+  TN: '새 개인정보 보호법안(적용 범위 넓어짐) → 통과되면 외국 회사 적용·신고·국외 이전 허가를 다시 확인',
+  ZM: '등록·국내 저장 규정 있음 — 지금은 외국 회사에 바로 적용되지 않는 것으로 확인 → 법이 바뀌면 다시 확인',
+  ZA: '남아공 안의 장비로 처리하게 되면 보호책임자 등록 확인',
+};
 export function annexOf(cc) { return ANNEX[String(cc || '').toUpperCase()] || null; }

@@ -120,6 +120,7 @@ export const TODO = {
 /* 그 나라 법 이름 (묶음 이름과 다를 때 — 새로 연 나라의 추가 고지에 씀) */
 export const LAW = {
   TH: 'PDPA B.E. 2562 (2019) (태국)',
+  ZA: 'Protection of Personal Information Act (POPIA)',
   BR: 'LGPD · ECA Digital (브라질)',
 };
 
