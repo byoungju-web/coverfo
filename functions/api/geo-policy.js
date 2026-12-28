@@ -40,7 +40,7 @@
 //          · 모로코(국외 이전 전 당국 허가, 형사처벌) · 미얀마(사이버보안법 이용 기록 3년 보관·제출 조항 범위 불분명) → 모두 GEO_BLOCK
 //        ※ v816 레바논(처리 전 경제통상부 신고) · 알제리(처리 전 신고 + 국외 이전 허가, 형사처벌) · 에티오피아(국내 저장 규정·국외 이전 제한)
 //          · 우간다(해외 회사도 등록 의무 — 2025 구글 결정) · 르완다(국내 저장 원칙, 해외 저장·이전은 허가) · 세네갈(처리 전 신고 + 국외 이전 허가)
-//          · 코트디부아르(국외 이전 사전 허가) → 모두 GEO_BLOCK. 이라크(종합 법 없음)·튀니지(해외 회사 적용 안 됨)·잠비아(해외 회사 적용 안 됨)는 공통 기본
+//          · 코트디부아르(국외 이전 사전 허가) → 모두 GEO_BLOCK. 이라크(종합 법 없음)는 공통 기본
 //        ※ v817 세르비아(제44조 현지 대리인) · 북마케도니아(현지 대리인) · 알바니아(법 124/2024 현지 대리인 + 당국 통지) · 자메이카(처리 전 등록·연회비, 현지 장비면 대리인) → GEO_BLOCK
 //          · 트리니다드토바고(법 일부만 시행)·바하마(2003년 법은 현지 장비일 때만, 2025년 새 법 시행되면 다시 확인)·파푸아뉴기니·피지·동티모르(종합 법 없음)는 공통 기본
 //        ※ v817 브루나이(BN)는 sea 묶음 — PDPO 2025(2026-01-01 시행)가 해외 회사에도 적용, 국외 이전은 비슷한 보호 법이 있는 곳만 → 국외 이전 동의 (xfer)
@@ -55,6 +55,8 @@
 //        ※ v883 인도네시아(PSE 등록 의무 · GR 33/2026 국외 이전) · 아랍에미리트(아동 디지털 안전법·소셜미디어 규정의 나이 확인)는 다시 GEO_BLOCK (열림 64 → 62) — 이유는 geo-registry.js TODO
 //   asme ⑩ v884 아시아·중동(대만·홍콩·캄보디아·네팔·파키스탄·몰디브·부탄·카타르·쿠웨이트·이스라엘·이라크·동티모르) — 만 18세 · 국외 이전 동의 (xfer)
 //        → 한국 뺀 아시아·중동 20개국(jp 1 · sea 4 · in 1 · mnla 몽골·라오스 2 · asme 12) 모두 국외 이전 동의를 받음 · 나라별 글은 geo-annex.js
+//   anz  ⑫ v889 호주·뉴질랜드 — 만 18세 · 국외 이전 동의 (뉴질랜드 IPP 12: 이용자의 명시적 동의가 근거 중 하나)
+//        ※ v889 튀니지(처리 전 신고 + 국외 이전 사전 허가)·잠비아(등록·국내 저장)는 준비 중으로 (열림 62 → 60)
 //   base 공통 기본 — 만 18세 · 기억하기 처음 꺼짐
 //
 // POST /api/geo-policy { op:'consent', kind:'xfer' }  (Authorization: Bearer 로그인키) → cf_consent 에 국외 이전 동의 기록 (표가 없으면 그냥 넘어감)
@@ -65,7 +67,8 @@
 // 다른 파일: functions/_middleware.js (로그인키가 붙은 /api 요청을 막음) · tg.js (텔레그램 미니앱)
 
 import { PICK, OPEN, EUROPE, TODO, NEED, REP, DONE, LAW, regStatus, needsOf, isDone, allCodes, packHint, authOf, repOf, repList, LIMIT } from './geo-registry.js';   // v840
-import { ANNEX, WATCH, SUMMARY_EN, CHECKED, annexOf } from './geo-annex.js';   // v884 🌏 나라별 부속서 (아시아·중동 21개국)
+import { COMMON, GROUPS, VENDORS, groupOf } from './geo-config.js';   // v889 🗂️ 나라 설정표
+import { ANNEX, WATCH, ANNEX_SETS, SUMMARY_EN, CHECKED, annexOf } from './geo-annex.js';   // v884 🌏 나라별 부속서 (v889 5묶음 + 아시아·중동)
 
 /* v840 아래 세 목록은 geo-registry.js 에서 계산됨 (v839 까지 손으로 적던 목록과 같은 결과) — 나라를 열고 막는 것은 geo-registry.js 에서
    GEO_PAUSE: 🇪🇺 유럽(EU·EEA·영국·스위스·해외 영토·왕실령) 중 대리인만 남은 곳 · GEO_BLOCK: 준비 중(할 일 남음)·제재 대상 · GEO_OK: 할 일이 없는 나라 */
@@ -80,40 +83,15 @@ export const COMM_MSG = '지금 계신 지역에서는 게시판·라이브·친
 export function geoStatus(cc) {
   return regStatus(cc);   /* v840 geo-registry.js — '' → ok · 대장에 없는 나라 → block · 할 일 남음 → block (유럽 대리인만 남음 → pause) · 다 끝남 → ok */
 }
-export const PACKS = {
-  kr: { minAge: 18, memDefault: false, consentVer: '2026-12-23', law: '개인정보 보호법' },
-  gdpr: { minAge: 18, memDefault: false, consentVer: '2026-12-23', law: 'GDPR · UK GDPR · 스위스 FADP' },
-  us: { minAge: 18, memDefault: false, consentVer: '2026-12-23', law: 'COPPA · 주별 개인정보법(CCPA/CPRA 등)' },
-  jp: { minAge: 18, memDefault: false, consentVer: '2026-12-24', law: '個人情報保護法 (APPI)', xfer: true },
-  sea: { minAge: 18, memDefault: false, consentVer: '2026-12-24', law: 'PDPA (싱가포르·말레이시아) · Data Privacy Act (필리핀) · PDPO 2025 (브루나이)', xfer: true },
-  id: { minAge: 18, memDefault: false, consentVer: '2026-12-24', law: 'UU PDP (인도네시아)', xfer: true },
-  in: { minAge: 18, memDefault: false, consentVer: '2026-12-24', law: 'DPDP Act 2023 · DPDP Rules 2025 (인도)', xfer: true },
-  mnla: { minAge: 18, memDefault: false, consentVer: '2026-12-24', law: '몽골 개인정보보호법 · 라오스 전자데이터보호법 · 아르메니아 개인정보보호법', xfer: true },   /* v814 ⑨ · v818 아르메니아 */
-  latam: { minAge: 18, memDefault: false, consentVer: '2026-12-24', law: '중남미 각 나라 개인정보보호법 (멕시코 LFPDPPP · 칠레 법 21.719 · 아르헨티나 법 25.326 · 콜롬비아 법 1581 등)', xfer: true },
-  asme: { minAge: 18, memDefault: false, consentVer: '2026-12-28', law: '나라마다 다름 — 아래 나라별 부속서', xfer: true },   /* v884 ⑩ */
-  za: { minAge: 18, memDefault: false, consentVer: '2026-12-28', law: 'POPIA (남아프리카공화국)', xfer: true },   /* v887 ⑪ 국외 이전(제72조) 동의 */
-  base: { minAge: 18, memDefault: false, consentVer: '2026-12-23', law: '' },
-};
-/* ⑧ 중남미 (브라질·베네수엘라는 GEO_BLOCK) */
-const LATAM_CC = new Set(['MX', 'GT', 'BZ', 'SV', 'HN', 'NI', 'CR', 'PA', 'CO', 'EC', 'PE', 'BO', 'CL', 'AR', 'UY', 'PY', 'DO', 'GY', 'SR']);
-/* v884 ⑩ 아시아·중동 */
-const ASME_CC = new Set(['TW', 'HK', 'KH', 'NP', 'PK', 'MV', 'BT', 'QA', 'KW', 'IL', 'IQ', 'TL']);
+/* 묶음 규칙은 geo-config.js GROUPS (v889 에 옮김) */
+export const PACKS = GROUPS;
 /* 국외 이전 동의 때 알리는 받는 나라 (개인정보처리방침 3항·12항과 같은 내용) */
 export const XFER_TO = ['대한민국', '미국'];
 const GDPR_CC = new Set(Object.keys(EUROPE));   /* v840 유럽 전체(대리인 지정으로 열려도) = ② GDPR 계열 */
 export function geoPack(cc) {
   const c = String(cc || '').toUpperCase();
-  if (c === 'KR') return 'kr';
   if (GDPR_CC.has(c)) return 'gdpr';
-  if (c === 'US' || c === 'PR' || c === 'GU' || c === 'VI' || c === 'AS' || c === 'MP') return 'us';   /* 미국 + 미국령 */
-  if (c === 'JP') return 'jp';
-  if (c === 'SG' || c === 'MY' || c === 'PH' || c === 'BN') return 'sea';   /* v817 브루나이(BN) 추가 */
-  if (c === 'ID') return 'id';
-  if (c === 'IN') return 'in';
-  if (LATAM_CC.has(c)) return 'latam';
-  if (c === 'MN' || c === 'LA' || c === 'AM') return 'mnla';   /* v814 ⑨ 몽골·라오스 · v818 아르메니아(AM) */
-  if (c === 'ZA') return 'za';   /* v887 */
-  if (ASME_CC.has(c)) return 'asme';   /* v884 */
+  const g = groupOf(c); if (g) return g;
   if (packHint(c) && PACKS[packHint(c)] && regStatus(c) === 'ok') return packHint(c);   /* v840 준비를 끝내 새로 연 나라 (예: 태국 → sea) */
   return 'base';
 }
@@ -126,10 +104,7 @@ export function countryOf(request) {
 }
 
 /* v822 🛡️ 개인정보 보호 센터 — 나라별 보호 모드 (위 목록·묶음을 그대로 보여 주기만 함 · 막힌 나라 이름은 내보내지 않음) */
-const MODES = [
-  ['kr', '🇰🇷', '한국'], ['us', '🇺🇸', '미국'], ['jp', '🇯🇵', '일본'], ['sea', '🌏', '싱가포르·말레이시아·필리핀·브루나이'], ['id', '🇮🇩', '인도네시아'],
-  ['in', '🇮🇳', '인도'], ['latam', '🌎', '중남미'], ['mnla', '🏔️', '몽골·라오스·아르메니아'], ['asme', '🏙️', '대만·홍콩·서남아시아·중동 등'], ['za', '🇿🇦', '남아프리카공화국'], ['base', '🌐', '공통 기본'], ['gdpr', '🇪🇺', '유럽'],
-];
+const MODES = Object.keys(GROUPS).map((k) => [k, GROUPS[k].icon, GROUPS[k].name]);
 export function geoModes() {
   const out = MODES.map(([pk, icon, name]) => {
     const R = PACKS[pk] || PACKS.base;
@@ -146,6 +121,7 @@ export async function onRequestGet({ request, env }) {
   let qs = null; try { qs = new URL(request.url).searchParams; } catch {}
   if (qs && qs.get('notice') === '1') return geoNotice(request);   /* v840 */
   if (qs && qs.get('registry') === '1') return geoRegistry(request, env);   /* v840 */
+  if (qs && qs.get('table') === '1') return geoTable(request);   /* v889 */
   if (qs && qs.get('annex') === '1') return geoAnnexAll(request);   /* v884 */
   try { if (new URL(request.url).searchParams.get('modes') === '1') return new Response(JSON.stringify({ ok: true, modes: geoModes() }), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } }); } catch {}   /* v822 */
   const cc = countryOf(request), st = geoStatus(cc), pk = geoPack(cc), R = PACKS[pk] || PACKS.base;
@@ -236,9 +212,26 @@ function geoAnnexAll(request) {
   const my = countryOf(request).slice(0, 2);
   const list = Object.keys(ANNEX).filter((c) => regStatus(c) === 'ok').map((c) => {
     const x = ANNEX[c], a = authOf(c), R = geoRule(c);
-    return { cc: c, law: x.law, items: x.items, xfer: !!R.xfer, minAge: R.minAge, authority: a ? { name: a[0], url: a[1] } : { name: x.none || '', url: '' }, more: x.more || null };
+    return { cc: c, set: x.set || 'asia', law: x.law, items: x.items, xfer: !!R.xfer, minAge: R.minAge, authority: a ? { name: a[0], url: a[1] } : { name: x.none || '', url: '' }, more: x.more || null };
   });
-  return new Response(JSON.stringify({ ok: true, country: my, checked: CHECKED, en: SUMMARY_EN, list }), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
+  return new Response(JSON.stringify({ ok: true, country: my, checked: CHECKED, en: SUMMARY_EN, sets: ANNEX_SETS, list }), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
+}
+
+/* v889 🧭 한눈에 보기 — 공통 규칙 · 지금 계신 나라 · 부속서 묶음별 표 (로그인 없이 · 저장 안 함 · 막힌 나라 이름은 내보내지 않음) */
+export function countrySetting(cc) {
+  const c = String(cc || '').toUpperCase(), R = geoRule(c), st = geoStatus(c), x = annexOf(c), ok = st === 'ok';
+  return { country: c.slice(0, 2), status: st, controller: COMMON.controller, addendum: ok && x ? (x.set || 'asia') : '', law: ok ? ((x && x.law) || LAW[c] || R.law || '') : '', minAge: R.minAge, xfer: ok && !!R.xfer,
+    community: ok && !(LIMIT[c] || []).includes('community'), memDefault: !!R.memDefault,
+    voiceStorage: COMMON.voiceStorage, aiTraining: COMMON.aiTraining, saleShare: COMMON.saleShare, ads: COMMON.ads, locationAsk: COMMON.locationAsk, replyDays: COMMON.replyDays };
+}
+function geoTable(request) {
+  const open = [...GEO_OK], by = {};
+  open.forEach((c) => { const s = countrySetting(c), k = s.addendum || 'base'; (by[k] = by[k] || []).push([c, s]); });
+  const rows = ANNEX_SETS.concat([['base', '🌐', '그 밖의 열린 나라']]).filter((s) => by[s[0]]).map(([k, icon, name]) => {
+    const L = by[k];
+    return { set: k, icon, name, countries: L.map((x) => x[0]), minAge: Math.max(...L.map((x) => x[1].minAge)), xfer: L.filter((x) => x[1].xfer).length, off: L.filter((x) => !x[1].community).map((x) => x[0]) };
+  });
+  return new Response(JSON.stringify({ ok: true, me: countrySetting(countryOf(request)), open: open.length, to: XFER_TO, rows }), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
 
 /* v840 🌍 운영자 — 나라별 준비 현황 (막힌 나라 이름과 이유가 들어 있어 운영자만) */
@@ -261,6 +254,6 @@ async function geoRegistry(request, env) {
   });
   const sum = { total: 0, ok: 0, pause: 0, block: 0, sanction: 0, off: 0 };   /* v846 숫자는 설정 목록 나라만 · off 는 목록 밖 */
   rows.forEach((x) => { if (!x.pick) { sum.off++; return; } sum.total++; if (x.sanction) sum.sanction++; else sum[x.status]++; });
-  return J({ ok: true, sum, rows, reps: repList(), need: NEED,
+  return J({ ok: true, sum, rows, reps: repList(), need: NEED, vendors: VENDORS,
     openSteps: ['할 일을 끝낸다 (대리인 계약·등록·허가 등)', 'geo-registry.js 의 REP 또는 DONE 에 적는다', '처리방침 11항 나라 목록과 13항 변경 이력을 고친다 (10항: 시행 7일 전 알림)', '한 커밋으로 올린다 → 이 표에서 그 나라가 ✅ 열림으로 바뀐 것 확인'] });
 }

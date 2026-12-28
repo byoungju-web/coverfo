@@ -1,4 +1,4 @@
-// functions/api/geo-annex.js — coverfo 🌏 나라별 부속서 (v884 · 아시아·중동 21개국)
+// functions/api/geo-annex.js — coverfo 🌏 나라별 부속서 (v884 아시아·중동 21개국 · v889 한국·미국·일본·스페인어권·호주뉴질랜드 5묶음)
 // © 2026 coverfo All Rights Reserved
 //
 // 처리방침(공통)에 더해 나라마다 알려야 할 것을 한 곳에 적는다. 쓰는 곳:
@@ -15,13 +15,21 @@ const NOAD = ['광고·판매', '맞춤 광고에 쓰거나 다른 회사에 팔
 const NOCOMM = ['쓸 수 없는 기능', '이 나라에 있는 동안에는 게시판·라이브·친구방·채팅처럼 이용자끼리 글을 주고받는 기능을 쓸 수 없어요. 다른 기능은 그대로 쓸 수 있고, 예전에 쓴 글은 내 데이터 다운로드와 계정 삭제로 받거나 지울 수 있어요'];   /* v885 geo-registry.js LIMIT 와 같게 */
 const NOLAW = (t) => ['법의 상태', t];
 
+/* v889 부속서 묶음 — 화면에 이 순서로 */
+export const ANNEX_SETS = [['kr', '🇰🇷', '한국'], ['us', '🇺🇸', '미국'], ['jp', '🇯🇵', '일본'], ['es', '🌎', '스페인어권'], ['anz', '🦘', '호주·뉴질랜드'], ['asia', '🌏', '아시아·중동']];
+const SAME = ['권리', '알 권리, 열람, 정정, 삭제, 동의 철회, 내려받기를 🛡️ 개인정보 보호 센터에서 바로 할 수 있어요'];
+const ESR = ['권리 (ARCO)', '열람(acceso), 정정(rectificación), 삭제(cancelación·supresión), 반대(oposición)를 🛡️ 개인정보 보호 센터에서 바로 할 수 있어요'];
+const NOAUTO = ['자동화된 결정', '인공지능만으로 이용자의 권리에 큰 영향을 주는 결정을 하지 않아요'];
+const ESM = ['es', 'Español', 'coverfo (operado por Coverfo, República de Corea) trata su correo de acceso, el registro de créditos y el contenido que usted nos pide procesar, únicamente para prestar el servicio. Los datos se tratan en Corea y Estados Unidos con su consentimiento al iniciar sesión. No vendemos sus datos ni los usamos para publicidad personalizada. Puede descargar o eliminar sus datos en el Centro de Privacidad.'];
+const es = (law, auth, x) => ({ set: 'es', law, none: auth, items: [XFER, ESR, NOAD].concat((x && x.items) || []), more: ESM, watch: (x && x.watch) || '' });
+
 export const ANNEX = {
-  KR: { law: '개인정보 보호법 · 위치정보법 · 통신비밀보호법',
+  KR: { set: 'kr', law: '개인정보 보호법 · 위치정보법 · 통신비밀보호법',
     items: [['국외 이전', '개인정보 보호법 제28조의8에 따라 처리방침 3항에 공개하는 방법으로 알려요'],
       ['유출 알림', '유출됐거나 유출됐을 가능성을 알면 72시간 안에 알려요. 위조·변조·훼손도 알림 대상이며, 손해배상 청구·분쟁조정 신청 방법도 함께 안내해요'],
       ['위치정보', '위치기반서비스 이용약관에 따라 따로 동의를 받고, 보호 센터에서 철회할 수 있어요']],
     watch: '' },
-  JP: { law: '個人情報保護法 (APPI)',
+  JP: { set: 'jp', law: '個人情報保護法 (APPI)',
     items: [XFER, ['동의 근거', 'APPI 제28조에 따라 받는 나라 이름·그 나라의 제도·받는 곳의 보호조치를 12항에 알려요'], NOAD],
     watch: 'APPI 개정법 2026-07-17 공포 → 2년 안 시행 (과징금·16세 미만 규정): 시행일이 정해지면 다시 확인' },
   TW: { law: '個人資料保護法 (PDPA)',
@@ -89,14 +97,45 @@ export const ANNEX = {
     none: '전담 감독기관이 아직 없음',
     items: [NOLAW('개인정보 보호법은 아직 없고 헌법이 열람·정정과 수집 목적을 알 권리를 보장해요'), XFER, NOAD],
     watch: '사이버 법 묶음에 개인정보 보호법 포함 추진 → 통과되면 확인' },
+  /* ── v889 미국 ── */
+  US: { set: 'us', law: 'COPPA · 주별 개인정보법 (캘리포니아 CCPA/CPRA 등)',
+    items: [['판매·공유', '개인정보를 팔거나 맞춤 광고용으로 공유하지 않아요. 브라우저의 GPC(판매·공유 거부) 신호도 존중해요'],
+      ['주별 권리', '어느 주에 있든 알 권리, 열람, 정정, 삭제, 내려받기를 똑같이 할 수 있어요. 권리를 썼다고 가격이나 기능에서 불이익을 주지 않아요'],
+      ['민감한 정보', '위치는 장소 찾기처럼 요청한 기능에만 쓰고 저장하지 않아요. 건강·종교 같은 민감한 정보를 따로 모으지 않아요'],
+      ['어린이', '만 18세 이상만 가입할 수 있어요 (COPPA의 13세보다 엄격해요)'],
+      ['국외 이전', '정보가 대한민국과 미국 등에서 처리돼요 (3항)']],
+    watch: '주법은 대부분 이용자 10만 명(캘리포니아는 매출 약 2,662만 달러도)부터 적용 · 텍사스·네브래스카는 인원 기준 없음 → 이용자가 늘면 다시 확인' },
+  /* ── v889 호주·뉴질랜드 ── */
+  AU: { set: 'anz', law: 'Privacy Act 1988 (Australian Privacy Principles)',
+    items: [XFER, SAME, ['자동화된 결정 (APP 1.7)', '인공지능만으로 이용자의 권리에 큰 영향을 주는 결정을 하지 않아요'], NOAD],
+    watch: '연 매출 300만 호주달러 이하 회사는 대체로 적용 제외(예외 있음) → 커지면 다시 확인' },
+  NZ: { set: 'anz', law: 'Privacy Act 2020 (Information Privacy Principles)',
+    items: [XFER, SAME, ['다른 곳에서 받은 정보 (IPP 3A)', 'Google 로그인을 쓰면 Google에서 이메일과 이름을 받아요. 이용자가 직접 연결한 앱이 아니면 다른 곳에서 정보를 모으지 않아요'], ['유출 신고', '심각한 피해가 생길 수 있는 유출이면 감독기관과 이용자에게 되도록 빨리 알려요'], NOAD],
+    watch: '' },
+  /* ── v889 스페인어권 (2026-12-28 확인 · 스페인은 유럽이라 준비 중) ── */
+  MX: es('Ley Federal de Protección de Datos Personales en Posesión de los Particulares (2025-03-21 시행)', 'Secretaría Anticorrupción y Buen Gobierno (반부패·선정부)', { items: [NOAUTO] }),
+  CO: es('Ley 1581 de 2012', 'Superintendencia de Industria y Comercio (SIC)', { watch: '데이터베이스 등록(RNBD) 대상 여부 확인' }),
+  AR: es('Ley 25.326', 'Agencia de Acceso a la Información Pública (AAIP)', { watch: '법 개정 논의 중' }),
+  CL: es('Ley 19.628 (새 법 Ley 21.719 는 2027-10-15 시행)', '새 법이 시행되면 Agencia de Protección de Datos Personales', { watch: '2027-10-15 Ley 21.719 시행(Ley 21.855 로 미뤄짐), 해외 회사에도 적용 → 시행 전에 다시 확인' }),
+  PE: es('Ley 29733 · DS 016-2024-JUS', 'Autoridad Nacional de Protección de Datos Personales (ANPD)', { watch: '해외 회사의 대리인·등록 의무 확인' }),
+  UY: es('Ley 18.331', 'Unidad Reguladora y de Control de Datos Personales (URCDP)', { watch: '처리 시작 뒤 90일 안 통지 의무가 해외 회사에도 적용되는지 확인' }),
+  EC: es('Ley Orgánica de Protección de Datos Personales (LOPDP, 2021)', 'Superintendencia de Protección de Datos Personales (SPDP)', { watch: '국가 등록부 등록 의무가 해외 회사에도 적용되는지 확인' }),
+  CR: es('Ley 8968', 'Agencia de Protección de Datos de los Habitantes (PRODHAB)', { watch: '데이터베이스 등록 대상 여부 확인' }),
+  PA: es('Ley 81 de 2019', 'Autoridad Nacional de Transparencia y Acceso a la Información (ANTAI)'),
+  SV: es('Ley para la Protección de Datos Personales (2024)', 'Agencia de Ciberseguridad del Estado (ACE)'),
+  PY: es('Ley 7593/2025 (2027년 11월 시행 예정)', '새 법이 시행되면 Agencia Nacional de Protección de Datos Personales', { items: [NOLAW('새 법이 공포됐고 시행을 기다리는 중이에요. 그 전에도 이 처리방침을 똑같이 지켜요')], watch: '2027-11 Ley 7593 시행 → 시행 전에 다시 확인' }),
+  DO: es('Ley 172-13', '감독기관 정보를 확인하는 중'),
+  NI: es('Ley 787 de Protección de Datos Personales', '감독기관 정보를 확인하는 중'),
+  GT: es('일반 개인정보 보호법 없음', '전담 감독기관이 없음', { items: [NOLAW('일반 개인정보 보호법은 아직 없어요. 그래도 이 처리방침을 똑같이 지켜요')] }),
+  HN: es('일반 개인정보 보호법 없음', '전담 감독기관이 없음', { items: [NOLAW('일반 개인정보 보호법은 아직 없어요. 그래도 이 처리방침을 똑같이 지켜요')] }),
+  BO: es('볼리비아 헌법의 사생활 보호 조항', '감독기관 정보를 확인하는 중', { items: [NOLAW('확인한 자료에서 일반 개인정보 보호법을 찾지 못했어요. 그래도 이 처리방침을 똑같이 지켜요')] }),
 };
 /* 모든 나라 공통 영어 요약 — 부속서마다 아래에 보임 (원문은 한국어) */
 export const SUMMARY_EN = 'coverfo (operated by Coverfo, Republic of Korea) processes your login e-mail, credit records and the content you ask us to handle, only to provide the service. Data is processed mainly in Korea and the United States, with your consent at login (users in Korea: disclosed in Section 3 of the policy). Providing data is voluntary; without it the related feature cannot be used. We do not sell your data or use it for targeted advertising. You can view, correct, download and delete your data and withdraw consent in the Privacy Center. You must be 18 or older. Contact: Section 9 of the privacy policy.';
 
 /* v887 부속서가 없는 열린 나라의 지켜볼 일 (운영자 화면에만) */
 export const WATCH = {
-  TN: '새 개인정보 보호법안(적용 범위 넓어짐) → 통과되면 외국 회사 적용·신고·국외 이전 허가를 다시 확인',
-  ZM: '등록·국내 저장 규정 있음 — 지금은 외국 회사에 바로 적용되지 않는 것으로 확인 → 법이 바뀌면 다시 확인',
   ZA: '남아공 안의 장비로 처리하게 되면 보호책임자 등록 확인',
 };
-export function annexOf(cc) { return ANNEX[String(cc || '').toUpperCase()] || null; }
+const US_T = ['PR', 'GU', 'VI', 'AS', 'MP'];   /* 미국령은 미국 부속서 */
+export function annexOf(cc) { const c = String(cc || '').toUpperCase(); return ANNEX[US_T.includes(c) ? 'US' : c] || null; }

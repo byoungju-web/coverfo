@@ -11,7 +11,10 @@
 //   2) 처리방침 11항 나라 목록·13항 변경 이력을 고치고 (10항: 시행 7일 전 알림) 같은 커밋으로 올린다
 //   → 그 나라의 남은 할 일이 없으면 자동으로 열림 · 보호 센터 '🌍 나라별 준비 현황'(운영자만)에서 확인
 // ▶ 대리인이 아닌 일(등록·허가·영향평가 등)을 끝냈으면 DONE 에 그 나라와 일을 적는다: DONE.TR = { rep: {...}, register: 'VERBIS 등록 2027-01-10' }
-// ▶ 새로 확인해서 열 나라는 OPEN 에 더하고 묶음(PACK)을 정한다 · 막을 나라는 TODO 에 이유와 함께 더한다
+// ▶ v889 여는 나라(OPEN)·막는 나라(TODO)·끄는 기능(LIMIT)·묶음(GROUPS)은 geo-config.js 한 파일로 옮김 · 여기에는 할 일 이름·대리인·끝낸 일·감독기관과 상태 계산만
+
+import { OPEN, TODO, LIMIT } from './geo-config.js';   // v889 나라 설정표
+export { OPEN, TODO, LIMIT };
 
 /* 해야 할 일 종류 (보호 센터·운영자 화면에 이 이름으로 보임) */
 export const NEED = {
@@ -37,15 +40,6 @@ export const REP = {
 /* 대리인 말고 끝낸 일 — DONE.나라코드 = { 일: '무엇을 언제' } (rep 는 { name, addr, email, since }) */
 export const DONE = {};
 
-/* ✅ 확인해서 연 나라 (할 일 없음) — 묶음은 geo-policy.js geoPack 이 정함 */
-export const OPEN = [
-  'KR',
-  'US', 'PR', 'GU', 'VI', 'AS', 'MP',
-  'JP', 'SG', 'MY', 'PH', 'BN', 'IN', 'MN', 'LA', 'AM',
-  'MX', 'GT', 'BZ', 'SV', 'HN', 'NI', 'CR', 'PA', 'CO', 'EC', 'PE', 'BO', 'CL', 'AR', 'UY', 'PY', 'DO', 'GY', 'SR',
-  'CA', 'TW', 'HK', 'KH', 'NP', 'PK', 'MV', 'BT', 'QA', 'KW', 'IL', 'IQ',
-  'AU', 'NZ', 'PG', 'FJ', 'TL', 'PW', 'TT', 'BS', 'DM', 'UA', 'ZA', 'TN', 'ZM', 'SC', 'NA',
-];
 /* 🇪🇺 유럽 — 대리인만 남은 곳 ('유럽 대기': 그곳에 있는 동안 로그인 기능 멈춤 · 다른 곳에선 그대로) */
 /* 순서: EU 27 · EEA 3 · 영국 · 스위스 · EU 해외 영토 · 영국 왕실령·지브롤터 (v839 까지의 목록 순서 그대로) */
 export const EUROPE = {};
@@ -57,65 +51,8 @@ EUROPE.CH = ['rep_ch'];
 ['GI', 'IM', 'JE', 'GG'].forEach((c) => { EUROPE[c] = ['rep_local']; });
 const EUROPE_NEEDS = new Set(['rep_eu', 'rep_uk', 'rep_ch', 'rep_local']);
 
-/* 🚫 v885 열려 있지만 일부 기능을 끈 나라 — 외국 소셜미디어의 등록·현지 담당자 규정이 있거나 기준이 분명하지 않은 곳
-   community = 게시판·여행 커뮤니티·라이브·세계 배틀·친구방·포도야 친구·채팅·통역톡 방 (막는 곳: functions/_middleware.js)
-   ▶ 다시 켜려면 여기서 그 나라를 빼고 geo-annex.js 의 '쓸 수 없는 기능' 줄과 처리방침 11항·13항(public/cf-doc-fix.js)을 고친다 */
-export const LIMIT = {
-  PK: ['community'], NP: ['community'], LA: ['community'], IQ: ['community'],
-};
+/* v885 끈 기능 (목록은 geo-config.js LIMIT) */
 export function isOff(cc, feat) { const l = LIMIT[String(cc || '').toUpperCase()]; return !!(l && l.includes(feat)); }
-
-/* ⏳ 준비 중 — [할 일, 이유(v807~v819 에 확인한 내용), 열 때 쓸 묶음(없으면 공통 기본)] */
-export const TODO = {
-  ID: [['register', 'review'], 'v883 다시 준비 중: 외국 서비스도 전자시스템(PSE) 등록 의무(장관령 5/2020) + 시행규정 GR 33/2026(2026-07-16): 이용자 동의만으로 하는 국외 이전은 좁은 예외', 'id'],
-  AE: [['age', 'review'], 'v883 다시 준비 중: 아동 디지털 안전법(2027-01-01까지 준수) + 소셜미디어 규정(2027-06-30까지): 해외 서비스에도 적용, 나이 자기 신고는 인정 안 됨'],
-  VN: [['dpia'], '국외 이전 영향평가 제출 전'],
-  CN: [['review'], '중국 개인정보보호법(PIPL) 확인 전'],
-  TH: [['review', 'rep'], '현지 대리인 규정 확인 전 (PDPA 제5조: 해외 회사에도 적용)', 'sea'],
-  BR: [['age', 'rep'], 'ECA Digital(2026-03-17 시행): 믿을 수 있는 나이 확인 + 브라질 법률 대리인', 'latam'],
-  TR: [['rep', 'register'], 'KVKK: 튀르키예 현지 대리인 + VERBIS 등록'],
-  SA: [['rep', 'register'], 'PDPL: 대리인 지정 + SDAIA 관리자 등록'],
-  EG: [['rep', 'register', 'permit'], '시행령(2025-11): 현지 대리인 + 면허, 국외 이전도 면허·허가'],
-  BH: [['review'], '현지 대리인 요구 자료가 있고 국외 이전은 승인 나라만'],
-  OM: [['review'], '정보보호책임자 의무가 해외 회사에도 적용되는지 확인 전 (2026-02-05 완전 시행)'],
-  NG: [['review'], "'주요 관리자' 등록 기준 확인 전"],
-  KE: [['review'], '등록 면제 여부 확인 전'],
-  KZ: [['local'], '개인정보를 카자흐스탄 안에 저장하라는 규정 (해외 회사 적용 여부 불분명)'],
-  LK: [['review'], '2027-01-01 시행, 국외 이전 기준 확인 전'],
-  'CA-QC': [['dpia'], 'Law 25: 퀘벡 밖으로 넘기기 전 개인정보 영향평가'],
-  JO: [['permit'], '국외 이전은 같은 수준 보호 나라·예외로만 (표준계약 인정 안 됨)'],
-  GH: [['register'], '처리 전 당국 등록 (외국 회사 포함)'],
-  TZ: [['register'], '수집 전 등록 · 정보보호책임자 · 분기 보고'],
-  BD: [['review'], '2025-11 시행, 국외 이전 세부 조건 확인 전'],
-  UZ: [['review'], '국외 이전 인정 나라 49곳에 대한민국·미국이 있는지 확인 전'],
-  MA: [['permit'], '국외 이전 전 당국 허가 (형사처벌)'],
-  MM: [['review'], '사이버보안법 이용 기록 3년 보관·제출 조항 범위 불분명'],
-  LB: [['register'], '처리 전 경제통상부 신고'],
-  DZ: [['register', 'permit'], '처리 전 신고 + 국외 이전 허가 (형사처벌)'],
-  ET: [['local', 'permit'], '국내 저장 규정 · 국외 이전 제한'],
-  UG: [['register'], '해외 회사도 등록 의무'],
-  RW: [['local', 'permit'], '국내 저장 원칙, 해외 저장·이전은 허가'],
-  SN: [['register', 'permit'], '처리 전 신고 + 국외 이전 허가'],
-  CI: [['permit'], '국외 이전 사전 허가'],
-  RS: [['rep'], '제44조 현지 대리인'],
-  MK: [['rep'], '현지 대리인'],
-  AL: [['rep', 'register'], '법 124/2024: 현지 대리인 + 당국 통지'],
-  JM: [['register'], '처리 전 등록·연회비 (현지 장비를 쓰면 대리인)'],
-  ME: [['rep'], '새 법(2027-03-19 적용) 현지 대리인 — 미리 막음'],
-  BA: [['rep'], '2025-10 시행, 현지 대리인'],
-  MD: [['review'], '법 195/2024(2026-08-23 시행), GDPR 전체 반영'],
-  GE: [['rep', 'register'], '처리 전 특별 대리인 지정·등록'],
-  AZ: [['register'], '처리 전 정보시스템 정부 등록'],
-  BB: [['permit'], 'GDPR형, 국외 이전은 적정 보호 나라만'],
-  MU: [['register'], '모든 관리자 등록 의무 (형사처벌)'],
-  BW: [['local'], '2025-01 시행, 해외 회사 적용, 국외 이전 때 국내 사본 보관'],
-  MO: [['register', 'permit'], '처리 시작 8일 안 신고 · 국외 이전 사전 허가'],
-  KG: [['register'], '자료 보유자 등록 의무 (외국 회사 절차 불명확)'],
-  MC: [['rep'], '법 1.565 제25조 대리인 (모나코 또는 EU)'],
-  VE: [['sanction'], '제재 대상'],
-  KP: [['sanction'], '제재 대상'], IR: [['sanction'], '제재 대상'], SY: [['sanction'], '제재 대상'], CU: [['sanction'], '제재 대상'],
-  RU: [['sanction'], '제재 대상'], BY: [['sanction'], '제재 대상'],
-};
 
 /* 그 나라 법 이름 (묶음 이름과 다를 때 — 새로 연 나라의 추가 고지에 씀) */
 export const LAW = {

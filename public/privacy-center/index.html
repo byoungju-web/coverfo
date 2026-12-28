@@ -12,6 +12,7 @@
        🌍 나라별 보호 모드 : /api/geo-policy?modes=1 — 서버 코드(geo-policy.js)에 정해진 그대로 보여 주기만 함 (이 화면에서 바꾸지 않음)
        개인정보 관리      : 🧠 기억(기억 센터) · 💬 대화 기록(이 폰 개수) · 🌐 외부 AI 전송(처리방침 3항 요약) · 🔗 연결된 서비스
                            · 📥 내 데이터 다운로드(/api/my-data) · 🚪 계정 삭제(기존 계정 탈퇴 창)
+       v889              : 🧭 한눈에 보기(다섯 층 · 지금 나라 설정 · 묶음 비교표) · 부속서 묶음 · 운영자 🤝 맡기는 회사 계약 확인
        v888              : 🎛️ 마이크·위치를 이 화면에서 바로 켜고 끄는 스위치로 (cf-loc.js 의 동의 창을 그대로 씀)
        v887              : 🎛️ 기능별 켜기·끄기 칸 · 로그인 필수 동의 기록 · 처리방침 버전 줄 (public/cf-consent.js)
        v886              : 맡기는 회사 표 — 데이터베이스 위치(서울)와 빠져 있던 네 곳
@@ -48,6 +49,20 @@ button,input{font:inherit;color:inherit}
 .btn{border:0;border-radius:12px;background:var(--ink);color:#fff;font-weight:800;font-size:13.5px;padding:10px 13px;cursor:pointer}
 .btn.s{background:#F3EEFF;color:var(--ink)}.btn.r{background:#FFF0EE;color:var(--warn)}
 .btn:disabled{opacity:.55}
+/* v889 🧭 한눈에 보기 */
+.lay{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px}
+.lay li{display:flex;gap:10px;align-items:center;padding:9px 12px;border-radius:12px;background:#F7F4FF;font-size:13.5px;line-height:1.45}
+.lay .n{flex:none;width:24px;height:24px;border-radius:50%;background:var(--pu);color:#fff;font-weight:800;font-size:12.5px;display:flex;align-items:center;justify-content:center}
+.lay b{display:block}.lay small{color:var(--mu);font-size:12.5px}
+.nowh{display:flex;align-items:center;gap:8px;margin:4px 0 6px;font-weight:800;font-size:15px}
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 14px}
+.chips div{border:1px solid var(--ln);border-radius:12px;padding:8px 10px;background:#fff;font-size:12.5px;color:var(--mu)}
+.chips b{display:block;font-size:14px;color:var(--ink)}.chips .g{color:var(--ok)}.chips .w{color:var(--warn)}
+.cmp{width:100%;border-collapse:collapse;font-size:12.5px;line-height:1.4}
+.cmp th,.cmp td{padding:9px 4px;border-top:1px solid var(--ln);text-align:center}.cmp th{color:var(--mu);font-weight:700;border-top:0}
+.cmp td:nth-child(2){white-space:nowrap}.cmp th:first-child,.cmp td:first-child{text-align:left}.cmp td:first-child{font-weight:800}.cmp small{display:block;color:var(--mu);font-weight:600}
+.cmp tr.me td{background:#F3EEFF}.cmp tr.wait td{color:var(--mu)}
+.fold>summary{cursor:pointer;font-weight:800;padding:4px 0;font-size:15px}
 /* v888 켜기·끄기 스위치 */
 .swrow{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:11px 0;border:0;border-top:1px solid var(--ln);background:none;text-align:left;font:inherit;font-size:14px;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .swrow:first-child{border-top:0}.swrow .t{flex:1;color:var(--ink)}.swrow small{color:var(--mu)}.swrow:disabled{opacity:.6}
@@ -119,6 +134,12 @@ button,input{font:inherit;color:inherit}
   <div class="sum3">⚡ <b>3초 요약</b> — coverfo는 꼭 필요한 것만 서버에 두고, 나머지는 내 폰에만 있어요. AI 회사에 보낸 내용은 학습에 쓰이지 않고, 아래에서 언제든 직접 보고 지울 수 있어요.</div>
   <div id="geo"></div>
 
+  <!-- v889 🧭 한눈에 보기 — 값은 모두 서버의 나라 설정표(functions/api/geo-config.js)에서 옴 -->
+  <section class="card" id="tbCard"><h2>🧭 한눈에 보기</h2>
+    <p class="sub">약속은 하나, 나라마다 다른 것만 따로 정해요.</p>
+    <div id="tb"><div class="note">불러오는 중…</div></div>
+  </section>
+
   <!-- v826 🔒 서버에 저장하지 않는 것 — 코드·처리방침으로 확인한 것만 적음 -->
   <section class="card safe" aria-labelledby="safeH"><h2 id="safeH">🔒 coverfo 서버에 저장하지 않아요</h2>
     <p class="sub">아래 정보는 coverfo 서버에 없어요. 그래서 서버가 털려도 새어 나갈 수 없어요.</p>
@@ -158,15 +179,16 @@ button,input{font:inherit;color:inherit}
     <p class="swh">늘 이렇게 해요 (누를 것 없음)</p><div class="kv" id="swF"></div>
   </section>
 
-  <section class="card"><h2>🌍 나라별 보호 모드</h2>
+  <section class="card"><details class="fold" id="modeF"><summary>🌍 나라별 보호 모드 자세히</summary>
     <p class="sub">접속한 나라에 따라 아래 모드가 저절로 적용돼요. 서버 규칙 그대로 보여 주는 화면이라, 여기서 바꾸지는 않아요. 옆으로 넘겨 보세요.</p>
     <div class="modes" id="modes"><div class="note">불러오는 중…</div></div>
     <p class="note">🧑‍💼 <b>대리인</b>: <span id="repNow">지금은 어느 나라에도 대리인을 두지 않았어요.</span> 대리인을 꼭 두어야 하는 지역(EU·영국 등)은 대리인을 두기 전까지 ⏳ 준비 중으로 두고 로그인 기능을 열지 않아요. 대리인을 두면 이름·주소·연락처를 여기와 처리방침 11항에 공개해요.<br>🎂 <b>가입 나이</b>: 모든 나라 만 18세 이상이에요.</p>
     <div class="bar"><button type="button" class="btn s" data-doc="privacy">🔒 처리방침 11·12항 (해외 이용자) 보기</button></div>
+  </details>
   </section>
 
-  <section class="card" id="annexCard"><h2>🌏 나라별 부속서 <small style="font-size:12px;color:#8a7fb0">아시아·중동</small></h2>
-    <p class="note">공통 처리방침에 더해 나라마다 알려 드릴 내용이에요. 나라를 누르면 펼쳐져요.</p>
+  <section class="card" id="annexCard"><h2>🌏 나라별 부속서</h2>
+    <p class="note">공통 처리방침에 더해 나라마다 알려 드릴 내용이에요. 묶음을 누르고 나라를 누르면 펼쳐져요.</p>
     <input type="search" id="axQ" placeholder="🔍 나라 찾기" aria-label="부속서 나라 찾기" style="width:100%;box-sizing:border-box;padding:11px 14px;border:1px solid #ddd6f3;border-radius:14px;font:inherit;margin:8px 0">
     <div id="axList"><div class="note">불러오는 중…</div></div>
   </section>
@@ -176,6 +198,9 @@ button,input{font:inherit;color:inherit}
  <div id="agTabs" style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0"></div>
  <div id="agList"></div>
  <div id="agSteps" class="note"></div>
+ <h3 style="margin:16px 0 4px;font-size:15px">🤝 맡기는 회사 계약 확인</h3>
+ <p class="sub">학습 금지·보관·삭제·하위 업체 조항이 있는 계약(DPA)이에요. ☐ 는 대표님이 직접 확인할 것이에요.</p>
+ <div id="agV"></div>
  </section>
 
  <section class="card"><h2>개인정보 관리</h2>
@@ -358,23 +383,54 @@ function drawAdminGeo(){
   return '<div style="padding:10px 0;border-top:1px solid #eee"><b>'+flag(c2)+' '+esc(nm)+'</b> <small style="color:#8a7fb0">'+esc(x.cc)+(x.pick?'':' · '+(x.sanction?'🚫 제재(열지 않음)':STN[x.status]))+(x.status==="ok"?' · 묶음 '+esc(x.pack):'')+'</small>'+
    (x.why?'<br><small>'+esc(x.why)+'</small>':'')+nd+'</div>';
  }).join(""):'<div class="note">없음</div>');
+ $("agV").innerHTML=(j.vendors||[]).map(function(v){ return '<div style="padding:9px 0;border-top:1px solid #eee;font-size:14px"><b>'+(v.st==="ok"?"✅":"☐")+' '+esc(v.n)+'</b> <small style="color:#8a7fb0">'+esc(v.w)+(v.train?' · '+esc(v.train):'')+'</small><br><small>'+esc(v.t)+'</small></div>'; }).join("");
  $("agSteps").innerHTML='<b>나라를 여는 순서</b><ol style="margin:4px 0 0;padding-left:18px">'+(j.openSteps||[]).map(function(t){ return '<li>'+esc(t)+'</li>'; }).join("")+'</ol>';
  Array.prototype.forEach.call(document.querySelectorAll("[data-agt]"),function(b){ b.onclick=function(){ AGT=b.getAttribute("data-agt"); drawAdminGeo(); }; });
+}
+/* v889 🧭 한눈에 보기 (/api/geo-policy?table=1) */
+function loadTable(){
+ var B=$("tb"); if(!B) return;
+ fetch("/api/geo-policy?table=1",{cache:"no-store"}).then(function(r){ return r.json(); }).then(function(j){
+  if(!j||!j.ok||!j.rows) throw 0;
+  var m=j.me, ok=m.status==="ok", my=m.country, no=function(v){ return v?'<b class="w">해요</b>':'<b class="g">안 해요</b>'; };
+  var lay=function(n,t,d){ return '<li><span class="n">'+n+'</span><span><b>'+t+'</b><small>'+d+'</small></span></li>'; };
+  var ch=function(k,v){ return '<div>'+k+v+'</div>'; };
+  var sets=j.rows.filter(function(x){ return x.set!=="base"; }).length;
+  B.innerHTML='<ol class="lay">'+
+    lay(1,"책임지는 곳은 하나",esc(m.controller)+" — 어느 나라에서 써도 같아요")+
+    lay(2,"처리방침 1개 + 나라별 부속서 "+sets+"묶음","공통 약속에 그 나라 법의 내용만 더해요")+
+    lay(3,"해외로 갈 때는 알리고 동의받기",esc((j.to||[]).join(" · "))+" 등에서 처리해요. 동의가 필요한 나라는 로그인할 때 따로 받아요")+
+    lay(4,"나라별 기능 스위치",'지금 <b style="display:inline">'+j.open+'개 나라·지역</b>에서 로그인 기능을 열었어요. 준비가 덜 된 곳은 닫아 둬요')+
+    lay(5,"맡기는 회사는 정해진 일만","AI 회사에 보낸 내용은 AI 학습에 쓰이지 않아요")+'</ol>'+
+   '<p class="nowh">'+(my?flag(my)+' '+esc(cname(my)):"🌐 나라를 확인하지 못했어요")+' <small style="color:var(--mu);font-weight:600">지금 접속한 곳의 설정</small></p>'+
+   (ok?'<div class="chips">'+ch("가입 나이","<b>만 "+m.minAge+"세부터</b>")+ch("국외 이전",m.xfer?"<b>따로 동의받아요</b>":"<b>처리방침으로 알려요</b>")+
+     ch("음성 녹음 저장",no(m.voiceStorage))+ch("AI 학습에 쓰기",no(m.aiTraining))+ch("판매·맞춤 광고",no(m.saleShare||m.ads))+ch("현재 위치",m.locationAsk?"<b>동의한 뒤에만</b>":"<b>바로 사용</b>")+
+     ch("게시판·채팅",m.community?"<b>쓸 수 있어요</b>":'<b class="w">쓸 수 없어요</b>')+ch("요청에 답하기","<b>"+m.replyDays+"일 안에</b>")+'</div>'
+    :'<div class="note">⏳ 이 지역은 서비스 준비 중이에요. 예전에 가입한 분은 아래에서 내 데이터 다운로드와 계정 삭제를 할 수 있어요.</div>')+
+   '<p class="nowh">나라 묶음별 비교</p><table class="cmp"><tr><th>묶음</th><th>가입</th><th>국외 이전</th><th>게시판</th></tr>'+
+   j.rows.map(function(x){ var n=x.countries.length, me=ok&&x.countries.indexOf(my)>=0;
+     return '<tr'+(me?' class="me"':'')+'><td>'+x.icon+' '+esc(x.name)+'<small>'+(x.set==="us"?"미국령 포함":n>1?n+"개국":"")+(me?(n>1?" · ":"")+"지금 내 지역":"")+'</small></td><td>'+x.minAge+'세~</td><td>'+(x.xfer===0?"알림":x.xfer===n?"✅ 동의":"✅ "+x.xfer+"개국 동의")+'</td><td>'+(x.off.length?"✅<small>"+x.off.length+"개국은 끔</small>":"✅")+'</td></tr>'; }).join("")+
+   '<tr class="wait"><td>⏳ 그 밖의 나라</td><td colspan="3">준비 중 · 가입 닫음</td></tr></table>';
+ }).catch(function(){ B.innerHTML='<div class="note">표를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</div>'; });
 }
 /* v884 🌏 나라별 부속서 (/api/geo-policy?annex=1 — 처리방침 11항과 같은 글) */
 function loadAnnex(){
  var L=$("axList"), Q=$("axQ"); if(!L) return;
  fetch("/api/geo-policy?annex=1",{cache:"no-store"}).then(function(r){ return r.json(); }).then(function(j){
   if(!j||!j.ok||!j.list) throw 0;
-  var a=j.list.slice().sort(function(x,y){ return (y.cc===j.country)-(x.cc===j.country)||cname(x.cc).localeCompare(cname(y.cc),"ko"); });
-  L.innerHTML=a.map(function(x){ var me=x.cc===j.country, li=function(k,v){ return '<li><b>'+esc(k)+'</b>: '+v+'</li>'; };
-   return '<details data-n="'+esc((cname(x.cc)+" "+x.cc).toLowerCase())+'"'+(me?' open':'')+' style="border-top:1px solid #eee;padding:10px 0"><summary style="cursor:pointer;font-weight:700">'+flag(x.cc)+' '+esc(cname(x.cc))+(me?' <small style="color:#5b3df5">지금 내 지역</small>':'')+'</summary><ul style="margin:8px 0 0;padding-left:18px;line-height:1.65">'+
+  var U=["PR","GU","VI","AS","MP"], my=U.indexOf(j.country)>=0?"US":j.country;   /* 미국령은 미국 부속서 */
+  var one=function(x){ var me=x.cc===my, li=function(k,v){ return '<li><b>'+esc(k)+'</b>: '+v+'</li>'; };
+   return '<details class="ax" data-n="'+esc((cname(x.cc)+" "+x.cc).toLowerCase())+'"'+(me?' open':'')+' style="border-top:1px solid #eee;padding:10px 0 10px 10px"><summary style="cursor:pointer;font-weight:700">'+flag(x.cc)+' '+esc(cname(x.cc))+(me?' <small style="color:#5b3df5">지금 내 지역</small>':'')+'</summary><ul style="margin:8px 0 0;padding-left:18px;line-height:1.65">'+
     li("적용되는 법",esc(x.law))+x.items.map(function(i){ return li(i[0],esc(i[1])); }).join("")+
     li("감독기관",esc(x.authority.name)+(x.authority.url?' · <a href="'+esc(x.authority.url)+'" target="_blank" rel="noopener">누리집</a>':''))+'</ul>'+
     (x.more?'<p class="note" lang="'+esc(x.more[0])+'"><b>'+esc(x.more[1])+'</b><br>'+esc(x.more[2])+'</p>':'')+
-    '<p class="note" lang="en"><b>English</b><br>'+esc(j.en)+'</p></details>'; }).join("")+
-   '<p class="note">'+esc(j.checked)+' 에 확인한 내용이에요. 영어와 그 나라 말 요약은 이해를 돕는 글이며, 한국어 원문이 우선해요.</p>';
-  Q.oninput=function(){ var v=Q.value.trim().toLowerCase(); [].forEach.call(L.querySelectorAll("details"),function(d){ d.style.display=!v||d.getAttribute("data-n").indexOf(v)>=0?"":"none"; }); };
+    '<p class="note" lang="en"><b>English</b><br>'+esc(j.en)+'</p></details>'; };
+  L.innerHTML=(j.sets||[]).map(function(t){
+   var a=j.list.filter(function(x){ return x.set===t[0]; }).sort(function(x,y){ return (y.cc===my)-(x.cc===my)||cname(x.cc).localeCompare(cname(y.cc),"ko"); });
+   if(!a.length) return ""; if(a.length===1) return '<div class="axg">'+one(a[0]).replace("padding:10px 0 10px 10px","padding:12px 0")+'</div>';
+   return '<details class="axg" data-g="1"'+(a[0].cc===my?' open':'')+' style="border-top:1px solid #eee;padding:12px 0"><summary style="cursor:pointer;font-weight:800">'+t[1]+' '+esc(t[2])+' <small style="color:#8a7fb0">'+a.length+'개국</small></summary>'+a.map(one).join("")+'</details>'; }).join("")+
+   '<p class="note">'+esc(j.checked)+' 에 확인한 내용이에요. 영어와 그 나라 말 요약은 이해를 돕는 글이며, 한국어 원문이 우선해요. 여기에 없는 나라는 공통 처리방침이 그대로 적용돼요.</p>';
+  Q.oninput=function(){ var v=Q.value.trim().toLowerCase(); [].forEach.call(L.querySelectorAll(".axg"),function(g){ var n=0; [].forEach.call(g.querySelectorAll(".ax"),function(d){ var on=!v||d.getAttribute("data-n").indexOf(v)>=0; d.style.display=on?"":"none"; if(on) n++; }); g.style.display=n?"":"none"; if(g.getAttribute("data-g")) g.open=v?n>0:!!g.querySelector(".ax[open]"); }); };
  }).catch(function(){ L.innerHTML='<div class="note">부속서를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</div>'; });
 }
 /* v887 🎛️ 기능별 켜기·끄기 — 화면의 상태는 이 폰에 남은 실제 값만 */
@@ -459,6 +515,7 @@ function drawModes(){
   /* 내 지역 카드가 먼저 보이게 */
   try{ var me=$("modes").querySelector(".mode.me"); if(me) $("modes").scrollLeft=me.offsetLeft-$("modes").offsetLeft-2; }catch(e){}
 }
+$("modeF").addEventListener("toggle",function(){ if(this.open) drawModes(); });   /* v889 펼칠 때 내 지역 카드가 먼저 보이게 */
 document.addEventListener("input",function(e){
   var q=e.target&&e.target.getAttribute&&e.target.getAttribute("data-q"); if(q==null) return;
   var v=e.target.value.trim().toLowerCase(), ul=$("ml"+q); if(!ul) return;
@@ -595,7 +652,7 @@ Promise.all([
   session()
 ]).then(function(r){
   GEO=r[0]; MODES=r[1]&&Array.isArray(r[1].modes)?r[1].modes:null; SES=r[2];
-  drawGeo(); drawMe(); drawModes(); drawSw(); /* v887 */ loadAnnex(); /* v884 */ loadReps(); loadAdminGeo(); /* v840 */
+  drawGeo(); drawMe(); drawModes(); drawSw(); /* v887 */ loadAnnex(); /* v884 */ loadTable(); /* v889 */ loadReps(); loadAdminGeo(); /* v840 */
 });
 })();
 </script>
