@@ -1,4 +1,4 @@
-/* coverfo ⚡ 실행 비서 창 = 🌍 64개국 기능 20가지 — public/cf-run.js (v880)
+/* coverfo ⚡ 실행 비서 창 = 🌍 64개국 기능 20가지 — public/cf-run.js (v881)
    · 전의 첫 탭(🧭 찾고·예약·길안내 6단계 설명)은 🎤 말로실행과 겹쳐서 뺐다 (2026-12-27 결정). 두 번째 탭 🎤 말로실행은 그대로
    · 열리는 곳: 홈 ⚡ 실행 비서 단추 · 입력칸 아래 예시 줄의 [전체 ›](cf-try.js) · 말로실행 창의 첫 탭
    · 보라색 단추를 누르면 그 말이 홈 입력칸에서 쓴 것과 같은 길로 실행된다. 전화·송금은 화면만 열리고 이용자가 직접 누른다
@@ -58,12 +58,20 @@
     '#cf-rg .r-g{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 0}#cf-rg .r-g button{border:1.5px solid #b9a6f5;background:#faf8ff;color:#4c1d95;border-radius:999px;min-height:40px;padding:6px 14px;font:inherit;font-size:13.5px;font-weight:800;letter-spacing:-.03em;cursor:pointer;touch-action:manipulation}#cf-rg .r-g button:active{background:#e9e2ff}#cf-rg button:focus-visible{outline:3px solid rgba(47,91,255,.5);outline-offset:1px}';
   /* v879 송금을 숨기면 말로열기 목록과 홈 'AI에게 시키기'의 송금 칸, 내 연락처의 [계좌 추가](v880)도 같이 숨긴다 (HIDE 에서 지우면 모두 다시 보임). 입력칸에 쓰거나 말하는 송금은 그대로 된다 */
   if (HIDE['송금']) {
-    css.textContent += '#cf-fn-list .fn-it[data-cf-book="pay"],.v17-t[data-v17="life:송금"],#cf-book-ov #bk-addacc{display:none!important}';
+    css.textContent += '#cf-fn-list .fn-it[data-cf-book="pay"],.v17-t[data-v17="life:송금"],#cf-book-ov #bk-addacc{display:none!important}' +
+      /* v881 [고치기] 창의 은행·계좌 칸도 — 예전에 저장한 계좌가 있는 사람만 보인다 (보고 지울 수 있게) */
+      '#cf-book-ov .bk-box:has(#bk-a[value=""]) :is(#bk-a,#bk-b,label:has(+ #bk-a),label:has(+ #bk-b)){display:none!important}';
     var tries = 0, bookT = setInterval(function () {   /* 📒 내 연락처 설명에서도 송금 말을 뺀다 */
       var e = document.querySelector('#cf-fn-list .fn-it[data-cf-book="1"] .fn-say');
       if (e && e.textContent.indexOf('송금') >= 0) e.textContent = '📒 전화·문자에 쓰는 이름·번호';
       if (e || ++tries > 40) clearInterval(bookT);
     }, 250);
+    /* v881 메뉴의 '내 연락처 (전화·문자·송금)' — 메뉴는 열 때마다 새로 그려지므로 누른 뒤에 고친다 */
+    var menu = function () {
+      var l = document.querySelectorAll('.sb-f[data-cf-book="1"] span');
+      for (var i = 0; i < l.length; i++) if (l[i].textContent.indexOf('전화·문자·송금') >= 0) l[i].textContent = l[i].textContent.replace('전화·문자·송금', '전화·문자');
+    };
+    document.addEventListener('click', function () { setTimeout(menu, 0); setTimeout(menu, 350); }, true);
   }
   (document.head || document.documentElement).appendChild(css);
 

@@ -164,7 +164,7 @@
 /* v865 ⚡ 실행 비서 창 '기능 20가지'(cf-run.js) 불러오기 */
 (function () {
   if (window.cfRun21 || document.getElementById("cf-run-js")) return;
-  var s = document.createElement("script"); s.id = "cf-run-js"; s.async = true; s.src = "/cf-run.js?v=880";
+  var s = document.createElement("script"); s.id = "cf-run-js"; s.async = true; s.src = "/cf-run.js?v=881";
   (document.head || document.documentElement).appendChild(s);
 })();
 
@@ -186,5 +186,12 @@
 (function () {
   if (window.cfMicFree || document.getElementById("cf-mic-free-js")) return;
   var s = document.createElement("script"); s.id = "cf-mic-free-js"; s.async = true; s.src = "/cf-mic-free.js?v=874";
+  (document.head || document.documentElement).appendChild(s);
+})();
+
+/* v882 🔒 처리방침 문장 바로잡기 (송금·계좌 뺌 · 소리 비서 회사 표기) */
+(function () {
+  if (window.cfDocFix || document.getElementById("cf-doc-fix-js")) return;
+  var s = document.createElement("script"); s.id = "cf-doc-fix-js"; s.async = true; s.src = "/cf-doc-fix.js?v=882";
   (document.head || document.documentElement).appendChild(s);
 })();
