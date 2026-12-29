@@ -12,6 +12,7 @@
        🌍 나라별 보호 모드 : /api/geo-policy?modes=1 — 서버 코드(geo-policy.js)에 정해진 그대로 보여 주기만 함 (이 화면에서 바꾸지 않음)
        개인정보 관리      : 🧠 기억(기억 센터) · 💬 대화 기록(이 폰 개수) · 🌐 외부 AI 전송(처리방침 3항 요약) · 🔗 연결된 서비스
                            · 📥 내 데이터 다운로드(/api/my-data) · 🚪 계정 삭제(기존 계정 탈퇴 창)
+       v893              : 🍁 퀘벡 거주자는 다운로드·삭제만 · 🎙 미국 마이크 동의와 철회 기록
        v890              : 🔗 커넥션 허브 새 연결 멈춤 안내 · 🤝 계약 확인 ⏸
        v889              : 🧭 한눈에 보기(다섯 층 · 지금 나라 설정 · 묶음 비교표) · 부속서 묶음 · 운영자 🤝 맡기는 회사 계약 확인
        v888              : 🎛️ 마이크·위치를 이 화면에서 바로 켜고 끄는 스위치로 (cf-loc.js 의 동의 창을 그대로 씀)
@@ -439,7 +440,8 @@ var MICP="", GEOP="", SWB="", HELP="";
 /* v888: 줄 전체가 스위치 · 켜기도 여기서 됨 (위치는 동의 창을 거침 · 폰이 막아 둔 권한은 푸는 곳을 알려 줌) */
 function inSori(){ return /CoverfoSori/i.test(navigator.userAgent||""); }
 function micV(){ try{ return localStorage.getItem("cf_mic_ok")||""; }catch(e){ return ""; } }
-function micOn(){ var v=micV(); return MICP!=="denied"&&v!=="off"&&(!!v||MICP==="granted"); }
+function usNo(){ var c=String((GEO&&GEO.country)||""), v=""; try{ v=localStorage.getItem("cf_mic_us")||""; }catch(e){} return !v&&["US","PR","GU","VI","AS","MP"].indexOf(c)>=0; }   /* v893 미국: 동의 기록이 있어야 켜짐 */
+function micOn(){ var v=micV(); return !usNo()&&MICP!=="denied"&&v!=="off"&&(!!v||MICP==="granted"); }
 function helpT(k){
  var n=k==="mic"?"마이크":"위치";
  if(k==="mic"&&inSori()) return "소리 앱의 마이크는 폰이 관리해요. <b>폰 설정 → 애플리케이션 → 소리 앱 → 권한 → 마이크</b>에서 켜고 꺼 주세요.";
@@ -461,8 +463,8 @@ function drawSw(){
 function swMic(){
  if(inSori()||(MICP==="denied"&&!micOn())){ HELP=HELP==="mic"?"":"mic"; drawSw(); return; }
  HELP="";
- if(micOn()){ try{ localStorage.setItem("cf_mic_ok","off"); }catch(x){} drawSw(); toast("🎙 마이크를 껐어요."); return; }
- var md=navigator.mediaDevices, C=window.cfConsent, seen=micV()==="off", raw=md&&md.getUserMedia;
+ if(micOn()){ if(window.cfConsent&&window.cfConsent.micOff) window.cfConsent.micOff(); else try{ localStorage.setItem("cf_mic_ok","off"); }catch(x){} CS=null; drawSw(); toast("🎙 마이크를 껐어요."); return; }
+ var md=navigator.mediaDevices, C=window.cfConsent, seen=micV()==="off"&&!usNo(), raw=md&&md.getUserMedia;
  if(!C||!raw){ toast("이 브라우저에서는 홈의 마이크 단추로 켜 주세요."); return; }
  /* 처음이면 설명을 먼저 보여 주고, 껐다 켜는 것이면 바로 */
  (seen?Promise.resolve(true):C.micAsk()).then(function(y){
@@ -471,7 +473,7 @@ function swMic(){
   if(MICP==="granted"){ drawSw(); toast("🎙 마이크를 켰어요."); return; }
   SWB="mic"; drawSw();
   return md.getUserMedia({audio:true}).then(function(st){ st.getTracks().forEach(function(t){ t.stop(); }); MICP="granted"; SWB=""; drawSw(); toast("🎙 마이크를 켰어요."); },function(e){
-   try{ localStorage.setItem("cf_mic_ok","off"); }catch(x){} SWB="";
+   if(C.micOff) C.micOff(); else try{ localStorage.setItem("cf_mic_ok","off"); }catch(x){} SWB="";
    var no=e&&e.name==="NotAllowedError"; perms(function(){ if(no&&MICP==="denied") HELP="mic"; drawSw(); }); toast(no?"폰에서 마이크를 허용하지 않아 켜지 못했어요.":"마이크를 찾지 못해 켜지 못했어요."); });
  });
 }
@@ -552,7 +554,7 @@ function loadConsents(){
     var h=ageLine+'<p>💬 <b>게시판 나이 확인</b>: '+esc(ba)+'</p>';
     if(!cs.length) h+='<p>서버에 남은 동의 기록이 없어요. (로그인할 때 누른 필수 동의, 🧠 기억하기, 국외 이전 동의가 여기에 기록돼요.)</p>';
     else h+='<ul>'+cs.map(function(c){
-      var k=c.kind==="memory"?"🧠 기억하기 켜기 (동의)":c.kind==="memory_off"?"🧠 기억하기 끄기 (철회)":c.kind==="xfer"?"🌏 국외 이전 (동의)":c.kind==="terms"?"📄 이용약관 (동의)":c.kind==="privacy"?"🔒 처리방침 (확인)":c.kind==="basic"?"👤 계정 기본 정보 처리 (동의)":c.kind==="location"?"📍 위치 사용 (동의)":c.kind==="location_off"?"📍 위치 사용 (철회)":esc(c.kind);
+      var k=c.kind==="memory"?"🧠 기억하기 켜기 (동의)":c.kind==="memory_off"?"🧠 기억하기 끄기 (철회)":c.kind==="xfer"?"🌏 국외 이전 (동의)":c.kind==="terms"?"📄 이용약관 (동의)":c.kind==="privacy"?"🔒 처리방침 (확인)":c.kind==="basic"?"👤 계정 기본 정보 처리 (동의)":c.kind==="location"?"📍 위치 사용 (동의)":c.kind==="not_qc"?"🍁 퀘벡 주에 살지 않음 (확인)":c.kind==="mic"?"🎙 마이크 · 음성 (동의)":c.kind==="mic_off"?"🎙 마이크 · 음성 (철회)":c.kind==="location_off"?"📍 위치 사용 (철회)":esc(c.kind);
       var cc=String(c.country||"").toUpperCase();
       return '<li><b>'+k+'</b> · '+when(c.created_at)+'<br><small>'+(cc?flag(cc)+' '+esc(cname(cc))+' · ':'')+esc(packName(c.pack))+' · 문구 판 '+esc(c.ver||"-")+'</small></li>';
     }).join("")+'</ul>';
@@ -642,7 +644,7 @@ document.addEventListener("click",function(e){
   var go=b.getAttribute("data-go");
   if(go==="mem"){ if(GEO&&GEO.status!=="ok"){ toast("지금 계신 지역에서는 서비스 준비 중이에요. 기억은 📥 다운로드나 🚪 계정 삭제로 받거나 지울 수 있어요."); return; } if(closeThen("mem")) return; location.href="/"; return; }
   if(go==="dl"){ download(); return; }
-  if(go==="del"){   /* v823 설정의 🚪 계정 탈퇴 창으로 (안내문 → 확인 칸 → '탈퇴' 입력 → 삭제) */
+  if(go==="del"){ try{ sessionStorage.setItem("cf_qc_pass",String(Date.now())); }catch(x){}   /* v893 퀘벡 안내 창이 계정 삭제 창을 가리지 않게 *//* v823 설정의 🚪 계정 탈퇴 창으로 (안내문 → 확인 칸 → '탈퇴' 입력 → 삭제) */
     try{ if(GEO&&GEO.status!=="ok") sessionStorage.setItem("cf_rights","1"); }catch(x){}
     if(closeThen("doc","withdraw")) return; location.href="/#withdraw"; return; }
 });

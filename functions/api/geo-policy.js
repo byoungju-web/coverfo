@@ -56,6 +56,7 @@
 //   asme ⑩ v884 아시아·중동(대만·홍콩·캄보디아·네팔·파키스탄·몰디브·부탄·카타르·쿠웨이트·이스라엘·이라크·동티모르) — 만 18세 · 국외 이전 동의 (xfer)
 //        → 한국 뺀 아시아·중동 20개국(jp 1 · sea 4 · in 1 · mnla 몽골·라오스 2 · asme 12) 모두 국외 이전 동의를 받음 · 나라별 글은 geo-annex.js
 //   anz  ⑫ v889 호주·뉴질랜드 — 만 18세 · 국외 이전 동의 (뉴질랜드 IPP 12: 이용자의 명시적 동의가 근거 중 하나)
+//        ※ v893 캐나다: 로그인 때 '퀘벡 주에 살지 않아요' 확인 · 미국: 마이크 동의 기록 (public/cf-consent.js)
 //        ※ v892 캐나다·바하마·트리니다드토바고·도미니카연방도 국외 이전 동의를 따로 받음 + 부속서 7개 (캐나다·카리브 주변)
 //        ※ v891 페루·에콰도르(해외 회사도 현지 대리인 지정 의무)는 준비 중으로 (열림 60 → 58)
 //        ※ v889 튀니지(처리 전 신고 + 국외 이전 사전 허가)·잠비아(등록·국내 저장)는 준비 중으로 (열림 62 → 60)
@@ -140,7 +141,7 @@ export async function onRequestPost({ request, env }) {
   try { b = await request.json(); } catch { return J({ error: '잘못된 요청입니다' }, 400); }
   const op = String(b.op || '');
   const LOC_OP = op === 'loc_use' || op === 'loc_withdraw' || (op === 'consent' && b.kind === 'location');   /* v838 📍 위치 */
-  if (!LOC_OP && (op !== 'consent' || (b.kind !== 'xfer' && b.kind !== 'need'))) return J({ error: '알 수 없는 요청입니다' }, 400);
+  if (!LOC_OP && (op !== 'consent' || !['xfer', 'need', 'not_qc', 'mic', 'mic_off'].includes(b.kind))) return J({ error: '알 수 없는 요청입니다' }, 400);
   const url = String((env && env.SUPABASE_URL) || '').replace(/\/+$/, ''), svc = (env && env.SUPABASE_SERVICE_ROLE_KEY) || '';
   const tok = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
   if (!url || !svc) return J({ error: '서버 설정이 아직 없어요' }, 500);
@@ -173,6 +174,13 @@ export async function onRequestPost({ request, env }) {
     } catch {}
     return J({ ok: true, saved, ver: NEED_VER });
   }
+  if (op === 'consent' && (b.kind === 'not_qc' || b.kind === 'mic' || b.kind === 'mic_off')) {   /* v893 🍁 퀘벡 주에 살지 않는다는 확인(캐나다) · 🎙 마이크 동의·철회(미국) */
+    if (b.kind === 'not_qc' && cc !== 'CA') return J({ ok: true, saved: false });
+    if (b.kind === 'mic' && pk !== 'us') return J({ ok: true, saved: false });
+    let saved = false;
+    try { const r = await fetch(url + '/rest/v1/cf_consent', { method: 'POST', headers: H, body: JSON.stringify({ user_id: uid, kind: b.kind, pack: pk, country: cc.slice(0, 2), ver: V93_VER }) }); saved = r.ok; } catch {}
+    return J({ ok: true, saved, ver: V93_VER });
+  }
   const kind = op === 'consent' && b.kind === 'location' ? 'location' : 'xfer';
   const ver = kind === 'location' ? LOC_VER : R.consentVer;
   let saved = false;
@@ -184,6 +192,7 @@ export async function onRequestPost({ request, env }) {
   return J({ ok: true, saved, pack: pk, ver });
 }
 const NEED_VER = '2026-12-28';   /* v887 로그인 필수 동의 문구 판 (public/cf-consent.js VER 과 같게) */
+const V93_VER = '2026-12-29';   /* v893 퀘벡 거주 확인·미국 마이크 동의 문구 판 (public/cf-consent.js V93 과 같게) */
 const LOC_VER = '2026-12-25';   /* v838 📍 위치 사용 동의 문구 판 (위치기반서비스 이용약관 개정일) */
 
 /* v840 📍 지금 계신 나라의 추가 고지 — 처리방침 11항 위 칸이 보여 줌 (나라 코드는 Cloudflare 가 알려 준 것만 쓰고 저장하지 않음) */
