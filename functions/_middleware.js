@@ -12,7 +12,7 @@
 // v885 🚫 열려 있지만 커뮤니티만 끈 나라(geo-registry.js LIMIT — 파키스탄·네팔·라오스·이라크):
 //   게시판·여행 커뮤니티·라이브·세계 배틀·친구방·포도야 친구·채팅·통역톡 방의 /api 요청을 451 로 막고, 커뮤니티만 있는 화면은 안내 화면으로 바꾼다.
 //   지우기·나가기·차단·신고는 열어 둔다 (이용자 권리). 한 마디 번역·전화통역, 결제·크레딧은 그대로 (통역톡의 이 기능들은 막지 않음).
-import { geoStatus, countryOf, GEO_MSG, COMM_MSG } from './api/geo-policy.js';
+import { geoStatus, countryOf, GEO_MSG, COMM_MSG, BOARD_MSG } from './api/geo-policy.js';
 import { isOff } from './api/geo-registry.js';
 import { HUB_CONNECT, HUB_MSG } from './api/geo-config.js';   // v890
 
@@ -30,12 +30,17 @@ const COMM_KEEP = new Set(['del', 'delete', 'comment_del', 'tmap_del', 'plan_del
 const TRANS_ROOM = new Set(['rooms', 'create', 'join', 'lang', 'msgs', 'send']);   // 통역톡은 '방'만 끔
 const COMM_PAGE = new Set(['/world/live', '/world/friend', '/world/battle', '/world-battle', '/trip', '/tripc', '/pal']);   // 커뮤니티가 전부인 화면
 const COMM_PART = new Set(['/brag', '/cheer', '/due', '/duet', '/fan', '/home1', '/kortrip', '/meme', '/ootd', '/playlist', '/room', '/roulette', '/short', '/shorts', '/taste', '/ticket', '/world/learn', '/world/memory', '/world/shop', '/world/task']);   // 게시판이 함께 있는 화면 → 아래쪽 안내 띠
-async function commBlocked(req, p) {   // 막을 요청이면 true
+/* v899 게시판만 끈 나라(LIMIT 'board' — 인도): 친구방·라이브·채팅·통역톡 방은 그대로. 방 화면이 쓰는 닉네임·나이 확인(/api/trip me·profile)은 열어 둔다 */
+const BOARD_API = new Set(['/api/ticket', '/api/trip', '/api/world-battle', '/api/pal']);
+const BOARD_PAGE = new Set(['/world/battle', '/world-battle', '/trip', '/tripc', '/pal']);
+async function commBlocked(req, p, only) {   // 막을 요청이면 true (only = 게시판만)
+  if (only && !BOARD_API.has(p)) return false;
   const trans = p === '/api/trans';
   if (!trans && !COMM_API.has(p)) return false;
   let op = '';
   if (req.method === 'GET') op = new URL(req.url).searchParams.get('op') || '';
   else if (req.method === 'POST') { try { op = String((await req.clone().json()).op || ''); } catch {} }
+  if (only && p === '/api/trip' && (op === 'me' || op === 'profile')) return false;
   return trans ? TRANS_ROOM.has(op) : !COMM_KEEP.has(op);
 }
 /* v890 🔗 커넥션 허브: 새 앱 연결만 막는다 (geo-config.js HUB_CONNECT). 앱 목록에는 new_off 를 붙여 화면이 '연결' 단추를 감추게 한다. 끊기·실행·레시피·브리핑은 그대로 */
@@ -49,11 +54,12 @@ export async function onRequest(context) {
   try {
     const req = context.request;
     const p = new URL(req.url).pathname;
-    if (isOff(countryOf(req), 'community')) {   // v885
-      if (await commBlocked(req, p)) return new Response(JSON.stringify({ ok: false, geo: 'community', error: COMM_MSG }), { status: 451, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
+    const only = isOff(countryOf(req), 'board');   // v899
+    if (only || isOff(countryOf(req), 'community')) {   // v885
+      if (await commBlocked(req, p, only)) return new Response(JSON.stringify({ ok: false, geo: only ? 'board' : 'community', error: only ? BOARD_MSG : COMM_MSG }), { status: 451, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
       const page = p.replace(/\/(index\.html)?$/, '');
-      if (req.method === 'GET' && COMM_PAGE.has(page)) return new Response(COMM_HTML, { status: 451, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
-      if (req.method === 'GET' && COMM_PART.has(page)) {
+      if (req.method === 'GET' && (only ? BOARD_PAGE : COMM_PAGE).has(page)) return new Response(only ? COMM_HTML.replace(COMM_MSG, BOARD_MSG).replace('Community features (boards, live, friend rooms and chat) are', 'Boards, the travel community, World Battle and Podoya friends are') : COMM_HTML, { status: 451, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+      if (req.method === 'GET' && (COMM_PART.has(page) || (only && page === '/world/live'))) {   /* v899 라이브 화면의 쇼츠 올리기는 게시판 */
         const r = await context.next();
         if (r.status !== 200 || !/text\/html/i.test(r.headers.get('Content-Type') || '')) return r;
         const h = new Headers(r.headers); h.delete('ETag'); h.delete('Content-Length'); h.set('Cache-Control', 'no-store');
