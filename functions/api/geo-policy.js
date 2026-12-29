@@ -57,7 +57,8 @@
 //        → 한국 뺀 아시아·중동 20개국(jp 1 · sea 4 · in 1 · mnla 몽골·라오스 2 · asme 12) 모두 국외 이전 동의를 받음 · 나라별 글은 geo-annex.js
 //   anz  ⑫ v889 호주·뉴질랜드 (v895 피지·팔라우·파푸아뉴기니 더함) — 만 18세 · 국외 이전 동의 (뉴질랜드 IPP 12: 이용자의 명시적 동의가 근거 중 하나)
 //        ※ v897 우크라이나 현재 위치 끔 · 남아공·아르메니아 부속서 → 열린 나라 모두 부속서 있음
-//        ※ v899 인도: 따로 된 고지문(public/cf-in.js) · 커뮤니티와 기억하기 끔
+//        ※ v900 인도: 인도에서 가입한 사람만 1년 보관(sql/v900_india_hold.sql) · 운영자 유출 신고 도구(public/cf-breach.js)
+//        ※ v899 인도: 따로 된 고지문(public/cf-in.js) · 게시판과 기억하기 끔 (친구방·라이브·채팅·통역톡 방은 열림)
 //        ※ v896 우크라이나·세이셸·나미비아 부속서와 국외 이전 동의 → '알림'만 하는 곳은 한국·미국·미국령뿐
 //        ※ v895 태평양 세 나라(피지·팔라우·파푸아뉴기니) 부속서와 국외 이전 동의
 //        ※ v894 부속서 묶음 북미·스페인어권·카리브 · 운영자 📅 법 시행일 달력 (geo-config.js LAW_CAL)
@@ -86,6 +87,7 @@ export const GEO_OK = new Set(allCodes().filter((c) => regStatus(c) === 'ok'));
 
 export const GEO_MSG = '지금 계신 지역에서는 서비스 준비 중이에요. 폰 안에서만 도는 기능(🩺 건강 카드·SOS · 🌍 글로벌 매너 · 📅 내일 시간표)만 쓸 수 있어요.';   // v821 해외 가벼운 모드
 
+export const BOARD_MSG = '지금 계신 지역에서는 게시판·여행 커뮤니티·세계 배틀·포도야 친구를 쓸 수 없어요. 친구방·라이브·채팅·통역톡 방과 다른 기능은 그대로 쓸 수 있어요.';   // v899 게시판만 끈 나라
 export const COMM_MSG = '지금 계신 지역에서는 게시판·라이브·친구방·채팅을 쓸 수 없어요. 다른 기능은 그대로 쓸 수 있어요.';   // v885 커뮤니티만 끈 나라
 
 export function geoStatus(cc) {
@@ -204,7 +206,7 @@ export async function onRequestPost({ request, env }) {
 }
 const NEED_VER = '2026-12-28';   /* v887 로그인 필수 동의 문구 판 (public/cf-consent.js VER 과 같게) */
 const V93_VER = '2026-12-29';   /* v893 퀘벡 거주 확인·미국 마이크 동의 문구 판 (public/cf-consent.js V93 과 같게) */
-const IN_VER = '2026-12-29';   /* v899 인도 고지문 문구 판 (public/cf-in.js VER · cf-consent.js INV 와 같게) */
+const IN_VER = '2026-12-30';   /* v899 인도 고지문 문구 판 (public/cf-in.js VER · cf-consent.js INV 와 같게) */
 const LOC_VER = '2026-12-25';   /* v838 📍 위치 사용 동의 문구 판 (위치기반서비스 이용약관 개정일) */
 
 /* v840 📍 지금 계신 나라의 추가 고지 — 처리방침 11항 위 칸이 보여 줌 (나라 코드는 Cloudflare 가 알려 준 것만 쓰고 저장하지 않음) */
@@ -244,7 +246,7 @@ function geoAnnexAll(request) {
 export function countrySetting(cc) {
   const c = String(cc || '').toUpperCase(), R = geoRule(c), st = geoStatus(c), x = annexOf(c), ok = st === 'ok';
   return { country: c.slice(0, 2), status: st, controller: COMMON.controller, addendum: ok && x ? (x.set || 'asia') : '', law: ok ? ((x && x.law) || LAW[c] || R.law || '') : '', minAge: R.minAge, xfer: ok && !!R.xfer,
-    community: ok && !(LIMIT[c] || []).includes('community'), location: !(LIMIT[c] || []).includes('location'), memDefault: !!R.memDefault,
+    community: ok && !(LIMIT[c] || []).includes('community'), board: ok && !(LIMIT[c] || []).some((x) => x === 'community' || x === 'board'), location: !(LIMIT[c] || []).includes('location'), memDefault: !!R.memDefault,
     voiceStorage: COMMON.voiceStorage, aiTraining: COMMON.aiTraining, saleShare: COMMON.saleShare, ads: COMMON.ads, locationAsk: COMMON.locationAsk, replyDays: COMMON.replyDays };
 }
 function geoTable(request) {
@@ -252,7 +254,7 @@ function geoTable(request) {
   open.forEach((c) => { const s = countrySetting(c), k = s.addendum || 'base'; (by[k] = by[k] || []).push([c, s]); });
   const rows = ANNEX_SETS.concat([['base', '🌐', '그 밖의 열린 나라']]).filter((s) => by[s[0]]).map(([k, icon, name]) => {
     const L = by[k];
-    return { set: k, icon, name, countries: L.map((x) => x[0]), minAge: Math.max(...L.map((x) => x[1].minAge)), xfer: L.filter((x) => x[1].xfer).length, xferCc: L.filter((x) => x[1].xfer).map((x) => x[0]), off: L.filter((x) => !x[1].community).map((x) => x[0]) };
+    return { set: k, icon, name, countries: L.map((x) => x[0]), minAge: Math.max(...L.map((x) => x[1].minAge)), xfer: L.filter((x) => x[1].xfer).length, xferCc: L.filter((x) => x[1].xfer).map((x) => x[0]), off: L.filter((x) => !x[1].board).map((x) => x[0]) };
   });
   return new Response(JSON.stringify({ ok: true, me: countrySetting(countryOf(request)), open: open.length, to: XFER_TO, rows }), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
@@ -267,16 +269,18 @@ async function geoRegistry(request, env) {
   let email = '';
   try { const r = await fetch(url + '/auth/v1/user', { headers: { apikey: svc, Authorization: 'Bearer ' + tok } }); if (r.ok) { const u = await r.json(); email = String((u && u.email) || '').toLowerCase(); } } catch {}
   if (!email || !admins.includes(email)) return J({ ok: false, error: '운영자만 볼 수 있어요' }, 403);
+  let hold = null;   /* v900 🇮🇳 1년 보관 상태 — 숫자만 (표가 없으면 null) */
+  try { const r = await fetch(url + '/rest/v1/rpc/cf_in_status', { method: 'POST', headers: { apikey: svc, Authorization: 'Bearer ' + svc, 'Content-Type': 'application/json' }, body: '{}' }); if (r.ok) hold = await r.json(); } catch {}
   const pick = new Set(PICK);   /* v846 설정 '지금 있는 나라' 129개 */
   const rows = allCodes().map((c) => {
     const n = needsOf(c) || [];
     const st = regStatus(c);
-    const why = ((LIMIT[c] || []).includes('community') ? '🚫 커뮤니티 기능 끔 (게시판·라이브·친구방·채팅) · ' : '') + ((LIMIT[c] || []).includes('location') ? '📍 현재 위치 기능 끔 · ' : '') + ((LIMIT[c] || []).includes('memory') ? '🧠 기억하기 끔 · ' : '') + (TODO[c] ? TODO[c][1] : (EUROPE[c] ? 'GDPR 계열 — 해외 회사도 대리인 지정 의무' : (ANNEX[c] && ANNEX[c].watch ? '📅 ' + ANNEX[c].watch : WATCH[c] ? '📅 ' + WATCH[c] : '')));   /* v884 열린 나라의 지켜볼 일 */
+    const why = ((LIMIT[c] || []).includes('community') ? '🚫 커뮤니티 기능 끔 (게시판·라이브·친구방·채팅) · ' : '') + ((LIMIT[c] || []).includes('location') ? '📍 현재 위치 기능 끔 · ' : '') + ((LIMIT[c] || []).includes('board') ? '🚫 게시판 끔 (친구방·라이브·채팅은 열림) · ' : '') + ((LIMIT[c] || []).includes('memory') ? '🧠 기억하기 끔 · ' : '') + (TODO[c] ? TODO[c][1] : (EUROPE[c] ? 'GDPR 계열 — 해외 회사도 대리인 지정 의무' : (ANNEX[c] && ANNEX[c].watch ? '📅 ' + ANNEX[c].watch : WATCH[c] ? '📅 ' + WATCH[c] : '')));   /* v884 열린 나라의 지켜볼 일 */
     return { cc: c, pick: pick.has(c), status: st, sanction: n.includes('sanction'), pack: st === 'ok' ? geoPack(c) : (packHint(c) || (EUROPE[c] ? 'gdpr' : 'base')), why,
       needs: n.filter((k) => k !== 'sanction').map((k) => ({ key: k, label: NEED[k] || k, done: isDone(c, k) })) };
   });
   const sum = { total: 0, ok: 0, pause: 0, block: 0, sanction: 0, off: 0 };   /* v846 숫자는 설정 목록 나라만 · off 는 목록 밖 */
   rows.forEach((x) => { if (!x.pick) { sum.off++; return; } sum.total++; if (x.sanction) sum.sanction++; else sum[x.status]++; });
-  return J({ ok: true, sum, rows, reps: repList(), need: NEED, vendors: VENDORS, cal: LAW_CAL, calChecked: LAW_CAL_CHECKED,   /* v894 📅 */
+  return J({ ok: true, hold, sum, rows, reps: repList(), need: NEED, vendors: VENDORS, cal: LAW_CAL, calChecked: LAW_CAL_CHECKED,   /* v894 📅 */
     openSteps: ['할 일을 끝낸다 (대리인 계약·등록·허가 등)', 'geo-registry.js 의 REP 또는 DONE 에 적는다', '처리방침 11항 나라 목록과 13항 변경 이력을 고친다 (10항: 시행 7일 전 알림)', '한 커밋으로 올린다 → 이 표에서 그 나라가 ✅ 열림으로 바뀐 것 확인'] });
 }

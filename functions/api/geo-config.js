@@ -88,13 +88,14 @@ export const TODO = {
 
 /* 4) 🚫 v885 열려 있지만 일부 기능을 끈 나라 — 외국 소셜미디어의 등록·현지 담당자 규정이 있거나 기준이 분명하지 않은 곳
    location = 📍 현재 위치 (막는 곳: public/cf-loc.js 와 functions/api/near-world.js · tour.js · talk-live.js) — v897 우크라이나: 위치·이동 경로가 감독기관에 알려야 하는 위험 정보 목록에 있음
+   board = 게시판·여행 커뮤니티·세계 배틀·포도야 친구만 (친구방·라이브·채팅·통역톡 방은 열림 · 막는 곳: functions/_middleware.js) — v899 인도
    memory = 🧠 기억하기: 새로 저장·답에 쓰기를 멈춤, 보기·지우기는 열어 둠 (막는 곳: functions/api/memory.js · podoya.js · talk-live.js) — v899 인도
    community = 게시판·여행 커뮤니티·라이브·세계 배틀·친구방·포도야 친구·채팅·통역톡 방 (막는 곳: functions/_middleware.js)
    ▶ 다시 켜려면 여기서 그 나라를 빼고 geo-annex.js 의 '쓸 수 없는 기능' 줄과 처리방침 11항·13항(public/cf-doc-fix.js)을 고친다 */
 export const LIMIT = {
   PK: ['community'], NP: ['community'], LA: ['community'], IQ: ['community'],
   UA: ['location'],
-  IN: ['community', 'memory'],   /* v899 인도: 2027-05-13 부터 처리한 개인정보를 1년 보관하는 규칙(DPDP Rules 8(3)) → 서버에 글을 남기는 기능을 닫아 보관할 것을 줄임 */
+  IN: ['board', 'memory'],   /* v899 인도: 2027-05-13 부터 처리한 개인정보를 1년 보관하는 규칙(DPDP Rules 8(3)) → 게시판과 기억하기를 닫아 보관할 것을 줄임. 친구방·라이브·채팅·통역톡 방은 열어 둠 (대표님 결정 2026-12-29) */
 };
 
 /* 5) 나라 묶음 — 묶음마다 다른 규칙. cc 가 빈 묶음: base = 위에 없는 열린 나라 · gdpr = 유럽(geo-registry.js EUROPE)
@@ -147,7 +148,7 @@ export const VENDORS = [
 export const LAW_CAL_CHECKED = '2026-12-29';
 export const LAW_CAL = [
   { d: '2027-03-19', cc: 'ME', t: '새 개인정보 보호법 적용 (현지 대리인 의무)', todo: '이미 준비 중으로 닫아 둠 — 할 일 없음', idle: true },
-  { d: '2027-05-13', cc: 'IN', t: 'DPDP 법의 주요 의무 시행', todo: '1년 보관 · 유출 때 위원회 신고 방법 · 대신할 사람 정하기 넣기 (따로 된 고지문·영어·힌디어는 v899 에서 끝냄) · 전문가에게 보관 범위와 언어 확인' },
+  { d: '2027-05-13', cc: 'IN', t: 'DPDP 법의 주요 의무 시행', todo: '대신할 사람 정하기 넣기 · 전문가에게 보관 범위(음성 메모·AI 질문 포함)와 언어 확인 (고지문 v899, 1년 보관·유출 신고 도구 v900 에서 끝냄)' },
   { d: '2027-06-23', about: '쯤', cc: 'MV', t: '개인정보 보호법 시행 (2026-12-23 비준, 관보에 실린 날부터 6개월)', todo: '관보에 실린 날짜 확인 · 국외 이전과 신고 의무 확인' },
   { d: '2027-10-15', cc: 'CL', t: 'Ley 21.719 시행 (Ley 21.855 로 정한 날짜)', todo: '해외 회사에도 적용 → 부속서 법 이름 바꾸기 · 대리인과 신고 의무 확인' },
   { d: '2027-11-27', cc: 'PY', t: 'Ley 7593/2025 시행 (관보에 실린 날부터 24개월)', todo: '시행 규정이 나왔는지 확인 · 감독기관과 신고 의무 확인' },

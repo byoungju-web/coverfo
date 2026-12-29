@@ -1,4 +1,4 @@
-/* coverfo 🇮🇳 인도 이용자에게 따로 드리는 고지문 — public/cf-in.js (v899)
+/* coverfo 🇮🇳 인도 이용자에게 따로 드리는 고지문 — public/cf-in.js (v900)
    © 2026 coverfo All Rights Reserved
    · 이 글만 읽어도 알 수 있게: 받는 정보와 목적 · 가는 곳 · 보관 · 철회 · 권리 · 불만과 위원회 (영어 · हिन्दी · 한국어)
    · 쓰는 곳: 로그인 전 동의 창과 한 번 안내(cf-consent.js 가 인도에서만 불러옴) · /india/ 화면
@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   if (window.cfIn) return;
-  var VER = '2026-12-29', BOARD = 'https://dpbi.gov.in';
+  var VER = '2026-12-30', BOARD = 'https://dpbi.gov.in';
   var PC = '<a href="/privacy-center/" target="_blank" rel="noopener">', PP = '<a href="/privacy" target="_blank" rel="noopener">', TT = '<a href="/terms" target="_blank" rel="noopener">', DB = '<a href="' + BOARD + '" target="_blank" rel="noopener">', Z = '</a>';
   var L = {
     en: {
@@ -19,6 +19,7 @@
           ['Access record', 'account number, IP address, browser type and time — for security and to meet Korean law'],
           ['What you type, say or upload', 'text, voice and photos — sent to AI and search companies only to answer you. Chats with the AI stay on your device'],
           ['Location', 'only if you allow it — to find nearby places and weather. We do not store the coordinates, only when and in which feature location was used'],
+          ['Messages to other users', 'what you write, say or send in friend rooms, live, chat and interpreter rooms, with your nickname — to deliver it to the people in that room. Photos and text may be checked automatically for harmful content'],
           ['Credits and payments', 'orders and credit records. If you turn on automatic top-up, also the card company name and last digits. We never store the full card number'],
           ['Features you turn on', 'for example reminders, parcel tracking, activity history, voice notes or a Telegram link — only to run that feature'],
           ['Consent record', 'what you agreed to, when, in which country and which version']
@@ -31,12 +32,13 @@
         ['How long we keep it', [
           ['Account', 'until you delete your account. Database backups are erased within 7 days after that'],
           ['Access record', 'about 3 months, even if you delete your account'],
+          ['Messages to other users', '30 days. Live chat is erased when the broadcast ends'],
           ['Payment record', '5 years, as Korean law requires'],
           ['Location-use record', '1 year, or until you withdraw consent'],
-          ['From 13 May 2027', 'rules in India may require us to keep some data for one year. We will update this notice before that changes']
+          ['From 13 May 2027', 'if you signed up in India, Indian rules require us to keep your account details, records, messages, photos and saved items for one year after you delete them or your account. They are moved to a locked store that only our server can read, and then erased automatically. Access and location-use records are kept for one year from the day they were made']
         ]],
         ['Not available in India', [
-          ['', 'Boards, live rooms, friend rooms and chat between users, and the 🧠 memory feature, are switched off while you are in India']
+          ['', 'Boards, the travel community, World Battle, Podoya friends and the 🧠 memory feature are switched off while you are in India. Friend rooms, live, chat and interpreter rooms are available']
         ]],
         ['Your choices and rights', [
           ['Withdraw consent', 'in the ' + PC + 'Privacy Center' + Z + ' you can switch off microphone and location at any time. To withdraw consent for your account data, delete your account there. Earlier processing stays lawful'],
@@ -58,6 +60,7 @@
           ['एक्सेस रिकॉर्ड', 'खाता संख्या, IP पता, ब्राउज़र का प्रकार और समय — सुरक्षा के लिए और कोरिया के कानून का पालन करने के लिए'],
           ['आप जो लिखते, बोलते या अपलोड करते हैं', 'टेक्स्ट, आवाज़ और फ़ोटो — केवल आपको उत्तर देने के लिए AI और खोज कंपनियों को भेजे जाते हैं। AI के साथ आपकी बातचीत आपके डिवाइस पर ही रहती है'],
           ['स्थान (लोकेशन)', 'केवल आपकी अनुमति से — आस-पास की जगहें और मौसम बताने के लिए। हम निर्देशांक सहेजते नहीं हैं, केवल यह दर्ज करते हैं कि स्थान कब और किस सुविधा में इस्तेमाल हुआ'],
+          ['अन्य उपयोगकर्ताओं को संदेश', 'फ़्रेंड रूम, लाइव, चैट और दुभाषिया रूम में आप जो लिखते, बोलते या भेजते हैं, और आपका उपनाम — उस रूम के लोगों तक पहुँचाने के लिए। हानिकारक सामग्री के लिए फ़ोटो और टेक्स्ट की स्वचालित जाँच हो सकती है'],
           ['क्रेडिट और भुगतान', 'ऑर्डर और क्रेडिट का रिकॉर्ड। अगर आप ऑटोमैटिक टॉप-अप चालू करते हैं, तो कार्ड कंपनी का नाम और कार्ड के अंतिम अंक भी। पूरा कार्ड नंबर हम कभी नहीं सहेजते'],
           ['आपकी चालू की हुई सुविधाएँ', 'जैसे रिमाइंडर, पार्सल ट्रैकिंग, गतिविधि का इतिहास, वॉइस नोट या Telegram से जुड़ना — केवल उस सुविधा को चलाने के लिए'],
           ['सहमति का रिकॉर्ड', 'आपने किस बात पर, कब, किस देश में और किस संस्करण पर सहमति दी']
@@ -70,12 +73,13 @@
         ['हम इसे कब तक रखते हैं', [
           ['खाता', 'जब तक आप अपना खाता नहीं हटाते। उसके बाद डेटाबेस के बैकअप 7 दिनों के भीतर मिट जाते हैं'],
           ['एक्सेस रिकॉर्ड', 'लगभग 3 महीने, खाता हटाने के बाद भी'],
+          ['अन्य उपयोगकर्ताओं को संदेश', '30 दिन। लाइव चैट प्रसारण समाप्त होते ही मिट जाती है'],
           ['भुगतान का रिकॉर्ड', '5 वर्ष, जैसा कोरिया के कानून में ज़रूरी है'],
           ['स्थान के उपयोग का रिकॉर्ड', '1 वर्ष, या जब तक आप सहमति वापस नहीं लेते'],
-          ['13 मई 2027 से', 'भारत के नियमों के अनुसार कुछ डेटा एक वर्ष तक रखना ज़रूरी हो सकता है। ऐसा बदलाव होने से पहले हम यह सूचना अपडेट करेंगे']
+          ['13 मई 2027 से', 'अगर आपने भारत में साइन अप किया है, तो भारत के नियमों के अनुसार आपके खाते का विवरण, रिकॉर्ड, संदेश, फ़ोटो और सहेजी गई चीज़ें, आपके उन्हें या अपना खाता हटाने के बाद एक वर्ष तक रखना ज़रूरी है। वे एक बंद स्टोर में रखी जाती हैं जिसे केवल हमारा सर्वर पढ़ सकता है, और फिर अपने आप मिट जाती हैं। एक्सेस और स्थान के उपयोग के रिकॉर्ड उनके बनने के दिन से एक वर्ष तक रखे जाते हैं']
         ]],
         ['भारत में उपलब्ध नहीं', [
-          ['', 'जब आप भारत में हों, तब बोर्ड, लाइव रूम, फ़्रेंड रूम, उपयोगकर्ताओं के बीच चैट और 🧠 मेमोरी सुविधा बंद रहती हैं']
+          ['', 'जब आप भारत में हों, तब बोर्ड, यात्रा समुदाय, वर्ल्ड बैटल, पोदोया फ़्रेंड्स और 🧠 मेमोरी सुविधा बंद रहती हैं। फ़्रेंड रूम, लाइव, चैट और दुभाषिया रूम उपलब्ध हैं']
         ]],
         ['आपके विकल्प और अधिकार', [
           ['सहमति वापस लेना', PC + 'प्राइवेसी सेंटर' + Z + ' में आप माइक्रोफ़ोन और स्थान कभी भी बंद कर सकते हैं। खाते के डेटा की सहमति वापस लेने के लिए वहीं अपना खाता हटाएँ। इससे पहले की गई प्रोसेसिंग वैध रहती है'],
@@ -97,6 +101,7 @@
           ['접속 기록', '계정 번호, IP 주소, 브라우저 종류, 시각 — 보안과 한국 법을 지키려고'],
           ['쓰고 말하고 올린 것', '글, 목소리, 사진 — 답을 만들려고 인공지능과 검색 회사에만 보내요. 인공지능과 나눈 대화는 이 폰에 남아요'],
           ['위치', '허락했을 때만 — 가까운 곳과 날씨를 찾으려고. 좌표는 저장하지 않고, 언제 어느 기능에서 썼는지만 남겨요'],
+          ['다른 이용자에게 보낸 것', '친구방, 라이브, 채팅, 통역톡 방에서 쓰고 말하고 보낸 것과 닉네임 — 그 방 사람들에게 전하려고. 사진과 글은 해로운 내용이 있는지 자동으로 검사할 수 있어요'],
           ['크레딧과 결제', '주문과 크레딧 기록. 자동 충전을 켜면 카드 회사 이름과 끝자리도 남아요. 카드번호 전체는 저장하지 않아요'],
           ['직접 켠 기능', '알림, 택배 조회, 발자취, 음성 메모, 텔레그램 연결 등 — 그 기능에만 써요'],
           ['동의 기록', '무엇에, 언제, 어느 나라에서, 어느 문구에 동의했는지']
@@ -109,12 +114,13 @@
         ['보관 기간', [
           ['계정', '계정을 삭제할 때까지. 데이터베이스 백업은 그 뒤 7일 안에 지워져요'],
           ['접속 기록', '약 3개월 (계정을 삭제해도 보관)'],
+          ['다른 이용자에게 보낸 것', '30일. 라이브 채팅은 방송이 끝나면 지워요'],
           ['결제 기록', '한국 법에 따라 5년'],
           ['위치 이용 기록', '1년, 또는 동의를 철회할 때까지'],
-          ['2027년 5월 13일부터', '인도 규칙에 따라 일부 정보를 1년 보관해야 할 수 있어요. 바뀌기 전에 이 고지문을 고쳐 알려요']
+          ['2027년 5월 13일부터', '인도에서 가입했다면 인도 규칙에 따라 계정 정보, 기록, 보낸 글과 사진, 저장한 것을 지우거나 탈퇴한 뒤에도 1년 보관해요. 서버만 볼 수 있는 잠긴 곳으로 옮기고, 1년이 지나면 자동으로 지워요. 접속 기록과 위치 이용 기록은 생긴 날부터 1년이에요']
         ]],
         ['인도에서 쓸 수 없는 것', [
-          ['', '인도에 있는 동안 게시판, 라이브, 친구방, 이용자끼리의 채팅과 🧠 기억하기는 꺼 두었어요']
+          ['', '인도에 있는 동안 게시판, 여행 커뮤니티, 세계 배틀, 포도야 친구와 🧠 기억하기는 꺼 두었어요. 친구방, 라이브, 채팅, 통역톡 방은 쓸 수 있어요']
         ]],
         ['선택과 권리', [
           ['동의 철회', PC + '개인정보 보호 센터' + Z + '에서 마이크와 위치를 언제든 끌 수 있어요. 계정 정보의 동의를 철회하려면 그곳에서 계정을 삭제하면 돼요. 그 전에 한 처리는 그대로 유효해요'],

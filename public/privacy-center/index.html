@@ -12,6 +12,7 @@
        🌍 나라별 보호 모드 : /api/geo-policy?modes=1 — 서버 코드(geo-policy.js)에 정해진 그대로 보여 주기만 함 (이 화면에서 바꾸지 않음)
        개인정보 관리      : 🧠 기억(기억 센터) · 💬 대화 기록(이 폰 개수) · 🌐 외부 AI 전송(처리방침 3항 요약) · 🔗 연결된 서비스
                            · 📥 내 데이터 다운로드(/api/my-data) · 🚪 계정 삭제(기존 계정 탈퇴 창)
+       v900              : 🇮🇳 인도 1년 보관 안내 · 운영자 🚨 유출 신고 도구(/cf-breach.js)와 1년 보관 상태
        v899              : 🇮🇳 인도 고지문 보기 · 인도에서는 🧠 기억하기를 끔으로 표시
        v897              : 📍 우크라이나에서는 현재 위치 스위치를 끔으로 고정
        v895              : 태평양 5개국 묶음 · 카드 끝자리 안내를 사실대로
@@ -206,6 +207,9 @@ button,input{font:inherit;color:inherit}
  <div id="agSteps" class="note"></div>
  <h3 style="margin:18px 0 4px;font-size:16px">📅 법 시행일 달력</h3>
  <div id="agCal"></div>
+ <h3 style="margin:18px 0 4px;font-size:16px">🇮🇳 인도 1년 보관</h3>
+ <div id="agHold" class="note"></div>
+ <details id="agBreach" style="border-top:1px solid #eee;margin-top:14px;padding:12px 0"><summary style="cursor:pointer;font-weight:800;font-size:16px">🚨 인도 유출 신고 도구</summary><div></div></details>
  <h3 style="margin:16px 0 4px;font-size:15px">🤝 맡기는 회사 계약 확인</h3>
  <p class="sub">학습 금지·보관·삭제·하위 업체 조항이 있는 계약(DPA)이에요. ☐ 는 대표님이 직접 확인할 것, ⏸ 는 계약 전이라 새로 맡기지 않는 곳이에요.</p>
  <div id="agV"></div>
@@ -234,6 +238,7 @@ button,input{font:inherit;color:inherit}
         <li><b>결제 기록</b>: 5년 (전자상거래법)</li>
         <li><b>접속 기록</b> (계정 번호·IP·브라우저·접속 시각만): 통신비밀보호법에 따라 3개월 보관 뒤 자동 삭제 · 무엇을 했는지는 남기지 않아요 · 탈퇴해도 이 기간은 보관돼요</li>
         <li><b>📍 위치 이용 기록</b> (언제 어떤 기능에서 썼는지 · 좌표 없음): 1년 뒤 자동 삭제 · 동의를 철회하거나 탈퇴하면 바로 삭제</li>
+        <li><b>🇮🇳 인도에서 가입한 분만</b>: 2027년 5월 13일부터 위 정보를 지우거나 탈퇴한 뒤에도 인도 규칙에 따라 1년 보관한 뒤 자동 삭제 · 접속 기록과 위치 이용 기록은 생긴 날부터 1년</li>
         <li><b>데이터베이스 백업</b>: 매일 자동 백업, 7일 뒤 자동 삭제 (지운 정보가 백업에 최대 7일 남을 수 있어요)</li>
       </ul>
       <p>항목별 자세한 기간은 처리방침 2항에 있어요.</p>
@@ -391,10 +396,17 @@ function drawAdminGeo(){
   return '<div style="padding:10px 0;border-top:1px solid #eee"><b>'+flag(c2)+' '+esc(nm)+'</b> <small style="color:#8a7fb0">'+esc(x.cc)+(x.pick?'':' · '+(x.sanction?'🚫 제재(열지 않음)':STN[x.status]))+(x.status==="ok"?' · 묶음 '+esc(x.pack):'')+'</small>'+
    (x.why?'<br><small>'+esc(x.why)+'</small>':'')+nd+'</div>';
  }).join(""):'<div class="note">없음</div>');
- drawCal(j);   /* v894 */
+ drawCal(j);   /* v894 */ drawHold(j.hold);   /* v900 */
  $("agV").innerHTML=(j.vendors||[]).map(function(v){ return '<div style="padding:9px 0;border-top:1px solid #eee;font-size:14px"><b>'+(v.st==="ok"?"✅":v.st==="hold"?"⏸":"☐")+' '+esc(v.n)+'</b> <small style="color:#8a7fb0">'+esc(v.w)+(v.train?' · '+esc(v.train):'')+'</small><br><small>'+esc(v.t)+'</small></div>'; }).join("");
  $("agSteps").innerHTML='<b>나라를 여는 순서</b><ol style="margin:4px 0 0;padding-left:18px">'+(j.openSteps||[]).map(function(t){ return '<li>'+esc(t)+'</li>'; }).join("")+'</ol>';
  Array.prototype.forEach.call(document.querySelectorAll("[data-agt]"),function(b){ b.onclick=function(){ AGT=b.getAttribute("data-agt"); drawAdminGeo(); }; });
+}
+/* v900 🇮🇳 1년 보관 상태(숫자만) · 유출 신고 도구 */
+function drawHold(h){
+ var B=$("agHold"), D=$("agBreach"); if(!B||!D) return;
+ B.innerHTML=!h?'⚠️ <b>아직 준비 전이에요.</b> Supabase → SQL Editor 에서 <b>sql/v900_india_hold.sql</b> 을 한 번 실행해 주세요.':
+  (h.on?'✅ <b>켜져 있어요</b>':'✅ <b>준비됐어요</b> · 2027년 5월 13일 0시(인도 시각)에 저절로 켜져요')+'<br>인도에서 가입한 사람 <b>'+(+h.users||0)+'명</b> · 보관 중인 줄 <b>'+(+h.rows||0)+'개</b> · 미뤄 둔 사진 묶음 <b>'+(+h.files||0)+'개</b>'+(h.next?'<br>가장 먼저 지울 날: '+esc(new Date(h.next).toLocaleDateString("ko-KR")):'');
+ D.ontoggle=function(){ if(!D.open||D.getAttribute("data-on")) return; D.setAttribute("data-on","1"); var box=D.querySelector("div"), go=function(){ window.cfBreach.mount(box); }; if(window.cfBreach) return go(); var s=document.createElement("script"); s.src="/cf-breach.js?v=900"; s.onload=go; s.onerror=function(){ D.removeAttribute("data-on"); box.innerHTML='<p class="note">불러오지 못했어요. 접었다가 다시 펼쳐 주세요.</p>'; }; document.head.appendChild(s); };
 }
 /* v894 📅 법 시행일 달력 (geo-config.js LAW_CAL) — 90일 전부터 '지금 준비' */
 function drawCal(j){
@@ -430,7 +442,7 @@ function loadTable(){
    '<p class="nowh">'+(my?flag(my)+' '+esc(cname(my)):"🌐 나라를 확인하지 못했어요")+' <small style="color:var(--mu);font-weight:600">지금 접속한 곳의 설정</small></p>'+
    (ok?'<div class="chips">'+ch("가입 나이","<b>만 "+m.minAge+"세부터</b>")+ch("국외 이전",m.xfer?"<b>따로 동의받아요</b>":"<b>처리방침으로 알려요</b>")+
      ch("음성 녹음 저장",no(m.voiceStorage))+ch("AI 학습에 쓰기",no(m.aiTraining))+ch("판매·맞춤 광고",no(m.saleShare||m.ads))+ch("현재 위치",m.location===false?"<b>쓰지 않아요</b>":m.locationAsk?"<b>동의한 뒤에만</b>":"<b>바로 사용</b>")+
-     ch("게시판·채팅",m.community?"<b>쓸 수 있어요</b>":'<b class="w">쓸 수 없어요</b>')+ch("요청에 답하기","<b>"+m.replyDays+"일 안에</b>")+'</div>'
+     ch("게시판·채팅",m.community&&!m.board?'<b class="w">채팅만 쓸 수 있어요</b>':m.community?"<b>쓸 수 있어요</b>":'<b class="w">쓸 수 없어요</b>')+ch("요청에 답하기","<b>"+m.replyDays+"일 안에</b>")+'</div>'
     :'<div class="note">⏳ 이 지역은 서비스 준비 중이에요. 예전에 가입한 분은 아래에서 내 데이터 다운로드와 계정 삭제를 할 수 있어요.</div>')+
    '<p class="nowh">나라 묶음별 비교</p><table class="cmp"><tr><th>묶음</th><th>가입</th><th>국외 이전</th><th>게시판</th></tr>'+
    j.rows.map(function(x){ var n=x.countries.length, me=ok&&x.countries.indexOf(my)>=0;
@@ -695,6 +707,6 @@ Promise.all([
 })();
 </script>
 <script src="/cf-kmark.js?v=1"></script>
-<script src="/cf-loc.js?v=899"></script>
+<script src="/cf-loc.js?v=900"></script>
 </body>
 </html>

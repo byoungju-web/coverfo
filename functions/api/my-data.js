@@ -34,6 +34,7 @@ export const TABLES = [
   ['cf_trip_profile', 'user_id'], ['cf_trip_posts', 'user_id'], ['cf_trip_comments', 'user_id'], ['cf_trip_likes', 'user_id'], ['cf_trip_saves', 'user_id'],
   ['cf_trip_reports', 'user_id'], ['cf_trip_blocks', 'user_id'], ['cf_trip_follows', 'user_id'], ['cf_trip_maps', 'user_id'], ['cf_trip_plans', 'user_id'],
   ['hub_briefs', 'user_id'], ['hub_brief_items', 'user_id'], ['hub_recipes', 'user_id'], ['hub_runs', 'user_id'],
+  ['cf_in_hold', 'user_id'],   /* v900 🇮🇳 인도에서 가입한 사람의 1년 보관 (sql/v900_india_hold.sql) */
 ];
 export const PER = 25;   /* 한 번에 읽는 표 수 (로그인 확인 1번 + 25번 = Cloudflare 무료 요금제 한도 50번 안) */
 const VNOTE_MAX = 40;

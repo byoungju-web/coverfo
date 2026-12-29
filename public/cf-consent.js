@@ -1,4 +1,4 @@
-/* coverfo 📝 동의 화면 — public/cf-consent.js (v899)
+/* coverfo 📝 동의 화면 — public/cf-consent.js (v900)
    © 2026 coverfo All Rights Reserved
    ① 로그인 창: 필수 동의를 하나씩 따로 (만 18세 · 이용약관 · 처리방침 확인 · 계정 기본 정보) + 접속한 나라 · 정보가 가는 나라 펼쳐 보기
       · 로그인 단추(구글·이메일·비밀번호·코드)를 누를 때 빠진 칸이 있으면 멈추고 어느 칸인지 알려 준다. 나이·국외 이전 칸은 홈의 예전 코드 그대로.
@@ -17,7 +17,7 @@
   if (window.cfConsent) return;
   var VER = '2026-12-28', KEY = 'cf_need_ok', REC = 'cf_need_rec', MIC = 'cf_mic_ok';
   var V93 = '2026-12-29', NQ = 'cf_nq', MUS = 'cf_mic_us', US = ' US PR GU VI AS MP ';   /* v893 — 문구를 바꾸면 V93 과 geo-policy.js 의 V93_VER 을 같이 올림 */
-  var INV = '2026-12-29', INK = 'cf_in_notice';   /* v899 — cf-in.js VER · geo-policy.js IN_VER 과 같게 */
+  var INV = '2026-12-30', INK = 'cf_in_notice';   /* v899 — cf-in.js VER · geo-policy.js IN_VER 과 같게 */
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function put(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
   function css() {
@@ -100,7 +100,7 @@
   }
   /* ── ⑤ 🇮🇳 인도 ── */
   var inJs = null;
-  function inLoad() { return inJs || (inJs = new Promise(function (ok, no) { if (window.cfIn) return ok(); var s = document.createElement('script'); s.src = '/cf-in.js?v=899'; s.onload = ok; s.onerror = function () { inJs = null; no(); }; (document.head || document.documentElement).appendChild(s); })); }
+  function inLoad() { return inJs || (inJs = new Promise(function (ok, no) { if (window.cfIn) return ok(); var s = document.createElement('script'); s.src = '/cf-in.js?v=900'; s.onload = ok; s.onerror = function () { inJs = null; no(); }; (document.head || document.documentElement).appendChild(s); })); }
   function inOk() { return String(get(INK) || '').indexOf(INV + '/') === 0; }
   function inRec() {
     var s = session(), id = s && String((s.user && s.user.id) || ''); if (!id || CC !== 'IN' || !inOk() || (TRY.in_notice || 0) > 1) return;

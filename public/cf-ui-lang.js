@@ -308,6 +308,6 @@
 /* v887 📝 동의 화면(로그인 필수 동의 나눔 · 🎙 마이크 첫 설명) 불러오기 — 한 번만 */
 (function () {
   if (window.cfConsent || document.getElementById("cf-consent-js")) return;
-  var s = document.createElement("script"); s.id = "cf-consent-js"; s.async = true; s.src = "/cf-consent.js?v=899";
+  var s = document.createElement("script"); s.id = "cf-consent-js"; s.async = true; s.src = "/cf-consent.js?v=900";
   (document.head || document.documentElement).appendChild(s);
 })();
