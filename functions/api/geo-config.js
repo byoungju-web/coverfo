@@ -109,6 +109,9 @@ export const GROUPS = {
   mnla: { ...M, icon: '🏔️', name: '몽골·라오스·아르메니아', cc: cc('MN LA AM'), consentVer: '2026-12-24', law: '몽골 개인정보보호법 · 라오스 전자데이터보호법 · 아르메니아 개인정보보호법', xfer: true },
   asme: { ...M, icon: '🏙️', name: '대만·홍콩·서남아시아·중동 등', cc: cc('TW HK KH NP PK MV BT QA KW IL IQ TL'), consentVer: '2026-12-28', law: '나라마다 다름 — 아래 나라별 부속서', xfer: true },
   za: { ...M, icon: '🇿🇦', name: '남아프리카공화국', cc: cc('ZA'), consentVer: '2026-12-28', law: 'POPIA (남아프리카공화국)', xfer: true },
+  /* v892 캐나다·카리브 — 국외 이전 동의를 로그인 때 따로 받음 (벨리즈·가이아나·수리남은 위 중남미 묶음에서 이미 받음) */
+  ca: { ...M, icon: '🇨🇦', name: '캐나다', cc: cc('CA'), consentVer: '2026-12-29', law: 'PIPEDA (캐나다)', xfer: true },
+  carib: { ...M, icon: '🏝️', name: '바하마·트리니다드토바고·도미니카연방', cc: cc('BS TT DM'), consentVer: '2026-12-29', law: '나라마다 다름 — 아래 나라별 부속서', xfer: true },
   base: { ...M, icon: '🌐', name: '공통 기본', cc: cc(''), consentVer: '2026-12-23', law: '' },
   gdpr: { ...M, icon: '🇪🇺', name: '유럽', cc: cc(''), consentVer: '2026-12-23', law: 'GDPR · UK GDPR · 스위스 FADP' },
 };

@@ -1,4 +1,4 @@
-// functions/api/geo-annex.js — coverfo 🌏 나라별 부속서 (v884 아시아·중동 21개국 · v889 한국·미국·일본·스페인어권·호주뉴질랜드 5묶음)
+// functions/api/geo-annex.js — coverfo 🌏 나라별 부속서 (v884 아시아·중동 21개국 · v889 한국·미국·일본·스페인어권·호주뉴질랜드 5묶음 · v892 캐나다 + 카리브와 그 주변 6개국)
 // © 2026 coverfo All Rights Reserved
 //
 // 처리방침(공통)에 더해 나라마다 알려야 할 것을 한 곳에 적는다. 쓰는 곳:
@@ -7,7 +7,7 @@
 //   · watch 는 이용자에게 내보내지 않음 — 운영자 '나라별 준비 현황'에만 보임
 // ▶ 사실만 적는다: coverfo 가 실제로 하는 것 + 확인한 법. 법이 바뀌면 이 파일의 그 나라 줄과 CHECKED 날짜를 고치고 처리방침 13항에 남긴다.
 // ▶ 감독기관 이름·주소는 geo-registry.js 의 AUTH. 정해진 기관이 없는 나라는 여기 none 에 적는다.
-export const CHECKED = '2026-12-28';
+export const CHECKED = '2026-12-29';
 
 const XFER = ['국외 이전', '정보가 대한민국과 미국 등에서 처리되며, 로그인할 때 따로 동의를 받아요 (받는 곳·보호조치는 12항). 동의하지 않아도 로그인 없이 보는 정보는 쓸 수 있어요'];
 const OPTIN = ['내는 것이 의무인지', '법으로 꼭 내야 하는 정보는 없어요. 내지 않으면 그 정보가 필요한 기능만 쓸 수 없어요'];
@@ -16,7 +16,7 @@ const NOCOMM = ['쓸 수 없는 기능', '이 나라에 있는 동안에는 게�
 const NOLAW = (t) => ['법의 상태', t];
 
 /* v889 부속서 묶음 — 화면에 이 순서로 */
-export const ANNEX_SETS = [['kr', '🇰🇷', '한국'], ['us', '🇺🇸', '미국'], ['jp', '🇯🇵', '일본'], ['es', '🌎', '스페인어권'], ['anz', '🦘', '호주·뉴질랜드'], ['asia', '🌏', '아시아·중동']];
+export const ANNEX_SETS = [['kr', '🇰🇷', '한국'], ['us', '🇺🇸', '미국'], ['ca', '🇨🇦', '캐나다'], ['jp', '🇯🇵', '일본'], ['es', '🌎', '스페인어권'], ['carib', '🏝️', '카리브와 그 주변'], ['anz', '🦘', '호주·뉴질랜드'], ['asia', '🌏', '아시아·중동']];
 const SAME = ['권리', '알 권리, 열람, 정정, 삭제, 동의 철회, 내려받기를 🛡️ 개인정보 보호 센터에서 바로 할 수 있어요'];
 const ESR = ['권리 (ARCO)', '열람(acceso), 정정(rectificación), 삭제(cancelación·supresión), 반대(oposición)를 🛡️ 개인정보 보호 센터에서 바로 할 수 있어요'];
 const NOAUTO = ['자동화된 결정', '인공지능만으로 이용자의 권리에 큰 영향을 주는 결정을 하지 않아요'];
@@ -103,6 +103,7 @@ export const ANNEX = {
       ['주별 권리', '어느 주에 있든 알 권리, 열람, 정정, 삭제, 내려받기를 똑같이 할 수 있어요. 권리를 썼다고 가격이나 기능에서 불이익을 주지 않아요'],
       ['민감한 정보', '위치는 장소 찾기처럼 요청한 기능에만 쓰고 저장하지 않아요. 건강·종교 같은 민감한 정보를 따로 모으지 않아요'],
       ['어린이', '만 18세 이상만 가입할 수 있어요 (COPPA의 13세보다 엄격해요)'],
+      ['유출 신고 (푸에르토리코)', '푸에르토리코 주민의 정보가 유출돼 법에서 정한 신고 대상이면, 알게 된 날부터 10일 안에 소비자보호부(DACO)에 신고하고 이용자에게도 되도록 빨리 알려요'],
       ['국외 이전', '정보가 대한민국과 미국 등에서 처리돼요 (3항)']],
     watch: '주법은 대부분 이용자 10만 명(캘리포니아는 매출 약 2,662만 달러도)부터 적용 · 텍사스·네브래스카는 인원 기준 없음 → 이용자가 늘면 다시 확인' },
   /* ── v889 호주·뉴질랜드 ── */
@@ -120,13 +121,43 @@ export const ANNEX = {
   UY: es('Ley 18.331', 'Unidad Reguladora y de Control de Datos Personales (URCDP)', { watch: '처리 시작 뒤 90일 안 통지 의무가 해외 회사에도 적용되는지 확인' }),
   CR: es('Ley 8968', 'Agencia de Protección de Datos de los Habitantes (PRODHAB)', { watch: '데이터베이스 등록 대상 여부 확인' }),
   PA: es('Ley 81 de 2019', 'Autoridad Nacional de Transparencia y Acceso a la Información (ANTAI)'),
-  SV: es('Ley para la Protección de Datos Personales (2024)', 'Agencia de Ciberseguridad del Estado (ACE)'),
+  SV: es('Ley para la Protección de Datos Personales (2024)', 'Agencia de Ciberseguridad del Estado (ACE)', { items: [['유출 신고', '유출을 알게 되면 72시간 안에 사이버보안청(ACE)과 검찰총장실(FGR), 그리고 피해를 본 이용자에게 알려요 (제25조)']] }),
   PY: es('Ley 7593/2025 (2027년 11월 시행 예정)', '새 법이 시행되면 Agencia Nacional de Protección de Datos Personales', { items: [NOLAW('새 법이 공포됐고 시행을 기다리는 중이에요. 그 전에도 이 처리방침을 똑같이 지켜요')], watch: '2027-11 Ley 7593 시행 → 시행 전에 다시 확인' }),
   DO: es('Ley 172-13', '감독기관 정보를 확인하는 중'),
   NI: es('Ley 787 de Protección de Datos Personales', '감독기관 정보를 확인하는 중'),
   GT: es('일반 개인정보 보호법 없음', '전담 감독기관이 없음', { items: [NOLAW('일반 개인정보 보호법은 아직 없어요. 그래도 이 처리방침을 똑같이 지켜요')] }),
   HN: es('일반 개인정보 보호법 없음', '전담 감독기관이 없음', { items: [NOLAW('일반 개인정보 보호법은 아직 없어요. 그래도 이 처리방침을 똑같이 지켜요')] }),
   BO: es('볼리비아 헌법의 사생활 보호 조항', '감독기관 정보를 확인하는 중', { items: [NOLAW('확인한 자료에서 일반 개인정보 보호법을 찾지 못했어요. 그래도 이 처리방침을 똑같이 지켜요')] }),
+  /* ── v892 캐나다 (퀘벡 주는 CA-QC 로 준비 중) ── */
+  CA: { set: 'ca', law: 'Personal Information Protection and Electronic Documents Act (PIPEDA)',
+    items: [XFER, ['다른 나라에서의 처리', '정보가 다른 나라에 있는 동안에는 그 나라 법에 따라 법원이나 정부기관이 볼 수 있어요. 어느 나라에서 처리하든 책임지는 곳은 커버포(coverfo)예요'], SAME, ['유출 신고', '큰 피해가 생길 실제 위험이 있는 유출이면 되도록 빨리 감독기관에 신고하고 이용자에게 알려요'], ['퀘벡 주', '퀘벡 주에서는 아직 로그인 기능을 쓸 수 없어요 (서비스 준비 중)'], NOAD],
+    watch: '모든 유출 기록 24개월 보관 · 새 법안 Bill C-36(2026-06-15 발의, 하원 심의 중) 통과되면 다시 확인' },
+  /* ── v892 카리브와 그 주변 (2026-12-29 확인) ── */
+  BS: { set: 'carib', law: 'Data Protection (Privacy of Personal Information) Act, 2003 (Ch. 324A)',
+    none: 'Office of the Data Protection Commissioner',
+    items: [NOLAW('지금은 2003년 법이 적용돼요. 새 법(Data Protection Act, 2025)은 공포됐고 시행일을 기다리는 중이에요'), XFER, SAME, NOAD],
+    watch: 'Data Protection Act, 2025 시행일이 정해지면: 해외 회사에도 적용 · 등록 대상 여부 · 유출 72시간 신고 확인 (등록이 필요하면 준비 중으로)' },
+  BZ: { set: 'carib', law: 'Data Protection Act, 2021 (Act No. 45 of 2021)',
+    none: '법에 정한 기관은 Data Protection Commissioner · 활동을 시작했는지 확인하는 중',
+    items: [NOLAW('법은 2021년에 만들어졌지만 시행 명령이 나왔는지는 자료마다 달라 확인하는 중이에요. 그 전에도 이 처리방침을 똑같이 지켜요'), XFER, SAME, NOAUTO, NOAD],
+    watch: '시행 여부가 자료마다 다름 (시행은 장관 명령이 필요) · 해외 회사에도 적용되고 법에 대리인 조항이 있음 → 시행이 확인되면 대리인 의무를 보고 준비 중으로 바꿀지 결정' },
+  GY: { set: 'carib', law: 'Data Protection Act 2023 (Act No. 18 of 2023)',
+    none: 'Data Protection Commissioner (2026년 임명)',
+    items: [NOLAW('법은 만들어졌지만 2026년 10월까지 시행 명령이 확인되지 않았어요. 그 전에도 이 처리방침을 똑같이 지켜요'), XFER, SAME, NOAUTO, NOAD],
+    watch: '⚠️ 시행 명령이 나오면 바로 준비 중으로: 해외 회사도 가이아나 대리인 지정(제51조) + 등록 의무 · 유출 72시간 신고 → 관보를 자주 확인' },
+  SR: { set: 'carib', law: '수리남 헌법 제17조 (사생활 보호) — 개인정보 보호법은 아직 법안',
+    none: '전담 감독기관이 아직 없음',
+    items: [NOLAW('개인정보 보호법이 아직 국회에 있는 법안이에요. 그 전에도 이 처리방침을 똑같이 지켜요'), XFER, SAME, NOAD],
+    more: ['nl', 'Nederlands', 'coverfo (beheerd door Coverfo, Republiek Korea) verwerkt uw e-mailadres voor het inloggen, het overzicht van uw credits (tegoed in de app) en de inhoud die u ons vraagt te verwerken, uitsluitend om de dienst te leveren. De gegevens worden verwerkt in Korea en de Verenigde Staten, met uw toestemming bij het inloggen. Wij verkopen uw gegevens niet en gebruiken ze niet voor gepersonaliseerde reclame. In het Privacycentrum kunt u uw gegevens downloaden of verwijderen.'],
+    watch: '개인정보 보호법안(Wet Bescherming Privacy en Persoonsgegevens)이 통과되면 대리인·국외 이전 확인' },
+  TT: { set: 'carib', law: 'Data Protection Act, Chap. 22:04 (일부만 시행)',
+    none: '법에 정한 기관은 Office of the Information Commissioner · 아직 임명되지 않은 것으로 확인',
+    items: [NOLAW('모든 곳에 적용되는 일반 원칙(제6조)은 시행 중이고, 민간 회사에 대한 자세한 규정은 아직 시행 전이에요'), XFER, ['일반 원칙 (제6조)', '목적을 미리 알리고(1항), 동의를 받아, 필요한 만큼만 모으고, 다른 나라에서도 같은 수준으로 보호해요'], SAME, NOAD],
+    watch: '민간 부문(제4편)이 시행되면 다시 확인' },
+  DM: { set: 'carib', law: '일반 개인정보 보호법 없음 (도미니카연방 헌법의 사생활 보호 조항)',
+    none: '전담 감독기관이 없음',
+    items: [NOLAW('일반 개인정보 보호법은 아직 없어요. 그래도 이 처리방침을 똑같이 지켜요'), XFER, SAME, NOAD],
+    watch: '동카리브 공동 개인정보 보호법안 추진 → 통과되면 확인' },
 };
 /* 모든 나라 공통 영어 요약 — 부속서마다 아래에 보임 (원문은 한국어) */
 export const SUMMARY_EN = 'coverfo (operated by Coverfo, Republic of Korea) processes your login e-mail, credit records and the content you ask us to handle, only to provide the service. Data is processed mainly in Korea and the United States, with your consent at login (users in Korea: disclosed in Section 3 of the policy). Providing data is voluntary; without it the related feature cannot be used. We do not sell your data or use it for targeted advertising. You can view, correct, download and delete your data and withdraw consent in the Privacy Center. You must be 18 or older. Contact: Section 9 of the privacy policy.';
