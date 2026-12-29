@@ -1,4 +1,4 @@
-/* coverfo 🇮🇳 인도 이용자에게 따로 드리는 고지문 — public/cf-in.js (v900)
+/* coverfo 🇮🇳 인도 이용자에게 따로 드리는 고지문 — public/cf-in.js (v901)
    © 2026 coverfo All Rights Reserved
    · 이 글만 읽어도 알 수 있게: 받는 정보와 목적 · 가는 곳 · 보관 · 철회 · 권리 · 불만과 위원회 (영어 · हिन्दी · 한국어)
    · 쓰는 곳: 로그인 전 동의 창과 한 번 안내(cf-consent.js 가 인도에서만 불러옴) · /india/ 화면
@@ -7,8 +7,8 @@
 (function () {
   'use strict';
   if (window.cfIn) return;
-  var VER = '2026-12-30', BOARD = 'https://dpbi.gov.in';
-  var PC = '<a href="/privacy-center/" target="_blank" rel="noopener">', PP = '<a href="/privacy" target="_blank" rel="noopener">', TT = '<a href="/terms" target="_blank" rel="noopener">', DB = '<a href="' + BOARD + '" target="_blank" rel="noopener">', Z = '</a>';
+  var VER = '2026-12-30.2', BOARD = 'https://dpbi.gov.in';
+  var PC = '<a href="/privacy-center/" target="_blank" rel="noopener">', PP = '<a href="/privacy" target="_blank" rel="noopener">', TT = '<a href="/terms" target="_blank" rel="noopener">', NM = '<a href="/india/nominee/" target="_blank" rel="noopener">', DB = '<a href="' + BOARD + '" target="_blank" rel="noopener">', Z = '</a>';
   var L = {
     en: {
       name: 'English', title: 'Privacy notice for users in India',
@@ -44,6 +44,7 @@
           ['Withdraw consent', 'in the ' + PC + 'Privacy Center' + Z + ' you can switch off microphone and location at any time. To withdraw consent for your account data, delete your account there. Earlier processing stays lawful'],
           ['See and download', PC + 'Privacy Center' + Z + ' → 📥 Download my data'],
           ['Correct or erase', 'edit or delete saved items in each feature, or delete your account'],
+          ['Nominate a person', NM + 'choose someone' + Z + ' who can use these rights if you die or become unable to act for yourself. We do not keep their name'],
           ['Complain to us', 'contact the privacy officer in Section 9 of the ' + PP + 'Privacy Policy' + Z + '. We reply within 10 days'],
           ['Complain to the Board', 'if you are not satisfied, you may complain to the ' + DB + 'Data Protection Board of India' + Z + '. These rights and the complaint procedure take effect on 13 May 2027']
         ]]
@@ -85,6 +86,7 @@
           ['सहमति वापस लेना', PC + 'प्राइवेसी सेंटर' + Z + ' में आप माइक्रोफ़ोन और स्थान कभी भी बंद कर सकते हैं। खाते के डेटा की सहमति वापस लेने के लिए वहीं अपना खाता हटाएँ। इससे पहले की गई प्रोसेसिंग वैध रहती है'],
           ['देखना और डाउनलोड करना', PC + 'प्राइवेसी सेंटर' + Z + ' → 📥 मेरा डेटा डाउनलोड करें'],
           ['सुधारना या मिटाना', 'हर सुविधा में सहेजी गई चीज़ें बदलें या हटाएँ, या अपना खाता हटाएँ'],
+          ['किसी को नामित करना', 'आपकी मृत्यु होने पर या आपके असमर्थ होने पर इन अधिकारों का उपयोग कर सके, ऐसे ' + NM + 'व्यक्ति को चुनें' + Z + '। हम उनका नाम नहीं रखते'],
           ['हमसे शिकायत', PP + 'गोपनीयता नीति' + Z + ' के अनुभाग 9 में दिए गए गोपनीयता अधिकारी से संपर्क करें। हम 10 दिनों के भीतर उत्तर देते हैं'],
           ['बोर्ड से शिकायत', 'अगर आप संतुष्ट नहीं हैं, तो आप ' + DB + 'भारतीय डेटा संरक्षण बोर्ड' + Z + ' से शिकायत कर सकते हैं। ये अधिकार और शिकायत की प्रक्रिया 13 मई 2027 से लागू होंगे']
         ]]
@@ -126,6 +128,7 @@
           ['동의 철회', PC + '개인정보 보호 센터' + Z + '에서 마이크와 위치를 언제든 끌 수 있어요. 계정 정보의 동의를 철회하려면 그곳에서 계정을 삭제하면 돼요. 그 전에 한 처리는 그대로 유효해요'],
           ['보기와 내려받기', PC + '개인정보 보호 센터' + Z + ' → 📥 내 데이터 다운로드'],
           ['고치기와 지우기', '기능마다 저장한 것을 고치거나 지우고, 계정을 삭제할 수 있어요'],
+          ['대신할 사람', '내가 세상을 떠나거나 스스로 할 수 없게 되면 이 권리를 대신 쓸 ' + NM + '사람을 정할 수 있어요' + Z + '. 그 사람의 이름은 저장하지 않아요'],
           ['회사에 불만 내기', PP + '처리방침' + Z + ' 9항의 개인정보 보호책임자에게 알려 주세요. 10일 안에 답해요'],
           ['위원회에 불만 내기', '답이 충분하지 않으면 ' + DB + '인도 개인정보 보호 위원회(Data Protection Board of India)' + Z + '에 알릴 수 있어요. 이 권리와 절차는 2027년 5월 13일부터 시행돼요']
         ]]
@@ -176,10 +179,29 @@
     }
     draw(1); document.body.appendChild(d);
   }
+  /* v901 🚨 유출 안내문 · 👤 대신할 사람의 요청 알림 → done(누른 것) */
+  var AL = {
+    en: ['Someone asked to use your data rights', 'A person you gave a nominee code to has made a request on', 'Either button below stops this request. If you did not expect it, remove the code too.', 'Stop and remove code', 'Stop, keep code'],
+    hi: ['किसी ने आपके डेटा अधिकारों के उपयोग का अनुरोध किया है', 'जिसे आपने नामित व्यक्ति का कोड दिया था, उसने इस तारीख को अनुरोध किया:', 'नीचे का कोई भी बटन इस अनुरोध को रोक देता है। अगर आपको इसकी उम्मीद नहीं थी, तो कोड भी हटा दें।', 'रोकें और कोड हटाएँ', 'रोकें, कोड रखें'],
+    ko: ['누군가 내 개인정보 권리를 쓰겠다고 요청했어요', '대신할 사람 코드를 받은 사람이 요청한 날:', '아래 단추 가운데 어느 것을 눌러도 요청은 멈춰요. 뜻밖의 요청이라면 코드도 없애 주세요.', '멈추고 코드 없애기', '멈추고 코드 두기']
+  };
+  function tell(kind, data, done) {
+    if (document.getElementById('cf-in-ask')) return false;
+    css(); var k = first(), d = document.createElement('div'); d.id = 'cf-in-ask'; d.setAttribute('translate', 'no'); d.setAttribute('data-cf-noui', ''); d.setAttribute('role', 'alertdialog'); d.setAttribute('aria-modal', 'true');
+    (function draw() {
+      var a = AL[k], day = ''; try { day = new Intl.DateTimeFormat(k === 'en' ? 'en-GB' : k === 'hi' ? 'hi-IN' : 'ko-KR', { dateStyle: 'long' }).format(new Date(data.at)); } catch (e) {}
+      d.lang = k; d.setAttribute('aria-label', kind === 'claim' ? a[0] : 'coverfo');
+      d.innerHTML = '<div class="b cf-in"><div class="in">' + langs(k) + (kind === 'claim' ? '<h2>👤 ' + a[0] + '</h2><p>' + a[1] + ' <b>' + day + '</b></p><p>' + a[2] + '</p>' : '<p class="tx" style="white-space:pre-wrap"></p>') + '</div><div class="f"><div class="r">' + (kind === 'claim' ? '<button type="button" class="n">' + a[4] + '</button><button type="button" class="y">' + a[3] + '</button>' : '<button type="button" class="y">' + L[k].ok + '</button>') + '</div></div></div>';
+      if (kind !== 'claim') d.querySelector('.tx').textContent = data[k] || data.en;
+      [].forEach.call(d.querySelectorAll('[data-k]'), function (b) { b.onclick = function () { k = b.getAttribute('data-k'); keep(k); draw(); }; });
+      d.querySelector('.y').onclick = function () { d.remove(); done(1); }; var n = d.querySelector('.n'); if (n) n.onclick = function () { d.remove(); done(0); };
+    })();
+    document.body.appendChild(d); return true;
+  }
   /* /india/ 화면 */
   function page(el) {
     css(); var k = first();
     (function draw() { el.className = 'cf-in'; el.lang = k; document.documentElement.lang = k; document.title = L[k].title + ' · coverfo'; el.innerHTML = langs(k) + text(k) + '<small>' + VER + '</small>'; [].forEach.call(el.querySelectorAll('[data-k]'), function (b) { b.onclick = function () { k = b.getAttribute('data-k'); keep(k); draw(); }; }); })();
   }
-  window.cfIn = { ver: VER, open: open, page: page };
+  window.cfIn = { ver: VER, open: open, page: page, tell: tell };
 })();

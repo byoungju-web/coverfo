@@ -3,6 +3,7 @@
 //   녹음(또는 녹음 파일) → 받아쓰기(OpenAI gpt-4o-transcribe) → 정리(요약 · 할 일 · 결정 사항, gpt-4o-mini) → 내 계정에 글로 저장
 //   · 녹음 파일(소리)은 저장하지 않습니다. 받아쓴 글과 정리만 R2(MEDIA)에 저장: vnote/{사용자id}/{번호}.json
 //   · 로그인 필요. 값: 1건(최대 VNOTE_MAX_MIN 분) COST_VNOTE 크레딧 (기본 1). 받아쓰기·정리에 실패하면 크레딧을 돌려드립니다(cf_refund).
+//   · v901 탈퇴하면 메모 글도 자동으로 지워짐 (sql/v901_india_more.sql 이 cf_media_trash 에 적고 ticket.js 가 지움)
 //   · 결제·충전 코드는 건드리지 않음 — 기존 크레딧 함수(cf_spend / cf_refund)만 부릅니다.
 //
 //   GET    /api/vnote                    → { on, cost, maxMin }   (화면 표시용, 키 값은 내보내지 않음)
@@ -187,7 +188,11 @@ export async function onRequestPost(context) {
   if (op === 'get' || op === 'del' || op === 'todo') {
     if (!idOk(b.id)) return no('bad_request', 400);
     const k = keyOf(uid, String(b.id));
-    if (op === 'del') { try { await c.media.delete(k); } catch (e) {} return json({ ok: true }); }
+    if (op === 'del') {
+      /* v901 🇮🇳 인도에서 가입한 사람 것은 2027-05-13 부터 잠긴 표에 1년 옮겨 둔 뒤 지운다 (sql/v901_india_more.sql). 다른 나라는 바로 지움 */
+      try { if ((await rpc(c, 'cf_in_is', { p_user: uid })) === true) await rpc(c, 'cf_in_note', { p_user: uid, p_data: await r2Get(c, k) }); } catch (e) {}
+      try { await c.media.delete(k); } catch (e) {} return json({ ok: true });
+    }
     const n = await r2Get(c, k);
     if (!n) return no('not_found', 404);
     if (op === 'get') return json({ ok: true, note: n });

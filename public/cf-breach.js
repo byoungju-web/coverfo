@@ -1,14 +1,15 @@
-/* coverfo 🚨 인도 유출 신고 도구 (운영자만) — public/cf-breach.js (v900)
+/* coverfo 🚨 인도 유출 신고 도구 (운영자만) — public/cf-breach.js (v901)
    © 2026 coverfo All Rights Reserved
    · 인도 DPDP Rules 2025 규칙 7: 이용자와 위원회에 지체 없이 알리고, 알게 된 때부터 72시간 안에 위원회에 자세한 보고서
    · 하는 일: 72시간 시계 · 글 3가지(이용자 안내문 영어·힌디어·한국어 / 위원회 첫 신고문 / 위원회 자세한 보고서)를 만들어 줌
-   · 하지 않는 일: 신고문을 대신 내거나 이용자에게 보내지 않음. 고르지 않은 것은 지어내지 않고 [TO BE CONFIRMED] 로 둠
+   · v901 이용자 안내문은 단추를 누르면 로그인한 인도 이용자 화면에 띄움 (functions/api/india.js) · 몇 명이 읽었는지 보임
+   · 하지 않는 일: 신고문을 대신 내지 않음. 이메일을 보내지 않음. 고르지 않은 것은 지어내지 않고 [TO BE CONFIRMED] 로 둠
    · 적은 것은 이 폰(브라우저)에만 저장. 이용자 이름·이메일은 적지 않음
    불러오는 곳: 개인정보 보호 센터의 운영자 칸 (서버가 운영자로 확인했을 때만) */
 (function () {
   'use strict';
   if (window.cfBreach) return;
-  var KEY = 'cf_breach_draft', TBC = '[TO BE CONFIRMED]', S = {}, TAB = 'user', LG = 'en', T = 0;
+  var KEY = 'cf_breach_draft', TBC = '[TO BE CONFIRMED]', S = {}, TAB = 'user', LG = 'en', T = 0, O = {};
   function load() { try { S = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { S = {}; } }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
   function esc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
@@ -55,21 +56,29 @@
     function inp(k, t, ph, ty) { return '<label style="' + B + '">' + t + '<input data-b="' + k + '" type="' + (ty || 'text') + '"' + (ty === 'number' ? ' min="0" inputmode="numeric"' : '') + ' value="' + esc(S[k] == null ? '' : S[k]) + '" placeholder="' + esc(ph || '') + '" style="' + I + '"></label>'; }
     function area(k, t, ph) { return '<label style="' + B + '">' + t + '<textarea data-b="' + k + '" rows="2" placeholder="' + esc(ph) + '" style="' + I + '">' + esc(S[k] || '') + '</textarea></label>'; }
     function chk(k, t, L) { return '<div style="' + B + '" role="group" aria-label="' + t + '">' + t + L.map(function (x) { return '<label style="display:flex;gap:9px;align-items:center;font-weight:500;padding:6px 0"><input type="checkbox" data-c="' + k + '" value="' + x[0] + '"' + ((S[k] || []).indexOf(x[0]) >= 0 ? ' checked' : '') + ' style="width:20px;height:20px;flex:none;accent-color:#5b3df5"><span>' + x[1] + '</span></label>'; }).join('') + '</div>'; }
-    el.innerHTML = '<ol style="margin:6px 0 0;padding-left:18px;font-size:13.5px;line-height:1.6"><li>아래를 채우면 글 3가지가 만들어져요</li><li><b>바로</b>: 이용자 안내문을 보내고, 위원회에 첫 신고문을 내요</li><li><b>72시간 안</b>: 위원회에 자세한 보고서를 내요</li></ol>' +
-      '<p class="note">내는 것과 보내는 것은 직접 하셔야 해요. 위원회: <a href="https://dpbi.gov.in" target="_blank" rel="noopener">dpbi.gov.in</a> · 이 의무는 2027년 5월 13일부터예요. 한국 이용자도 해당하면 한국 신고(72시간)를 따로 해야 해요.</p>' +
+    el.innerHTML = '<ol style="margin:6px 0 0;padding-left:18px;font-size:13.5px;line-height:1.6"><li>아래를 채우면 글 3가지가 만들어져요</li><li><b>바로</b>: 이용자 안내문을 화면에 띄우고, 위원회에 첫 신고문을 내요</li><li><b>72시간 안</b>: 위원회에 자세한 보고서를 내요</li></ol>' +
+      '<p class="note">위원회에 내는 것은 직접 하셔야 해요. 위원회: <a href="https://dpbi.gov.in" target="_blank" rel="noopener">dpbi.gov.in</a> · 이 의무는 2027년 5월 13일부터예요. 한국 이용자도 해당하면 한국 신고(72시간)를 따로 해야 해요.</p>' +
       '<div class="note" data-clock role="status"></div>' + inp('know', '알게 된 시각', '', 'datetime-local') + inp('occ', '일어난 시각 (모르면 비워 두기)', '', 'datetime-local') + chk('nat', '무슨 일', NAT) + chk('kin', '새어 나간 정보', KIN) +
       inp('num', '영향받은 인도 이용자 수', '예: 12', 'number') + inp('place', '어디에서 (영어)', '예: account database, Seoul') + chk('mea', '한 일', MEA) + inp('contact', '문의받을 이름과 연락처', '이용자와 위원회에 보여요') +
       '<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">자세한 보고서에만 들어가는 것 (영어)</summary>' + area('why', '왜 생겼나', 'What led to the breach') + area('who', '누가 했는지 알아낸 것', 'Any findings, or: not identified yet') + area('prev', '다시 생기지 않게 한 일', 'Steps to prevent recurrence') + area('told', '이용자에게 언제 어떻게 몇 명에게 알렸나', 'e.g. 12 users notified by e-mail on ...') + '</details>' +
       '<div class="bar" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:16px" role="group" aria-label="글 고르기">' + [['user', '이용자 안내문'], ['first', '위원회 첫 신고문'], ['full', '자세한 보고서']].map(function (t) { return '<button type="button" class="btn s" data-t="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
       '<div data-lg style="display:flex;gap:6px;margin-top:8px">' + [['en', 'English'], ['hi', 'हिन्दी'], ['ko', '한국어']].map(function (t) { return '<button type="button" class="btn s" data-l="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
       '<pre data-out data-cf-noui style="white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0 0;padding:14px;border:1px solid #ddd6f3;border-radius:14px;background:#fff;font:13.5px/1.6 system-ui,sans-serif"></pre><p class="note" data-left></p>' +
-      '<div class="bar" style="display:flex;gap:6px;margin-top:8px"><button type="button" class="btn" data-copy>📋 이 글 복사</button><button type="button" class="btn r" data-clear>모두 지우기</button></div>';
+      '<div class="bar" style="display:flex;gap:6px;margin-top:8px"><button type="button" class="btn" data-copy>📋 이 글 복사</button><button type="button" class="btn r" data-clear>모두 지우기</button></div><div data-send style="margin-top:16px;padding-top:14px;border-top:1px solid #eee"></div>';
     function q(s) { return el.querySelector(s); }
     function out() {
       var t = text(), n = t.split(TBC).length - 1; q('[data-out]').textContent = t; q('[data-lg]').style.display = TAB === 'user' ? 'flex' : 'none';
       q('[data-left]').textContent = n ? '아직 확인 안 된 곳이 ' + n + '군데 있어요. [TO BE CONFIRMED] 로 표시했어요.' : '빈 곳이 없어요. 내용이 사실과 같은지 한 번 더 읽어 주세요.'; if (S.occ && S.know && new Date(S.occ) > new Date(S.know)) q('[data-left]').textContent += ' ⚠️ 일어난 시각이 알게 된 시각보다 늦어요.'; q('[data-clock]').innerHTML = clock();
       [].forEach.call(el.querySelectorAll('[data-t],[data-l]'), function (b) { var on = b.getAttribute('data-t') === TAB || b.getAttribute('data-l') === LG; b.setAttribute('aria-pressed', on); b.style.cssText = on ? 'background:#5b3df5;color:#fff' : ''; });
     }
+    /* v901 이용자 화면에 띄우기 */
+    function api(b) { return fetch('/api/india', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (O.token || '') }, body: JSON.stringify(b) }).then(function (r) { return r.json(); })['catch'](function () { return {}; }); }
+    function send() {
+      var h = O.hold || {}, x = h.breach, d = q('[data-send]');
+      d.innerHTML = '<b>📢 인도 이용자 화면에 띄우기</b>' + (+h.v >= 901 ? x ? '<p class="note" role="status">✅ <b>띄우고 있어요</b> · ' + esc(when(x.at, 'ko')) + '부터<br>인도에서 가입한 사람 ' + (+x.target || 0) + '명 · 읽은 사람 ' + (+x.seen || 0) + '명 (인도에서 접속한 다른 분도 포함)</p><button type="button" class="btn r" data-off>그만 띄우기</button>' : '<p class="note">로그인한 인도 이용자가 coverfo를 열면 안내문이 나오고, 읽었다고 누르면 다시 나오지 않아요. coverfo를 열지 않는 분은 볼 수 없으니, 그분들에게는 이메일로도 알려 주세요.</p><button type="button" class="btn" data-on>📢 화면에 띄우기</button>' : '<p class="note">⚠️ Supabase에서 <b>sql/v901_india_more.sql</b> 을 먼저 실행해 주세요.</p>') + '<p class="note" data-say role="alert" hidden></p>';
+    }
+    function say(t) { var n = q('[data-say]'); n.hidden = false; n.textContent = t; }
+    send();
     el.oninput = function (e) {
       var k = e.target.getAttribute('data-b'), c = e.target.getAttribute('data-c');
       if (k) S[k] = e.target.value; else if (c) S[c] = [].slice.call(el.querySelectorAll('[data-c="' + c + '"]:checked')).map(function (x) { return x.value; }); else return;
@@ -79,9 +88,14 @@
       var b = e.target.closest ? e.target.closest('button') : null; if (!b) return;
       if (b.hasAttribute('data-t')) { TAB = b.getAttribute('data-t'); out(); } else if (b.hasAttribute('data-l')) { LG = b.getAttribute('data-l'); out(); }
       else if (b.hasAttribute('data-copy')) { var ok = function () { b.textContent = '✓ 복사했어요'; setTimeout(function () { b.textContent = '📋 이 글 복사'; }, 1800); }, no = function () { var r = document.createRange(); r.selectNodeContents(q('[data-out]')); var s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = '글을 골라 두었어요. 길게 눌러 복사하세요'; }; try { navigator.clipboard.writeText(text()).then(ok, no); } catch (x) { no(); } }
+      else if (b.hasAttribute('data-on')) {
+        var body = { en: user('en'), hi: user('hi'), ko: user('ko') }; if (body.en.indexOf(TBC) >= 0) { TAB = 'user'; out(); return say('안내문에 아직 확인 안 된 곳이 있어요. 채운 뒤 다시 눌러 주세요.'); }
+        if (!confirm('인도 이용자 화면에 유출 안내문을 띄울까요? 실제 유출이 있을 때만 눌러 주세요.')) return;
+        b.disabled = true; api({ op: 'breach_on', body: body }).then(function (j) { if (!j.ok) { b.disabled = false; return say('띄우지 못했어요. 잠시 뒤 다시 눌러 주세요.'); } O.hold.breach = { id: j.id, at: new Date().toISOString(), target: O.hold.users, seen: 0 }; send(); });
+      } else if (b.hasAttribute('data-off')) { if (!confirm('안내문을 그만 띄울까요?')) return; b.disabled = true; api({ op: 'breach_off' }).then(function (j) { if (!j.ok) { b.disabled = false; return say('멈추지 못했어요. 잠시 뒤 다시 눌러 주세요.'); } O.hold.breach = null; send(); }); }
       else if (b.hasAttribute('data-clear') && confirm('적은 것을 모두 지울까요?')) { S = {}; save(); draw(el); }
     };
     out(); clearInterval(T); T = setInterval(function () { if (!document.contains(el)) return clearInterval(T); q('[data-clock]').innerHTML = clock(); }, 30000);
   }
-  window.cfBreach = { mount: function (el) { load(); draw(el); } };
+  window.cfBreach = { mount: function (el, o) { O = o || {}; O.hold = O.hold || {}; load(); draw(el); } };
 })();

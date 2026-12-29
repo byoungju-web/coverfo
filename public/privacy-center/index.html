@@ -12,6 +12,7 @@
        🌍 나라별 보호 모드 : /api/geo-policy?modes=1 — 서버 코드(geo-policy.js)에 정해진 그대로 보여 주기만 함 (이 화면에서 바꾸지 않음)
        개인정보 관리      : 🧠 기억(기억 센터) · 💬 대화 기록(이 폰 개수) · 🌐 외부 AI 전송(처리방침 3항 요약) · 🔗 연결된 서비스
                            · 📥 내 데이터 다운로드(/api/my-data) · 🚪 계정 삭제(기존 계정 탈퇴 창)
+       v901              : 👤 대신할 사람 정하기 · 운영자: 유출 안내문 띄우기 · 탈퇴한 사람의 남은 음성 메모 지우기
        v900              : 🇮🇳 인도 1년 보관 안내 · 운영자 🚨 유출 신고 도구(/cf-breach.js)와 1년 보관 상태
        v899              : 🇮🇳 인도 고지문 보기 · 인도에서는 🧠 기억하기를 끔으로 표시
        v897              : 📍 우크라이나에서는 현재 위치 스위치를 끔으로 고정
@@ -210,6 +211,8 @@ button,input{font:inherit;color:inherit}
  <h3 style="margin:18px 0 4px;font-size:16px">🇮🇳 인도 1년 보관</h3>
  <div id="agHold" class="note"></div>
  <details id="agBreach" style="border-top:1px solid #eee;margin-top:14px;padding:12px 0"><summary style="cursor:pointer;font-weight:800;font-size:16px">🚨 인도 유출 신고 도구</summary><div></div></details>
+ <h3 style="margin:16px 0 4px;font-size:16px">🎙 탈퇴한 사람의 음성 메모</h3>
+ <div id="agVn"></div>
  <h3 style="margin:16px 0 4px;font-size:15px">🤝 맡기는 회사 계약 확인</h3>
  <p class="sub">학습 금지·보관·삭제·하위 업체 조항이 있는 계약(DPA)이에요. ☐ 는 대표님이 직접 확인할 것, ⏸ 는 계약 전이라 새로 맡기지 않는 곳이에요.</p>
  <div id="agV"></div>
@@ -405,8 +408,21 @@ function drawAdminGeo(){
 function drawHold(h){
  var B=$("agHold"), D=$("agBreach"); if(!B||!D) return;
  B.innerHTML=!h?'⚠️ <b>아직 준비 전이에요.</b> Supabase → SQL Editor 에서 <b>sql/v900_india_hold.sql</b> 을 한 번 실행해 주세요.':
-  (h.on?'✅ <b>켜져 있어요</b>':'✅ <b>준비됐어요</b> · 2027년 5월 13일 0시(인도 시각)에 저절로 켜져요')+'<br>인도에서 가입한 사람 <b>'+(+h.users||0)+'명</b> · 보관 중인 줄 <b>'+(+h.rows||0)+'개</b> · 미뤄 둔 사진 묶음 <b>'+(+h.files||0)+'개</b>'+(h.next?'<br>가장 먼저 지울 날: '+esc(new Date(h.next).toLocaleDateString("ko-KR")):'');
- D.ontoggle=function(){ if(!D.open||D.getAttribute("data-on")) return; D.setAttribute("data-on","1"); var box=D.querySelector("div"), go=function(){ window.cfBreach.mount(box); }; if(window.cfBreach) return go(); var s=document.createElement("script"); s.src="/cf-breach.js?v=900"; s.onload=go; s.onerror=function(){ D.removeAttribute("data-on"); box.innerHTML='<p class="note">불러오지 못했어요. 접었다가 다시 펼쳐 주세요.</p>'; }; document.head.appendChild(s); };
+  (h.on?'✅ <b>켜져 있어요</b>':'✅ <b>준비됐어요</b> · 2027년 5월 13일 0시(인도 시각)에 저절로 켜져요')+'<br>인도에서 가입한 사람 <b>'+(+h.users||0)+'명</b> · 보관 중인 줄 <b>'+(+h.rows||0)+'개</b> · 미뤄 둔 사진 묶음 <b>'+(+h.files||0)+'개</b>'+'<br>대신할 사람 코드 <b>'+(+h.nominees||0)+'개</b> · 들어온 요청 <b>'+(+h.claims||0)+'개</b>'+(+h.v>=901?'':'<br>⚠️ <b>sql/v901_india_more.sql</b> 을 실행하면 대신할 사람과 유출 안내문 띄우기를 쓸 수 있어요.')+(h.next?'<br>가장 먼저 지울 날: '+esc(new Date(h.next).toLocaleDateString("ko-KR")):'');
+ var V=$("agVn"); if(V&&h&&+h.v>=901&&!V.firstChild){ V.innerHTML='<p class="sub">예전에는 탈퇴해도 음성 메모 글이 남았어요. 남은 것이 있는지 찾아 지워요.</p><button type="button" class="btn s">🔎 찾아보기</button><p class="note" role="status" hidden></p>'; vnLeft(V); }
+ D.ontoggle=function(){ if(!D.open||D.getAttribute("data-on")) return; D.setAttribute("data-on","1"); var box=D.querySelector("div"), go=function(){ window.cfBreach.mount(box,{token:SES&&SES.access_token,hold:AG&&AG.hold}); }; if(window.cfBreach) return go(); var s=document.createElement("script"); s.src="/cf-breach.js?v=901"; s.onload=go; s.onerror=function(){ D.removeAttribute("data-on"); box.innerHTML='<p class="note">불러오지 못했어요. 접었다가 다시 펼쳐 주세요.</p>'; }; document.head.appendChild(s); };
+}
+/* v901 🎙 이미 탈퇴한 사람의 남은 음성 메모 */
+function vnLeft(V){
+ var B=V.querySelector("button"), N=V.querySelector(".note"), del=false;
+ function say(t){ N.hidden=false; N.textContent=t; }
+ B.onclick=function(){
+  if(del&&!confirm("탈퇴한 사람의 음성 메모 글을 지울까요? 되돌릴 수 없어요.")) return;
+  B.disabled=true;
+  post("/api/india",{op:"vnote_left",del:del},SES.access_token).then(function(j){ B.disabled=false; if(!j||!j.ok) return say("확인하지 못했어요. 잠시 뒤 다시 눌러 주세요.");
+   if(del){ say("메모 "+j.files+"개를 지웠어요."+(j.left?" 아직 "+j.left+"명 것이 남아서 한 번 더 눌러 주세요.":" 남은 것이 없어요.")); if(!j.left){ B.hidden=true; } return; }
+   if(!j.people){ say("남은 것이 없어요."); return; } del=true; say("탈퇴한 사람 "+j.people+"명의 메모가 남아 있어요."); B.textContent="🗑️ 지우기"; B.className="btn r"; },function(){ B.disabled=false; say("확인하지 못했어요. 잠시 뒤 다시 눌러 주세요."); });
+ };
 }
 /* v894 📅 법 시행일 달력 (geo-config.js LAW_CAL) — 90일 전부터 '지금 준비' */
 function drawCal(j){
@@ -458,7 +474,7 @@ function loadAnnex(){
   var U=["PR","GU","VI","AS","MP"], my=U.indexOf(j.country)>=0?"US":j.country;   /* 미국령은 미국 부속서 */
   var one=function(x){ var me=x.cc===my, li=function(k,v){ return '<li><b>'+esc(k)+'</b>: '+v+'</li>'; };
    return '<details class="ax" data-n="'+esc((cname(x.cc)+" "+x.cc).toLowerCase())+'"'+(me?' open':'')+' style="border-top:1px solid #eee;padding:10px 0 10px 10px"><summary style="cursor:pointer;font-weight:700">'+flag(x.cc)+' '+esc(cname(x.cc))+(me?' <small style="color:#5b3df5">지금 내 지역</small>':'')+'</summary><ul style="margin:8px 0 0;padding-left:18px;line-height:1.65">'+
-    li("적용되는 법",esc(x.law))+x.items.map(function(i){ return li(i[0],esc(i[1]).replace("coverfo.com/india/",'<a href="/india/" target="_blank" rel="noopener">coverfo.com/india/</a>')); }).join("")+
+    li("적용되는 법",esc(x.law))+x.items.map(function(i){ return li(i[0],esc(i[1]).replace(/coverfo\.com(\/india\/(?:nominee\/)?)/,'<a href="$1" target="_blank" rel="noopener">coverfo.com$1</a>')); }).join("")+
     li("감독기관",esc(x.authority.name)+(x.authority.url?' · <a href="'+esc(x.authority.url)+'" target="_blank" rel="noopener">누리집</a>':''))+'</ul>'+
     (x.more?'<p class="note" lang="'+esc(x.more[0])+'"><b>'+esc(x.more[1])+'</b><br>'+esc(x.more[2])+'</p>':'')+
     '<p class="note" lang="en"><b>English</b><br>'+esc(j.en)+'</p></details>'; };
@@ -502,7 +518,7 @@ function drawSw(){
    :app?'<button type="button" class="swrow" data-sw="mic" aria-expanded="'+(HELP==="mic")+'"><span class="t"><b>🎙 마이크 · 음성</b><br><small>소리 앱에서는 폰 설정에서 켜고 꺼요</small></span><span class="go">방법 보기</span></button>'+(HELP==="mic"?'<p class="swhelp">'+helpT("mic")+'</p>':"")
       :sw("mic","🎙 마이크 · 음성",mic?"말로 시킬 때만 쓰고 녹음은 저장하지 않아요":MICP==="denied"?"폰에서 막아 두었어요 · 누르면 푸는 방법이 나와요":"지금은 듣지 않아요 · 마이크 단추를 누르면 먼저 물어봐요",mic))+
   sw("loc","📍 현재 위치",locNo()?"지금 계신 나라에서는 꺼 두었어요 · 묻지도 받지도 않아요":loc?"장소 찾기·날씨에만 쓰고 좌표는 저장하지 않아요":GEOP==="denied"?"폰에서 막아 두었어요 · 누르면 푸는 방법이 나와요":"지금은 쓰지 않아요 · 장소를 찾을 때 먼저 물어봐요",loc);
- $("swM").innerHTML=(GEO&&GEO.country==="IN"?go('data-page="/india/" data-cf-noui',"🇮🇳 Privacy notice for India","English · हिन्दी · 한국어"):"")+go('data-go="mem"',"🧠 기억하기",memNo()?"지금 계신 나라에서는 꺼 두었어요 · 예전 기억은 보고 지울 수 있어요":"대화에서 기억할 것을 저장 · 처음에는 꺼져 있어요")+go('data-page="/perm/"',"👣 발자취 · 🔗 캘린더·메일 연결","연결한 앱만 써요 · 끄거나 연결을 끊을 수 있어요");
+ $("swM").innerHTML=(GEO&&GEO.country==="IN"?go('data-page="/india/" data-cf-noui',"🇮🇳 Privacy notice for India","English · हिन्दी · 한국어")+go('data-page="/india/nominee/" data-cf-noui',"👤 Nominate a person","किसी को नामित करें · 대신할 사람 정하기"):"")+go('data-go="mem"',"🧠 기억하기",memNo()?"지금 계신 나라에서는 꺼 두었어요 · 예전 기억은 보고 지울 수 있어요":"대화에서 기억할 것을 저장 · 처음에는 꺼져 있어요")+go('data-page="/perm/"',"👣 발자취 · 🔗 캘린더·메일 연결","연결한 앱만 써요 · 끄거나 연결을 끊을 수 있어요");
  $("swF").innerHTML=fix("💬 AI 대화 기록","서버에 올리지 않아요","이 폰에만")+fix("🤖 AI 학습","내 대화를 학습에 쓰지 않아요","안 써요")+fix("📣 광고 알림","광고를 보내지 않아요","안 보내요");
 }
 function swMic(){
@@ -707,6 +723,6 @@ Promise.all([
 })();
 </script>
 <script src="/cf-kmark.js?v=1"></script>
-<script src="/cf-loc.js?v=900"></script>
+<script src="/cf-loc.js?v=901"></script>
 </body>
 </html>

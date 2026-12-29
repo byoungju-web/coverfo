@@ -1,4 +1,4 @@
-/* coverfo 📝 동의 화면 — public/cf-consent.js (v900)
+/* coverfo 📝 동의 화면 — public/cf-consent.js (v901)
    © 2026 coverfo All Rights Reserved
    ① 로그인 창: 필수 동의를 하나씩 따로 (만 18세 · 이용약관 · 처리방침 확인 · 계정 기본 정보) + 접속한 나라 · 정보가 가는 나라 펼쳐 보기
       · 로그인 단추(구글·이메일·비밀번호·코드)를 누를 때 빠진 칸이 있으면 멈추고 어느 칸인지 알려 준다. 나이·국외 이전 칸은 홈의 예전 코드 그대로.
@@ -11,13 +11,14 @@
    ④ v893 🇺🇸 미국(미국령 포함)에서는 폰이 이미 허용했어도 마이크 동의를 한 번 받고 기록(cf_consent kind 'mic')을 남긴다
       · v894 소리 앱(v63부터)은 앱이 직접 동의 창을 보여 주고(UsMic.kt), 여기서는 나라를 알려 주고 동의 기록만 남긴다. 예전 앱은 그대로
    ⑤ v899 🇮🇳 인도에서 접속하면 로그인하기 전에 따로 된 고지문(cf-in.js · 영어·힌디어·한국어)을 보여 주고 항목마다 동의를 받는다. 이미 로그인한 분에게는 이 기기에서 한 번만 보여 준다
+   ⑥ v901 🚨 유출 안내문과 👤 대신할 사람의 요청을 로그인한 인도 이용자에게 띄움 (functions/api/india.js)
    불러오는 곳: cf-ui-lang.js · cf-loc.js (한 번만) */
 (function () {
   'use strict';
   if (window.cfConsent) return;
   var VER = '2026-12-28', KEY = 'cf_need_ok', REC = 'cf_need_rec', MIC = 'cf_mic_ok';
   var V93 = '2026-12-29', NQ = 'cf_nq', MUS = 'cf_mic_us', US = ' US PR GU VI AS MP ';   /* v893 — 문구를 바꾸면 V93 과 geo-policy.js 의 V93_VER 을 같이 올림 */
-  var INV = '2026-12-30', INK = 'cf_in_notice';   /* v899 — cf-in.js VER · geo-policy.js IN_VER 과 같게 */
+  var INV = '2026-12-30.2', INK = 'cf_in_notice';   /* v899 — cf-in.js VER · geo-policy.js IN_VER 과 같게 */
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function put(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
   function css() {
@@ -100,7 +101,7 @@
   }
   /* ── ⑤ 🇮🇳 인도 ── */
   var inJs = null;
-  function inLoad() { return inJs || (inJs = new Promise(function (ok, no) { if (window.cfIn) return ok(); var s = document.createElement('script'); s.src = '/cf-in.js?v=900'; s.onload = ok; s.onerror = function () { inJs = null; no(); }; (document.head || document.documentElement).appendChild(s); })); }
+  function inLoad() { return inJs || (inJs = new Promise(function (ok, no) { if (window.cfIn) return ok(); var s = document.createElement('script'); s.src = '/cf-in.js?v=901'; s.onload = ok; s.onerror = function () { inJs = null; no(); }; (document.head || document.documentElement).appendChild(s); })); }
   function inOk() { return String(get(INK) || '').indexOf(INV + '/') === 0; }
   function inRec() {
     var s = session(), id = s && String((s.user && s.user.id) || ''); if (!id || CC !== 'IN' || !inOk() || (TRY.in_notice || 0) > 1) return;
@@ -128,7 +129,22 @@
   function inAsk() {
     if (CC !== 'IN' || !session() || inOk() || passed() || document.getElementById('cf-in-ask')) return;
     try { if (window.top !== window) return; } catch (e) { return; }
-    inLoad().then(function () { if (!document.getElementById('cf-login')) window.cfIn.open('read', function (g) { put(INK, INV + '/' + g); inRec(); }); }, function () {});
+    inLoad().then(function () { if (!document.getElementById('cf-login')) window.cfIn.open('read', function (g) { put(INK, INV + '/' + g); inRec(); inAlert(); }); }, function () {});
+  }
+  /* v901 🚨 유출 안내문 · 👤 대신할 사람의 요청 — 인도에서 접속했거나 인도 고지문을 본 기기에서만, 10분에 한 번 물어봄 */
+  function inApi(b) { var s = session(); return fetch('/api/india', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (s ? s.access_token : '') }, body: JSON.stringify(b) }).then(function (r) { return r.json(); }); }
+  function inAlert() {
+    if ((CC !== 'IN' && !get(INK)) || (CC === 'IN' && !inOk() && !passed()) || !session() || document.getElementById('cf-in-ask')) return;   /* 고지문을 먼저 보여 주고 그다음에 */
+    try { if (window.top !== window) return; if (Date.now() - Number(sessionStorage.getItem('cf_in_al') || 0) < 6e5) return; sessionStorage.setItem('cf_in_al', String(Date.now())); } catch (e) { return; }
+    inApi({ op: 'alert' }).then(function (j) {
+      if (!j || !j.ok || !(j.breach || j.claim)) return;
+      return inLoad().then(function () {
+        if (document.getElementById('cf-in-ask')) { try { sessionStorage.removeItem('cf_in_al'); } catch (e) {} return; }
+        function two() { if (j.claim) window.cfIn.tell('claim', j.claim, function (y) { inApi({ op: y ? 'nom_stop' : 'nom_keep' })['catch'](function () {}); }); }
+        if (!j.breach) return two();
+        window.cfIn.tell('breach', j.breach.body, function () { inApi({ op: 'breach_seen', id: j.breach.id })['catch'](function () {}); two(); });
+      });
+    })['catch'](function () {});
   }
   function dress(box) {
     if (!box || box.querySelector('.cf-need')) return;
@@ -185,7 +201,7 @@
   var recT = 0;
   function watchRec() { if (recT) return; var n = 0; recT = setInterval(function () { rec93(); quebecAsk(); if (record() || ++n > 100) { clearInterval(recT); recT = 0; } }, 3000); }
   function look() { dress(document.getElementById('cf-login')); }
-  function boot() { look(); new MutationObserver(look).observe(document.body, { childList: true }); record(); rec93(); seeGeo().then(function () { rec93(); quebecAsk(); inAsk(); }); }
+  function boot() { look(); new MutationObserver(look).observe(document.body, { childList: true }); record(); rec93(); seeGeo().then(function () { rec93(); quebecAsk(); inAsk(); inAlert(); }); }
   if (document.body) boot(); else document.addEventListener('DOMContentLoaded', boot);
 
   /* ── ② 🎙 마이크 첫 설명 ── */

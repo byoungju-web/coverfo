@@ -57,6 +57,7 @@
 //        → 한국 뺀 아시아·중동 20개국(jp 1 · sea 4 · in 1 · mnla 몽골·라오스 2 · asme 12) 모두 국외 이전 동의를 받음 · 나라별 글은 geo-annex.js
 //   anz  ⑫ v889 호주·뉴질랜드 (v895 피지·팔라우·파푸아뉴기니 더함) — 만 18세 · 국외 이전 동의 (뉴질랜드 IPP 12: 이용자의 명시적 동의가 근거 중 하나)
 //        ※ v897 우크라이나 현재 위치 끔 · 남아공·아르메니아 부속서 → 열린 나라 모두 부속서 있음
+//        ※ v901 인도: 대신할 사람 정하기 · 유출 안내문 띄우기(functions/api/india.js) · 음성 메모 1년 보관
 //        ※ v900 인도: 인도에서 가입한 사람만 1년 보관(sql/v900_india_hold.sql) · 운영자 유출 신고 도구(public/cf-breach.js)
 //        ※ v899 인도: 따로 된 고지문(public/cf-in.js) · 게시판과 기억하기 끔 (친구방·라이브·채팅·통역톡 방은 열림)
 //        ※ v896 우크라이나·세이셸·나미비아 부속서와 국외 이전 동의 → '알림'만 하는 곳은 한국·미국·미국령뿐
@@ -206,7 +207,7 @@ export async function onRequestPost({ request, env }) {
 }
 const NEED_VER = '2026-12-28';   /* v887 로그인 필수 동의 문구 판 (public/cf-consent.js VER 과 같게) */
 const V93_VER = '2026-12-29';   /* v893 퀘벡 거주 확인·미국 마이크 동의 문구 판 (public/cf-consent.js V93 과 같게) */
-const IN_VER = '2026-12-30';   /* v899 인도 고지문 문구 판 (public/cf-in.js VER · cf-consent.js INV 와 같게) */
+const IN_VER = '2026-12-30.2';   /* v899 인도 고지문 문구 판 (public/cf-in.js VER · cf-consent.js INV 와 같게) */
 const LOC_VER = '2026-12-25';   /* v838 📍 위치 사용 동의 문구 판 (위치기반서비스 이용약관 개정일) */
 
 /* v840 📍 지금 계신 나라의 추가 고지 — 처리방침 11항 위 칸이 보여 줌 (나라 코드는 Cloudflare 가 알려 준 것만 쓰고 저장하지 않음) */
