@@ -17,7 +17,7 @@
 //     💬 포도야 묻기(앞 대화 6개까지 화면이 보냄 · 서버 저장 안 함) · ⏰ 보낼 일정 알림 보기 · 알림 켜기/끄기 · coverfo 웹 열기
 //     텔레그램 규칙(디지털 상품은 Telegram Stars 로만 판매)에 맞게 미니앱·봇 안에서는 크레딧을 팔거나 충전 화면으로 보내지 않음
 //   · v806 🔌 봇·미니앱 대화에 연결 (AI 가 혼자 모르는 "지금" 정보)
-//     🌤 날씨: 기상청 단기예보(tour.js 와 같은 것) — 지역 이름 또는 텔레그램 📎 위치 · 지역이 없으면 되물음 · 무료(AI 안 씀)
+//     🌤 날씨: 기상청 단기예보(tour.js 와 같은 것) — 지역 이름으로만 (v898 텔레그램 📎 위치는 쓰지 않음) · 지역이 없으면 되물음 · 무료(AI 안 씀)
 //     💱 환율: 유럽중앙은행 기준환율(Frankfurter · fx.js 와 같은 곳) — 금액·통화를 코드로 계산 · 무료(AI 안 씀)
 //     🔎 웹 검색: 최신 정보가 필요해 보이면 Brave 검색(채팅과 같은 BRAVE_API_KEY) 결과 5개를 AI 에 주고, 쓴 결과는 출처 링크로 붙임
 //     💸 AI 가 실제로 답하지 못하고 안내만 하면([NOANSWER]) 크레딧을 돌려줌 → "0크레딧" 표시
@@ -160,10 +160,13 @@ export async function onRequestPost(context) {
 }
 
 /* ── 텔레그램 → 서버 (봇 대화방에서 누른 것) ── */
+const NOLOC = '📍 텔레그램으로 보내신 위치는 쓰지 않고 저장하지도 않아요.\n날씨는 지역 이름으로 물어봐 주세요. 예) "부산 날씨"\n보낸 위치를 지우려면 그 메시지를 길게 눌러 삭제하세요. 실시간 위치를 보내셨다면 [공유 중지]를 눌러 주세요.';
 async function onHook(env, up, origin) {
   const m = up && up.message;
   if (!m || !m.chat || m.chat.type !== 'private') return;
   const chat = m.chat.id, text = String(m.text || '').trim();
+  /* v898 📎 위치(현재 위치·실시간 위치·장소)는 어느 나라에서 왔든 쓰지 않는다 — 좌표를 읽지 않고, 저장하지 않고, 밖으로 보내지 않고 여기서 끝낸다 */
+  if (m.location || m.venue) return say(env, chat, NOLOC);
   const c = sb(env);
   if (!c) return;
   const st = /^\/start(?:@\w+)?(?:\s+([A-Za-z0-9]{8,64}))?$/.exec(text);
@@ -190,7 +193,7 @@ async function onHook(env, up, origin) {
     return tg(env, 'sendMessage', { chat_id: chat, text: '📱 아래 단추를 누르면 텔레그램 안에서 coverfo 미니앱이 열려요.', reply_markup: { inline_keyboard: [[{ text: '📱 coverfo 미니앱 열기', web_app: { url: origin + '/tg/app/' } }]] } });
   }
   if (/^\/help(?:@\w+)?$/.test(text)) {
-    return say(env, chat, '💬 포도야에게 궁금한 걸 글로 보내 주세요. 답 1번에 ' + chatCost(env) + '크레딧이 들고, 답을 못 만들면 돌려드려요.\n· 이어서 물으려면 포도야의 답을 길게 눌러 [답장]으로 보내세요\n· 대화 내용은 저장하지 않아요\n· 예약·결제는 직접 하셔야 해요 (포도야가 대신 하지 않아요)\n· 🌤 날씨(예: 내일 부산 날씨)·💱 환율(예: 100달러 얼마)은 무료 · 📎 위치를 보내면 그곳 날씨\n· 최신 정보는 웹 검색해서 출처와 함께 답해요 · 답을 못 하면 크레딧을 받지 않아요\n· 📱 미니앱: 아래 [coverfo] 단추 또는 /app\n· 연결 끊기: /stop');
+    return say(env, chat, '💬 포도야에게 궁금한 걸 글로 보내 주세요. 답 1번에 ' + chatCost(env) + '크레딧이 들고, 답을 못 만들면 돌려드려요.\n· 이어서 물으려면 포도야의 답을 길게 눌러 [답장]으로 보내세요\n· 대화 내용은 저장하지 않아요\n· 예약·결제는 직접 하셔야 해요 (포도야가 대신 하지 않아요)\n· 🌤 날씨(예: 내일 부산 날씨)·💱 환율(예: 100달러 얼마)은 무료 · 📎 위치는 쓰지 않아요, 지역 이름으로 물어보세요\n· 최신 정보는 웹 검색해서 출처와 함께 답해요 · 답을 못 하면 크레딧을 받지 않아요\n· 📱 미니앱: 아래 [coverfo] 단추 또는 /app\n· 연결 끊기: /stop');
   }
   return chatReply(env, c, m, chat, text);   /* v804 💬 */
 }
@@ -211,15 +214,14 @@ async function chatReply(env, c, m, chat, text) {
   const a = await q(c, 'GET', 'cf_tg?select=user_id&chat_id=eq.' + chat);
   const uid = Array.isArray(a) && a[0] ? a[0].user_id : '';
   if (!uid) return say(env, chat, '먼저 coverfo 와 연결해 주세요: coverfo.com → 설정 → 📨 텔레그램 연결 → [텔레그램 연결하기]');
-  const L = m.location, loc = L && isFinite(+L.latitude) && isFinite(+L.longitude) ? { y: +L.latitude, x: +L.longitude } : null;   /* v806 📎 위치 → 날씨 (저장 안 함) */
-  if (!text && !loc) return say(env, chat, '지금은 글자와 📎 위치(날씨용)만 알아들어요. 사진·음성은 coverfo.com 에서 써 주세요.');
+  if (!text) return say(env, chat, '지금은 글자만 알아들어요. 사진·음성은 coverfo.com 에서 써 주세요.');
   if (text.startsWith('/')) return say(env, chat, '모르는 명령이에요. 도움말은 /help 예요.');
   if (text.length > 1500) return say(env, chat, '글이 너무 길어요. 1,500자 안으로 줄여서 보내 주세요.');
   if (/(?:\d[ -]?){13,19}/.test(text)) return say(env, chat, '카드·계좌 번호 같은 긴 숫자는 보내지 마세요. 그 부분을 빼고 다시 보내 주세요.');
   const rp = m.reply_to_message;
   const history = rp && rp.from && rp.from.is_bot && rp.text ? [{ role: 'assistant', content: String(rp.text).slice(0, 1500) }] : [];
   await tg(env, 'sendChatAction', { chat_id: chat, action: 'typing' });
-  const a2 = await smart(env, uid, text, history, loc);
+  const a2 = await smart(env, uid, text, history);
   if (a2.err) return say(env, chat, a2.err);
   const sent = await tg(env, 'sendMessage', { chat_id: chat, text: a2.text + '\n\n· ' + a2.note, disable_web_page_preview: true, reply_to_message_id: m.message_id });
   if (!(sent && sent.ok)) { if (a2.job != null) await refund(env, a2.job); return null; }
@@ -229,9 +231,8 @@ async function chatReply(env, c, m, chat, text) {
 
 /* ── v806 🔌 똑똑한 답: 날씨(무료) → 환율(무료) → AI(+웹 검색) ──
    돌려줌 { text, note, cost, job? } 또는 { err, credit? } — job 이 있으면 부른 쪽이 보낸 뒤 doneJob / 못 보내면 refund */
-async function smart(env, uid, text, history, loc) {
-  if (loc) return wxAnswer(env, null, loc, text);
-  if (isWx(text)) { const w = await wxAnswer(env, wxPlace(text), null, text); if (w) return w; }
+async function smart(env, uid, text, history) {
+  if (isWx(text)) { const w = await wxAnswer(env, wxPlace(text), text); if (w) return w; }
   if (isFx(text)) { const f = await fxAnswer(text); if (f) return f; }
   return ask(env, uid, text, history);
 }
@@ -253,18 +254,18 @@ function dLabel(d) {
   const dt = new Date(Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8)));
   return (t ? t + ' ' : '') + (+d.slice(4, 6)) + '/' + (+d.slice(6, 8)) + '(' + '일월화수목금토'[dt.getUTCDay()] + ')';
 }
-async function wxAnswer(env, place, loc, text) {
+async function wxAnswer(env, place, text) {
   const link = 'https://www.weather.go.kr/w/index.do';
-  if (!loc && !place) return { text: '어느 지역 날씨를 알려 드릴까요?\n예) "내일 부산 날씨" · "제주 주말 비 와?"\n📎 → 위치를 보내면 지금 계신 곳 날씨를 알려 드려요.', note: '무료', cost: 0 };
-  let c = loc, label = loc ? '보내 주신 위치' : place;
-  if (!c) {
+  if (!place) return { text: '어느 지역 날씨를 알려 드릴까요?\n예) "내일 부산 날씨" · "제주 주말 비 와?"', note: '무료', cost: 0 };
+  let c = null, label = place;
+  {
     try { const g = await tourWhere(env, place); if (g) { c = await tourCenter(env, g); label = g.label || place; } } catch {}
   }
   if (!c) return { text: '「' + place + '」 날씨를 찾지 못했어요. 시·군 이름으로 다시 물어봐 주세요. (예: 강릉 날씨)\n한국 밖은 아직 기상청 날씨를 알려 드릴 수 없어요.', note: '무료', cost: 0 };
   let w = null;
   try { w = await tourWeather(env, c); } catch {}
   if (!w || w.err || !Array.isArray(w.days) || !w.days.length) {
-    return { text: loc ? '이 위치의 기상청 예보를 받지 못했어요. 한국 안 위치만 알려 드릴 수 있어요.' : '지금 기상청 예보를 받지 못했어요. 잠시 뒤 다시 물어봐 주세요.\n기상청: ' + link, note: '무료', cost: 0 };
+    return { text: '지금 기상청 예보를 받지 못했어요. 잠시 뒤 다시 물어봐 주세요.\n기상청: ' + link, note: '무료', cost: 0 };
   }
   const want = /모레/.test(text) ? kstYmd(2) : /내일/.test(text) ? kstYmd(1) : /오늘|지금/.test(text) ? kstYmd(0) : '';
   let days = w.days.filter((d) => d.d >= kstYmd(0));
@@ -389,7 +390,7 @@ async function miniApp(env, c, b) {
     const history = (Array.isArray(b.history) ? b.history : []).slice(-6)
       .map((h) => ({ role: h && h.role === 'assistant' ? 'assistant' : 'user', content: String((h && h.content) || '').slice(0, 1500) }))
       .filter((h) => h.content);
-    const r = await smart(env, me.user_id, text, history, null);   /* v806 날씨·환율(무료) → AI(+웹 검색) */
+    const r = await smart(env, me.user_id, text, history);   /* v806 날씨·환율(무료) → AI(+웹 검색) */
     if (r.err) return { error: r.err, credit: !!r.credit };
     if (r.job != null) await doneJob(env, r.job);
     return { ok: true, text: r.text, cost: r.cost, note: r.note };
