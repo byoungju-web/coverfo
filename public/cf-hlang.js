@@ -192,6 +192,6 @@
 /* v882 🔒 처리방침 문장 바로잡기 (송금·계좌 뺌 · 소리 비서 회사 표기) */
 (function () {
   if (window.cfDocFix || document.getElementById("cf-doc-fix-js")) return;
-  var s = document.createElement("script"); s.id = "cf-doc-fix-js"; s.async = true; s.src = "/cf-doc-fix.js?v=897";
+  var s = document.createElement("script"); s.id = "cf-doc-fix-js"; s.async = true; s.src = "/cf-doc-fix.js?v=899";
   (document.head || document.documentElement).appendChild(s);
 })();

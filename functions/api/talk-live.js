@@ -62,7 +62,7 @@
 // · 알려진 한계: 1분 차감은 화면이 tick 을 보내야 이어진다. 화면 코드를 고쳐 tick 을 보내지 않는 경우까지 막으려면
 //   서버 타이머(Durable Object)가 필요하다 — 지금은 OpenAI 세션 최대 시간이 상한.
 
-import { noLoc, NOLOC_MSG } from './geo-registry.js';   // v897 📍 위치 기능을 끈 나라
+import { noMem, noLoc, NOLOC_MSG } from './geo-registry.js';   // v897 📍 위치 기능을 끈 나라
 const COST_DEFAULT = 1;
 const MODEL_DEFAULT = 'gpt-realtime-2.1-mini';   // 2026-07 공개 · 오디오 입력 $10 / 출력 $20 (100만 토큰당)
 /* v544 기본 목소리: 여성 목소리(coral)로 바꿈 (예전 'marin') · 이용자가 소리 창에서 고르면 그 목소리 (cf_me.avoice) */
@@ -335,7 +335,8 @@ function untune(session) {
 }
 
 /* v366 🧠 내 비서 기억: 기억하기가 켜져 있으면 최근 30줄 (표가 없으면 빈 줄) */
-async function memLine(env, uid) {
+async function memLine(env, uid, nm) {
+  if (nm) return '';   /* v899 기억하기를 끈 나라 */
   const c = sb(env);
   if (!c || !uid) return '';
   const h = { headers: { apikey: c.svc, Authorization: 'Bearer ' + c.svc } };
@@ -359,7 +360,7 @@ async function memLine(env, uid) {
   } catch { return ''; }
 }
 
-async function personaLine(env, uid, hasWakeName) {
+async function personaLine(env, uid, hasWakeName, nm) {
   const c = sb(env);
   if (!c || !uid) return '';
   let m = null;
@@ -375,6 +376,7 @@ async function personaLine(env, uid, hasWakeName) {
   const an = one(m.aname, 12);
   /* v685 이름 고르기: 소리 화면에서 고른 이름(cf_me.aname)은 소리 앱(부르는 이름이 따로 있어도)에서도 내 이름으로 씀 */
   if (an) P.push(hasWakeName ? `Your own name is "${an}" (introduce yourself as "${an}", not as 소리). The user may also call you "${an}".` : `Your name is "${an}" (introduce yourself as "${an}", not as 소리).`);
+  if (nm) m = { aname: m.aname, aspeak: m.aspeak, avstyle: m.avstyle, nag: m.nag };   /* v899 비서 설정만 쓰고 나에 대한 내용은 쓰지 않음 */
   const un = one(m.name, 30);
   if (un) P.push(`Address the user as "${un}".`);
   if (SPEAK[m.aspeak]) P.push(SPEAK[m.aspeak]);
@@ -811,8 +813,8 @@ export async function onRequestPost(context) {
     if (op === 'app_start' && (!b.name || !/^v=0/.test(asdp) || asdp.length > 20000)) return json({ error: '연결 정보(SDP)가 올바르지 않습니다' }, 400);
     /* v578 빠르게: 목소리·이용자 정보·기억·자주 쓰는 말 4가지를 차례로가 아니라 한꺼번에 읽는다 (예전에는 하나씩 기다려서 연결이 늦었음) */
     const [vp, pl, ml, vv] = await Promise.all([
-      voicePref(env, uid).catch(() => ({ voice: '', style: '' })), personaLine(env, uid, !!b.name).catch(() => ''),
-      memLine(env, uid).catch(() => ''), vocabOf(env, uid).catch(() => []),
+      voicePref(env, uid).catch(() => ({ voice: '', style: '' })), personaLine(env, uid, !!b.name, noMem(context.request)).catch(() => ''),
+      memLine(env, uid, noMem(context.request)).catch(() => ''), vocabOf(env, uid).catch(() => []),
     ]);
     return appToken(env, uid, cost, b.name ? cleanName(b.name) : '', !!(b.name && b.relay), contextLine(b, context.request) + pl + ml, false /* v571 🖐 화면 도우미 종료: 예전 소리 앱이 screen:1 을 보내도 화면 도구를 주지 않음 */, (s) => { tuneSession(s, b, vv, !!b.name); applyVoice(s, vp); return Promise.resolve(); }, !!(b.name && b.phone), !!(b.name && (b.rtc || asdp)), asdp, op === 'token' && gemOn(env, b), context.waitUntil ? (x) => context.waitUntil(x) : null);   /* v745 🟦 소리 앱(v60~)도 Gemini */
   }
@@ -834,7 +836,7 @@ export async function onRequestPost(context) {
   /* v578 빠르게: 4가지를 한꺼번에 읽는다 · v874 크레딧 처리를 기다리는 동안 같이 (Gemini 임시 키도) — 크레딧이 부족하면 만든 것은 버리고 화면에 주지 않는다 */
   const prep = (async () => {
     const [wpl, wml, wvv, wvp] = await Promise.all([
-      personaLine(env, uid, false).catch(() => ''), memLine(env, uid).catch(() => ''),
+      personaLine(env, uid, false, noMem(context.request)).catch(() => ''), memLine(env, uid, noMem(context.request)).catch(() => ''),
       vocabOf(env, uid).catch(() => []), voicePref(env, uid).catch(() => ({ voice: '', style: '' })),
     ]);
     const session = {

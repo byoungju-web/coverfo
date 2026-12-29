@@ -57,6 +57,7 @@
 //        → 한국 뺀 아시아·중동 20개국(jp 1 · sea 4 · in 1 · mnla 몽골·라오스 2 · asme 12) 모두 국외 이전 동의를 받음 · 나라별 글은 geo-annex.js
 //   anz  ⑫ v889 호주·뉴질랜드 (v895 피지·팔라우·파푸아뉴기니 더함) — 만 18세 · 국외 이전 동의 (뉴질랜드 IPP 12: 이용자의 명시적 동의가 근거 중 하나)
 //        ※ v897 우크라이나 현재 위치 끔 · 남아공·아르메니아 부속서 → 열린 나라 모두 부속서 있음
+//        ※ v899 인도: 따로 된 고지문(public/cf-in.js) · 커뮤니티와 기억하기 끔
 //        ※ v896 우크라이나·세이셸·나미비아 부속서와 국외 이전 동의 → '알림'만 하는 곳은 한국·미국·미국령뿐
 //        ※ v895 태평양 세 나라(피지·팔라우·파푸아뉴기니) 부속서와 국외 이전 동의
 //        ※ v894 부속서 묶음 북미·스페인어권·카리브 · 운영자 📅 법 시행일 달력 (geo-config.js LAW_CAL)
@@ -145,7 +146,7 @@ export async function onRequestPost({ request, env }) {
   try { b = await request.json(); } catch { return J({ error: '잘못된 요청입니다' }, 400); }
   const op = String(b.op || '');
   const LOC_OP = op === 'loc_use' || op === 'loc_withdraw' || (op === 'consent' && b.kind === 'location');   /* v838 📍 위치 */
-  if (!LOC_OP && (op !== 'consent' || !['xfer', 'need', 'not_qc', 'mic', 'mic_off'].includes(b.kind))) return J({ error: '알 수 없는 요청입니다' }, 400);
+  if (!LOC_OP && (op !== 'consent' || !['xfer', 'need', 'not_qc', 'mic', 'mic_off', 'in_notice'].includes(b.kind))) return J({ error: '알 수 없는 요청입니다' }, 400);
   const url = String((env && env.SUPABASE_URL) || '').replace(/\/+$/, ''), svc = (env && env.SUPABASE_SERVICE_ROLE_KEY) || '';
   const tok = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
   if (!url || !svc) return J({ error: '서버 설정이 아직 없어요' }, 500);
@@ -185,6 +186,12 @@ export async function onRequestPost({ request, env }) {
     try { const r = await fetch(url + '/rest/v1/cf_consent', { method: 'POST', headers: H, body: JSON.stringify({ user_id: uid, kind: b.kind, pack: pk, country: cc.slice(0, 2), ver: V93_VER }) }); saved = r.ok; } catch {}
     return J({ ok: true, saved, ver: V93_VER });
   }
+  if (b.kind === 'in_notice') {   /* v899 🇮🇳 인도 고지문을 본 기록 (어느 말로 봤는지 문구 판에 함께) */
+    if (cc !== 'IN') return J({ ok: true, saved: false });
+    const v = IN_VER + '/' + (['en', 'hi', 'ko'].includes(b.lang) ? b.lang : 'en'); let saved = false;
+    try { const r = await fetch(url + '/rest/v1/cf_consent', { method: 'POST', headers: H, body: JSON.stringify({ user_id: uid, kind: 'in_notice', pack: pk, country: 'IN', ver: v }) }); saved = r.ok; } catch {}
+    return J({ ok: true, saved, ver: v });
+  }
   const kind = op === 'consent' && b.kind === 'location' ? 'location' : 'xfer';
   const ver = kind === 'location' ? LOC_VER : R.consentVer;
   let saved = false;
@@ -197,6 +204,7 @@ export async function onRequestPost({ request, env }) {
 }
 const NEED_VER = '2026-12-28';   /* v887 로그인 필수 동의 문구 판 (public/cf-consent.js VER 과 같게) */
 const V93_VER = '2026-12-29';   /* v893 퀘벡 거주 확인·미국 마이크 동의 문구 판 (public/cf-consent.js V93 과 같게) */
+const IN_VER = '2026-12-29';   /* v899 인도 고지문 문구 판 (public/cf-in.js VER · cf-consent.js INV 와 같게) */
 const LOC_VER = '2026-12-25';   /* v838 📍 위치 사용 동의 문구 판 (위치기반서비스 이용약관 개정일) */
 
 /* v840 📍 지금 계신 나라의 추가 고지 — 처리방침 11항 위 칸이 보여 줌 (나라 코드는 Cloudflare 가 알려 준 것만 쓰고 저장하지 않음) */
@@ -263,7 +271,7 @@ async function geoRegistry(request, env) {
   const rows = allCodes().map((c) => {
     const n = needsOf(c) || [];
     const st = regStatus(c);
-    const why = ((LIMIT[c] || []).includes('community') ? '🚫 커뮤니티 기능 끔 (게시판·라이브·친구방·채팅) · ' : '') + ((LIMIT[c] || []).includes('location') ? '📍 현재 위치 기능 끔 · ' : '') + (TODO[c] ? TODO[c][1] : (EUROPE[c] ? 'GDPR 계열 — 해외 회사도 대리인 지정 의무' : (ANNEX[c] && ANNEX[c].watch ? '📅 ' + ANNEX[c].watch : WATCH[c] ? '📅 ' + WATCH[c] : '')));   /* v884 열린 나라의 지켜볼 일 */
+    const why = ((LIMIT[c] || []).includes('community') ? '🚫 커뮤니티 기능 끔 (게시판·라이브·친구방·채팅) · ' : '') + ((LIMIT[c] || []).includes('location') ? '📍 현재 위치 기능 끔 · ' : '') + ((LIMIT[c] || []).includes('memory') ? '🧠 기억하기 끔 · ' : '') + (TODO[c] ? TODO[c][1] : (EUROPE[c] ? 'GDPR 계열 — 해외 회사도 대리인 지정 의무' : (ANNEX[c] && ANNEX[c].watch ? '📅 ' + ANNEX[c].watch : WATCH[c] ? '📅 ' + WATCH[c] : '')));   /* v884 열린 나라의 지켜볼 일 */
     return { cc: c, pick: pick.has(c), status: st, sanction: n.includes('sanction'), pack: st === 'ok' ? geoPack(c) : (packHint(c) || (EUROPE[c] ? 'gdpr' : 'base')), why,
       needs: n.filter((k) => k !== 'sanction').map((k) => ({ key: k, label: NEED[k] || k, done: isDone(c, k) })) };
   });

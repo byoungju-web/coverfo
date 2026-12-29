@@ -1,4 +1,4 @@
-/* coverfo 📝 동의 화면 — public/cf-consent.js (v897)
+/* coverfo 📝 동의 화면 — public/cf-consent.js (v899)
    © 2026 coverfo All Rights Reserved
    ① 로그인 창: 필수 동의를 하나씩 따로 (만 18세 · 이용약관 · 처리방침 확인 · 계정 기본 정보) + 접속한 나라 · 정보가 가는 나라 펼쳐 보기
       · 로그인 단추(구글·이메일·비밀번호·코드)를 누를 때 빠진 칸이 있으면 멈추고 어느 칸인지 알려 준다. 나이·국외 이전 칸은 홈의 예전 코드 그대로.
@@ -10,12 +10,14 @@
       · 퀘벡에 산다고 하면 내 데이터 다운로드·계정 삭제만 안내 (퀘벡 주에서 접속하는 것은 서버가 이미 막음 — geo-config.js CA-QC)
    ④ v893 🇺🇸 미국(미국령 포함)에서는 폰이 이미 허용했어도 마이크 동의를 한 번 받고 기록(cf_consent kind 'mic')을 남긴다
       · v894 소리 앱(v63부터)은 앱이 직접 동의 창을 보여 주고(UsMic.kt), 여기서는 나라를 알려 주고 동의 기록만 남긴다. 예전 앱은 그대로
+   ⑤ v899 🇮🇳 인도에서 접속하면 로그인하기 전에 따로 된 고지문(cf-in.js · 영어·힌디어·한국어)을 보여 주고 항목마다 동의를 받는다. 이미 로그인한 분에게는 이 기기에서 한 번만 보여 준다
    불러오는 곳: cf-ui-lang.js · cf-loc.js (한 번만) */
 (function () {
   'use strict';
   if (window.cfConsent) return;
   var VER = '2026-12-28', KEY = 'cf_need_ok', REC = 'cf_need_rec', MIC = 'cf_mic_ok';
   var V93 = '2026-12-29', NQ = 'cf_nq', MUS = 'cf_mic_us', US = ' US PR GU VI AS MP ';   /* v893 — 문구를 바꾸면 V93 과 geo-policy.js 의 V93_VER 을 같이 올림 */
+  var INV = '2026-12-29', INK = 'cf_in_notice';   /* v899 — cf-in.js VER · geo-policy.js IN_VER 과 같게 */
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function put(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
   function css() {
@@ -59,13 +61,13 @@
   var CC = ''; try { var c0 = JSON.parse(get('cf_geo_c') || 'null'); if (c0 && Date.now() - c0.t < 18e5) CC = c0.c; } catch (e) {}
   function seeGeo() { return geo().then(function (g) { if (g && g.country) { CC = String(g.country); put('cf_geo_c', JSON.stringify({ c: CC, t: Date.now(), o: g.off || [] })); } return CC; }); }
   function isUS() { return !!CC && US.indexOf(' ' + CC + ' ') >= 0; }
-  function send(kind) { var s = session(); if (!s) return Promise.resolve(false); return fetch('/api/geo-policy', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.access_token }, body: JSON.stringify({ op: 'consent', kind: kind }) }).then(function (r) { return r.json(); }).then(function (j) { return !!(j && j.saved); })['catch'](function () { return false; }); }
+  function send(kind, lang) { var s = session(); if (!s) return Promise.resolve(false); return fetch('/api/geo-policy', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.access_token }, body: JSON.stringify({ op: 'consent', kind: kind, lang: lang }) }).then(function (r) { return r.json(); }).then(function (j) { return !!(j && j.saved); })['catch'](function () { return false; }); }
   /* 기기에서 한 동의를 로그인한 계정에 한 번만 기록 */
   var TRY = {};
   function once(kind, key) { if ((TRY[kind] || 0) > 1) return; var s = session(), id = s && String((s.user && s.user.id) || ''); if (!id || get(key) !== V93) return; var k = key + '_rec', m = V93 + ':' + id; if (get(k) === m) return; put(k, m); TRY[kind] = (TRY[kind] || 0) + 1; send(kind).then(function (y) { if (y) TRY[kind] = 0; else put(k, null); }); }
   /* v894 소리 앱: 나라를 알려 주고, 앱에서 동의했으면 같은 기록을 남김 (앱에 이 기능이 없으면 아무것도 안 함) */
   function appMic() { try { var A = window.CoverfoApp; if (!A || typeof A.usMic !== 'function') return; if (CC) A.usMicCountry(CC); var v = String(A.usMic()); if (v === V93) { if (get(MUS) !== V93) { put(MUS, V93); put(MUS + '_rec', null); } if (isUS()) once('mic', MUS); } } catch (e) {} }
-  function rec93() { appMic(); if (CC === 'CA') once('not_qc', NQ); if (isUS() && !window.CoverfoApp) once('mic', MUS); }
+  function rec93() { appMic(); inRec(); if (CC === 'CA') once('not_qc', NQ); if (isUS() && !window.CoverfoApp) once('mic', MUS); }
 
   /* ── ③ 🍁 퀘벡 ── */
   function rights() { put(NQ, 'qc'); try { sessionStorage.setItem('cf_rights', '1'); } catch (e) {} }
@@ -79,7 +81,7 @@
     b.addEventListener('click', function () { rights(); l.style.display = 'none'; b.disabled = true; b.textContent = '✓ 예전에 가입한 계정으로 로그인하면 내 데이터 받기와 계정 삭제만 할 수 있어요'; });
     l.parentNode.insertBefore(b, l.nextSibling);
   }
-  function passed() { if (/^\/(privacy-center|privacy|terms)(\/|$)/.test(location.pathname)) return true; try { return Date.now() - Number(sessionStorage.getItem('cf_qc_pass') || 0) < 6e5; } catch (e) { return false; } }
+  function passed() { if (/^\/(privacy-center|privacy|terms|india)(\/|$)/.test(location.pathname)) return true; try { return Date.now() - Number(sessionStorage.getItem('cf_qc_pass') || 0) < 6e5; } catch (e) { return false; } }
   function quebecAsk() {
     if (CC !== 'CA' || !session() || get(NQ) === V93 || passed() || document.getElementById('cf-qc-ask')) return;
     try { if (window.top !== window) return; } catch (e) { return; }   /* 덮개 안 화면은 바깥 홈이 물음 */
@@ -95,6 +97,38 @@
     }
     if (get(NQ) === 'qc') no(); else ask();
     document.body.appendChild(d);
+  }
+  /* ── ⑤ 🇮🇳 인도 ── */
+  var inJs = null;
+  function inLoad() { return inJs || (inJs = new Promise(function (ok, no) { if (window.cfIn) return ok(); var s = document.createElement('script'); s.src = '/cf-in.js?v=899'; s.onload = ok; s.onerror = function () { inJs = null; no(); }; (document.head || document.documentElement).appendChild(s); })); }
+  function inOk() { return String(get(INK) || '').indexOf(INV + '/') === 0; }
+  function inRec() {
+    var s = session(), id = s && String((s.user && s.user.id) || ''); if (!id || CC !== 'IN' || !inOk() || (TRY.in_notice || 0) > 1) return;
+    var v = get(INK), m = v + ':' + id; if (get(INK + '_rec') === m) return;
+    put(INK + '_rec', m); TRY.in_notice = (TRY.in_notice || 0) + 1; send('in_notice', v.split('/')[1]).then(function (y) { if (y) TRY.in_notice = 0; else put(INK + '_rec', null); });
+  }
+  function inAgree(box, l) {
+    inLoad().then(function () {
+      window.cfIn.open('agree', function (g) {
+        if (!g) return; put(INK, INV + '/' + g); put(INK + '_rec', null); l.querySelector('input').checked = true; l.classList.remove('bad');
+        /* 고지문에서 항목마다 누른 동의를 로그인 창의 같은 칸에 옮김 */
+        [box.querySelector('.cf-agein')].concat([].slice.call(box.querySelectorAll('.cf-need:not([data-need="nq"]):not([data-need="in"]) input')), [box.querySelector('.cf-xfer input')]).forEach(function (c) { if (c && !c.checked) c.click(); });
+        var q = box.querySelector('.cf-allq'); if (q) q.style.display = 'none'; var m = box.querySelector('.cf-msg'); if (m) { m.className = 'cf-msg'; m.textContent = ''; } box.scrollTop = box.scrollHeight;
+      });
+    }, function () { var m = box.querySelector('.cf-msg'); if (m) { m.className = 'cf-msg err'; m.textContent = 'Please check your connection and try again. / 인터넷 연결을 확인해 주세요.'; } });
+  }
+  function inRow(box, before) {
+    if (CC !== 'IN' || box.querySelector('[data-need="in"]')) return;
+    var l = document.createElement('label'); l.className = 'cf-age cf-need notranslate'; l.setAttribute('data-need', 'in'); l.setAttribute('translate', 'no'); l.setAttribute('data-cf-noui', '');
+    l.innerHTML = '<input type="checkbox"' + (inOk() ? ' checked' : '') + '><span><b lang="en">🇮🇳 Read the notice and agree</b><small><span lang="hi">सूचना पढ़ें और सहमति दें</span> · 인도 고지문 읽고 동의하기 (필수)</small></span>';
+    l.addEventListener('click', function (e) { e.preventDefault(); inAgree(box, l); });
+    before.parentNode.insertBefore(l, before);
+    if (!inOk()) inAgree(box, l);
+  }
+  function inAsk() {
+    if (CC !== 'IN' || !session() || inOk() || passed() || document.getElementById('cf-in-ask')) return;
+    try { if (window.top !== window) return; } catch (e) { return; }
+    inLoad().then(function () { if (!document.getElementById('cf-login')) window.cfIn.open('read', function (g) { put(INK, INV + '/' + g); inRec(); }); }, function () {});
   }
   function dress(box) {
     if (!box || box.querySelector('.cf-need')) return;
@@ -112,10 +146,10 @@
     w.innerHTML = '<div class="cf-w1">📍 접속한 나라를 확인하는 중…</div><details><summary>🌏 정보가 가는 나라 보기</summary><ul><li><b>대한민국</b>: 회사와 계정 데이터베이스(서울)</li><li><b>미국 등</b>: 웹 호스팅, 인공지능, 검색 회사</li><li><b>받지 않겠다면</b>: 로그인하지 않으면 돼요. 로그인 없이 보는 정보는 그대로 쓸 수 있고, 인공지능·저장·결제 기능은 쓸 수 없어요</li></ul><a href="/privacy" target="_blank" rel="noopener">처리방침 3항·12항에서 회사별로 보기</a></details>';
     (x || after).parentNode.insertBefore(w, (x || after).nextSibling);
     var q = document.createElement('button'); q.type = 'button'; q.className = 'cf-allq'; q.textContent = '✓ 위 필수 칸 모두 누르기';
-    q.addEventListener('click', function () { [age].concat([].slice.call(box.querySelectorAll('.cf-need:not([data-need="nq"])'))).forEach(function (l) { var c = l.querySelector('input'); if (c && !c.checked) c.click(); }); q.style.display = 'none'; });
+    q.addEventListener('click', function () { [age].concat([].slice.call(box.querySelectorAll('.cf-need:not([data-need="nq"]):not([data-need="in"])'))).forEach(function (l) { var c = l.querySelector('input'); if (c && !c.checked) c.click(); }); q.style.display = 'none'; });
     after.parentNode.insertBefore(q, after.nextSibling);
     if (missing(box).length === 0) q.style.display = 'none';
-    quebecRow(box, q); seeGeo().then(function () { quebecRow(box, q); });   /* v893 — '모두 누르기'에는 넣지 않음: 사실을 직접 확인하는 칸 */
+    quebecRow(box, q); inRow(box, age); seeGeo().then(function () { quebecRow(box, q); inRow(box, age); });   /* v893 — '모두 누르기'에는 넣지 않음: 사실을 직접 확인하는 칸 */
     [60, 450].forEach(function (t) { setTimeout(function () { if (missing(box).length) box.scrollTop = 0; }, t); });   /* 이메일 칸으로 내려가지 않고 동의 칸부터 보이게 */
     geo().then(function (g) {
       var e = w.querySelector('.cf-w1'), c = g && String(g.country || '').slice(0, 2), s = String(get('cf_country') || '').toUpperCase();
@@ -151,7 +185,7 @@
   var recT = 0;
   function watchRec() { if (recT) return; var n = 0; recT = setInterval(function () { rec93(); quebecAsk(); if (record() || ++n > 100) { clearInterval(recT); recT = 0; } }, 3000); }
   function look() { dress(document.getElementById('cf-login')); }
-  function boot() { look(); new MutationObserver(look).observe(document.body, { childList: true }); record(); rec93(); seeGeo().then(function () { rec93(); quebecAsk(); }); }
+  function boot() { look(); new MutationObserver(look).observe(document.body, { childList: true }); record(); rec93(); seeGeo().then(function () { rec93(); quebecAsk(); inAsk(); }); }
   if (document.body) boot(); else document.addEventListener('DOMContentLoaded', boot);
 
   /* ── ② 🎙 마이크 첫 설명 ── */

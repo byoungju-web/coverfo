@@ -39,6 +39,7 @@
 // · 검색: BRAVE_API_KEY (coverfo 에 이미 있는 키). 새 키는 필요 없다.
 // · 저장하지 않는다: 넣은 글·결과는 서버에 남기지 않고 바로 돌려준다 (크레딧 기록에 기능 이름과 앞부분 40자만 남음).
 
+import { noMem, MEM_MSG } from './geo-registry.js';   // v899 🇮🇳 기억하기를 끈 나라
 const COST = { intl: 1, doc: 1, scrape: 1, search: 1, yt: 2, research: 3, work: 2, launch: 1, img: 2, tool: 1 };
 const NAME = { intl: '해외 응대', doc: '문서 만들기', scrape: '웹 스크래핑', search: '시맨틱 검색', yt: '유튜브→블로그', research: '리서치', work: '업무 자동화', launch: '상품 시작하기', img: '상품 디자인', tool: '도구' };
 const MAX_IN = 8000;
@@ -61,15 +62,16 @@ export async function onRequestPost(context) {
     catch (e) { return json({ error: String((e && e.message) || e).slice(0, 300) }, e && e.status ? e.status : 500); }
   }
 
+  const nm = noMem(context.request);   /* v899 🇮🇳 기억하기를 끈 나라: 내 기억을 답에 쓰지 않고, 새 내용을 저장하지 않음 */
   /* v300 💬 대화형 4칸 — 답 1번 0.2크레딧 (0.1 묶음) */
   if (op === 'talk') {
-    try { return json(await talk(env, c, user.id, b)); }
+    try { return json(await talk(env, c, user.id, b, nm)); }
     catch (e) { return json({ error: String((e && e.message) || e).slice(0, 300) }, e && e.status ? e.status : 500); }
   }
 
   /* 🧠 내 기억 (무료) */
   if (op === 'me_get' || op === 'me_save') {
-    try { return json(op === 'me_get' ? { ok: true, me: await meGet(c, user.id) } : await meSave(c, user.id, b.data)); }
+    try { return json(op === 'me_get' ? { ok: true, me: await meGet(c, user.id) } : nm && hasNew(b.data, await meGet(c, user.id)) ? { error: MEM_MSG, geo: 'memory' } : await meSave(c, user.id, b.data)); }
     catch (e) { return json({ error: String((e && e.message) || e).slice(0, 200) }, e && e.status ? e.status : 500); }
   }
 
@@ -78,7 +80,7 @@ export async function onRequestPost(context) {
   try { input = check(op, b); } catch (e) { return json({ error: e.message }, e.status || 400); }
   if ((op === 'search' || op === 'research') && !env.BRAVE_API_KEY) return json({ error: '검색 설정(BRAVE_API_KEY)이 없어요' }, 500);
 
-  if (op === 'intl' || op === 'doc' || op === 'launch' || (op === 'tool' && input.useMe)) input.me = meCtx(await meGet(c, user.id).catch(() => null));
+  if (!nm && (op === 'intl' || op === 'doc' || op === 'launch' || (op === 'tool' && input.useMe))) input.me = meCtx(await meGet(c, user.id).catch(() => null));
 
   /* 업무 자동화 '고쳐 주기': 처음 실행 때 받은 표가 맞으면 크레딧을 다시 빼지 않는다 */
   let free = false;
@@ -571,7 +573,7 @@ function talkSystem(persona, task, tone) {
   };
   return (T[BIZ_TASKS.includes(task) ? task : '리뷰 답변']) + ' 마크다운 별표는 쓰지 마. 사실이 아닌 가격·약속은 지어내지 마.';
 }
-async function talk(env, c, uid, b) {
+async function talk(env, c, uid, b, nm) {
   const persona = ['companion', 'english', 'senior', 'biz'].includes(b.persona) ? b.persona : '';
   if (!persona) throw httpErr(400, '잘못된 요청입니다');
   const raw = Array.isArray(b.msgs) ? b.msgs.slice(-12) : [];
@@ -579,9 +581,9 @@ async function talk(env, c, uid, b) {
   while (msgs.length && msgs[0].role !== 'user') msgs.shift();
   if (!msgs.length || msgs[msgs.length - 1].role !== 'user') throw httpErr(400, '보낼 말을 적어 주세요');
   let sys = talkSystem(persona, String(b.task || ''), String(b.tone || ''));
-  if (persona === 'biz') sys += meCtx(await meGet(c, uid).catch(() => null));
+  if (persona === 'biz' && !nm) sys += meCtx(await meGet(c, uid).catch(() => null));
   /* v325 하나의 비서: AI 컴패니언은 '내 기억'의 내 호칭 · 비서 이름 · 말투 · 잔소리 정도를 따른다 */
-  if (persona === 'companion') sys += personaCtx(await meGet(c, uid).catch(() => null));
+  if (persona === 'companion') { const m = await meGet(c, uid).catch(() => null); sys += personaCtx(nm && m ? Object.assign({}, m, { name: '' }) : m); }
   sys += GUARD;
   const paid = await charge(env, uid, TALK_TENTHS, '[포도야 ' + ({ companion: 'AI 컴패니언', english: '영어회화', senior: '시니어', biz: '사장님비서' })[persona] + '] ' + msgs[msgs.length - 1].content.slice(0, 40));
   if (!paid.ok) throw httpErr(402, '크레딧이 부족합니다 (답 1번 0.2크레딧)');
@@ -637,6 +639,11 @@ async function meGet(c, uid) {
   if (!r.ok) throw new Error('DB 읽기 실패 ' + r.status);
   const row = (await r.json())[0];
   return row && row.data && typeof row.data === 'object' ? row.data : {};
+}
+/* v899 기억하기를 끈 나라: 나에 대한 글을 새로 적은 것이 있는가 — 있으면 저장하지 않음 (지우기 · 비서 이름·말투·목소리 설정은 그대로 됨) */
+function hasNew(data, old) {
+  const d = data && typeof data === 'object' ? data : {}, o = old || {}, f = Array.isArray(o.facts) ? o.facts : [];
+  return ME_KEYS.some((k) => txt(d[k], k === 'note' ? 500 : 120) && txt(d[k], k === 'note' ? 500 : 120) !== (o[k] || '')) || (Array.isArray(d.facts) ? d.facts : []).some((x) => txt(x, 200) && !f.includes(txt(x, 200)));
 }
 async function meSave(c, uid, data) {
   const d = data && typeof data === 'object' ? data : {};

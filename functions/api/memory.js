@@ -17,6 +17,7 @@
 // · 저장하지 않는 것: 건강·병명·약, 긴 숫자(전화·카드·계좌처럼 보이는 것), 비밀번호·주민번호, 종교·정치·성생활·범죄(v807).
 // · v807 🌍 처음 쓰는 분은 기억하기가 꺼져 있고(켤 때만 저장), 켤 때 동의를 cf_consent 에 남긴다(표가 없으면 그냥 넘어감). v832 켜져 있다가 끄면 kind 'memory_off' 한 줄(철회 이력). 다른 표(cf_me·cf_remind·cf_share·cf_parcel·cf_trail)는 읽기만 한다.
 
+import { noMem, MEM_MSG } from './geo-registry.js';   // v899 🇮🇳 기억하기를 끈 나라
 import { countryOf, geoPack, geoRule } from './geo-policy.js';   // v807 🌍 동의 기록에 나라·규칙 묶음 · v808 묶음별 동의 문구 판
 
 const CATS = ['me', 'person', 'place', 'like', 'habit', 'goal', 'work'];   /* v791 🎯 목표 · 💼 업무 칸 */
@@ -34,8 +35,16 @@ export async function onRequestPost(context) {
   let b = {};
   try { b = await context.request.json(); } catch { return json({ error: '잘못된 요청입니다' }, 400); }
   const op = String(b.op || '');
+  /* v899 기억하기를 끈 나라: 새로 저장·고치기·켜기·답에 쓰기를 멈춘다. 보기(get)·지우기(forget)·끄기(set on:false)는 그대로 (이용자 권리) */
+  const nm = noMem(context.request);
+  if (nm) {
+    if (op === 'add' || op === 'book' || op === 'edit') return json({ ok: false, off: true, blocked: true, geo: 'memory', note: MEM_MSG });
+    if (op === 'find') return json({ ok: true, on: false, trail: false, geo: 'memory', note: MEM_MSG, items: [] });
+    if (op === 'suggest') return json({ ok: true, trail: false, off: true, items: [] });
+    if (op === 'set' && (b.on === true || b.nudge === true)) return json({ error: MEM_MSG, geo: 'memory' }, 451);
+  }
   try {
-    if (op === 'get') return json(await getAll(env, c, uid));
+    if (op === 'get') { const g = await getAll(env, c, uid); if (nm) { g.on = false; g.nudge = false; g.geo = 'memory'; g.note = MEM_MSG; } return json(g); }
     if (op === 'add') return json(await add(c, uid, b));
     if (op === 'edit') return json(await edit(c, uid, b));
     if (op === 'forget') return json(await forget(c, uid, b));

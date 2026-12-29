@@ -54,6 +54,8 @@ const EUROPE_NEEDS = new Set(['rep_eu', 'rep_uk', 'rep_ch', 'rep_local']);
 /* v897 📍 위치 기능을 끈 나라에서 온 요청인가 (서버가 접속 위치나 기기 위치를 쓰지 않게) */
 export function noLoc(request) { try { return isOff(request.cf && request.cf.country, 'location'); } catch { return false; } }
 export const NOLOC_MSG = '지금 계신 나라에서는 현재 위치를 쓰지 않아요. 도시나 동네 이름을 함께 적어 주세요 (예: 키이우 맛집).';
+export const MEM_MSG = '지금 계신 나라에서는 🧠 기억하기를 쓸 수 없어요. 예전에 저장한 기억은 볼 수 있고 지울 수 있어요.';   /* v899 */
+export function noMem(request) { try { return isOff(request.cf && request.cf.country, 'memory'); } catch { return false; } }
 /* v885 끈 기능 (목록은 geo-config.js LIMIT) */
 export function isOff(cc, feat) { const l = LIMIT[String(cc || '').toUpperCase()]; return !!(l && l.includes(feat)); }
 
