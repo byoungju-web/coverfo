@@ -128,6 +128,8 @@ export const AUTH = {
   IL: ['Privacy Protection Authority', 'https://www.gov.il/he/departments/the_privacy_protection_authority'],
   US: ['California Privacy Protection Agency (캘리포니아 주민)', 'https://cppa.ca.gov'],
   ZA: ['Information Regulator (South Africa)', 'https://inforegulator.org.za'],
+  UA: ['Ukrainian Parliament Commissioner for Human Rights (우크라이나 의회 인권위원)', 'https://ombudsman.gov.ua'],   /* v896 */
+  SC: ['Information Commission of Seychelles', 'https://www.infocom.sc'],
   GB: ['Information Commissioner\u2019s Office (ICO)', 'https://ico.org.uk'],
   CH: ['Federal Data Protection and Information Commissioner (FDPIC)', 'https://www.edoeb.admin.ch'],
   EU: ['그 나라 개인정보 감독기관 (EDPB 회원 기관 목록)', 'https://www.edpb.europa.eu/about-edpb/about-edpb/members_en'],

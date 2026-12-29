@@ -112,6 +112,9 @@ export const GROUPS = {
   mnla: { ...M, icon: '🏔️', name: '몽골·라오스·아르메니아', cc: cc('MN LA AM'), consentVer: '2026-12-24', law: '몽골 개인정보보호법 · 라오스 전자데이터보호법 · 아르메니아 개인정보보호법', xfer: true },
   asme: { ...M, icon: '🏙️', name: '대만·홍콩·서남아시아·중동 등', cc: cc('TW HK KH NP PK MV BT QA KW IL IQ TL'), consentVer: '2026-12-28', law: '나라마다 다름 — 아래 나라별 부속서', xfer: true },
   za: { ...M, icon: '🇿🇦', name: '남아프리카공화국', cc: cc('ZA'), consentVer: '2026-12-28', law: 'POPIA (남아프리카공화국)', xfer: true },
+  /* v896 우크라이나 · 세이셸·나미비아 — 국외 이전 동의를 로그인 때 따로 받음 */
+  ua: { ...M, icon: '🇺🇦', name: '우크라이나', cc: cc('UA'), consentVer: '2026-12-29', law: '우크라이나 개인정보보호법 (No. 2297-VI)', xfer: true },
+  af: { ...M, icon: '🌍', name: '세이셸·나미비아', cc: cc('SC NA'), consentVer: '2026-12-29', law: '세이셸 Data Protection Act, 2023 · 나미비아는 아래 나라별 부속서', xfer: true },
   base: { ...M, icon: '🌐', name: '공통 기본', cc: cc(''), consentVer: '2026-12-23', law: '' },
   gdpr: { ...M, icon: '🇪🇺', name: '유럽', cc: cc(''), consentVer: '2026-12-23', law: 'GDPR · UK GDPR · 스위스 FADP' },
 };
@@ -148,6 +151,8 @@ export const LAW_CAL = [
   { d: '', cc: 'GY', t: 'Data Protection Act 2023 — 시행 명령을 기다리는 중', todo: '시행되면 바로 준비 중으로 (현지 대리인 · 등록 의무)', hot: true },
   { d: '', cc: 'BZ', t: 'Data Protection Act, 2021 — 시행 여부가 자료마다 다름', todo: '시행이 확인되면 대리인 의무를 보고 닫을지 결정', hot: true },
   { d: '', cc: 'PG', t: 'Data Governance and Data Protection Bill 2026 — 초안 (2026년 8월 의견 받음)', todo: '국외 이전 제한 · 국내 저장 조항이 있음 → 통과되면 준비 중으로 바꿀지 바로 결정', hot: true },
+  { d: '', cc: 'UA', t: '새 개인정보 보호법안 No. 8153 — 1차 통과(2024-11-20), 2차 심의 준비 중', todo: '해외 회사의 현지 대리인 조항이 있음 → 통과되면 시행 전에 대리인을 정하거나 준비 중으로', hot: true },
+  { d: '', cc: 'NA', t: 'Data Protection Bill — 의회 제출, 2027년 2월 심의 예정', todo: '2027년 2월에 확인 · 통과되면 해외 회사 적용 · 대리인 · 등록 조항 확인', hot: true },
   { d: '', cc: 'BS', t: 'Data Protection Act, 2025 — 시행일 미정', todo: '등록 대상이면 준비 중으로 · 유출 72시간 신고 넣기' },
   { d: '', cc: 'CA', t: 'Bill C-36 — 하원 심의 중', todo: '통과되면 PIPEDA 부속서 고치기' },
   { d: '', cc: 'TW', t: '개인정보 보호법 개정 (2025-11-11 공포) — 시행일 미정', todo: '시행일과 새 위원회 신고 방법 확인' },
