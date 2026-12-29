@@ -112,15 +112,20 @@ export const GROUPS = {
 };
 export function groupOf(c) { for (const k of Object.keys(GROUPS)) if (GROUPS[k].cc.includes(c)) return k; return ''; }
 
-/* 6) 맡기는 회사와의 계약(DPA) — 운영자 화면에만. st: ok = 약관에 들어 있음(2026-12-28 공식 문서 확인) · todo = 운영자가 직접 확인할 것
+/* 7) v890 🔗 커넥션 허브 — 새 앱 연결 받기. false = 새 연결만 막음 (이미 연결한 앱 쓰기 · 끊기 · 탈퇴 때 자동 삭제는 그대로)
+   다시 열 때: Composio 를 Pro 로 올리고 DPA 를 수락한 뒤 true 로 → public/cf-podoya.js · cf-doc-fix.js · privacy-center 의 '준비 중' 글도 같은 커밋으로 되돌리기 */
+export const HUB_CONNECT = false;
+export const HUB_MSG = '🔗 새 앱 연결은 잠시 준비 중이에요. 이미 연결한 앱은 그대로 쓰거나 끊을 수 있어요.';
+
+/* 6) 맡기는 회사와의 계약(DPA) — 운영자 화면에만. st: ok = 약관에 들어 있음(2026-12-28 공식 문서 확인) · todo = 운영자가 직접 확인할 것 · hold = 계약 전이라 새로 맡기지 않음
    train = 이용자 내용을 학습에 쓰지 않는다는 조항 */
 export const VENDORS = [
   { n: 'Supabase', w: '계정·크레딧 저장 (서울)', st: 'ok', train: '', t: '이용약관에 DPA가 들어 있음. 서명한 사본이 필요하면 대시보드 → 조직 → Legal Documents 에서 요청' },
   { n: 'Cloudflare', w: '웹 호스팅·파일', st: 'ok', train: '', t: '셀프서비스 약관에 DPA가 들어 있음' },
   { n: 'Anthropic', w: 'AI 답', st: 'ok', train: '학습 안 함', t: '상업용 약관에 DPA가 들어 있음 (API에 적용)' },
-  { n: 'OpenAI', w: 'AI 답·소리 비서', st: 'ok', train: '기본으로 학습 안 함', t: '서비스 계약에 DPA가 들어 있음 (API에 적용). 설정에서 "데이터 공유"가 꺼져 있는지 한 번 확인' },
-  { n: 'Google Gemini', w: 'AI 답·그림·소리 비서', st: 'todo', train: '유료일 때만 학습 안 함', t: '결제가 켜진 프로젝트의 키일 때만 유료 약관(처리자 DPA)이 적용됨 → Google Cloud 콘솔에서 결제 연결을 확인' },
-  { n: 'Brave Software', w: '검색', st: 'todo', train: '', t: '검색어만 보냄 — 계약 조항 확인 전' },
-  { n: 'Composio', w: '커넥션 허브', st: 'todo', train: '', t: '앱 연결 열쇠를 맡김 — DPA·하위 업체 목록 확인 전' },
-  { n: '토스페이먼츠', w: '결제', st: 'todo', train: '', t: '전자결제 계약서의 개인정보 조항 확인 전' },
+  { n: 'OpenAI', w: 'AI 답·소리 비서', st: 'ok', train: '기본으로 학습 안 함', t: '서비스 계약에 DPA가 들어 있음 (API에 적용). 데이터 공유 꺼짐 (2026-12-29 운영자 확인)' },
+  { n: 'Google Gemini', w: 'AI 답·그림·소리 비서', st: 'ok', train: '유료라서 학습 안 함', t: '유료 키 (2026-12-29 운영자 확인). 키를 새로 만들면 결제가 켜진 프로젝트에서 만들 것 — 무료 키는 학습에 쓰일 수 있음' },
+  { n: 'Brave Software', w: '검색', st: 'ok', train: '', t: '검색어만 보냄. Brave 는 검색어를 개인정보로 보지 않아 DPA 대상에서 뺌 · 기록 90일 (2026-12-29 공식 문서 확인)' },
+  { n: 'Composio', w: '커넥션 허브', st: 'hold', train: '', t: '무료(Hobby) 요금제라 DPA 를 수락할 수 없음 → v890 에서 새 연결을 막음. 다시 열려면 Pro 로 올리고 Billing 에서 DPA 수락' },
+  { n: '토스페이먼츠', w: '결제', st: 'todo', train: '', t: '가입할 때 받은 서류에 "개인(신용)정보처리위탁 계약서"가 있는지 확인' },
 ];

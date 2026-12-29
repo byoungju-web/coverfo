@@ -1,4 +1,4 @@
-/* coverfo 🍇 포도야 비서 · 🔌 고급기능 — public/cf-podoya.js (v302)
+/* coverfo 🍇 포도야 비서 · 🔌 고급기능 — public/cf-podoya.js (v302 · v890 새 앱 연결 준비 중 안내)
    · v302: 🏠 집안 기기 · 📊 매일 리포트(= 허브 레시피 + 매일 예약) · 📮 발송 채널(텔레그램 · coverfo 알림) 도 coverfo 안에서 — 이제 포도톡 화면으로 가는 칸 없음
    · v301: 🧩 포도야 기능 도구형 10칸 — 작명 · 운세 · 퀴즈생성 · 여행플래너 · AI 학습 · 발표자료 · AI가계부 · 냉장고요리 · AI 명함 (1번 1크레딧 · 가계부 적기는 무료)
            🗣️ 말로 열기 → coverfo 🗣️ 소리 (같은 일: 말하면 앱·사이트를 열어 줌)
@@ -134,7 +134,7 @@
       row('t-notify', '🔔', '아침 알림', '리포트·브리핑·채팅 알림을 이 폰으로', '무료', 'g') +
       '</div><div class="p-sec">비서에게 알려주기</div><div class="p-list">' +
       row('t-me', '🧠', '내 기억', '상호·말투·거래처를 기억해서 답에 반영', '무료', 'g') +
-      row('go-hub', '🔗', '커넥션 허브', 'Gmail·슬랙·노션 등 외부앱 연결 (허브 2.0)', 'coverfo') +
+      row('go-hub', '🔗', '커넥션 허브', '연결한 앱 관리 · 새 연결은 준비 중', 'coverfo') +
       row('t-home', '🏠', '집안 기기', '불·플러그·에어컨을 버튼이나 말로 (SmartThings)', '무료~') +
       row('t-deliver', '📮', '발송 채널', '예약 실행 결과를 어디로 받을지 (텔레그램·알림·메일)', '무료', 'g') +
       '</div><div class="p-sec">알리기</div><div class="p-list">' +
@@ -525,7 +525,7 @@
   var REP_T = [['📥 신규 문의', '지메일에서 어제 받은 문의 메일'], ['📅 오늘 일정', '구글 캘린더의 오늘 일정'], ['📋 매출 장부', '구글 시트 매출장부의 이번 주 데이터'], ['💼 슬랙', '슬랙에서 어제 올라온 주요 채널 메시지'], ['✅ 할 일', '투두이스트의 오늘 할 일']];
   function reportView(b) {
     S.rp = S.rp || { picks: [] };
-    b.innerHTML = '<div class="p-lead">📊 정한 시각에 여러 곳을 <b>조회만</b> 해서 한 장으로 요약하고, 어제와 비교해 눈에 띄는 점을 짚어 줘요. 결과는 <b>📮 발송 채널</b>(텔레그램·알림)과 지메일로 와요.<br>💳 실행 1번 5크레딧 (커넥션 허브 레시피와 같아요) · 앱 연결은 <a href="/hub" style="color:#6d28d9;font-weight:800">🔗 커넥션 허브</a>에서</div>' +
+    b.innerHTML = '<div class="p-lead">📊 정한 시각에 여러 곳을 <b>조회만</b> 해서 한 장으로 요약하고, 어제와 비교해 눈에 띄는 점을 짚어 줘요. 결과는 <b>📮 발송 채널</b>(텔레그램·알림)과 지메일로 와요.<br>💳 실행 1번 5크레딧 (커넥션 허브 레시피와 같아요) · 지금은 <b>새 앱 연결이 준비 중</b>이에요. 이미 연결한 앱만 쓸 수 있어요 — <a href="/hub" style="color:#6d28d9;font-weight:800">🔗 커넥션 허브</a></div>' +
       '<div id="cfp-rres"></div><div class="p-sec">내 리포트</div><div id="cfp-rplist"><div class="p-wait">불러오는 중…</div></div>' +
       '<div class="p-sec">＋ 새 리포트</div><div class="p-card"><div class="p-lb">이름</div><input class="p-in" id="cfp-rpname" maxlength="24" placeholder="예: 아침 매출 리포트" value="' + esc(S.rp.name || '') + '">' +
       '<div class="p-lb">무엇을 조회할까요 (여러 개)</div><div class="p-chips">' + REP_T.map(function (x, i) { return '<button type="button" data-a="rppick" data-i="' + i + '" class="' + (S.rp.picks.indexOf(i) >= 0 ? 'on' : '') + '">' + x[0] + '</button>'; }).join('') + '</div>' +
@@ -753,7 +753,7 @@
   ];
   var HUB = '/api/hub';
   function routineView(b) {
-    b.innerHTML = '<div class="p-lead">📁 자주 시키는 일을 <b>레시피</b>로 저장해 두고 한 번에 돌려요. 지메일·캘린더·시트 같은 앱은 <a href="/hub" style="color:#6d28d9;font-weight:800">🔗 커넥션 허브</a>에서 연결해요.<br>💳 실행 1번 5크레딧 · 보내기 전 확인 뒤 이어서 2크레딧 · 🗣️ 소리에게 "○○ 루틴 실행해"라고 말해도 돼요.</div>' +
+    b.innerHTML = '<div class="p-lead">📁 자주 시키는 일을 <b>레시피</b>로 저장해 두고 한 번에 돌려요. 지금은 <b>새 앱 연결이 준비 중</b>이에요. 이미 연결한 앱만 쓸 수 있어요 — <a href="/hub" style="color:#6d28d9;font-weight:800">🔗 커넥션 허브</a><br>💳 실행 1번 5크레딧 · 보내기 전 확인 뒤 이어서 2크레딧 · 🗣️ 소리에게 "○○ 루틴 실행해"라고 말해도 돼요.</div>' +
       '<div id="cfp-rres"></div><div class="p-sec">내 레시피</div><div id="cfp-rlist"><div class="p-wait">불러오는 중…</div></div>' +
       '<div class="p-sec">＋ 새 레시피</div><div class="p-card"><div class="p-lb">이름</div><input class="p-in" id="cfp-rname" maxlength="30" placeholder="예: 월요일 정리">' +
       '<div class="p-lb">시킬 말</div><textarea class="p-in" id="cfp-rgoal" style="min-height:70px" placeholder="예: 지난주 받은 견적 메일을 모아 구글 시트에 정리해 줘"></textarea><button type="button" class="p-btn" data-a="rsave">💾 저장</button></div>' +
@@ -782,7 +782,7 @@
     }
     S.hubKakao = j.client || [];
     box.innerHTML = '<div class="p-res" style="white-space:normal">' + (j.say ? '<h4>' + esc(j.say) + '</h4>' : '') + '<div style="white-space:pre-wrap">' + esc(j.text || '') + '</div>' + (steps ? '<div style="margin-top:8px;border-top:1px solid #f1eef7;padding-top:8px">' + steps + '</div>' : '') +
-      (j.need_connect ? '<a href="/hub" class="p-btn" style="display:block;text-align:center;text-decoration:none">🔗 커넥션 허브에서 앱 연결하기</a>' : '') +
+      (j.need_connect ? '<a href="/hub" class="p-btn" style="display:block;text-align:center;text-decoration:none">🔗 연결한 앱 보기 (새 연결은 준비 중)</a>' : '') +
       S.hubKakao.map(function (k, i) { return '<button type="button" class="p-btn g" data-a="rkakao" data-i="' + i + '">💬 카톡 보내기' + (k.to && k.to.length ? ' → ' + esc(k.to.join(', ')) : '') + '</button>'; }).join('') + '</div>';
   }
   function hubRun(body, label) {

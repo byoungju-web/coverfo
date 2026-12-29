@@ -61,7 +61,7 @@ button,input{font:inherit;color:inherit}
 <main class="app">
   <div class="top"><div style="flex:1"><p class="k">COVERFO 설정</p><h1>🔐 권한 관리</h1></div><button type="button" class="x" id="close" aria-label="닫기">✕ 닫기</button></div>
   <p class="lead">포도야가 내 무엇을 쓰고, 무엇을 할 수 있는지 여기서 한 번에 보고 끌 수 있어요.</p>
-  <section class="card" id="cApps"><h2>🔗 연결한 앱</h2><p class="sub">연결을 끊으면 포도야가 그 앱을 더 이상 쓰지 못해요. 다시 쓰려면 커넥션 허브에서 다시 연결하면 돼요.</p><div class="empty">불러오는 중…</div></section>
+  <section class="card" id="cApps"><h2>🔗 연결한 앱</h2><p class="sub">연결을 끊으면 포도야가 그 앱을 더 이상 쓰지 못해요. 지금은 새 연결이 준비 중이라, 끊으면 다시 열릴 때까지 연결할 수 없어요.</p><div class="empty">불러오는 중…</div></section>
   <section class="card" id="cMem"><h2>🧠 포도야가 기억하는 것</h2><p class="sub">끄면 새로 기억·기록하지 않아요. 이미 있는 것은 그대로 남아서, 보고 지울 수 있어요.</p><div class="empty">불러오는 중…</div></section>
   <section class="card" id="cPerm"><h2>📱 이 폰에서 허용한 것</h2><p class="sub">이 폰(브라우저)이 coverfo 에 허락한 것이에요. 웹사이트는 이 허락을 직접 끌 수 없어서, 끄는 방법을 아래에 적어 두었어요.</p><div class="empty">확인하는 중…</div></section>
   <section class="card"><h2>🔔 알림</h2><p class="sub">아침 브리핑·기념일·내가 맞춘 알림 등은 알림 관리에서 켜고 꺼요.</p><button type="button" class="lnk" id="goAlarms"><b>🔔</b><span>알림 관리 열기</span>›</button></section>
@@ -99,7 +99,7 @@ function drawApps(){
     APPS=(j.apps||[]); var on=APPS.filter(function(a){ return a&&a.connected; });
     var h=on.length?on.map(function(a){ return '<div class="row"><div class="ic">🔗</div><div class="t"><b>'+esc(appName(a))+'</b><small>연결됨 · 포도야가 이 앱을 쓸 수 있어요</small></div><button type="button" class="btn r" data-dis="'+esc(a.app)+'">끊기</button></div>'; }).join("")
       :'<div class="empty">연결한 앱이 없어요</div>';
-    h+='<a class="lnk" href="/hub" target="_top"><b>🔗</b><span>커넥션 허브에서 앱 연결·관리</span>›</a>';
+    h+='<a class="lnk" href="/hub" target="_top"><b>🔗</b><span>커넥션 허브에서 연결한 앱 관리</span>›</a>';
     body("cApps",h);
   },function(e){ body("cApps",'<div class="empty">'+esc(errMsg(e))+'</div>'); });
 }
