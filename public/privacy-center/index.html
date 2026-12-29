@@ -12,6 +12,7 @@
        🌍 나라별 보호 모드 : /api/geo-policy?modes=1 — 서버 코드(geo-policy.js)에 정해진 그대로 보여 주기만 함 (이 화면에서 바꾸지 않음)
        개인정보 관리      : 🧠 기억(기억 센터) · 💬 대화 기록(이 폰 개수) · 🌐 외부 AI 전송(처리방침 3항 요약) · 🔗 연결된 서비스
                            · 📥 내 데이터 다운로드(/api/my-data) · 🚪 계정 삭제(기존 계정 탈퇴 창)
+       v894              : 북미·스페인어권·카리브 묶음 · 운영자 📅 법 시행일 달력 · 🎙 소리 앱의 미국 마이크 동의 철회
        v893              : 🍁 퀘벡 거주자는 다운로드·삭제만 · 🎙 미국 마이크 동의와 철회 기록
        v890              : 🔗 커넥션 허브 새 연결 멈춤 안내 · 🤝 계약 확인 ⏸
        v889              : 🧭 한눈에 보기(다섯 층 · 지금 나라 설정 · 묶음 비교표) · 부속서 묶음 · 운영자 🤝 맡기는 회사 계약 확인
@@ -200,6 +201,8 @@ button,input{font:inherit;color:inherit}
  <div id="agTabs" style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0"></div>
  <div id="agList"></div>
  <div id="agSteps" class="note"></div>
+ <h3 style="margin:18px 0 4px;font-size:16px">📅 법 시행일 달력</h3>
+ <div id="agCal"></div>
  <h3 style="margin:16px 0 4px;font-size:15px">🤝 맡기는 회사 계약 확인</h3>
  <p class="sub">학습 금지·보관·삭제·하위 업체 조항이 있는 계약(DPA)이에요. ☐ 는 대표님이 직접 확인할 것, ⏸ 는 계약 전이라 새로 맡기지 않는 곳이에요.</p>
  <div id="agV"></div>
@@ -385,9 +388,26 @@ function drawAdminGeo(){
   return '<div style="padding:10px 0;border-top:1px solid #eee"><b>'+flag(c2)+' '+esc(nm)+'</b> <small style="color:#8a7fb0">'+esc(x.cc)+(x.pick?'':' · '+(x.sanction?'🚫 제재(열지 않음)':STN[x.status]))+(x.status==="ok"?' · 묶음 '+esc(x.pack):'')+'</small>'+
    (x.why?'<br><small>'+esc(x.why)+'</small>':'')+nd+'</div>';
  }).join(""):'<div class="note">없음</div>');
+ drawCal(j);   /* v894 */
  $("agV").innerHTML=(j.vendors||[]).map(function(v){ return '<div style="padding:9px 0;border-top:1px solid #eee;font-size:14px"><b>'+(v.st==="ok"?"✅":v.st==="hold"?"⏸":"☐")+' '+esc(v.n)+'</b> <small style="color:#8a7fb0">'+esc(v.w)+(v.train?' · '+esc(v.train):'')+'</small><br><small>'+esc(v.t)+'</small></div>'; }).join("");
  $("agSteps").innerHTML='<b>나라를 여는 순서</b><ol style="margin:4px 0 0;padding-left:18px">'+(j.openSteps||[]).map(function(t){ return '<li>'+esc(t)+'</li>'; }).join("")+'</ol>';
  Array.prototype.forEach.call(document.querySelectorAll("[data-agt]"),function(b){ b.onclick=function(){ AGT=b.getAttribute("data-agt"); drawAdminGeo(); }; });
+}
+/* v894 📅 법 시행일 달력 (geo-config.js LAW_CAL) — 90일 전부터 '지금 준비' */
+function drawCal(j){
+ var B=$("agCal"), L=j.cal||[]; if(!B) return;
+ var now=new Date(), t0=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
+ var ms=function(d){ var a=d.split("-"); return Date.UTC(+a[0],a[1]-1,+a[2]); }, dt=function(m){ var x=new Date(m); return x.getUTCFullYear()+"년 "+(x.getUTCMonth()+1)+"월 "+x.getUTCDate()+"일"; };
+ var row=function(x){
+  var n=x.d?Math.round((ms(x.d)-t0)/864e5):null, st="";
+  if(n===null) st=x.hot?'<b style="color:#b42318">⚠️ 자주 확인</b>':'<b style="color:#61587f">날짜 미정</b>';
+  else if(x.idle) st='<b style="color:#61587f">'+(n<0?"시행됨":"D-"+n)+'</b>';
+  else if(n<0) st='<b style="color:#b42318">지났어요 · 조치했는지 확인</b>';
+  else if(n<=90) st='<b style="color:#b42318">'+(n?"D-"+n:"오늘")+' · 지금 준비</b>';
+  else st='<b style="color:#0b8a5e">D-'+n+'</b> <small style="color:#61587f">준비 시작 '+dt(ms(x.d)-90*864e5)+'</small>';
+  return '<div class="cal" style="padding:10px 0;border-top:1px solid #eee;font-size:14px;line-height:1.55"><b>'+flag(x.cc)+' '+esc(cname(x.cc))+'</b>'+(x.d?' · '+(x.about==="늦어도"?"늦어도 ":"")+dt(ms(x.d))+(x.about==="쯤"?"쯤":""):'')+'<br>'+st+'<br>'+esc(x.t)+'<br><small>☐ '+esc(x.todo)+'</small></div>'; };
+ var a=L.filter(function(x){ return x.d; }).sort(function(p,q){ return p.d<q.d?-1:1; }), b=L.filter(function(x){ return !x.d; });
+ B.innerHTML=a.map(row).join("")+'<details style="border-top:1px solid #eee;padding:10px 0"><summary style="cursor:pointer;font-weight:700">날짜가 아직 없는 법 '+b.length+'개</summary>'+b.map(row).join("")+'</details><p class="note">'+esc(j.calChecked||"")+'에 확인한 날짜예요. 저절로 바뀌지 않으니, 날짜가 다가오면 다시 확인하고 고쳐야 해요.</p>';
 }
 /* v889 🧭 한눈에 보기 (/api/geo-policy?table=1) */
 function loadTable(){
@@ -411,7 +431,7 @@ function loadTable(){
     :'<div class="note">⏳ 이 지역은 서비스 준비 중이에요. 예전에 가입한 분은 아래에서 내 데이터 다운로드와 계정 삭제를 할 수 있어요.</div>')+
    '<p class="nowh">나라 묶음별 비교</p><table class="cmp"><tr><th>묶음</th><th>가입</th><th>국외 이전</th><th>게시판</th></tr>'+
    j.rows.map(function(x){ var n=x.countries.length, me=ok&&x.countries.indexOf(my)>=0;
-     return '<tr'+(me?' class="me"':'')+'><td>'+x.icon+' '+esc(x.name)+'<small>'+(x.set==="us"?"미국령 포함":n>1?n+"개국":"")+(me?(n>1?" · ":"")+"지금 내 지역":"")+'</small></td><td>'+x.minAge+'세~</td><td>'+(x.xfer===0?"알림":x.xfer===n?"✅ 동의":"✅ "+x.xfer+"개국 동의")+'</td><td>'+(x.off.length?"✅<small>"+x.off.length+"개국은 끔</small>":"✅")+'</td></tr>'; }).join("")+
+     return '<tr'+(me?' class="me"':'')+'><td>'+x.icon+' '+esc(x.name)+'<small>'+(x.set==="na"?"미국(미국령 포함)·캐나다":n>1?n+"개국":"")+(me?(n>1?" · ":"")+"지금 내 지역":"")+'</small></td><td>'+x.minAge+'세~</td><td>'+(x.xfer===0?"알림":x.xfer===n?"✅ 동의":x.xfer===1&&x.xferCc?"✅ "+esc(cname(x.xferCc[0]))+"만 동의":"✅ "+x.xfer+"개국 동의")+'</td><td>'+(x.off.length?"✅<small>"+x.off.length+"개국은 끔</small>":"✅")+'</td></tr>'; }).join("")+
    '<tr class="wait"><td>⏳ 그 밖의 나라</td><td colspan="3">준비 중 · 가입 닫음</td></tr></table>';
  }).catch(function(){ B.innerHTML='<div class="note">표를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</div>'; });
 }
@@ -447,6 +467,13 @@ function helpT(k){
  if(k==="mic"&&inSori()) return "소리 앱의 마이크는 폰이 관리해요. <b>폰 설정 → 애플리케이션 → 소리 앱 → 권한 → 마이크</b>에서 켜고 꺼 주세요.";
  return "폰이 "+n+"를 막아 두어서 여기서는 켤 수 없어요.<br>· 크롬: 주소창 왼쪽 표시 → <b>권한 → "+n+" 허용</b><br>· 홈 화면에 설치한 앱: 앱 아이콘 길게 누르기 → <b>앱 정보 → 권한 → "+n+" 허용</b><br>바꾼 뒤 이 화면을 다시 열어 주세요.";
 }
+/* v894 소리 앱의 미국 마이크 동의 — "" 이면 앱에 이 기능이 없거나 미국이 아님 */
+function appMicV(){ try{ var A=window.CoverfoApp; return inSori()&&A&&typeof A.usMic==="function"?String(A.usMic()):""; }catch(e){ return ""; } }
+function swAppMic(v){
+ var A=window.CoverfoApp, C=window.cfConsent;
+ if(v!=="need"){ A.usMicOff(); if(C&&C.micOff) C.micOff(); CS=null; drawSw(); toast("🎙 마이크 동의를 철회했어요. 소리 앱이 듣지 않아요."); return; }
+ A.usMicAsk(); var n=0, t=setInterval(function(){ var w=appMicV(); if(w!=="need"||++n>120){ clearInterval(t); if(w&&w!=="need"){ if(C&&C.appMic) C.appMic(); CS=null; drawSw(); toast("🎙 마이크를 켰어요."); } } },500);
+}
 function drawSw(){
  var L=$("swL"); if(!L) return;
  var app=inSori(), mic=micOn(), loc=locOn()&&GEOP!=="denied";
@@ -454,13 +481,15 @@ function drawSw(){
  function go(a,t,d){ return '<button type="button" class="swrow" '+a+'><span class="t"><b>'+t+'</b><br><small>'+d+'</small></span><span class="go">열기 ›</span></button>'; }
  function fix(t,d,v){ return '<div style="align-items:center"><span style="flex:1"><b>'+t+'</b><br><small>'+d+'</small></span><b>'+v+'</b></div>'; }
  L.innerHTML=
-  (app?'<button type="button" class="swrow" data-sw="mic" aria-expanded="'+(HELP==="mic")+'"><span class="t"><b>🎙 마이크 · 음성</b><br><small>소리 앱에서는 폰 설정에서 켜고 꺼요</small></span><span class="go">방법 보기</span></button>'+(HELP==="mic"?'<p class="swhelp">'+helpT("mic")+'</p>':"")
+  (app&&appMicV()?sw("mic","🎙 마이크 · 음성",appMicV()==="need"?"아직 동의하지 않았어요 · 누르면 앱이 물어봐요":"동의했어요 · 끄면 소리 앱이 듣지 않아요",appMicV()!=="need")
+   :app?'<button type="button" class="swrow" data-sw="mic" aria-expanded="'+(HELP==="mic")+'"><span class="t"><b>🎙 마이크 · 음성</b><br><small>소리 앱에서는 폰 설정에서 켜고 꺼요</small></span><span class="go">방법 보기</span></button>'+(HELP==="mic"?'<p class="swhelp">'+helpT("mic")+'</p>':"")
       :sw("mic","🎙 마이크 · 음성",mic?"말로 시킬 때만 쓰고 녹음은 저장하지 않아요":MICP==="denied"?"폰에서 막아 두었어요 · 누르면 푸는 방법이 나와요":"지금은 듣지 않아요 · 마이크 단추를 누르면 먼저 물어봐요",mic))+
   sw("loc","📍 현재 위치",loc?"장소 찾기·날씨에만 쓰고 좌표는 저장하지 않아요":GEOP==="denied"?"폰에서 막아 두었어요 · 누르면 푸는 방법이 나와요":"지금은 쓰지 않아요 · 장소를 찾을 때 먼저 물어봐요",loc);
  $("swM").innerHTML=go('data-go="mem"',"🧠 기억하기","대화에서 기억할 것을 저장 · 처음에는 꺼져 있어요")+go('data-page="/perm/"',"👣 발자취 · 🔗 캘린더·메일 연결","연결한 앱만 써요 · 끄거나 연결을 끊을 수 있어요");
  $("swF").innerHTML=fix("💬 AI 대화 기록","서버에 올리지 않아요","이 폰에만")+fix("🤖 AI 학습","내 대화를 학습에 쓰지 않아요","안 써요")+fix("📣 광고 알림","광고를 보내지 않아요","안 보내요");
 }
 function swMic(){
+ var av=appMicV(); if(av){ swAppMic(av); return; }
  if(inSori()||(MICP==="denied"&&!micOn())){ HELP=HELP==="mic"?"":"mic"; drawSw(); return; }
  HELP="";
  if(micOn()){ if(window.cfConsent&&window.cfConsent.micOff) window.cfConsent.micOff(); else try{ localStorage.setItem("cf_mic_ok","off"); }catch(x){} CS=null; drawSw(); toast("🎙 마이크를 껐어요."); return; }

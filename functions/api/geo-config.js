@@ -100,8 +100,11 @@ const M = { minAge: COMMON.minAge, memDefault: false };
 export const GROUPS = {
   kr: { ...M, icon: '🇰🇷', name: '한국', cc: cc('KR'), consentVer: '2026-12-23', law: '개인정보 보호법' },
   us: { ...M, icon: '🇺🇸', name: '미국', cc: cc('US PR GU VI AS MP'), consentVer: '2026-12-23', law: 'COPPA · 주별 개인정보법(CCPA/CPRA 등)' },
+  /* v892 캐나다·카리브 — 국외 이전 동의를 로그인 때 따로 받음 (벨리즈·가이아나·수리남은 위 중남미 묶음에서 이미 받음) */
+  ca: { ...M, icon: '🇨🇦', name: '캐나다', cc: cc('CA'), consentVer: '2026-12-29', law: 'PIPEDA (캐나다)', xfer: true },
   jp: { ...M, icon: '🇯🇵', name: '일본', cc: cc('JP'), consentVer: '2026-12-24', law: '個人情報保護法 (APPI)', xfer: true },
   latam: { ...M, icon: '🌎', name: '중남미', cc: cc('MX GT BZ SV HN NI CR PA CO EC PE BO CL AR UY PY DO GY SR'), consentVer: '2026-12-24', law: '중남미 각 나라 개인정보보호법 (멕시코 LFPDPPP · 칠레 법 21.719 · 아르헨티나 법 25.326 · 콜롬비아 법 1581 등)', xfer: true },
+  carib: { ...M, icon: '🏝️', name: '바하마·트리니다드토바고·도미니카연방', cc: cc('BS TT DM'), consentVer: '2026-12-29', law: '나라마다 다름 — 아래 나라별 부속서', xfer: true },
   anz: { ...M, icon: '🦘', name: '호주·뉴질랜드', cc: cc('AU NZ'), consentVer: '2026-12-28', law: 'Privacy Act 1988 (호주) · Privacy Act 2020 (뉴질랜드)', xfer: true },
   sea: { ...M, icon: '🌏', name: '싱가포르·말레이시아·필리핀·브루나이', cc: cc('SG MY PH BN'), consentVer: '2026-12-24', law: 'PDPA (싱가포르·말레이시아) · Data Privacy Act (필리핀) · PDPO 2025 (브루나이)', xfer: true },
   id: { ...M, icon: '🇮🇩', name: '인도네시아', cc: cc('ID'), consentVer: '2026-12-24', law: 'UU PDP (인도네시아)', xfer: true },
@@ -109,9 +112,6 @@ export const GROUPS = {
   mnla: { ...M, icon: '🏔️', name: '몽골·라오스·아르메니아', cc: cc('MN LA AM'), consentVer: '2026-12-24', law: '몽골 개인정보보호법 · 라오스 전자데이터보호법 · 아르메니아 개인정보보호법', xfer: true },
   asme: { ...M, icon: '🏙️', name: '대만·홍콩·서남아시아·중동 등', cc: cc('TW HK KH NP PK MV BT QA KW IL IQ TL'), consentVer: '2026-12-28', law: '나라마다 다름 — 아래 나라별 부속서', xfer: true },
   za: { ...M, icon: '🇿🇦', name: '남아프리카공화국', cc: cc('ZA'), consentVer: '2026-12-28', law: 'POPIA (남아프리카공화국)', xfer: true },
-  /* v892 캐나다·카리브 — 국외 이전 동의를 로그인 때 따로 받음 (벨리즈·가이아나·수리남은 위 중남미 묶음에서 이미 받음) */
-  ca: { ...M, icon: '🇨🇦', name: '캐나다', cc: cc('CA'), consentVer: '2026-12-29', law: 'PIPEDA (캐나다)', xfer: true },
-  carib: { ...M, icon: '🏝️', name: '바하마·트리니다드토바고·도미니카연방', cc: cc('BS TT DM'), consentVer: '2026-12-29', law: '나라마다 다름 — 아래 나라별 부속서', xfer: true },
   base: { ...M, icon: '🌐', name: '공통 기본', cc: cc(''), consentVer: '2026-12-23', law: '' },
   gdpr: { ...M, icon: '🇪🇺', name: '유럽', cc: cc(''), consentVer: '2026-12-23', law: 'GDPR · UK GDPR · 스위스 FADP' },
 };
@@ -133,4 +133,25 @@ export const VENDORS = [
   { n: 'Brave Software', w: '검색', st: 'ok', train: '', t: '검색어만 보냄. Brave 는 검색어를 개인정보로 보지 않아 DPA 대상에서 뺌 · 기록 90일 (2026-12-29 공식 문서 확인)' },
   { n: 'Composio', w: '커넥션 허브', st: 'hold', train: '', t: '무료(Hobby) 요금제라 DPA 를 수락할 수 없음 → v890 에서 새 연결을 막음. 다시 열려면 Pro 로 올리고 Billing 에서 DPA 수락' },
   { n: '토스페이먼츠', w: '결제', st: 'todo', train: '', t: '"개인(신용)정보처리위탁 계약서" 양식은 확인함 (2026-12-29) · 내 계약에 포함됐는지는 확인 전' },
+];
+
+/* 8) v894 📅 법 시행일 달력 — 운영자 화면에만. d 가 '' 이면 날짜가 아직 없는 것 · about: '쯤'(관보 날짜로 셈한 것) '늦어도'(그날까지는 시행)
+   화면이 90일 전부터 '지금 준비'로 보여 준다. 끝낸 것은 줄을 지우고 geo-annex.js 의 법 이름과 watch 를 고친다 */
+export const LAW_CAL_CHECKED = '2026-12-29';
+export const LAW_CAL = [
+  { d: '2027-03-19', cc: 'ME', t: '새 개인정보 보호법 적용 (현지 대리인 의무)', todo: '이미 준비 중으로 닫아 둠 — 할 일 없음', idle: true },
+  { d: '2027-05-13', cc: 'IN', t: 'DPDP 법의 주요 의무 시행', todo: '따로 된 고지문 · 불만 처리 절차 · 유출 때 위원회 신고 방법 넣기' },
+  { d: '2027-06-23', about: '쯤', cc: 'MV', t: '개인정보 보호법 시행 (2026-12-23 비준, 관보에 실린 날부터 6개월)', todo: '관보에 실린 날짜 확인 · 국외 이전과 신고 의무 확인' },
+  { d: '2027-10-15', cc: 'CL', t: 'Ley 21.719 시행 (Ley 21.855 로 정한 날짜)', todo: '해외 회사에도 적용 → 부속서 법 이름 바꾸기 · 대리인과 신고 의무 확인' },
+  { d: '2027-11-27', cc: 'PY', t: 'Ley 7593/2025 시행 (관보에 실린 날부터 24개월)', todo: '시행 규정이 나왔는지 확인 · 감독기관과 신고 의무 확인' },
+  { d: '2028-07-17', about: '늦어도', cc: 'JP', t: 'APPI 개정법 시행 (2026-07-17 공포, 2년 안)', todo: '시행일이 정해지면 날짜 고치기 · 과징금과 16세 미만 규정 확인' },
+  { d: '', cc: 'GY', t: 'Data Protection Act 2023 — 시행 명령을 기다리는 중', todo: '시행되면 바로 준비 중으로 (현지 대리인 · 등록 의무)', hot: true },
+  { d: '', cc: 'BZ', t: 'Data Protection Act, 2021 — 시행 여부가 자료마다 다름', todo: '시행이 확인되면 대리인 의무를 보고 닫을지 결정', hot: true },
+  { d: '', cc: 'BS', t: 'Data Protection Act, 2025 — 시행일 미정', todo: '등록 대상이면 준비 중으로 · 유출 72시간 신고 넣기' },
+  { d: '', cc: 'CA', t: 'Bill C-36 — 하원 심의 중', todo: '통과되면 PIPEDA 부속서 고치기' },
+  { d: '', cc: 'TW', t: '개인정보 보호법 개정 (2025-11-11 공포) — 시행일 미정', todo: '시행일과 새 위원회 신고 방법 확인' },
+  { d: '', cc: 'HK', t: '유출 48시간 신고 의무 — 2027년 상반기 법안 예정', todo: '법안이 나오면 부속서에 넣기' },
+  { d: '', cc: 'TT', t: 'Data Protection Act 민간 부문(제4편) — 시행 전', todo: '시행되면 부속서 고치기' },
+  { d: '', cc: 'SR', t: '개인정보 보호법안 — 국회에 있음', todo: '통과되면 대리인 · 국외 이전 확인' },
+  { d: '', cc: 'KH', t: '개인정보 보호법 초안', todo: '통과되면 대리인 · 국외 이전 확인' },
 ];

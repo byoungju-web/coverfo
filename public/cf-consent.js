@@ -1,4 +1,4 @@
-/* coverfo 📝 동의 화면 — public/cf-consent.js (v893)
+/* coverfo 📝 동의 화면 — public/cf-consent.js (v894)
    © 2026 coverfo All Rights Reserved
    ① 로그인 창: 필수 동의를 하나씩 따로 (만 18세 · 이용약관 · 처리방침 확인 · 계정 기본 정보) + 접속한 나라 · 정보가 가는 나라 펼쳐 보기
       · 로그인 단추(구글·이메일·비밀번호·코드)를 누를 때 빠진 칸이 있으면 멈추고 어느 칸인지 알려 준다. 나이·국외 이전 칸은 홈의 예전 코드 그대로.
@@ -8,7 +8,8 @@
       · 듣기·틱 소리 끄기 코드는 건드리지 않는다 (누른 것을 잠깐 붙잡았다가 그대로 다시 넘겨 줄 뿐)
    ③ v893 🍁 캐나다에서 접속하면 로그인 창에 '퀘벡 주에 살지 않아요' 칸 (이미 로그인한 분에게는 한 번 묻는 창)
       · 퀘벡에 산다고 하면 내 데이터 다운로드·계정 삭제만 안내 (퀘벡 주에서 접속하는 것은 서버가 이미 막음 — geo-config.js CA-QC)
-   ④ v893 🇺🇸 미국(미국령 포함)에서는 폰이 이미 허용했어도 마이크 동의를 한 번 받고 기록(cf_consent kind 'mic')을 남긴다 · 소리 앱은 그대로
+   ④ v893 🇺🇸 미국(미국령 포함)에서는 폰이 이미 허용했어도 마이크 동의를 한 번 받고 기록(cf_consent kind 'mic')을 남긴다
+      · v894 소리 앱(v63부터)은 앱이 직접 동의 창을 보여 주고(UsMic.kt), 여기서는 나라를 알려 주고 동의 기록만 남긴다. 예전 앱은 그대로
    불러오는 곳: cf-ui-lang.js · cf-loc.js (한 번만) */
 (function () {
   'use strict';
@@ -62,7 +63,9 @@
   /* 기기에서 한 동의를 로그인한 계정에 한 번만 기록 */
   var TRY = {};
   function once(kind, key) { if ((TRY[kind] || 0) > 1) return; var s = session(), id = s && String((s.user && s.user.id) || ''); if (!id || get(key) !== V93) return; var k = key + '_rec', m = V93 + ':' + id; if (get(k) === m) return; put(k, m); TRY[kind] = (TRY[kind] || 0) + 1; send(kind).then(function (y) { if (y) TRY[kind] = 0; else put(k, null); }); }
-  function rec93() { if (CC === 'CA') once('not_qc', NQ); if (isUS()) once('mic', MUS); }
+  /* v894 소리 앱: 나라를 알려 주고, 앱에서 동의했으면 같은 기록을 남김 (앱에 이 기능이 없으면 아무것도 안 함) */
+  function appMic() { try { var A = window.CoverfoApp; if (!A || typeof A.usMic !== 'function') return; if (CC) A.usMicCountry(CC); var v = String(A.usMic()); if (v === V93) { if (get(MUS) !== V93) { put(MUS, V93); put(MUS + '_rec', null); } if (isUS()) once('mic', MUS); } } catch (e) {} }
+  function rec93() { appMic(); if (CC === 'CA') once('not_qc', NQ); if (isUS() && !window.CoverfoApp) once('mic', MUS); }
 
   /* ── ③ 🍁 퀘벡 ── */
   function rights() { put(NQ, 'qc'); try { sessionStorage.setItem('cf_rights', '1'); } catch (e) {} }
@@ -193,5 +196,5 @@
   }
   /* 보호 센터에서 마이크를 끄면 미국 동의도 철회로 기록 */
   function micOff() { put(MIC, 'off'); if (get(MUS)) { put(MUS, null); put(MUS + '_rec', null); send('mic_off'); } }
-  window.cfConsent = { ver: VER, micOk: micOk, micAsk: micAsk, needUs: needUs, micOff: micOff };
+  window.cfConsent = { ver: VER, micOk: micOk, micAsk: micAsk, needUs: needUs, micOff: micOff, appMic: appMic };
 })();

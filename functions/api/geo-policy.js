@@ -56,6 +56,7 @@
 //   asme ⑩ v884 아시아·중동(대만·홍콩·캄보디아·네팔·파키스탄·몰디브·부탄·카타르·쿠웨이트·이스라엘·이라크·동티모르) — 만 18세 · 국외 이전 동의 (xfer)
 //        → 한국 뺀 아시아·중동 20개국(jp 1 · sea 4 · in 1 · mnla 몽골·라오스 2 · asme 12) 모두 국외 이전 동의를 받음 · 나라별 글은 geo-annex.js
 //   anz  ⑫ v889 호주·뉴질랜드 — 만 18세 · 국외 이전 동의 (뉴질랜드 IPP 12: 이용자의 명시적 동의가 근거 중 하나)
+//        ※ v894 부속서 묶음 북미·스페인어권·카리브 · 운영자 📅 법 시행일 달력 (geo-config.js LAW_CAL)
 //        ※ v893 캐나다: 로그인 때 '퀘벡 주에 살지 않아요' 확인 · 미국: 마이크 동의 기록 (public/cf-consent.js)
 //        ※ v892 캐나다·바하마·트리니다드토바고·도미니카연방도 국외 이전 동의를 따로 받음 + 부속서 7개 (캐나다·카리브 주변)
 //        ※ v891 페루·에콰도르(해외 회사도 현지 대리인 지정 의무)는 준비 중으로 (열림 60 → 58)
@@ -70,7 +71,7 @@
 // 다른 파일: functions/_middleware.js (로그인키가 붙은 /api 요청을 막음) · tg.js (텔레그램 미니앱)
 
 import { PICK, OPEN, EUROPE, TODO, NEED, REP, DONE, LAW, regStatus, needsOf, isDone, allCodes, packHint, authOf, repOf, repList, LIMIT } from './geo-registry.js';   // v840
-import { COMMON, GROUPS, VENDORS, groupOf } from './geo-config.js';   // v889 🗂️ 나라 설정표
+import { COMMON, GROUPS, VENDORS, groupOf, LAW_CAL, LAW_CAL_CHECKED } from './geo-config.js';   // v889 🗂️ 나라 설정표
 import { ANNEX, WATCH, ANNEX_SETS, SUMMARY_EN, CHECKED, annexOf } from './geo-annex.js';   // v884 🌏 나라별 부속서 (v889 5묶음 + 아시아·중동)
 
 /* v840 아래 세 목록은 geo-registry.js 에서 계산됨 (v839 까지 손으로 적던 목록과 같은 결과) — 나라를 열고 막는 것은 geo-registry.js 에서
@@ -240,7 +241,7 @@ function geoTable(request) {
   open.forEach((c) => { const s = countrySetting(c), k = s.addendum || 'base'; (by[k] = by[k] || []).push([c, s]); });
   const rows = ANNEX_SETS.concat([['base', '🌐', '그 밖의 열린 나라']]).filter((s) => by[s[0]]).map(([k, icon, name]) => {
     const L = by[k];
-    return { set: k, icon, name, countries: L.map((x) => x[0]), minAge: Math.max(...L.map((x) => x[1].minAge)), xfer: L.filter((x) => x[1].xfer).length, off: L.filter((x) => !x[1].community).map((x) => x[0]) };
+    return { set: k, icon, name, countries: L.map((x) => x[0]), minAge: Math.max(...L.map((x) => x[1].minAge)), xfer: L.filter((x) => x[1].xfer).length, xferCc: L.filter((x) => x[1].xfer).map((x) => x[0]), off: L.filter((x) => !x[1].community).map((x) => x[0]) };
   });
   return new Response(JSON.stringify({ ok: true, me: countrySetting(countryOf(request)), open: open.length, to: XFER_TO, rows }), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
@@ -265,6 +266,6 @@ async function geoRegistry(request, env) {
   });
   const sum = { total: 0, ok: 0, pause: 0, block: 0, sanction: 0, off: 0 };   /* v846 숫자는 설정 목록 나라만 · off 는 목록 밖 */
   rows.forEach((x) => { if (!x.pick) { sum.off++; return; } sum.total++; if (x.sanction) sum.sanction++; else sum[x.status]++; });
-  return J({ ok: true, sum, rows, reps: repList(), need: NEED, vendors: VENDORS,
+  return J({ ok: true, sum, rows, reps: repList(), need: NEED, vendors: VENDORS, cal: LAW_CAL, calChecked: LAW_CAL_CHECKED,   /* v894 📅 */
     openSteps: ['할 일을 끝낸다 (대리인 계약·등록·허가 등)', 'geo-registry.js 의 REP 또는 DONE 에 적는다', '처리방침 11항 나라 목록과 13항 변경 이력을 고친다 (10항: 시행 7일 전 알림)', '한 커밋으로 올린다 → 이 표에서 그 나라가 ✅ 열림으로 바뀐 것 확인'] });
 }
