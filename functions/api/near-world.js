@@ -15,6 +15,7 @@
 //   · 중국 본토는 구글 지도가 잘 안 열려서 가오더(Amap) 지도 검색 링크를 함께 준다
 //   · 결제 · 충전 코드는 건드리지 않는다 (크레딧을 쓰지 않음)
 
+import { noLoc, NOLOC_MSG } from './geo-registry.js';   // v897 📍 위치 기능을 끈 나라
 const KINDS = {
   food:  { t: ['restaurant'], rad: 2500, rank: 'POPULARITY', w: 'restaurants', zh: '美食' },
   cafe:  { t: ['cafe', 'coffee_shop'], rad: 2000, rank: 'POPULARITY', w: 'cafes', zh: '咖啡' },
@@ -143,6 +144,7 @@ export async function onRequestPost(context) {
   const gk = String(env.GOOGLE_PLACES_KEY || '').trim();
   if (!gk) return json({ error: '해외 장소 검색 설정이 아직 없어요 (GOOGLE_PLACES_KEY)', setup: true }, 500);
   if (b.op === 'more') return json(await more(gk, b));   /* v870 📷 한 곳의 사진·영업시간 */
+  if (noLoc(request)) return json({ ok: false, need: 'pos', no_loc: true, note: NOLOC_MSG });   /* v897 */
   const kind = KINDS[b.kind] ? String(b.kind) : 'food';
   const K = KINDS[kind];
   let x = Number(b.x), y = Number(b.y), approx = false;

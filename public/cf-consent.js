@@ -1,4 +1,4 @@
-/* coverfo 📝 동의 화면 — public/cf-consent.js (v894)
+/* coverfo 📝 동의 화면 — public/cf-consent.js (v897)
    © 2026 coverfo All Rights Reserved
    ① 로그인 창: 필수 동의를 하나씩 따로 (만 18세 · 이용약관 · 처리방침 확인 · 계정 기본 정보) + 접속한 나라 · 정보가 가는 나라 펼쳐 보기
       · 로그인 단추(구글·이메일·비밀번호·코드)를 누를 때 빠진 칸이 있으면 멈추고 어느 칸인지 알려 준다. 나이·국외 이전 칸은 홈의 예전 코드 그대로.
@@ -54,10 +54,10 @@
   function memo() { try { var j = JSON.parse(get(KEY) || '{}'); return j && j.v === VER ? j : { v: VER }; } catch (e) { return { v: VER }; } }
   function cname(c) { try { return new Intl.DisplayNames(['ko'], { type: 'region' }).of(c) || c; } catch (e) { return c; } }
   var GEO = null;
-  function geo() { return GEO || (GEO = fetch('/api/geo-policy', { cache: 'no-store' }).then(function (r) { return r.json(); })['catch'](function () { return null; })); }
+  function geo() { return GEO || (GEO = window.__cfGeo || (window.__cfGeo = fetch('/api/geo-policy', { cache: 'no-store' }).then(function (r) { return r.json(); })['catch'](function () { return null; }))); }   /* v897 cf-loc.js 와 나눠 씀 */
   /* v893 접속한 나라를 30분 동안 기억 (누르는 순간 바로 알 수 있게) */
   var CC = ''; try { var c0 = JSON.parse(get('cf_geo_c') || 'null'); if (c0 && Date.now() - c0.t < 18e5) CC = c0.c; } catch (e) {}
-  function seeGeo() { return geo().then(function (g) { if (g && g.country) { CC = String(g.country); put('cf_geo_c', JSON.stringify({ c: CC, t: Date.now() })); } return CC; }); }
+  function seeGeo() { return geo().then(function (g) { if (g && g.country) { CC = String(g.country); put('cf_geo_c', JSON.stringify({ c: CC, t: Date.now(), o: g.off || [] })); } return CC; }); }
   function isUS() { return !!CC && US.indexOf(' ' + CC + ' ') >= 0; }
   function send(kind) { var s = session(); if (!s) return Promise.resolve(false); return fetch('/api/geo-policy', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.access_token }, body: JSON.stringify({ op: 'consent', kind: kind }) }).then(function (r) { return r.json(); }).then(function (j) { return !!(j && j.saved); })['catch'](function () { return false; }); }
   /* 기기에서 한 동의를 로그인한 계정에 한 번만 기록 */

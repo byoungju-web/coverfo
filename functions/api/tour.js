@@ -33,6 +33,7 @@
 // · 이용자 정보는 관광공사에 보내지 않는다 (지역 이름·날짜만). 결과는 저장하지 않는다(캐시 6시간 제외)
 // · 출처: 한국관광공사 — 화면에 늘 표시. 내용·사진은 바꾸지 않고 그대로 보여 준다
 
+import { noLoc, NOLOC_MSG } from './geo-registry.js';   // v897 📍 위치 기능을 끈 나라
 const BASE = 'https://apis.data.go.kr/B551011/KorService2/';
 const SVC = { kor: BASE, en: 'https://apis.data.go.kr/B551011/EngService2/', ja: 'https://apis.data.go.kr/B551011/JpnService2/', zh: 'https://apis.data.go.kr/B551011/ChsService2/', tw: 'https://apis.data.go.kr/B551011/ChtService2/', pet: 'https://apis.data.go.kr/B551011/KorPetTourService2/', free: 'https://apis.data.go.kr/B551011/KorWithService2/', camp: 'https://apis.data.go.kr/B551011/GoCamping/' };
 /* 종류 → 관광공사 contentTypeId (12 관광지 · 32 숙박 · 39 음식점(카페 포함)) */
@@ -72,6 +73,7 @@ export async function onRequestPost(context) {
       const x = +b.x, y = +b.y;
       const cf0 = context.request.cf || {};
       /* v566 🌍 홈 '나의 AI 비서' 카드(world:1)만: 우리나라 밖이면 그 나라 날씨 (MET Norway · 좌표는 소수 둘째 자리로 줄여서 보냄) */
+      if (noLoc(context.request) && (b.approx || (isFinite(x) && isFinite(y)))) return json({ ok: false, abroad: true, no_loc: true, note: NOLOC_MSG });   /* v897 도시 이름으로 물은 날씨는 그대로 */
       if (b.world) {
         const inKR = (lx, ly) => lx > 124 && lx < 132 && ly > 33 && ly < 39.5;
         let wx0 = null, wy0 = null, lab = '';

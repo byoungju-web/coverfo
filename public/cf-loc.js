@@ -1,4 +1,4 @@
-/* public/cf-loc.js — coverfo 📍 위치 사용 동의 + 위치 이용 기록 (v838)
+/* public/cf-loc.js — coverfo 📍 위치 사용 동의 + 위치 이용 기록 (v838 · v897 위치 기능을 끈 나라)
    © 2026 coverfo All Rights Reserved
 
    위치기반서비스 이용약관 제4조(이용 전 동의) · 제5조(위치정보 이용·제공사실 확인자료 자동 기록 1년) · 위치정보법 제16조 제2항
@@ -9,6 +9,7 @@
    · 사람이 누르지 않았는데 저절로 위치를 찾는 경우(예: 홈 날씨 카드)에는 창을 띄우지 않고, 동의 전에는 위치를 쓰지 않는다.
    · 동의한 뒤 위치를 받은 순간 /api/geo-policy {op:"loc_use", svc:화면이름} 를 보낸다 → 누가·어디서·언제만 기록(좌표는 보내지 않음). 같은 화면은 10분에 한 번.
    · 동의 철회: 🛡️ 개인정보 보호 센터 → 📍 위치 정보 (window.cfLocWithdraw)
+   · v897 위치 기능을 끈 나라(functions/api/geo-config.js LIMIT 'location' — 우크라이나)에서는 동의 창도 띄우지 않고 위치를 받지 않는다 (서버도 같이 막음: near-world · tour · talk-live)
    · 🆘 SOS(/world/help)·🩺 건강 카드(/health)는 위치를 회사로 보내지 않아(폰에서 지도·문자로만) 이 파일을 넣지 않는다 — 응급 때 창이 막지 않게. */
 (function () {
   'use strict';
@@ -16,7 +17,16 @@
   window.__cfLoc = 1;
   var G = navigator.geolocation;
   var VER = '2026-12-25', KEY = 'cf_loc_ok', MAPKEY = 'cf_loc_map', CHATKEY = 'cf_loc_chat2';   /* v869 CHATKEY: chat 에서 지역 없이 장소를 물을 때 서버로 보내는 것에 동의 · v870 해외(구글) 안내를 더해 새 이름 */
-  function ok() { try { return localStorage.getItem(KEY) === VER; } catch (e) { return false; } }
+  /* v897 이 나라에서 위치 기능을 껐는가 — null 아직 모름 · 접속한 나라는 서버(Cloudflare)가 알려 줌. 답은 30분 동안 기억 (cf-consent.js 와 같은 요청 하나를 나눠 씀) */
+  var OFF = null, NOMSG = '📍 지금 계신 나라에서는 현재 위치를 쓰지 않아요 · 도시 이름을 적어 주세요';
+  try { var c0 = JSON.parse(localStorage.getItem('cf_geo_c') || 'null'); if (c0 && c0.o && Date.now() - c0.t < 18e5) OFF = c0.o.indexOf('location') >= 0; } catch (e) {}
+  var geoP = (window.__cfGeo || (window.__cfGeo = fetch('/api/geo-policy', { cache: 'no-store' }).then(function (r) { return r.json(); })['catch'](function () { return null; }))).then(function (g) {
+    if (g && g.country) { OFF = (g.off || []).indexOf('location') >= 0; try { localStorage.setItem('cf_geo_c', JSON.stringify({ c: String(g.country), t: Date.now(), o: g.off || [] })); } catch (e) {} } else if (OFF === null) OFF = false;
+    if (OFF) here = null;
+  });
+  function ready(cb) { if (OFF !== null) { cb(); return; } var d = 0, go = function () { if (!d) { d = 1; cb(); } }; geoP.then(go, go); setTimeout(go, 3000); }
+  window.cfLocOff = function () { return OFF === true; };
+  function ok() { if (OFF) return false; try { return localStorage.getItem(KEY) === VER; } catch (e) { return false; } }
   function token() {
     try {
       for (var i = 0; i < localStorage.length; i++) {
@@ -49,10 +59,14 @@
   window.cfLocConsented = ok;
   /* v869 chat 주변 찾기: 동의했으면 바로, 아니면 물어보고 true/false (사람이 막 누른 때만 창을 띄움) */
   window.cfLocChat = function () {
-    var c = false; try { c = localStorage.getItem(CHATKEY) === VER; } catch (e) {}
-    if (ok() && c) return Promise.resolve(true);
-    if (!active()) return Promise.resolve(false);
-    return ask(ok() ? 'chat' : false);
+    var act = active();
+    return new Promise(function (res) { ready(function () {
+      if (OFF) { if (act) tip(NOMSG, null, 4500); res(false); return; }
+      var c = false; try { c = localStorage.getItem(CHATKEY) === VER; } catch (e) {}
+      if (ok() && c) { res(true); return; }
+      if (!act) { res(false); return; }
+      ask(ok() ? 'chat' : false).then(res);
+    }); });
   };
 
   /* ── v856 📍 지금 위치 (window.cfHere) — 동의한 뒤에만 · 이 화면의 메모리에만 두고 저장하지도 서버로 보내지도 않는다 ──
@@ -195,6 +209,7 @@
       setTimeout(function () { end(at(1800000)); }, 3600);
       origGet(wrapOk(function () { end(at(1800000)); }), function () { end(at(1800000)); }, { timeout: 3400, maximumAge: 60000, enableHighAccuracy: false });
     };
+    if (OFF) { end(''); return; }
     if (ok() && mapOk()) find(); else ask(ok() ? 'map' : false).then(function (y) { if (y) find(); else end(''); });
   }
   /* "근처 맛집" · "화장실" 처럼 곳 이름이 없는 말만 (→ 카카오맵에 넘길 검색어) · "강남역 근처 맛집" · "부산 화장실" 은 '' */
@@ -218,15 +233,20 @@
   if (!hook()) { var hn = 0, ht = setInterval(function () { if (hook() || ++hn > 40) clearInterval(ht); }, 500); }
 
   G.getCurrentPosition = function (cb, err, opt) {
-    if (ok()) return origGet(wrapOk(cb), err, opt);
-    if (!active()) { deny(err); return; }
-    ask().then(function (y) { if (y) origGet(wrapOk(cb), err, opt); else deny(err); });
+    var act = active();
+    ready(function () {
+      if (OFF) { if (act) tip(NOMSG, null, 4500); deny(err); return; }
+      if (ok()) { origGet(wrapOk(cb), err, opt); return; }
+      if (!act) { deny(err); return; }
+      ask().then(function (y) { if (y) origGet(wrapOk(cb), err, opt); else deny(err); });
+    });
   };
 
   /* v856 홈: 로그인하면 한 번만 물어보고(전에 답했으면 묻지 않음), 동의한 뒤에는 홈을 열거나 돌아올 때 지금 위치로 새로 맞춘다 */
   function top0() { try { return window.top === window && /^\/(index\.html)?$/.test(location.pathname); } catch (e) { return false; } }
   function say(t) { try { var x = document.createElement('div'); x.setAttribute('role', 'status'); x.style.cssText = 'position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:2147483600;background:#1d1b2e;color:#fff;padding:10px 16px;border-radius:14px;font:14px/1.5 system-ui,sans-serif;max-width:88vw;text-align:center'; x.textContent = t; document.body.appendChild(x); setTimeout(function () { x.remove(); }, 4000); } catch (e) {} }
   function refresh(told) {
+    if (OFF === null) { ready(function () { if (OFF === null) OFF = false; refresh(told); }); return; }
     if (!ok() || (!told && here && Date.now() - here.at < 300000)) return;
     var go = function () { origGet(wrapOk(function () { if (told) setTimeout(function () { var n = ''; try { n = window.cfUiLang.countryName(window.cfHere.country()); } catch (e) {} var a = window.cfHere.areaName(); say('📍 지금 위치로 맞췄어요' + (n ? ' · ' + n + (a ? ' ' + a : '') : '')); }, 50); }), function () { if (told) say('위치를 받지 못했어요 · 폰 시간대의 나라 기준으로 열어요'); }, { maximumAge: 60000, timeout: 15000 }); };
     if (told) { go(); return; }
@@ -237,6 +257,7 @@
     var seen = 0, tm = setInterval(function () {
       var done = ok(); try { done = done || localStorage.getItem('cf_loc_asked') === VER; } catch (e) { done = true; }
       if (done) { clearInterval(tm); return; }
+      if (OFF) { clearInterval(tm); return; } if (OFF === null) return;
       if (document.hidden || !token()) { seen = 0; return; }
       if (++seen < 2 || asking) return;
       var dl = document.querySelectorAll('[aria-modal="true"]'); for (var i = 0; i < dl.length; i++) if (dl[i].offsetParent || dl[i].getClientRects().length) return;
@@ -248,9 +269,22 @@
   if (origWatch) {
     var map = {}, seq = 900000;
     G.watchPosition = function (cb, err, opt) {
+      var act = active(), fake;
+      if (OFF === null) {
+        fake = ++seq;
+        ready(function () {
+          if (map[fake] === -1) return;
+          if (OFF) { if (act) tip(NOMSG, null, 4500); deny(err); return; }
+          if (ok()) { map[fake] = origWatch(wrapOk(cb), err, opt); return; }
+          if (!act) { deny(err); return; }
+          ask().then(function (y) { if (y && map[fake] !== -1) map[fake] = origWatch(wrapOk(cb), err, opt); else deny(err); });
+        });
+        return fake;
+      }
       if (ok()) return origWatch(wrapOk(cb), err, opt);
-      var fake = ++seq;
-      if (!active()) { deny(err); return fake; }
+      fake = ++seq;
+      if (OFF) { if (act) tip(NOMSG, null, 4500); deny(err); return fake; }
+      if (!act) { deny(err); return fake; }
       ask().then(function (y) { if (y && map[fake] !== -1) map[fake] = origWatch(wrapOk(cb), err, opt); else deny(err); });
       return fake;
     };
@@ -261,6 +295,6 @@
 /* v887 📝 동의 화면(로그인 필수 동의 나눔 · 🎙 마이크 첫 설명) 불러오기 — 한 번만 */
 (function () {
   if (window.cfConsent || document.getElementById("cf-consent-js")) return;
-  var s = document.createElement("script"); s.id = "cf-consent-js"; s.async = true; s.src = "/cf-consent.js?v=894";
+  var s = document.createElement("script"); s.id = "cf-consent-js"; s.async = true; s.src = "/cf-consent.js?v=897";
   (document.head || document.documentElement).appendChild(s);
 })();

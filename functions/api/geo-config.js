@@ -87,10 +87,12 @@ export const TODO = {
 };
 
 /* 4) 🚫 v885 열려 있지만 일부 기능을 끈 나라 — 외국 소셜미디어의 등록·현지 담당자 규정이 있거나 기준이 분명하지 않은 곳
+   location = 📍 현재 위치 (막는 곳: public/cf-loc.js 와 functions/api/near-world.js · tour.js · talk-live.js) — v897 우크라이나: 위치·이동 경로가 감독기관에 알려야 하는 위험 정보 목록에 있음
    community = 게시판·여행 커뮤니티·라이브·세계 배틀·친구방·포도야 친구·채팅·통역톡 방 (막는 곳: functions/_middleware.js)
    ▶ 다시 켜려면 여기서 그 나라를 빼고 geo-annex.js 의 '쓸 수 없는 기능' 줄과 처리방침 11항·13항(public/cf-doc-fix.js)을 고친다 */
 export const LIMIT = {
   PK: ['community'], NP: ['community'], LA: ['community'], IQ: ['community'],
+  UA: ['location'],
 };
 
 /* 5) 나라 묶음 — 묶음마다 다른 규칙. cc 가 빈 묶음: base = 위에 없는 열린 나라 · gdpr = 유럽(geo-registry.js EUROPE)

@@ -12,6 +12,7 @@
        🌍 나라별 보호 모드 : /api/geo-policy?modes=1 — 서버 코드(geo-policy.js)에 정해진 그대로 보여 주기만 함 (이 화면에서 바꾸지 않음)
        개인정보 관리      : 🧠 기억(기억 센터) · 💬 대화 기록(이 폰 개수) · 🌐 외부 AI 전송(처리방침 3항 요약) · 🔗 연결된 서비스
                            · 📥 내 데이터 다운로드(/api/my-data) · 🚪 계정 삭제(기존 계정 탈퇴 창)
+       v897              : 📍 우크라이나에서는 현재 위치 스위치를 끔으로 고정
        v895              : 태평양 5개국 묶음 · 카드 끝자리 안내를 사실대로
        v894              : 북미·스페인어권·카리브 묶음 · 운영자 📅 법 시행일 달력 · 🎙 소리 앱의 미국 마이크 동의 철회
        v893              : 🍁 퀘벡 거주자는 다운로드·삭제만 · 🎙 미국 마이크 동의와 철회 기록
@@ -427,7 +428,7 @@ function loadTable(){
     lay(5,"맡기는 회사는 정해진 일만","AI 회사에 보낸 내용은 AI 학습에 쓰이지 않아요")+'</ol>'+
    '<p class="nowh">'+(my?flag(my)+' '+esc(cname(my)):"🌐 나라를 확인하지 못했어요")+' <small style="color:var(--mu);font-weight:600">지금 접속한 곳의 설정</small></p>'+
    (ok?'<div class="chips">'+ch("가입 나이","<b>만 "+m.minAge+"세부터</b>")+ch("국외 이전",m.xfer?"<b>따로 동의받아요</b>":"<b>처리방침으로 알려요</b>")+
-     ch("음성 녹음 저장",no(m.voiceStorage))+ch("AI 학습에 쓰기",no(m.aiTraining))+ch("판매·맞춤 광고",no(m.saleShare||m.ads))+ch("현재 위치",m.locationAsk?"<b>동의한 뒤에만</b>":"<b>바로 사용</b>")+
+     ch("음성 녹음 저장",no(m.voiceStorage))+ch("AI 학습에 쓰기",no(m.aiTraining))+ch("판매·맞춤 광고",no(m.saleShare||m.ads))+ch("현재 위치",m.location===false?"<b>쓰지 않아요</b>":m.locationAsk?"<b>동의한 뒤에만</b>":"<b>바로 사용</b>")+
      ch("게시판·채팅",m.community?"<b>쓸 수 있어요</b>":'<b class="w">쓸 수 없어요</b>')+ch("요청에 답하기","<b>"+m.replyDays+"일 안에</b>")+'</div>'
     :'<div class="note">⏳ 이 지역은 서비스 준비 중이에요. 예전에 가입한 분은 아래에서 내 데이터 다운로드와 계정 삭제를 할 수 있어요.</div>')+
    '<p class="nowh">나라 묶음별 비교</p><table class="cmp"><tr><th>묶음</th><th>가입</th><th>국외 이전</th><th>게시판</th></tr>'+
@@ -475,9 +476,10 @@ function swAppMic(v){
  if(v!=="need"){ A.usMicOff(); if(C&&C.micOff) C.micOff(); CS=null; drawSw(); toast("🎙 마이크 동의를 철회했어요. 소리 앱이 듣지 않아요."); return; }
  A.usMicAsk(); var n=0, t=setInterval(function(){ var w=appMicV(); if(w!=="need"||++n>120){ clearInterval(t); if(w&&w!=="need"){ if(C&&C.appMic) C.appMic(); CS=null; drawSw(); toast("🎙 마이크를 켰어요."); } } },500);
 }
+function locNo(){ return !!(GEO&&GEO.off&&GEO.off.indexOf("location")>=0); }   /* v897 */
 function drawSw(){
  var L=$("swL"); if(!L) return;
- var app=inSori(), mic=micOn(), loc=locOn()&&GEOP!=="denied";
+ var app=inSori(), mic=micOn(), loc=!locNo()&&locOn()&&GEOP!=="denied";
  function sw(k,t,d,on){ var w=SWB===k; return '<button type="button" class="swrow" role="switch" aria-checked="'+(on?"true":"false")+'" data-sw="'+k+'"'+(w?" disabled":"")+'><span class="t"><b>'+t+'</b><br><small>'+d+'</small></span><span class="st">'+(w?"…":on?"켜짐":"꺼짐")+'</span><span class="k" aria-hidden="true"></span></button>'+(HELP===k?'<p class="swhelp">'+helpT(k)+'</p>':""); }
  function go(a,t,d){ return '<button type="button" class="swrow" '+a+'><span class="t"><b>'+t+'</b><br><small>'+d+'</small></span><span class="go">열기 ›</span></button>'; }
  function fix(t,d,v){ return '<div style="align-items:center"><span style="flex:1"><b>'+t+'</b><br><small>'+d+'</small></span><b>'+v+'</b></div>'; }
@@ -485,7 +487,7 @@ function drawSw(){
   (app&&appMicV()?sw("mic","🎙 마이크 · 음성",appMicV()==="need"?"아직 동의하지 않았어요 · 누르면 앱이 물어봐요":"동의했어요 · 끄면 소리 앱이 듣지 않아요",appMicV()!=="need")
    :app?'<button type="button" class="swrow" data-sw="mic" aria-expanded="'+(HELP==="mic")+'"><span class="t"><b>🎙 마이크 · 음성</b><br><small>소리 앱에서는 폰 설정에서 켜고 꺼요</small></span><span class="go">방법 보기</span></button>'+(HELP==="mic"?'<p class="swhelp">'+helpT("mic")+'</p>':"")
       :sw("mic","🎙 마이크 · 음성",mic?"말로 시킬 때만 쓰고 녹음은 저장하지 않아요":MICP==="denied"?"폰에서 막아 두었어요 · 누르면 푸는 방법이 나와요":"지금은 듣지 않아요 · 마이크 단추를 누르면 먼저 물어봐요",mic))+
-  sw("loc","📍 현재 위치",loc?"장소 찾기·날씨에만 쓰고 좌표는 저장하지 않아요":GEOP==="denied"?"폰에서 막아 두었어요 · 누르면 푸는 방법이 나와요":"지금은 쓰지 않아요 · 장소를 찾을 때 먼저 물어봐요",loc);
+  sw("loc","📍 현재 위치",locNo()?"지금 계신 나라에서는 꺼 두었어요 · 묻지도 받지도 않아요":loc?"장소 찾기·날씨에만 쓰고 좌표는 저장하지 않아요":GEOP==="denied"?"폰에서 막아 두었어요 · 누르면 푸는 방법이 나와요":"지금은 쓰지 않아요 · 장소를 찾을 때 먼저 물어봐요",loc);
  $("swM").innerHTML=go('data-go="mem"',"🧠 기억하기","대화에서 기억할 것을 저장 · 처음에는 꺼져 있어요")+go('data-page="/perm/"',"👣 발자취 · 🔗 캘린더·메일 연결","연결한 앱만 써요 · 끄거나 연결을 끊을 수 있어요");
  $("swF").innerHTML=fix("💬 AI 대화 기록","서버에 올리지 않아요","이 폰에만")+fix("🤖 AI 학습","내 대화를 학습에 쓰지 않아요","안 써요")+fix("📣 광고 알림","광고를 보내지 않아요","안 보내요");
 }
@@ -508,6 +510,7 @@ function swMic(){
  });
 }
 function swLoc(){
+ if(locNo()){ toast("📍 지금 계신 나라에서는 현재 위치를 쓰지 않아요. 도시 이름을 적으면 찾을 수 있어요."); return; }
  if(locOn()&&GEOP!=="denied"){ HELP=""; locWithdraw(); drawSw(); return; }
  if(GEOP==="denied"){ HELP=HELP==="loc"?"":"loc"; drawSw(); return; }
  HELP=""; if(!window.cfLocChat){ toast("잠시 뒤 다시 눌러 주세요."); return; }
@@ -690,6 +693,6 @@ Promise.all([
 })();
 </script>
 <script src="/cf-kmark.js?v=1"></script>
-<script src="/cf-loc.js?v=888"></script>
+<script src="/cf-loc.js?v=897"></script>
 </body>
 </html>

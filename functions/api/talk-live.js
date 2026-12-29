@@ -62,6 +62,7 @@
 // · 알려진 한계: 1분 차감은 화면이 tick 을 보내야 이어진다. 화면 코드를 고쳐 tick 을 보내지 않는 경우까지 막으려면
 //   서버 타이머(Durable Object)가 필요하다 — 지금은 OpenAI 세션 최대 시간이 상한.
 
+import { noLoc, NOLOC_MSG } from './geo-registry.js';   // v897 📍 위치 기능을 끈 나라
 const COST_DEFAULT = 1;
 const MODEL_DEFAULT = 'gpt-realtime-2.1-mini';   // 2026-07 공개 · 오디오 입력 $10 / 출력 $20 (100만 토큰당)
 /* v544 기본 목소리: 여성 목소리(coral)로 바꿈 (예전 'marin') · 이용자가 소리 창에서 고르면 그 목소리 (cf_me.avoice) */
@@ -1238,9 +1239,11 @@ async function googlePlaces(env, q, page, request, b) {
   const food = /(맛집|식당|음식점|밥집|먹을\s*(곳|데))/.test(q);
   const area = q.replace(new RegExp(SIGHT_RE.source, 'g'), ' ').replace(/(맛집|식당|음식점|밥집|먹을\s*(곳|데)|알려\s*줘|알려\s*주세요|소개\s*해?\s*줘|추천\s*해?\s*줘|보여\s*줘|찾아\s*줘|좀|근처|주변|에서|[.,!?])/g, ' ').replace(/\s+/g, ' ').trim();
   const kind = placeKind(q);   /* v550 */
-  const gx = Number(b && b.x), gy = Number(b && b.y), gnear = isFinite(gx) && isFinite(gy) && (gx || gy);
+  const nl = noLoc(request);   /* v897 위치 기능을 끈 나라: 기기 위치도 접속 위치도 쓰지 않음 */
+  const gx = Number(b && b.x), gy = Number(b && b.y), gnear = !nl && isFinite(gx) && isFinite(gy) && (gx || gy);
   const karea = kind ? q.replace(ASK_WORDS, ' ').replace(/(카페|커피\s*(집|숍|샵)|빵집|베이커리|제과점|주차장|공영\s*주차|주유소|셀프\s*주유|전기\s*차|충전소|급속\s*충전|완속\s*충전|약국|병원|응급실|편의점)/gi, ' ').replace(/\s+/g, ' ').trim() : '';
   const gword = kind === 'hospital' && /응급실/.test(q) ? 'emergency room' : kind ? PLACE_KINDS[kind][2] : '';   /* v551 */
+  if (nl && (((kind || food || sight) && !area && !karea) || /(near me|nearby|поруч|поблизу|рядом|неподал[іе]к|近く|附近)/i.test(q))) return { ok: false, no_loc: true, error: NOLOC_MSG, items: [] };
   const hangul = /[가-힣]/.test(q);   /* v767 한글이 없으면 그 나라 말 그대로 */
   const text = !hangul ? q : kind ? (gnear ? gword : (karea ? karea + ' ' : '') + gword)
     : sight ? (area ? area + ' ' : '') + 'top tourist attractions' : food ? (area ? area + ' ' : '') + 'best restaurants' : q;
@@ -1250,7 +1253,7 @@ async function googlePlaces(env, q, page, request, b) {
   /* 지역 이름 없이 "근처 맛집" 이면 접속 위치(Cloudflare 도시 좌표) 근처로 */
   try {
     const cf = request && request.cf, la = Number(cf && cf.latitude), lo = Number(cf && cf.longitude);
-    if (!body.locationBias && !area && !karea && isFinite(la) && isFinite(lo) && (la || lo)) body.locationBias = { circle: { center: { latitude: la, longitude: lo }, radius: 30000 } };
+    if (!nl && !body.locationBias && !area && !karea && isFinite(la) && isFinite(lo) && (la || lo)) body.locationBias = { circle: { center: { latitude: la, longitude: lo }, radius: 30000 } };
   } catch {}
   let token = '';
   try {

@@ -56,6 +56,7 @@
 //   asme ⑩ v884 아시아·중동(대만·홍콩·캄보디아·네팔·파키스탄·몰디브·부탄·카타르·쿠웨이트·이스라엘·이라크·동티모르) — 만 18세 · 국외 이전 동의 (xfer)
 //        → 한국 뺀 아시아·중동 20개국(jp 1 · sea 4 · in 1 · mnla 몽골·라오스 2 · asme 12) 모두 국외 이전 동의를 받음 · 나라별 글은 geo-annex.js
 //   anz  ⑫ v889 호주·뉴질랜드 (v895 피지·팔라우·파푸아뉴기니 더함) — 만 18세 · 국외 이전 동의 (뉴질랜드 IPP 12: 이용자의 명시적 동의가 근거 중 하나)
+//        ※ v897 우크라이나 현재 위치 끔 · 남아공·아르메니아 부속서 → 열린 나라 모두 부속서 있음
 //        ※ v896 우크라이나·세이셸·나미비아 부속서와 국외 이전 동의 → '알림'만 하는 곳은 한국·미국·미국령뿐
 //        ※ v895 태평양 세 나라(피지·팔라우·파푸아뉴기니) 부속서와 국외 이전 동의
 //        ※ v894 부속서 묶음 북미·스페인어권·카리브 · 운영자 📅 법 시행일 달력 (geo-config.js LAW_CAL)
@@ -235,7 +236,7 @@ function geoAnnexAll(request) {
 export function countrySetting(cc) {
   const c = String(cc || '').toUpperCase(), R = geoRule(c), st = geoStatus(c), x = annexOf(c), ok = st === 'ok';
   return { country: c.slice(0, 2), status: st, controller: COMMON.controller, addendum: ok && x ? (x.set || 'asia') : '', law: ok ? ((x && x.law) || LAW[c] || R.law || '') : '', minAge: R.minAge, xfer: ok && !!R.xfer,
-    community: ok && !(LIMIT[c] || []).includes('community'), memDefault: !!R.memDefault,
+    community: ok && !(LIMIT[c] || []).includes('community'), location: !(LIMIT[c] || []).includes('location'), memDefault: !!R.memDefault,
     voiceStorage: COMMON.voiceStorage, aiTraining: COMMON.aiTraining, saleShare: COMMON.saleShare, ads: COMMON.ads, locationAsk: COMMON.locationAsk, replyDays: COMMON.replyDays };
 }
 function geoTable(request) {
@@ -262,7 +263,7 @@ async function geoRegistry(request, env) {
   const rows = allCodes().map((c) => {
     const n = needsOf(c) || [];
     const st = regStatus(c);
-    const why = (LIMIT[c] ? '🚫 커뮤니티 기능 끔 (게시판·라이브·친구방·채팅) · ' : '') + (TODO[c] ? TODO[c][1] : (EUROPE[c] ? 'GDPR 계열 — 해외 회사도 대리인 지정 의무' : (ANNEX[c] && ANNEX[c].watch ? '📅 ' + ANNEX[c].watch : WATCH[c] ? '📅 ' + WATCH[c] : '')));   /* v884 열린 나라의 지켜볼 일 */
+    const why = ((LIMIT[c] || []).includes('community') ? '🚫 커뮤니티 기능 끔 (게시판·라이브·친구방·채팅) · ' : '') + ((LIMIT[c] || []).includes('location') ? '📍 현재 위치 기능 끔 · ' : '') + (TODO[c] ? TODO[c][1] : (EUROPE[c] ? 'GDPR 계열 — 해외 회사도 대리인 지정 의무' : (ANNEX[c] && ANNEX[c].watch ? '📅 ' + ANNEX[c].watch : WATCH[c] ? '📅 ' + WATCH[c] : '')));   /* v884 열린 나라의 지켜볼 일 */
     return { cc: c, pick: pick.has(c), status: st, sanction: n.includes('sanction'), pack: st === 'ok' ? geoPack(c) : (packHint(c) || (EUROPE[c] ? 'gdpr' : 'base')), why,
       needs: n.filter((k) => k !== 'sanction').map((k) => ({ key: k, label: NEED[k] || k, done: isDone(c, k) })) };
   });

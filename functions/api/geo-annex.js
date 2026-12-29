@@ -1,4 +1,4 @@
-// functions/api/geo-annex.js — coverfo 🌏 나라별 부속서 (v884 아시아·중동 21개국 · v889 한국·미국·일본·스페인어권·호주뉴질랜드 5묶음 · v892 캐나다 + 카리브와 그 주변 6개국 · v895 피지·팔라우·파푸아뉴기니 · v896 우크라이나·세이셸·나미비아)
+// functions/api/geo-annex.js — coverfo 🌏 나라별 부속서 (v884 아시아·중동 21개국 · v889 한국·미국·일본·스페인어권·호주뉴질랜드 5묶음 · v892 캐나다 + 카리브와 그 주변 6개국 · v895 피지·팔라우·파푸아뉴기니 · v896 우크라이나·세이셸·나미비아 · v897 남아프리카공화국·아르메니아 → 열린 나라 모두)
 // © 2026 coverfo All Rights Reserved
 //
 // 처리방침(공통)에 더해 나라마다 알려야 할 것을 한 곳에 적는다. 쓰는 곳:
@@ -132,9 +132,12 @@ export const ANNEX = {
     watch: '⚠️ Data Governance and Data Protection Bill 2026 초안에 국외 이전 제한·국내 저장 조항이 있음 → 통과되면 준비 중으로 바꿀지 바로 결정' },
   /* ── v896 우크라이나 · 아프리카 (2026-12-29 확인) ── */
   UA: { set: 'ua', law: 'Закон України «Про захист персональних даних» № 2297-VI (우크라이나 개인정보보호법)',
-    items: [XFER, ['동의 근거 (제29조)', '우크라이나 밖으로 옮기는 근거로 이용자의 분명한 동의를 받아요'], ['위치 정보', '장소 찾기처럼 요청한 때만 동의를 받고 써요. 좌표를 서버에 저장하지 않고 이동 기록을 만들지 않아요'], SAME, NOAUTO, NOAD],
+    items: [XFER, ['동의 근거 (제29조)', '우크라이나 밖으로 옮기는 근거로 이용자의 분명한 동의를 받아요'], ['쓸 수 없는 기능', '우크라이나에 있는 동안에는 현재 위치를 쓰는 기능을 꺼 두었어요. 위치를 묻지도 받지도 않아요. 도시 이름을 적으면 장소와 날씨를 찾을 수 있고, 🆘 SOS와 🩺 건강 카드는 위치를 폰 안에서만 써서 그대로 쓸 수 있어요'], SAME, NOAUTO, NOAD],
     more: ['uk', 'Українська', 'coverfo (оператор — Coverfo, Республіка Корея) обробляє вашу адресу електронної пошти для входу, записи про бали застосунку (credits) та вміст, який ви просите нас обробити, лише для надання сервісу. Дані обробляються в Кореї та США за вашою згодою під час входу. Ми не продаємо ваші дані й не використовуємо їх для персоналізованої реклами. Ви можете завантажити або видалити свої дані в Центрі приватності.'],
-    watch: '⚠️ 위치·이동 경로는 감독기관에 알려야 하는 위험 정보 목록에 있음 (처리 시작 뒤 30 근무일 안) — 해외 회사에도 적용되는지는 자료마다 달라 전문가 확인 필요 · 새 법안 No. 8153 통과되면 현지 대리인 조항 확인' },
+    watch: '위치·이동 경로가 감독기관에 알려야 하는 위험 정보 목록에 있어 v897 에서 현재 위치를 끔 (해외 회사 적용 여부는 자료마다 다름 — 다시 켜려면 전문가 확인) · 새 법안 No. 8153 통과되면 현지 대리인 조항 확인' },
+  ZA: { set: 'af', law: 'Protection of Personal Information Act, 2013 (POPIA)',
+    items: [XFER, ['동의 근거 (제72조)', '남아프리카공화국 밖으로 옮기는 근거로 이용자의 동의를 받아요'], SAME, ['유출 신고 (제22조)', '유출을 알게 되면 되도록 빨리 감독기관(Information Regulator)의 온라인 창구와 이용자에게 알려요'], NOAUTO, NOAD],
+    watch: '남아공 안의 장비·직원으로 처리하게 되면 POPIA 가 바로 적용됨 → 남아공 안의 정보책임자(Information Officer) 지정·등록 확인' },
   SC: { set: 'af', law: 'Data Protection Act, 2023 (Act 24 of 2023)',
     items: [XFER, SAME, ['유출 신고', '유출을 알게 되면 72시간 안에 감독기관(Information Commission)에 신고하고, 위험이 큰 경우 이용자에게도 알려요 (제43조·제44조)'], NOAUTO, NOAD],
     watch: '해외 회사 적용 범위가 자료마다 다름 (감독기관은 "일정한 경우 적용"이라고 안내) → 국외 이전 세부 규정이 나오면 다시 확인' },
@@ -142,6 +145,11 @@ export const ANNEX = {
     none: '전담 감독기관이 아직 없음',
     items: [NOLAW('개인정보 보호법이 아직 의회에 있는 법안이에요. 그 전에도 이 처리방침을 똑같이 지켜요'), XFER, SAME, NOAD],
     watch: '2027년 2월 의회 심의 예정 → 통과되면 해외 회사 적용·대리인·등록 조항 확인' },
+  /* ── v897 아르메니아 (2026-12-29 확인 · 아시아·중동 묶음에 보임) ── */
+  AM: { law: 'Law on Protection of Personal Data, HO-49-N (2015)',
+    none: 'Personal Data Protection Agency (아르메니아 법무부)',
+    items: [XFER, ['동의 근거 (제27조)', '아르메니아 밖으로 옮기는 근거로 이용자의 동의를 받아요. 대한민국은 아르메니아 감독기관이 정한 적정 보호 나라 목록에 있어요'], SAME, ['유출 알림 (제21조)', '전자 시스템에서 정보가 새 나간 것을 알면 바로 공개로 알리고, 경찰과 감독기관에 신고해요'], NOAD],
+    watch: '⚠️ 적정 보호 나라 목록에 미국은 "일부 회사만"으로 적혀 있다고 함 → 미국 회사(호스팅·AI)로 다시 넘기는 것에 감독기관 허가가 필요한지 전문가 확인 (해외 회사 적용 범위도 자료마다 다름)' },
   /* ── v889 스페인어권 (2026-12-28 확인 · 스페인은 유럽이라 준비 중) ── */
   MX: es('Ley Federal de Protección de Datos Personales en Posesión de los Particulares (2025-03-21 시행)', 'Secretaría Anticorrupción y Buen Gobierno (반부패·선정부)', { items: [NOAUTO] }),
   CO: es('Ley 1581 de 2012', 'Superintendencia de Industria y Comercio (SIC)', { watch: '데이터베이스 등록(RNBD) 대상 여부 확인' }),
@@ -192,8 +200,6 @@ export const ANNEX = {
 export const SUMMARY_EN = 'coverfo (operated by Coverfo, Republic of Korea) processes your login e-mail, credit records and the content you ask us to handle, only to provide the service. Data is processed mainly in Korea and the United States, with your consent at login (users in Korea: disclosed in Section 3 of the policy). Providing data is voluntary; without it the related feature cannot be used. We do not sell your data or use it for targeted advertising. You can view, correct, download and delete your data and withdraw consent in the Privacy Center. You must be 18 or older. Contact: Section 9 of the privacy policy.';
 
 /* v887 부속서가 없는 열린 나라의 지켜볼 일 (운영자 화면에만) */
-export const WATCH = {
-  ZA: '남아공 안의 장비로 처리하게 되면 보호책임자 등록 확인',
-};
+export const WATCH = {};   /* v897 열린 나라 모두 부속서가 있어 비어 있음 */
 const US_T = ['PR', 'GU', 'VI', 'AS', 'MP'];   /* 미국령은 미국 부속서 */
 export function annexOf(cc) { const c = String(cc || '').toUpperCase(); return ANNEX[US_T.includes(c) ? 'US' : c] || null; }
