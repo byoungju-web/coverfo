@@ -61,6 +61,10 @@ button:focus-visible,a:focus-visible{outline:3px solid #b9a9ff;outline-offset:2p
  <div id="agTabs" style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0"></div>
  <div id="agList"></div>
  <div id="agSteps" class="note"></div>
+ <h3 style="margin:20px 0 4px;font-size:16px">⚙️ 나라별 설정 보기</h3>
+ <p class="sub">공통 → 묶음 → 그 나라 순서로 합친 값이에요. 고치는 곳은 <b>geo-config.js</b> 한 파일이에요.</p>
+ <label for="cfgC" style="font-size:13.5px;font-weight:700">나라</label><select id="cfgC" style="width:100%;min-height:46px;margin-top:4px;padding:0 12px;border:1px solid #c9bff0;border-radius:12px;background:#fff;font:inherit;font-size:16px"></select>
+ <div id="cfgV" class="note" role="status" style="font-size:14px">나라를 골라 주세요.</div>
   </section>
   <section class="card" data-p="cal" role="tabpanel" hidden><h2>📅 법 시행일 달력</h2>
  <div id="agCal"></div>
@@ -190,6 +194,7 @@ function todo(){
  if(!h) add("🗄️","Supabase에서 SQL 실행","sql/v900_india_hold.sql 을 아직 실행하지 않았어요","in");
  else if(!(+h.v>=901)) add("🗄️","Supabase에서 SQL 실행","sql/v901_india_more.sql 을 아직 실행하지 않았어요","in");
  if(AG.otp<2) add("🔐","인증 기기를 하나 더 등록하세요","폰을 잃어버려도 들어올 수 있게 2대를 등록해 두세요","etc");
+ ((AG.conf||{}).bad||[]).forEach(function(t){ add("🌐","나라 설정표 확인",t,"geo"); });
  var g=X.guard; if(g){ if(!g.ready) add("🗄️","Supabase에서 SQL 실행","sql/v906_guard.sql 을 아직 실행하지 않았어요","sec"); else if(!(g.bot&&g.linked&&g.conf.tg_on)&&!(g.key&&g.conf.mail_on)) add("🚨","보안 알림을 받을 곳이 없어요","텔레그램이나 이메일을 준비해 주세요","sec"); if(g.stop&&(g.stop.ai||g.stop.signup)) add("🛑","긴급 멈춤이 켜져 있어요","다 해결됐으면 꺼 주세요","sec"); }
  if(h&&h.breach) add("🚨","유출 안내문을 띄우고 있어요","인도 이용자 화면에 나오는 중이에요. 끝났으면 꺼 주세요","in");
  if(X.partner) add("🤝","파트너 신청 "+X.partner+"건","허가하거나 거절해 주세요","","/partner/");
@@ -200,6 +205,16 @@ function todo(){
  var bad=X.fail&&X.fail.length?'<p class="note">⚠️ 불러오지 못한 것: '+esc(X.fail.join(", "))+' · 🛠 다른 화면에서 직접 확인해 주세요.</p>':'';
  $("todo").innerHTML=(L.length?L.map(function(x){ var c='<span class="i">'+x.i+'</span><span class="t"><b>'+esc(x.b)+'</b><small>'+esc(x.s)+'</small></span><span class="g">보기 ›</span>'; return x.url?'<a class="do" href="'+x.url+'" target="_top">'+c+'</a>':'<button type="button" class="do" data-to="'+x.to+'">'+c+'</button>'; }).join(""):'<p class="note">👍 지금 할 일이 없어요.</p>')+bad;
  $("n").hidden=!L.length; $("n").textContent=L.length;
+}
+/* v907 🌐 나라별 설정 보기 */
+function cfg(){
+ var C=$("cfgC"), V=$("cfgV"), L=((AG.conf||{}).list||[]).slice().sort(function(a,b){ return cname(a).localeCompare(cname(b),"ko"); }), SRC={K:"각국 정부·외교부 안내",G:"영국 정부 여행안내",T:"공개된 목록 2곳 (정부 안내로 확인 전)",H:"예전 목록 (다시 확인 전)"}, OFF={community:"커뮤니티",board:"게시판",memory:"기억하기",location:"현재 위치"};
+ if(!L.length){ V.textContent="설정을 불러오지 못했어요."; return; }
+ C.innerHTML='<option value="">나라 고르기</option>'+L.map(function(c){ return '<option value="'+c+'">'+flag(c)+' '+esc(cname(c))+'</option>'; }).join("");
+ C.onchange=function(){ var c=C.value; if(!c){ V.textContent="나라를 골라 주세요."; return; } V.textContent="불러오는 중…";
+  fetch("/api/country?cc="+c,{cache:"no-store"}).then(function(r){ return r.json(); }).then(function(j){ if(!j||!j.ok) throw 0; if(C.value!==c) return; var s=j.sos||{}, on=function(v){ return v?"켜짐":"꺼짐"; };
+   V.innerHTML='상태 <b>'+({ok:"✅ 열림",pause:"🇪🇺 유럽 대기",block:"⏳ 준비 중"}[j.status]||"")+'</b> · 묶음 '+esc(j.packName)+'<br>가입 나이 <b>만 '+j.minAge+'세</b> · 국외 이전 동의 '+(j.xfer?"받음":"따로 받지 않음")+'<br>끈 기능 <b>'+(j.off.length?esc(j.off.map(function(k){ return OFF[k]||k; }).join(", ")):"없음")+'</b><br>음성 저장 '+on(j.voiceStorage)+' · AI 학습 '+on(j.aiTraining)+' · 기억하기 처음 상태 '+on(j.memDefault)+'<br>말 '+esc(j.lang)+' · 통화 '+esc(j.money)+' · 지도 '+(j.map==="kakao"?"카카오맵":"구글 지도")+'<br>긴급번호: '+(s.list||[]).map(function(x){ return esc(x[1])+' <b>'+esc(x[0])+'</b>'; }).join(" · ")+(s.memo?'<br>ℹ️ '+esc(s.memo):'')+'<br><small>확인한 곳: '+esc(SRC[s.src]||"")+' · '+esc(s.at||j.checked)+'</small>';
+  }).catch(function(){ V.textContent="불러오지 못했어요. 다시 골라 주세요."; }); };
 }
 /* v906 🚨 보안 */
 function sec(){ if(!window.cfGuard) return; window.cfGuard.mount($("secB"),{token:function(){ return session().then(function(s){ if(s) SES=s; return SES.access_token; }); },changed:function(g){ X.guard=g; todo(); }}).then(function(g){ X.guard=g; todo(); }); }
@@ -228,7 +243,7 @@ function start(){ return session().then(function(s){
   if(r.status===403||r.status===401) return r.json().catch(function(){ return {}; }).then(function(j){
    if(j&&j.need&&window.cfOtp){ window.cfOtp.gate($("gate"),start); return; }   /* v903 🔐 등록하거나 번호를 넣으면 다시 확인 */
    $("gate").innerHTML="운영자만 볼 수 있는 화면이에요. 운영자 계정이라면 로그아웃했다가 다시 로그인해 주세요."; });
-  return r.json().then(function(j){ if(!j||!j.ok) throw 0; AG=j; $("gate").innerHTML=""; $("gate").hidden=true; $("all").hidden=false; tab("todo"); links(); sec(); drawAdminGeo(); drawCal(j); drawHold(j.hold); todo(); return counts(); });
+  return r.json().then(function(j){ if(!j||!j.ok) throw 0; AG=j; $("gate").innerHTML=""; $("gate").hidden=true; $("all").hidden=false; tab("todo"); links(); sec(); cfg(); drawAdminGeo(); drawCal(j); drawHold(j.hold); todo(); return counts(); });
  });
 }).catch(function(){ if(!AG) $("gate").innerHTML="불러오지 못했어요. 닫았다가 다시 열어 주세요."; }); }
 start();

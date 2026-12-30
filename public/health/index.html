@@ -203,6 +203,7 @@ textarea.in{min-height:64px;resize:vertical;line-height:1.5}
   <dl id="midDl"></dl>
 </div>
 
+<script src="/api/country?js=1"></script>   <!-- v907 🌐 나라별 설정 (geo-config.js 한 곳) — 못 읽으면 아래 표를 씀 -->
 <script>
 (function(){
 "use strict";
@@ -223,20 +224,25 @@ var TZ={"Asia/Seoul":"KR","Asia/Tokyo":"JP","Asia/Shanghai":"CN","Asia/Taipei":"
   "Europe/London":"GB","Europe/Dublin":"IE","Europe/Paris":"FR","Europe/Berlin":"DE","Europe/Rome":"IT","Europe/Madrid":"ES","Europe/Amsterdam":"NL","Europe/Brussels":"BE","Europe/Vienna":"AT","Europe/Lisbon":"PT","Europe/Athens":"GR","Europe/Prague":"CZ","Europe/Warsaw":"PL","Europe/Budapest":"HU","Europe/Stockholm":"SE","Europe/Copenhagen":"DK","Europe/Helsinki":"FI","Europe/Oslo":"NO","Europe/Zurich":"CH","Europe/Istanbul":"TR",
   "Pacific/Auckland":"NZ","America/Toronto":"CA","America/Vancouver":"CA","America/Edmonton":"CA","America/Winnipeg":"CA","America/Halifax":"CA","America/Mexico_City":"MX","America/Cancun":"MX","America/Tijuana":"MX",
   "America/New_York":"US","America/Chicago":"US","America/Denver":"US","America/Los_Angeles":"US","America/Phoenix":"US","America/Anchorage":"US","America/Detroit":"US","Pacific/Honolulu":"US"};
+/* v907 나라 설정표(geo-config.js)를 먼저 씀 — 🆘 World Help 와 같은 번호. [이름, 구급, 경찰, 소방, 주의할 점, 확인한 곳] */
+try{ var CL=window.cfCountry&&window.cfCountry.life; if(CL) Object.keys(CL).forEach(function(k){ var v=CL[k], s=v&&v.sos; if(s&&s.m&&s.p) EM[k]=[String(v.n).replace(/^\S+\s/,""),s.m,s.p,s.f||s.m,s.memo||"",s.src]; }); }catch(e){}
+/* 홈이 알려 준 지금 나라 (cf-ui-lang.js 가 전 세계 시간대로 맞춘 나라 코드) */
+function hereCountry(){ try{ var m=/(?:^|;\s*)cf_here=([A-Z]{2})/.exec(document.cookie); return m?m[1]:""; }catch(e){ return ""; } }
 function tzCountry(){ try{ var z=Intl.DateTimeFormat().resolvedOptions().timeZone||""; if(TZ[z]) return TZ[z]; if(/^Australia\//.test(z)) return "AU"; }catch(e){} return ""; }
 function ok(c){ c=String(c||"").toUpperCase(); return EM[c]?c:""; }
 var C="";
 function pickCountry(){
   var c=ok(S.ctry); if(c) return Promise.resolve(c);
   try{ c=ok(localStorage.getItem("cf_country")); }catch(e){} if(c) return Promise.resolve(c);   /* 홈 📍 나라 고르기와 같은 값 */
-  c=tzCountry(); if(c) return Promise.resolve(c);
+  c=tzCountry()||ok(hereCountry()); if(c) return Promise.resolve(c);
   return fetch("/api/where",{cache:"no-store"}).then(function(r){ return r.ok?r.json():{}; }).then(function(j){ var w=String(j&&j.country||"").toUpperCase(); return ok(w)||(w?"ZZ":"KR"); }).catch(function(){ return "KR"; });
 }
 function paintCountry(){
   var e=EM[C]||EM.ZZ, sel=$("ctry");
-  if(!sel.options.length){ Object.keys(EM).forEach(function(k){ var o=document.createElement("option"); o.value=k; o.textContent=EM[k][0]; sel.appendChild(o); }); }
+  if(!sel.options.length){ Object.keys(EM).sort(function(a,b){ return a==="ZZ"?1:b==="ZZ"?-1:a==="KR"?-1:b==="KR"?1:EM[a][0].localeCompare(EM[b][0],"ko"); }).forEach(function(k){ var o=document.createElement("option"); o.value=k; o.textContent=EM[k][0]; sel.appendChild(o); }); }
   sel.value=C;
-  $("nums").innerHTML='<span class="num">🚑 구급·소방 '+esc(e[1])+'</span>'+(e[2]!==e[1]?'<span class="num">🚓 경찰 '+esc(e[2])+'</span>':'<span class="num">🚓 경찰도 '+esc(e[2])+'</span>')+(C==="ZZ"?'<span class="sm mu" style="width:100%">목록에 없는 나라는 많은 휴대폰에서 112가 긴급번호로 연결돼요. 그 나라 번호를 꼭 확인해 주세요.</span>':'');
+  var fi=e[3]||e[1];   /* v907 소방 번호가 따로인 나라 */
+  $("nums").innerHTML='<span class="num">🚑 '+(fi===e[1]?'구급·소방 ':'구급 ')+esc(e[1])+'</span>'+(e[2]!==e[1]?'<span class="num">🚓 경찰 '+esc(e[2])+'</span>':'<span class="num">🚓 경찰도 '+esc(e[2])+'</span>')+(fi!==e[1]?'<span class="num">🚒 소방 '+esc(fi)+'</span>':'')+(e[4]?'<span class="sm mu" style="width:100%">ℹ️ '+esc(e[4])+'</span>':'')+(e[5]==="T"||e[5]==="H"?'<span class="sm mu" style="width:100%">정부 안내로는 아직 확인하지 못한 번호예요. 현지에서 한 번 더 확인해 주세요.</span>':'')+(C==="ZZ"?'<span class="sm mu" style="width:100%">목록에 없는 나라는 많은 휴대폰에서 112가 긴급번호로 연결돼요. 그 나라 번호를 꼭 확인해 주세요.</span>':'');
   $("callEm").href="tel:"+e[1]; $("callEm").querySelector(".col").firstChild.nodeValue="📞 "+e[1]+" 전화 걸기";
   $("callPol").href="tel:"+e[2]; $("callPol").textContent="🚓 경찰 "+e[2]; $("callPol").hidden=e[2]===e[1];
   $("sosBtn").querySelector("span").textContent="누르면 바로 "+e[1]+" · 보호자 문자 준비";

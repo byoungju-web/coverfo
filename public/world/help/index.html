@@ -181,6 +181,7 @@ footer{border-top:1px solid var(--line);background:#fff;padding:16px 12px 26px;t
 </div>
 <div class="big" id="big" hidden role="dialog" aria-label="크게 보여주기"><p id="bigT"></p><small id="bigK"></small><button type="button" class="bk" id="bigX">닫기</button></div>
 
+<script src="/api/country?js=1"></script>   <!-- v907 🌐 나라별 설정 (geo-config.js 한 곳) — 못 읽으면 아래 표를 씀 -->
 <script>
 (function(){
   function $(id){ return document.getElementById(id); }
@@ -262,8 +263,10 @@ footer{border-top:1px solid var(--line);background:#fff;padding:16px 12px 26px;t
     NA:["🇳🇦 나미비아","EN",[["10111","경찰 · 구급 · 소방","p"],["112","휴대폰 긴급","p"]],"","G"],
     XX:["🌍 기타 나라","EN",[["112","휴대폰 긴급 (많은 나라)","p"]],"이 목록에 없는 나라예요 — 112 가 안 되면 숙소 · 공항 안내로 현지 번호를 확인하세요"]
   };
+  /* v907 나라 설정표를 먼저 씀 (새 나라·고친 번호가 두 화면에 똑같이 나오게) */
+  try{ var CL=window.cfCountry&&window.cfCountry.life; if(CL) Object.keys(CL).forEach(function(k){ var v=CL[k], s=v&&v.sos; if(s&&s.list&&s.list.length) CO[k]=[v.n,s.say||"EN",s.list,s.memo||"",s.src,s.at||"",{a:s.m,p:s.p,f:s.f}]; }); }catch(e){}
   var NOLN=" IN MN LA AM BN KH NP PK MV BT AE QA KW IL IQ TL SR UA ";   /* 문장 카드에 그 나라 말이 없어 영어로 보여 주는 나라 */
-  function srcTxt(c){ return c===CO.XX?"":c[4]==="G"?"번호는 영국 정부 여행안내에서 확인했어요 (2026-12-26).":c[4]==="T"?"번호는 공개된 긴급번호 목록 2곳에서 같은 것을 확인했어요 (2026-12-26 · 정부 안내로는 아직 확인 전).":"번호는 각국 정부 · 외교부 여행 안내 기준(2026-12 확인)이에요."; }
+  function srcTxt(c){ return c===CO.XX?"":c[4]==="H"?"예전 목록의 번호예요. 아직 다시 확인하지 않았어요.":c[4]==="G"?"번호는 영국 정부 여행안내에서 확인했어요 ("+(c[5]||"2026-12-26")+").":c[4]==="T"?"번호는 공개된 긴급번호 목록 2곳에서 같은 것을 확인했어요 ("+(c[5]||"2026-12-26")+" · 정부 안내로는 아직 확인 전).":"번호는 각국 정부 · 외교부 여행 안내 기준(2026-12 확인)이에요."; }
   var MOFA=["+82232100404","외교부 영사콜센터","24시간 · 한국어 · 통역 지원"];
   var LN={EN:["English","en-US"],JA:["日本語","ja-JP"],ZH:["中文","zh-CN"],TH:["ไทย","th-TH"],VI:["Tiếng Việt","vi-VN"],FR:["Français","fr-FR"],ES:["Español","es-ES"],ID:["Indonesia","id-ID"]};
   /* ── 긴급 문장 (미리 넣은 번역 · 한글은 읽는 법) ── */
@@ -289,7 +292,7 @@ footer{border-top:1px solid var(--line);background:#fff;padding:16px 12px 26px;t
   try{ var sv=JSON.parse(localStorage.getItem("cf_help_v1")||"null")||{}; if(sv.co||sv.ln){ delete sv.co; delete sv.ln; localStorage.setItem("cf_help_v1",JSON.stringify(sv)); } }catch(e){}   /* v856 나라는 저장하지 않는다 — 늘 지금 있는 나라 (예전에 저장된 나라 번호가 다른 나라에서 뜨지 않게) */
   function telBtn(n,cls){ return '<a class="call '+cls+'" href="tel:'+esc(n[0])+'"><span>'+(n[2]==="a"?"🚑":n[2]==="f"?"🚒":n[2]==="t"?"🗣":"🚓")+'</span><span><small>'+esc(n[1])+'</small><b>'+esc(n[0])+'</b></span></a>'; }
   function mofaBtn(){ return '<a class="call c4" href="tel:'+MOFA[0]+'" style="grid-column:1/-1"><span>🇰🇷</span><span><small>'+MOFA[1]+' · '+MOFA[2]+'</small><b>+82-2-3210-0404</b></span></a>'; }
-  function quickHtml(){ var c=CO[S.co], cls=["c1","c2","c3","c2"]; var f=S.first, a=c[2].slice(); if(f==="a"||f==="p"||f==="f") a.sort(function(x,y){ return (y[2]===f)-(x[2]===f); }); return (f==="m"?mofaBtn():"")+a.map(function(n,i){ return telBtn(n,n[2]==="a"?"c2":n[2]==="t"?"c3":i===0?"c1":"c1"); }).join("")+(f==="m"?"":mofaBtn()); }
+  function quickHtml(){ var c=CO[S.co], cls=["c1","c2","c3","c2"]; var f=S.first, a=c[2].slice(); if(f==="a"||f==="p"||f==="f") { var bt=(c[6]||{})[f]; a.sort(function(x,y){ return ((y[0]===bt)*2+(y[2]===f))-((x[0]===bt)*2+(x[2]===f)); }); }   /* v907 두 화면의 첫 번호를 같게 */ return (f==="m"?mofaBtn():"")+a.map(function(n,i){ return telBtn(n,n[2]==="a"?"c2":n[2]==="t"?"c3":i===0?"c1":"c1"); }).join("")+(f==="m"?"":mofaBtn()); }
   function drawCo(){ var c=CO[S.co];
     $("co").innerHTML=Object.keys(CO).sort(function(a,b){ return a==="XX"?1:b==="XX"?-1:a==="KR"?-1:b==="KR"?1:CO[a][0].replace(/^\S+\s/,"").localeCompare(CO[b][0].replace(/^\S+\s/,""),"ko"); }).map(function(k){ return '<option value="'+k+'"'+(k===S.co?" selected":"")+'>'+CO[k][0]+'</option>'; }).join("");
     $("quick").innerHTML=quickHtml();

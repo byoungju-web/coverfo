@@ -17,7 +17,7 @@ import { isOff } from './api/geo-registry.js';
 import { HUB_CONNECT, HUB_MSG } from './api/geo-config.js';   // v890
 import { aiStopped, STOP_MSG } from './api/guard.js';   // v906 🛑 긴급 멈춤
 
-const OPEN = new Set(['/api/geo-policy', '/api/where', '/api/my-data', '/api/account-delete', '/api/india']);   /* v901 🇮🇳 대신할 사람의 권리 요청은 어느 나라에서나 */   // v821 나라 코드만 돌려주는 주소 · v822 📥 내 데이터 다운로드·🚪 계정 탈퇴(이용자 권리)는 어디서나
+const OPEN = new Set(['/api/geo-policy', '/api/where', '/api/country', '/api/my-data', '/api/account-delete', '/api/india']);   /* v901 🇮🇳 대신할 사람의 권리 요청은 어느 나라에서나 */   // v821 나라 코드만 돌려주는 주소 · v822 📥 내 데이터 다운로드·🚪 계정 탈퇴(이용자 권리)는 어디서나
 function fromOurPage(req) {   // v821 브라우저에서 coverfo 화면이 보낸 요청인가
   if ((req.headers.get('Sec-Fetch-Site') || '') === 'same-origin') return true;
   const o = req.headers.get('Origin') || '';

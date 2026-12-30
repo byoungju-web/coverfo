@@ -78,7 +78,7 @@
 
 import { otpNeed, otpCount, OTP_MSG } from './admin-gate.js';   // v903
 import { PICK, OPEN, EUROPE, TODO, NEED, REP, DONE, LAW, regStatus, needsOf, isDone, allCodes, packHint, authOf, repOf, repList, LIMIT } from './geo-registry.js';   // v840
-import { COMMON, GROUPS, VENDORS, groupOf, LAW_CAL, LAW_CAL_CHECKED } from './geo-config.js';   // v889 🗂️ 나라 설정표
+import { COMMON, GROUPS, VENDORS, groupOf, LAW_CAL, LAW_CAL_CHECKED, LIFE } from './geo-config.js';   // v889 🗂️ 나라 설정표
 import { ANNEX, WATCH, ANNEX_SETS, SUMMARY_EN, CHECKED, annexOf } from './geo-annex.js';   // v884 🌏 나라별 부속서 (v889 5묶음 + 아시아·중동)
 
 /* v840 아래 세 목록은 geo-registry.js 에서 계산됨 (v839 까지 손으로 적던 목록과 같은 결과) — 나라를 열고 막는 것은 geo-registry.js 에서
@@ -274,6 +274,7 @@ async function geoRegistry(request, env) {
   const need = otpNeed(request, me); if (need) return J({ ok: false, need, error: OTP_MSG[need] }, 403);   /* v903 🔐 6자리 인증번호 */
   let hold = null;   /* v900 🇮🇳 1년 보관 상태 — 숫자만 (표가 없으면 null) */
   try { const r = await fetch(url + '/rest/v1/rpc/cf_in_status', { method: 'POST', headers: { apikey: svc, Authorization: 'Bearer ' + svc, 'Content-Type': 'application/json' }, body: '{}' }); if (r.ok) hold = await r.json(); } catch {}
+  const eng = await import('./country.js');   /* v907 🌐 국가 설정 엔진 (서로 부르는 파일이라 여기서 부름) */
   const pick = new Set(PICK);   /* v846 설정 '지금 있는 나라' 129개 */
   const rows = allCodes().map((c) => {
     const n = needsOf(c) || [];
@@ -284,6 +285,6 @@ async function geoRegistry(request, env) {
   });
   const sum = { total: 0, ok: 0, pause: 0, block: 0, sanction: 0, off: 0 };   /* v846 숫자는 설정 목록 나라만 · off 는 목록 밖 */
   rows.forEach((x) => { if (!x.pick) { sum.off++; return; } sum.total++; if (x.sanction) sum.sanction++; else sum[x.status]++; });
-  return J({ ok: true, otp: otpCount(me), hold, sum, rows, reps: repList(), need: NEED, vendors: VENDORS, cal: LAW_CAL, calChecked: LAW_CAL_CHECKED,   /* v894 📅 */
+  return J({ ok: true, conf: { bad: eng.checkSettings(allCodes().filter((c) => regStatus(c) === 'ok' && c.length === 2)), list: Object.keys(LIFE) }, otp: otpCount(me), hold, sum, rows, reps: repList(), need: NEED, vendors: VENDORS, cal: LAW_CAL, calChecked: LAW_CAL_CHECKED,   /* v894 📅 */
     openSteps: ['할 일을 끝낸다 (대리인 계약·등록·허가 등)', 'geo-registry.js 의 REP 또는 DONE 에 적는다', '처리방침 11항 나라 목록과 13항 변경 이력을 고친다 (10항: 시행 7일 전 알림)', '한 커밋으로 올린다 → 이 표에서 그 나라가 ✅ 열림으로 바뀐 것 확인'] });
 }

@@ -15,6 +15,7 @@
 //   · 중국 본토는 구글 지도가 잘 안 열려서 가오더(Amap) 지도 검색 링크를 함께 준다
 //   · 결제 · 충전 코드는 건드리지 않는다 (크레딧을 쓰지 않음)
 
+import { SANCTION } from './country.js';   // v907
 import { noLoc, NOLOC_MSG } from './geo-registry.js';   // v897 📍 위치 기능을 끈 나라
 const KINDS = {
   food:  { t: ['restaurant'], rad: 2500, rank: 'POPULARITY', w: 'restaurants', zh: '美食' },
@@ -95,8 +96,8 @@ const OFFICIAL = {
   FJ: ['피지 관광청', 'https://www.fiji.travel/', ''],
   ZA: ['남아프리카공화국 관광청', 'https://www.southafrica.net/', ''],
 };
-/* v724 제재 대상 나라 — 장소 · 공식 안내를 보여 주지 않는다 (북한 · 이란 · 시리아 · 쿠바 · 러시아 · 벨라루스) */
-const BLOCK = new Set(['KP', 'IR', 'SY', 'CU', 'RU', 'BY']);
+/* v724 제재 대상 나라 — 장소 · 공식 안내를 보여 주지 않는다. v907 목록은 나라 설정표(geo-config.js) 한 곳에서 읽음 (베네수엘라가 여기에만 빠져 있었음) */
+const BLOCK = SANCTION;
 /* 도시 공식 관광 안내 — 구글 주소의 도시 이름(영어)으로 찾는다 */
 const CITY = [   /* 이름은 화면 언어로 오므로 영어 · 한국어 · 일본어 · 중국어로 맞춘다 */
   [/^(los angeles|로스앤젤레스|ロサンゼルス|洛杉矶|洛杉磯)$/i, 'US', '로스앤젤레스 관광청', 'https://www.discoverlosangeles.com/', 'https://www.discoverlosangeles.com/events'],
