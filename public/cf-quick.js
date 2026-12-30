@@ -118,7 +118,11 @@
   var UBER = { GR:1, HU:1, SK:1, HR:1, US:1, CA:1, GB:1, IE:1, FR:1, DE:1, ES:1, IT:1, NL:1, BE:1, CH:1, AT:1, PL:1, SE:1, TR:1, AU:1, NZ:1, JP:1, HK:1, TW:1, IN:1, SA:1, AE:1, MX:1, BR:1, AR:1, ZA:1,
     /* v841: Uber 공식 도시 목록(uber.com/…/r/cities)에 있는 나라 17곳 추가 — 나라 안에서도 일부 도시만 될 수 있음 */
     GT:1, SV:1, HN:1, CR:1, PA:1, DO:1, CO:1, EC:1, PE:1, BO:1, CL:1, UY:1, PY:1, NP:1, QA:1, KW:1, UA:1, PR:1 /* v844 푸에르토리코: uber.com 산후안 도시·공항 페이지 */ };
-  var UBEREATS = { US:1, CA:1, GB:1, IE:1, FR:1, DE:1, ES:1, IT:1, NL:1, BE:1, CH:1, SE:1, PL:1, AU:1, NZ:1, JP:1, TW:1, HK:1, MX:1, BR:1, SA:1, AE:1, ZA:1 };
+  /* v908 Uber Eats 음식 배달이 끝난 홍콩(2021-12-31) · 브라질(2022-03-07) · 사우디 · 아랍에미리트(2020)를 뺌 → 지도로 */
+  var UBEREATS = { US:1, CA:1, GB:1, IE:1, FR:1, DE:1, ES:1, IT:1, NL:1, BE:1, CH:1, SE:1, PL:1, AU:1, NZ:1, JP:1, TW:1, MX:1, ZA:1 };
+  var DOORDASH = { US:1, CA:1, AU:1 };
+  var FOOD_SITE = { IN:["https://www.zomato.com/","Zomato"], TR:["https://www.yemeksepeti.com/","Yemeksepeti"], AR:["https://www.pedidosya.com.ar/","PedidosYa"] };
+  var STAY_OFF = {};
   var GRABFOOD = { SG:"sg", TH:"th", VN:"vn", ID:"id", MY:"my", PH:"ph" };
   var WOLT = { GR:"grc", HU:"hun", SK:"svk", HR:"hrv", RS:"srb", SI:"svn" };   /* wolt.com/en/<ISO3> 나라 페이지(확인됨) */
   var GLOVO = { BG:"bg", MD:"md" };                                            /* glovoapp.com/<cc>/ (확인됨) */
@@ -206,6 +210,32 @@
     SR: { n: "Ulstrel Taxi", ios: AS + "6449247967", and: GS("Ulstrel Taxi"), web: GS("Ulstrel Taxi") },
     SC: { n: "KOEK", ios: "https://koek.sc/seychelles-taxi-app", and: "https://koek.sc/seychelles-taxi-app", web: "https://koek.sc/seychelles-taxi-app" }
   };
+  /* ── v908 🌐 나라별 택시·배달·숙소 표는 국가 설정 엔진이 원본 (functions/api/geo-config.js 11) LINK) ──
+     · 화면이 열릴 때 /api/country?go=1 을 한 번 읽어 위 표들을 통째로 바꾼다. 나라·회사를 더하거나 뺄 때는 geo-config.js 만 고친다.
+     · 위에 적힌 표(UBER · UBEREATS · LOCAL_TAXI …)는 읽지 못했을 때만 쓰는 비상용이라 고쳐도 평소에는 반영되지 않는다.
+     · 제재 대상 나라는 더해지기만 한다 — 엔진에서 빠져도 이 파일의 목록은 그대로 막는다. 한국·중국은 이 파일의 규칙 그대로. */
+  function applyEngine(d) {
+    var own = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); }, ok = function (u) { return /^https:\/\/[a-z0-9.-]+\//i.test(String(u || "")); };
+    if (!d || !d.ok || !d.taxi || !d.food || !d.apps || !d.apps.taxi || !d.apps.food || Object.keys(d.taxi).length < 20) return false;
+    var ub = {}, gr = {}, lo = {}, ue = {}, dd = {}, gf = {}, wo = {}, gl = {}, fs = {}, so = {}, c;
+    for (c in d.taxi) if (own(d.taxi, c)) {
+      var t = String(d.taxi[c]), a = own(d.apps.taxi, t) ? d.apps.taxi[t] : null;
+      if (t === "uber") ub[c] = 1; else if (t === "grab") gr[c] = 1;
+      else if (a && ok(a.ios) && ok(a.and) && ok(a.web)) lo[c] = { n: String(a.n), ios: a.ios, and: a.and, web: a.web, area: d.note && d.note[c] ? String(d.note[c]) : "" };
+    }
+    for (c in d.food) if (own(d.food, c)) [].concat(d.food[c]).forEach(function (v) {
+      var p = String(v).split(":"), k = p[0], x = p[1] || "", f = own(d.apps.food, k) ? d.apps.food[k] : null;
+      if (k === "ubereats") ue[c] = 1; else if (k === "doordash") dd[c] = 1;
+      else if (k === "grabfood") { if (/^[a-z]{2}$/.test(x)) gf[c] = x; } else if (k === "wolt") { if (/^[a-z]{3}$/.test(x)) wo[c] = x; } else if (k === "glovo") { if (/^[a-z]{2}$/.test(x)) gl[c] = x; }
+      else if (f && ok(f.web)) fs[c] = [f.web, String(f.n)];
+    });
+    (d.stayOff || []).forEach(function (k) { so[k] = 1; });
+    UBER = ub; GRAB_RIDE = gr; LOCAL_TAXI = lo; UBEREATS = ue; DOORDASH = dd; GRABFOOD = gf; WOLT = wo; GLOVO = gl; FOOD_SITE = fs; STAY_OFF = so;
+    (d.sanction || []).forEach(function (k) { SANCTIONED[k] = 1; });
+    return true;
+  }
+  var ENGINE = false;
+  try { fetch("/api/country?go=1").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { ENGINE = applyEngine(d); })["catch"](function () {}); } catch (e) {}
   function taxi(dest, c, raw) {
     if (SANCTIONED[c]) return { u: "", w: "택시", none: "이 지역에서는 택시 연결을 제공하지 않습니다 (국제 제재 대상 지역)." };
     var pk = piiKind(raw || dest, true);
@@ -651,14 +681,12 @@
     if (c === "KR") return { u: app === "baemin" ? "https://www.baemin.com/" : app === "coupangeats" ? "https://www.coupangeats.com/" : "https://www.yogiyo.co.kr/", w: "🛵 배달", dlv: { food: deliveryFood(q), app: app, c: c } };
     var food = clean(q.replace(/(doordash|uber\s*eats|grubhub|order|deliver(y|ed)?|from|배달|시켜|주문|줘)/gi, ""));
     if (/uber\s*eats/i.test(q) && UBEREATS[c]) return { u: affWrap("ubereats", "https://www.ubereats.com/search?q=" + E(food)), w: "🛵 Uber Eats", dlv: (c === "US" || c === "CA" || c === "AU") ? { food: food, app: app, c: c } : undefined };
-    if (c === "US" || c === "CA" || c === "AU") return { u: affWrap("doordash", "https://www.doordash.com/search/store/" + E(food) + "/"), w: "🛵 DoorDash", dlv: { food: food, app: app, c: c } };
+    if (DOORDASH[c]) return { u: affWrap("doordash", "https://www.doordash.com/search/store/" + E(food) + "/"), w: "🛵 DoorDash", dlv: (c === "US" || c === "CA" || c === "AU") ? { food: food, app: app, c: c } : undefined };
     if (GRABFOOD[c]) return { u: affWrap("grab", "https://food.grab.com/" + GRABFOOD[c] + "/en/"), w: "🛵 GrabFood", note: "GrabFood 는 검색어를 받는 공개 주소가 없어 나라 첫 화면으로 엽니다." };
     if (WOLT[c]) return { u: "https://wolt.com/en/" + WOLT[c], w: "🛵 Wolt", note: "Wolt 는 나라 첫 화면으로 엽니다. 도시를 고르면 가게가 나와요." };
     if (GLOVO[c]) return { u: "https://glovoapp.com/" + GLOVO[c] + "/", w: "🛵 Glovo", note: "Glovo 나라 첫 화면으로 엽니다." };
     if (UBEREATS[c]) return { u: affWrap("ubereats", "https://www.ubereats.com/search?q=" + E(food)), w: "🛵 Uber Eats" };
-    if (c === "IN") return { u: "https://www.zomato.com/", w: "🛵 Zomato" };
-    if (c === "TR") return { u: "https://www.yemeksepeti.com/", w: "🛵 Yemeksepeti" };
-    if (c === "AR") return { u: "https://www.pedidosya.com.ar/", w: "🛵 PedidosYa" };
+    if (Object.prototype.hasOwnProperty.call(FOOD_SITE, c)) return { u: FOOD_SITE[c][0], w: "🛵 " + FOOD_SITE[c][1] };
     if (c === "CN") return { u: "", w: "배달", none: "중국은 메이퇀(美团) 공개 링크가 없어 앱에서 직접 주문해 주세요." };
     return { u: "https://www.google.com/maps/search/?api=1&query=" + E(food + " delivery"), w: "📍 Google Maps (배달 가능한 곳)" };
   }
@@ -827,6 +855,7 @@
     var i = stayInfo(q); i.c = c;
     /* 숙소(v9): 쇼핑과 같은 법적 안전 — 제재국은 나라 값으로, 개인정보는 실제 형식으로. info 는 남겨 둔다(번역 경로가 info.stay 를 씀) */
     if (SANCTIONED[c]) return { u: "", w: "숙소", none: "이 지역에서는 숙소 연결을 제공하지 않습니다 (국제 제재 대상 지역).", info: i };
+    if (STAY_OFF[c]) return { u: "", w: "숙소", none: "이 나라에서는 숙소 연결을 제공하지 않아요.", info: i };   /* v908 */
     var pk = piiKind(q, true);
     if (pk) return { u: "", w: "숙소", none: pk + " 같은 개인정보가 들어 있어 검색하지 않았어요. 지역·숙소 이름과 날짜·인원만 적어 주세요. (coverfo는 개인정보를 저장하지 않습니다)", info: i };
     var sv = savedStay(q);
@@ -1287,7 +1316,7 @@
     aiClassify(text, c, function (j) { if (!j) { cb(null); return; } go({ kind: j.kind, q: text, query: j.query || "", body: j.body || "" }); });
   }
   if (AI_FALLBACK) try { fetch("/api/quick-intent").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.cost != null) AI_COST = Number(j.cost) || 0; })["catch"](function () {}); } catch (e) {}
-  window.cfQuick = { isTransit: isTransit, transitWhere: transitWhere, /* v866 cf-transit.js */ kma: kma, country: country, setCountry: setCountry, isOverride: isOverride, classify: classify, build: build, decide: decide, stayInfo: stayInfo, amountOf: amountOf, trip: { hotel: tripHotel, flight: tripFlight, car: tripCar, saved: tripSaved, core: stayCore }, aiCost: function () { return AI_COST; }, onAI: null,
+  window.cfQuick = { isTransit: isTransit, transitWhere: transitWhere, /* v866 cf-transit.js */ kma: kma, country: country, setCountry: setCountry, isOverride: isOverride, classify: classify, build: build, decide: decide, stayInfo: stayInfo, amountOf: amountOf, trip: { hotel: tripHotel, flight: tripFlight, car: tripCar, saved: tripSaved, core: stayCore }, aiCost: function () { return AI_COST; }, onAI: null, engine: function () { return ENGINE; } /* v908 설정표를 읽었는지 */,
     /* 세계 주요 경제국 30 (관리자 시험 칩·확인표에 쓰임) */
     COUNTRIES: [["AUTO", "🌐 자동(시간대)"], ["KR", "🇰🇷 대한민국"], ["US", "🇺🇸 미국"], ["JP", "🇯🇵 일본"], ["CN", "🇨🇳 중국"], ["IN", "🇮🇳 인도"], ["GB", "🇬🇧 영국"], ["DE", "🇩🇪 독일"], ["FR", "🇫🇷 프랑스"], ["ES", "🇪🇸 스페인"], ["IT", "🇮🇹 이탈리아"],
       ["CA", "🇨🇦 캐나다"], ["AU", "🇦🇺 호주"], ["BR", "🇧🇷 브라질"], ["MX", "🇲🇽 멕시코"], ["NL", "🇳🇱 네덜란드"], ["CH", "🇨🇭 스위스"], ["SE", "🇸🇪 스웨덴"], ["BE", "🇧🇪 벨기에"], ["AT", "🇦🇹 오스트리아"], ["PL", "🇵🇱 폴란드"], ["TR", "🇹🇷 튀르키예"],

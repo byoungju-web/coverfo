@@ -7,6 +7,7 @@
 //     나이 · 동의 · 기억 처음 상태 → 5) GROUPS
 //     나라별로 알릴 글(부속서) → geo-annex.js
 //     긴급번호 · 통화 · 지도 · 말   → 10) LIFE (v907)
+//     택시 · 배달 · 숙소 여는 곳     → 11) LINK (v908)
 // ▶ 바꾸면 처리방침 11항 나라 목록과 13항 변경 이력(public/cf-doc-fix.js)도 같은 커밋으로 고친다.
 
 /* 1) 모든 나라 공통 — 여기 적은 것은 실제 동작과 같아야 한다 (기능을 만들지 않은 것을 켜 두지 않기) */
@@ -267,4 +268,121 @@ export const LIFE = {
   NO: { n: "🇳🇴 노르웨이", lang: 'no', money: 'NOK', sos: { m: '113', p: '112', f: '110', say: 'EN', src: 'T', at: '2026-12-30', list: [["112", "경찰", "p"], ["113", "구급", "a"], ["110", "소방", "f"]] } },
   CH: { n: "🇨🇭 스위스", lang: 'de', money: 'CHF', sos: { m: '144', p: '117', f: '118', say: 'EN', src: 'K', at: '2026-12-30', list: [["117", "경찰", "p"], ["144", "구급", "a"], ["118", "소방", "f"]] } },
   TR: { n: "🇹🇷 튀르키예", lang: 'tr', money: 'TRY', sos: { m: '112', p: '112', f: '112', say: 'EN', src: 'H', list: [["112", "통합 긴급", "p"]] } },
+};
+
+/* 11) v908 🔗 나라별 택시 · 배달 · 숙소 여는 곳 — 화면(public/cf-quick.js)이 GET /api/country?go=1 로 읽는다
+   taxi  uber · grab · kakaot(한국) · none(공개 링크 없음 → 앱에서 직접) · 또는 아래 APPS.taxi 의 이름      ← 한 나라에 앱 하나 (Uber 약관: 경쟁사와 한 화면에 묶지 않음)
+         칸이 없으면 → 택시 앱을 권하지 않고 구글 지도 길찾기
+   food  ubereats · doordash · grabfood:나라 · wolt:나라세글자 · glovo:나라 · korea(한국 배달 화면) · none · 또는 APPS.food 의 이름. 여럿이면 [먼저 여는 곳, 이름을 말하면 여는 곳]
+         칸이 없으면 → 구글 지도에서 배달 가게 찾기
+   stay  없으면 LINK_BASE (Hotels.com) · 'off' 로 적으면 그 나라에서 숙소 연결을 끔
+   taxiNote  열 때 같이 보여 줄 짧은 말
+   ▶ 앱 · 공식 사이트를 여는 것까지만. 요금 · 시간표를 가져오거나 대신 부르지 않는다. 확인한 공개 주소만 적는다 (https 만)
+   ▶ 제재 대상 나라는 3) TODO 에서 막힌다 — 여기에 적어도 열리지 않는다
+   ▶ 2026-12-30 Uber Eats 음식 배달이 끝난 홍콩 · 브라질 · 사우디 · 아랍에미리트는 뺐다 (지도로 연다) */
+export const LINK_CHECKED = '2026-12-25';   /* 택시 앱을 확인한 날 (v841~v844) */
+export const LINK_BASE = { stay: 'hotels' };
+export const LINK = {
+  KR: { taxi: 'kakaot', food: 'korea' },
+  US: { taxi: 'uber', food: ['doordash', 'ubereats'] },
+  PR: { taxi: 'uber' },
+  GU: { taxi: 'stroll' },
+  JP: { taxi: 'uber', food: 'ubereats' },
+  SG: { taxi: 'grab', food: 'grabfood:sg' },
+  MY: { taxi: 'grab', food: 'grabfood:my' },
+  PH: { taxi: 'grab', food: 'grabfood:ph' },
+  BN: { taxi: 'dart' },
+  IN: { taxi: 'uber', food: 'zomato' },
+  MN: { taxi: 'ubcab' },
+  LA: { taxi: 'loca' },
+  AM: { taxi: 'gg' },
+  MX: { taxi: 'uber', food: 'ubereats' },
+  GT: { taxi: 'uber' },
+  SV: { taxi: 'uber' },
+  HN: { taxi: 'uber' },
+  CR: { taxi: 'uber' },
+  PA: { taxi: 'uber' },
+  CO: { taxi: 'uber' },
+  BO: { taxi: 'uber' },
+  CL: { taxi: 'uber' },
+  AR: { taxi: 'uber', food: 'pedidosya' },
+  UY: { taxi: 'uber' },
+  PY: { taxi: 'uber' },
+  DO: { taxi: 'uber' },
+  GY: { taxi: 'guyway', taxiNote: '조지타운에서 쓸 수 있어요. ' },
+  SR: { taxi: 'ulstrel' },
+  CA: { taxi: 'uber', food: ['doordash', 'ubereats'] },
+  TW: { taxi: 'uber', food: 'ubereats' },
+  HK: { taxi: 'uber' },
+  KH: { taxi: 'grab' },
+  NP: { taxi: 'uber' },
+  PK: { taxi: 'indrive' },
+  MV: { taxi: 'avasride', taxiNote: '말레·훌루말레에서 쓸 수 있어요. ' },
+  BT: { taxi: 'drukride' },
+  QA: { taxi: 'uber' },
+  KW: { taxi: 'uber' },
+  IL: { taxi: 'gett' },
+  IQ: { taxi: 'baly', taxiNote: '이동 전에 외교부 여행경보를 꼭 확인해 주세요. ' },
+  AU: { taxi: 'uber', food: ['doordash', 'ubereats'] },
+  NZ: { taxi: 'uber', food: 'ubereats' },
+  UA: { taxi: 'uber' },
+  ZA: { taxi: 'uber', food: 'ubereats' },
+  SC: { taxi: 'koek' },
+  NA: { taxi: 'lefa', taxiNote: '빈트후크와 그 주변에서 쓸 수 있어요. ' },
+  /* 아래는 아직 준비 중이거나 유럽 대기인 나라 — 열면 그대로 쓰인다 */
+  AE: { taxi: 'uber' },
+  AT: { taxi: 'uber' },
+  BE: { taxi: 'uber', food: 'ubereats' },
+  BG: { food: 'glovo:bg' },
+  BR: { taxi: 'uber' },
+  CH: { taxi: 'uber', food: 'ubereats' },
+  CN: { taxi: 'none', food: 'none' },
+  DE: { taxi: 'uber', food: 'ubereats' },
+  EC: { taxi: 'uber' },
+  ES: { taxi: 'uber', food: 'ubereats' },
+  FR: { taxi: 'uber', food: 'ubereats' },
+  GB: { taxi: 'uber', food: 'ubereats' },
+  GR: { taxi: 'uber', food: 'wolt:grc' },
+  HR: { taxi: 'uber', food: 'wolt:hrv' },
+  HU: { taxi: 'uber', food: 'wolt:hun' },
+  ID: { taxi: 'grab', food: 'grabfood:id' },
+  IE: { taxi: 'uber', food: 'ubereats' },
+  IT: { taxi: 'uber', food: 'ubereats' },
+  MD: { food: 'glovo:md' },
+  MM: { taxi: 'grab' },
+  NL: { taxi: 'uber', food: 'ubereats' },
+  PE: { taxi: 'uber' },
+  PL: { taxi: 'uber', food: 'ubereats' },
+  RS: { food: 'wolt:srb' },
+  SA: { taxi: 'uber' },
+  SE: { taxi: 'uber', food: 'ubereats' },
+  SI: { food: 'wolt:svn' },
+  SK: { taxi: 'uber', food: 'wolt:svk' },
+  TH: { taxi: 'grab', food: 'grabfood:th' },
+  TR: { taxi: 'uber', food: 'yemeksepeti' },
+  VN: { taxi: 'grab', food: 'grabfood:vn' },
+  ZM: { taxi: 'indrive', taxiNote: '루사카에서 쓸 수 있어요. ' },
+};
+export const APPS = {
+  taxi: {
+    loca: { n: 'LOCA', ios: 'https://apps.apple.com/app/id1374380531', and: 'https://play.google.com/store/apps/details?id=com.loca.passenger', web: 'https://play.google.com/store/apps/details?id=com.loca.passenger' },
+    dart: { n: 'Dart', ios: 'https://apps.apple.com/app/id1351551803', and: 'https://play.google.com/store/apps/details?id=com.dartbrunei.darttaxi.rider', web: 'https://www.dartbrunei.com/' },
+    avasride: { n: 'Avas Ride', ios: 'https://apps.apple.com/app/id1447876849', and: 'https://play.google.com/store/apps/details?id=avas.ride.taxi.maldives.passenger', web: 'https://avasride.com/' },
+    drukride: { n: 'DrukRide', ios: 'https://apps.apple.com/app/id1276150974', and: 'https://www.drukride.com/', web: 'https://www.drukride.com/' },
+    stroll: { n: 'Stroll', ios: 'https://apps.apple.com/app/id1571713681', and: 'https://play.google.com/store/apps/details?id=stroll.guam.customer', web: 'https://www.stroll.international/' },
+    indrive: { n: 'inDrive', ios: 'https://apps.apple.com/app/id780125801', and: 'https://play.google.com/store/apps/details?id=sinet.startup.inDriver', web: 'https://play.google.com/store/apps/details?id=sinet.startup.inDriver' },
+    baly: { n: 'Baly', ios: 'https://apps.apple.com/app/id1590560595', and: 'https://play.google.com/store/apps/details?id=app.baly.passenger', web: 'https://play.google.com/store/apps/details?id=app.baly.passenger' },
+    ubcab: { n: 'UBCab', ios: 'https://apps.apple.com/app/id863109199', and: 'https://play.google.com/store/search?c=apps&q=UBCab', web: 'https://play.google.com/store/search?c=apps&q=UBCab' },
+    gg: { n: 'gg', ios: 'https://apps.apple.com/app/id852874923', and: 'https://play.google.com/store/search?c=apps&q=gg%20Transportation%20Service', web: 'https://play.google.com/store/search?c=apps&q=gg%20Transportation%20Service' },
+    gett: { n: 'Gett', ios: 'https://apps.apple.com/app/id412802326', and: 'https://gett.com/il/', web: 'https://gett.com/il/' },
+    lefa: { n: 'LEFA', ios: 'https://apps.apple.com/app/id1327371047', and: 'https://play.google.com/store/search?c=apps&q=LEFA%20Namibia', web: 'https://play.google.com/store/search?c=apps&q=LEFA%20Namibia' },
+    guyway: { n: 'GuyWay', ios: 'https://www.guyway.gy/get-app?store=ios', and: 'https://www.guyway.gy/get-app?store=android', web: 'https://guyway.gy/' },
+    ulstrel: { n: 'Ulstrel Taxi', ios: 'https://apps.apple.com/app/id6449247967', and: 'https://play.google.com/store/search?c=apps&q=Ulstrel%20Taxi', web: 'https://play.google.com/store/search?c=apps&q=Ulstrel%20Taxi' },
+    koek: { n: 'KOEK', ios: 'https://koek.sc/seychelles-taxi-app', and: 'https://koek.sc/seychelles-taxi-app', web: 'https://koek.sc/seychelles-taxi-app' },
+  },
+  food: {
+    zomato: { n: 'Zomato', web: 'https://www.zomato.com/' },
+    yemeksepeti: { n: 'Yemeksepeti', web: 'https://www.yemeksepeti.com/' },
+    pedidosya: { n: 'PedidosYa', web: 'https://www.pedidosya.com.ar/' },
+  },
 };
