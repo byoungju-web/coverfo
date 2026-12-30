@@ -305,6 +305,25 @@
   if (document.body) watch(); else document.addEventListener("DOMContentLoaded", watch);
 })();
 
+/* v902 🌍 나라별 준비 현황 — 설정의 📍 위치기반서비스 이용약관 바로 아래 (운영자로 로그인했을 때만 · 화면 /manage/)
+   홈의 '빠른 실행 나라 (관리자 시험용)' 줄이 보이는지로 운영자인지 알고, 그 줄은 숨겨 새 화면으로 모음. 내용은 서버가 다시 확인해야 받아짐 */
+(function () {
+  function put() {
+    var q = document.querySelector(".sb-f.sb-quickc"), l = document.querySelector('.sb-f[data-cf-doc="lbs"]'); if (!q || !l) return false;
+    if (document.getElementById("cf-manage")) return true;
+    var c = document.createElement("style"); c.textContent = ".sb-f.sb-quickc{display:none!important}#cf-sb.v4-me .sb-sub>#cf-manage{order:34}";   /* 설정 화면은 줄 순서를 order 로 정함: 33 = 위치기반서비스 이용약관 */ document.head.appendChild(c);
+    var b = document.createElement("button"); b.type = "button"; b.className = "sb-f"; b.id = "cf-manage"; b.setAttribute("data-cf-noui", "");
+    b.innerHTML = '<span>🌍</span><span>나라별 준비 현황 <small style="color:#6d4fc2;font-weight:700">운영자만 보여요</small></span><span class="sb-r">›</span>';
+    b.onclick = function (e) { e.preventDefault(); if (!(window.cfPageOpen && window.cfPageOpen("/manage/"))) location.href = "/manage/"; };
+    l.parentNode.insertBefore(b, l.nextSibling);
+    function sync() { b.style.display = q.style.display === "none" ? "none" : ""; }
+    sync(); new MutationObserver(sync).observe(q, { attributes: true, attributeFilter: ["style"] }); return true;
+  }
+  function go() { if (put()) return; var o = new MutationObserver(function () { if (put()) o.disconnect(); }); o.observe(document.body, { childList: true }); }
+  if (window.top !== window) return;
+  if (document.body) go(); else document.addEventListener("DOMContentLoaded", go);
+})();
+
 /* v887 📝 동의 화면(로그인 필수 동의 나눔 · 🎙 마이크 첫 설명) 불러오기 — 한 번만 */
 (function () {
   if (window.cfConsent || document.getElementById("cf-consent-js")) return;

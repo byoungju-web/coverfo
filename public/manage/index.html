@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F7F4FF">
+<meta name="robots" content="noindex">
+<title>🌍 나라별 준비 현황 (운영자) · coverfo</title>
+<!-- coverfo 🌍 나라별 준비 현황 · 운영자가 할 일을 모아 둔 화면 — public/manage/index.html (v902)
+     © 2026 coverfo All Rights Reserved
+     설정 → 📍 위치기반서비스 이용약관 바로 아래 줄 (cf-ui-lang.js · 운영자로 로그인했을 때만 보임)
+     내용은 서버가 운영자로 확인했을 때만 받아짐 (/api/geo-policy?registry=1 · Secret ADMIN_EMAILS). 다른 분이 주소로 열면 안내만 보임
+     · ✅ 할 일 / 🌍 나라 / 📅 법 날짜 / 🇮🇳 인도 / 🤝 계약 / 🛠 다른 화면
+     · v840~v901 에 개인정보 보호 센터 안에 있던 운영자 칸을 옮겨 옴 · 결제·충전 코드는 건드리지 않음(/admin 으로 가는 줄만 있음) -->
+<style>
+:root{--ink:#241A45;--mu:#61587F;--mu2:#8C82AD;--ln:#ECE6F8;--bg:#F7F4FF;--pu:#6C4DFF;--ok:#0B8A5E;--warn:#B42318}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}
+.app{max-width:520px;margin:0 auto;padding:14px 14px calc(40px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:flex-start;gap:10px}
+.top h1{flex:1;margin:4px 0 0;font-size:22px}
+.top .k{margin:0;font-size:11.5px;font-weight:800;letter-spacing:.06em;color:var(--pu)}
+.x{border:0;background:#fff;border-radius:999px;padding:10px 14px;font-weight:800;font-size:13.5px;box-shadow:0 2px 8px rgba(36,26,69,.08);cursor:pointer}
+.lead{margin:8px 0 0;font-size:14px;line-height:1.6;color:var(--mu)}
+.card{background:#fff;border-radius:20px;padding:14px;margin-top:12px;box-shadow:0 2px 10px rgba(36,26,69,.05)}
+.card h2{margin:0 0 4px;font-size:15.5px}
+.card .sub{margin:0 0 8px;font-size:12.5px;color:var(--mu2);line-height:1.55}
+.btn{border:0;border-radius:12px;background:var(--ink);color:#fff;font-weight:800;font-size:13.5px;padding:10px 13px;cursor:pointer}
+.btn.s{background:#F3EEFF;color:var(--ink)}.btn.r{background:#FFF0EE;color:var(--warn)}
+.btn:disabled{opacity:.55}
+.note{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#F7F4FF;font-size:12.5px;line-height:1.6;color:var(--mu)}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(16px);opacity:0;z-index:50;max-width:calc(100% - 28px);width:max-content;background:#1b1631;color:#fff;border-radius:14px;padding:11px 14px;font-size:13.5px;line-height:1.45;transition:.2s;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.app{max-width:640px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0 8px}
+.tabs button{min-height:46px;border:0;border-radius:14px;background:#fff;font-weight:800;font-size:14.5px;cursor:pointer;box-shadow:0 2px 8px rgba(36,26,69,.06)}
+.tabs button[aria-selected=true]{background:#5b3df5;color:#fff}
+.tabs i{font-style:normal;display:inline-block;min-width:20px;margin-left:5px;padding:1px 6px;border-radius:999px;background:var(--warn);color:#fff;font-size:12px}
+.card h2{font-size:18px}.card .sub{font-size:13.5px;color:var(--mu)}.note{font-size:13.5px}
+.do{display:flex;gap:12px;align-items:center;width:100%;min-height:60px;padding:12px 0;border:0;border-top:1px solid var(--ln);background:none;text-align:left;color:var(--ink);text-decoration:none;cursor:pointer;font:inherit}
+.do:first-child{border-top:0}.do .i{flex:none;width:30px;text-align:center;font-size:20px}.do .t{flex:1;min-width:0}.do b{display:block;font-size:15px}.do small{display:block;margin-top:2px;font-size:13px;line-height:1.5;color:var(--mu)}.do .g{flex:none;font-weight:800;color:var(--pu);white-space:nowrap}
+.grp{margin:16px 0 2px;font-size:14px;font-weight:800;color:var(--mu)}.grp:first-child{margin-top:0}
+button:focus-visible,a:focus-visible{outline:3px solid #b9a9ff;outline-offset:2px}
+</style>
+</head>
+<body>
+<main class="app">
+  <div class="top"><div style="flex:1"><p class="k">운영자만 보여요</p><h1>🌍 나라별 준비 현황</h1></div><button type="button" class="x" id="close" aria-label="닫기">✕ 닫기</button></div>
+  <div id="gate" class="card" role="status">확인하는 중…</div>
+  <div id="all" hidden>
+  <div class="tabs" role="tablist" aria-label="운영자 메뉴">
+   <button type="button" role="tab" data-tab="todo">✅ 할 일<i id="n" hidden></i></button><button type="button" role="tab" data-tab="geo">🌍 나라</button><button type="button" role="tab" data-tab="cal">📅 법 날짜</button>
+   <button type="button" role="tab" data-tab="in">🇮🇳 인도</button><button type="button" role="tab" data-tab="dpa">🤝 계약</button><button type="button" role="tab" data-tab="etc">🛠 다른 화면</button>
+  </div>
+  <section class="card" data-p="todo" role="tabpanel"><h2>✅ 지금 할 일</h2><div id="todo"><div class="note">불러오는 중…</div></div></section>
+  <section class="card" data-p="geo" role="tabpanel" hidden><h2>🌍 나라 열기</h2>
+ <p class="sub">나라마다 열려면 해야 할 일과 끝낸 일이에요. 일을 끝내고 <b>geo-registry.js</b>에 적으면 그 나라가 저절로 열려요. 나라 목록은 <b>설정 → 📍 지금 있는 나라</b>와 같아요.</p>
+ <div id="agSum" class="note">불러오는 중…</div>
+ <div id="agTabs" style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0"></div>
+ <div id="agList"></div>
+ <div id="agSteps" class="note"></div>
+  </section>
+  <section class="card" data-p="cal" role="tabpanel" hidden><h2>📅 법 시행일 달력</h2>
+ <div id="agCal"></div>
+  </section>
+  <section class="card" data-p="in" role="tabpanel" hidden><h2>🇮🇳 인도</h2>
+ <h3 style="margin:18px 0 4px;font-size:16px">1년 보관 상태</h3>
+ <div id="agHold" class="note"></div>
+ <details id="agBreach" style="border-top:1px solid #eee;margin-top:14px;padding:12px 0"><summary style="cursor:pointer;font-weight:800;font-size:16px">🚨 인도 유출 신고 도구</summary><div></div></details>
+  </section>
+  <section class="card" data-p="dpa" role="tabpanel" hidden><h2>🤝 맡기는 회사 계약</h2>
+ <p class="sub">학습 금지·보관·삭제·하위 업체 조항이 있는 계약(DPA)이에요. ☐ 는 대표님이 직접 확인할 것, ⏸ 는 계약 전이라 새로 맡기지 않는 곳이에요.</p>
+ <div id="agV"></div>
+   </section>
+  <section class="card" data-p="etc" role="tabpanel" hidden><h2>🛠 다른 운영자 화면</h2>
+   <a class="do" href="/admin" target="_top"><span class="i">💳</span><span class="t"><b>결제 · 회원</b><small>매출과 결제 내역, 회원 크레딧, 수동 충전</small></span><span class="g">열기 ›</span></a>
+   <a class="do" href="/apps-admin" target="_top"><span class="i">📱</span><span class="t"><b>실용앱 · AI 답 신고</b><small>앱 등록과 이용자가 신고한 AI 답 (맨 아래)</small></span><span class="g">열기 ›</span></a>
+   <a class="do" href="/partner/" target="_top"><span class="i">🤝</span><span class="t"><b>파트너 신청</b><small>신청 허가·거절, 제휴 열기와 닫기 (화면 아래쪽)</small></span><span class="g">열기 ›</span></a>
+   <a class="do" href="/trip/" target="_top"><span class="i">🛡</span><span class="t"><b>신고된 여행 글</b><small>여행 커뮤니티의 🛡 칸에서 확인</small></span><span class="g">열기 ›</span></a>
+   <button type="button" class="do" id="qc"><span class="i">🧭</span><span class="t"><b>빠른 실행 나라 바꾸기</b><small>시험할 때만 써요. 평소에는 "자동"으로 두세요</small></span><span class="g">열기 ›</span></button>
+   <h3 style="margin:20px 0 4px;font-size:16px">🎙 탈퇴한 사람의 음성 메모</h3>
+   <div id="agVn"></div>
+  </section>
+  </div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function(){
+"use strict";
+function $(i){ return document.getElementById(i); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); }
+function toast(m){ var t=$("toast"); t.textContent=m; t.className="toast on"; clearTimeout(t.__t); t.__t=setTimeout(function(){ t.className="toast"; },3200); }
+var P=(window.parent&&window.parent!==window)?window.parent:null;
+
+/* ── 로그인 세션 (다른 설정 화면과 같은 방식) ── */
+function session(){
+  try{ var c=window.__cfSbClient||(P?P.__cfSbClient:null); if(c&&c.auth&&c.auth.getSession) return c.auth.getSession().then(function(r){ return (r&&r.data&&r.data.session)||null; },function(){ return null; }); }catch(e){}
+  try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){ var v=JSON.parse(localStorage.getItem(k)||"null"); var s=v&&(v.access_token?v:v.currentSession); if(s&&s.access_token) return Promise.resolve(s); } } }catch(e){}
+  return Promise.resolve(null);
+}
+function post(path,body,tok){
+  return fetch(path,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:JSON.stringify(body)}).then(function(r){
+    return r.json().catch(function(){ return {}; }).then(function(j){ if(r.status===401) throw {login:1}; if(!r.ok||j.error) throw {msg:j.error||("오류 "+r.status)}; return j; });
+  });
+}
+
+/* ── 나라 이름 · 국기 ── */
+var DN=null; try{ DN=new Intl.DisplayNames(["ko"],{type:"region"}); }catch(e){}
+function cname(c){ try{ return (DN&&DN.of(c))||c; }catch(e){ return c; } }
+function flag(c){ if(!/^[A-Z]{2}$/.test(c)) return "🏳️"; return String.fromCodePoint(0x1F1E6+c.charCodeAt(0)-65,0x1F1E6+c.charCodeAt(1)-65); }
+
+var SES=null, AG=null, AGT="block", X={};
+function drawAdminGeo(){
+ var j=AG, S=j.sum||{};
+ var T=[["block","⏳ 준비 중",S.block],["pause","🇪🇺 유럽 대기",S.pause],["ok","✅ 열림",S.ok],["off","📂 설정 목록 밖",S.off]];
+ $("agSum").innerHTML='📍 설정에서 고를 수 있는 나라 <b>'+(S.total||0)+'개</b><br>✅ 열림 <b>'+(S.ok||0)+'</b> · 🇪🇺 유럽 대기 <b>'+(S.pause||0)+'</b> · ⏳ 준비 중 <b>'+(S.block||0)+'</b>'+
+  ((j.reps&&j.reps.length)?'<br>🧑‍💼 지정한 대리인 '+j.reps.length+'곳':'<br>🧑‍💼 지정한 대리인 없음');
+ $("agTabs").innerHTML=T.map(function(t){ return '<button type="button" class="btn s" data-agt="'+t[0]+'" style="'+(AGT===t[0]?'background:#5b3df5;color:#fff':'')+'">'+t[1]+' '+(t[2]||0)+'</button>'; }).join("");
+ var rows=(j.rows||[]).filter(function(x){ return AGT==="off"?!x.pick:(x.pick&&x.status===AGT); });
+ rows.sort(function(a,b){ var la=a.needs.filter(function(n){ return !n.done; }).length, lb=b.needs.filter(function(n){ return !n.done; }).length; return la-lb||cname(a.cc.slice(0,2)).localeCompare(cname(b.cc.slice(0,2)),"ko"); });
+ var offNote=AGT==="off"?'<div class="note">설정에서는 고를 수 없는 곳이에요. 그곳에서 접속하면 아래 상태대로 규칙이 적용돼서, 지우지 않고 따로 모아 두었어요.</div>':'';
+ var STN={ok:"✅ 열림",pause:"🇪🇺 유럽 대기",block:"⏳ 준비 중"};
+ $("agList").innerHTML=offNote+(rows.length?rows.map(function(x){
+  var c2=x.cc.slice(0,2), nm=cname(c2)+(x.cc==="CA-QC"?" 퀘벡 주":"");
+  var nd=x.needs.length?'<ul style="margin:4px 0 0;padding-left:18px">'+x.needs.map(function(n){ return '<li>'+(n.done?"✅":"☐")+' '+esc(n.label)+'</li>'; }).join("")+'</ul>':'';
+  return '<div style="padding:10px 0;border-top:1px solid #eee"><b>'+flag(c2)+' '+esc(nm)+'</b> <small style="color:#8a7fb0">'+esc(x.cc)+(x.pick?'':' · '+(x.sanction?'🚫 제재(열지 않음)':STN[x.status]))+(x.status==="ok"?' · 묶음 '+esc(x.pack):'')+'</small>'+
+   (x.why?'<br><small>'+esc(x.why)+'</small>':'')+nd+'</div>';
+ }).join(""):'<div class="note">없음</div>');
+
+ $("agV").innerHTML=(j.vendors||[]).map(function(v){ return '<div style="padding:9px 0;border-top:1px solid #eee;font-size:14px"><b>'+(v.st==="ok"?"✅":v.st==="hold"?"⏸":"☐")+' '+esc(v.n)+'</b> <small style="color:#8a7fb0">'+esc(v.w)+(v.train?' · '+esc(v.train):'')+'</small><br><small>'+esc(v.t)+'</small></div>'; }).join("");
+ $("agSteps").innerHTML='<b>나라를 여는 순서</b><ol style="margin:4px 0 0;padding-left:18px">'+(j.openSteps||[]).map(function(t){ return '<li>'+esc(t)+'</li>'; }).join("")+'</ol>';
+ Array.prototype.forEach.call(document.querySelectorAll("[data-agt]"),function(b){ b.onclick=function(){ AGT=b.getAttribute("data-agt"); drawAdminGeo(); }; });
+}
+/* v900 🇮🇳 1년 보관 상태(숫자만) · 유출 신고 도구 */
+function drawHold(h){
+ var B=$("agHold"), D=$("agBreach"); if(!B||!D) return;
+ B.innerHTML=!h?'⚠️ <b>아직 준비 전이에요.</b> Supabase → SQL Editor 에서 <b>sql/v900_india_hold.sql</b> 을 한 번 실행해 주세요.':
+  (h.on?'✅ <b>켜져 있어요</b>':'✅ <b>준비됐어요</b> · 2027년 5월 13일 0시(인도 시각)에 저절로 켜져요')+'<br>인도에서 가입한 사람 <b>'+(+h.users||0)+'명</b> · 보관 중인 줄 <b>'+(+h.rows||0)+'개</b> · 미뤄 둔 사진 묶음 <b>'+(+h.files||0)+'개</b>'+'<br>대신할 사람 코드 <b>'+(+h.nominees||0)+'개</b> · 들어온 요청 <b>'+(+h.claims||0)+'개</b>'+(+h.v>=901?'':'<br>⚠️ <b>sql/v901_india_more.sql</b> 을 실행하면 대신할 사람과 유출 안내문 띄우기를 쓸 수 있어요.')+(h.next?'<br>가장 먼저 지울 날: '+esc(new Date(h.next).toLocaleDateString("ko-KR")):'');
+ var V=$("agVn"); if(V&&h&&+h.v>=901&&!V.firstChild){ V.innerHTML='<p class="sub">예전에는 탈퇴해도 음성 메모 글이 남았어요. 남은 것이 있는지 찾아 지워요.</p><button type="button" class="btn s">🔎 찾아보기</button><p class="note" role="status" hidden></p>'; vnLeft(V); }
+ D.ontoggle=function(){ if(!D.open||D.getAttribute("data-on")) return; D.setAttribute("data-on","1"); var box=D.querySelector("div"), go=function(){ window.cfBreach.mount(box,{token:SES&&SES.access_token,hold:AG&&AG.hold}); }; if(window.cfBreach) return go(); var s=document.createElement("script"); s.src="/cf-breach.js?v=901"; s.onload=go; s.onerror=function(){ D.removeAttribute("data-on"); box.innerHTML='<p class="note">불러오지 못했어요. 접었다가 다시 펼쳐 주세요.</p>'; }; document.head.appendChild(s); };
+}
+/* v901 🎙 이미 탈퇴한 사람의 남은 음성 메모 */
+function vnLeft(V){
+ var B=V.querySelector("button"), N=V.querySelector(".note"), del=false;
+ function say(t){ N.hidden=false; N.textContent=t; }
+ B.onclick=function(){
+  if(del&&!confirm("탈퇴한 사람의 음성 메모 글을 지울까요? 되돌릴 수 없어요.")) return;
+  B.disabled=true;
+  post("/api/india",{op:"vnote_left",del:del},SES.access_token).then(function(j){ B.disabled=false; if(!j||!j.ok) return say("확인하지 못했어요. 잠시 뒤 다시 눌러 주세요.");
+   if(del){ say("메모 "+j.files+"개를 지웠어요."+(j.left?" 아직 "+j.left+"명 것이 남아서 한 번 더 눌러 주세요.":" 남은 것이 없어요.")); if(!j.left){ B.hidden=true; } return; }
+   if(!j.people){ say("남은 것이 없어요."); return; } del=true; say("탈퇴한 사람 "+j.people+"명의 메모가 남아 있어요."); B.textContent="🗑️ 지우기"; B.className="btn r"; },function(){ B.disabled=false; say("확인하지 못했어요. 잠시 뒤 다시 눌러 주세요."); });
+ };
+}
+/* v894 📅 법 시행일 달력 (geo-config.js LAW_CAL) — 90일 전부터 '지금 준비' */
+function drawCal(j){
+ var B=$("agCal"), L=j.cal||[]; if(!B) return;
+ var now=new Date(), t0=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
+ var ms=function(d){ var a=d.split("-"); return Date.UTC(+a[0],a[1]-1,+a[2]); }, dt=function(m){ var x=new Date(m); return x.getUTCFullYear()+"년 "+(x.getUTCMonth()+1)+"월 "+x.getUTCDate()+"일"; };
+ var row=function(x){
+  var n=x.d?Math.round((ms(x.d)-t0)/864e5):null, st="";
+  if(n===null) st=x.hot?'<b style="color:#b42318">⚠️ 자주 확인</b>':'<b style="color:#61587f">날짜 미정</b>';
+  else if(x.idle) st='<b style="color:#61587f">'+(n<0?"시행됨":"D-"+n)+'</b>';
+  else if(n<0) st='<b style="color:#b42318">지났어요 · 조치했는지 확인</b>';
+  else if(n<=90) st='<b style="color:#b42318">'+(n?"D-"+n:"오늘")+' · 지금 준비</b>';
+  else st='<b style="color:#0b8a5e">D-'+n+'</b> <small style="color:#61587f">준비 시작 '+dt(ms(x.d)-90*864e5)+'</small>';
+  return '<div class="cal" style="padding:10px 0;border-top:1px solid #eee;font-size:14px;line-height:1.55"><b>'+flag(x.cc)+' '+esc(cname(x.cc))+'</b>'+(x.d?' · '+(x.about==="늦어도"?"늦어도 ":"")+dt(ms(x.d))+(x.about==="쯤"?"쯤":""):'')+'<br>'+st+'<br>'+esc(x.t)+'<br><small>☐ '+esc(x.todo)+'</small></div>'; };
+ var a=L.filter(function(x){ return x.d; }).sort(function(p,q){ return p.d<q.d?-1:1; }), b=L.filter(function(x){ return !x.d; });
+ B.innerHTML=a.map(row).join("")+'<details style="border-top:1px solid #eee;padding:10px 0"><summary style="cursor:pointer;font-weight:700">날짜가 아직 없는 법 '+b.length+'개</summary>'+b.map(row).join("")+'</details><p class="note">'+esc(j.calChecked||"")+'에 확인한 날짜예요. 저절로 바뀌지 않으니, 날짜가 다가오면 다시 확인하고 고쳐야 해요.</p>';
+}
+
+/* ── 탭 ── */
+function tab(t){
+ Array.prototype.forEach.call(document.querySelectorAll("[data-tab]"),function(b){ var on=b.getAttribute("data-tab")===t; b.setAttribute("aria-selected",on?"true":"false"); });
+ Array.prototype.forEach.call(document.querySelectorAll("[data-p]"),function(p){ p.hidden=p.getAttribute("data-p")!==t; });
+ window.scrollTo(0,0);
+}
+/* ── ✅ 할 일: 서버가 돌려준 값에서만 뽑음 ── */
+function todo(){
+ var h=AG.hold, L=[], now=new Date(), t0=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
+ function add(i,b,s,to,url){ L.push({i:i,b:b,s:s,to:to,url:url}); }
+ if(!h) add("🗄️","Supabase에서 SQL 실행","sql/v900_india_hold.sql 을 아직 실행하지 않았어요","in");
+ else if(!(+h.v>=901)) add("🗄️","Supabase에서 SQL 실행","sql/v901_india_more.sql 을 아직 실행하지 않았어요","in");
+ if(h&&h.breach) add("🚨","유출 안내문을 띄우고 있어요","인도 이용자 화면에 나오는 중이에요. 끝났으면 꺼 주세요","in");
+ if(X.partner) add("🤝","파트너 신청 "+X.partner+"건","허가하거나 거절해 주세요","","/partner/");
+ if(X.ai) add("🚩","AI 답 신고 "+X.ai+"건","아직 확인하지 않은 신고예요","","/apps-admin");
+ if(X.trip) add("🛡","신고된 여행 글·댓글 "+X.trip+"건","🛡 칸에서 확인해 주세요","","/trip/");
+ (AG.cal||[]).forEach(function(x){ if(!x.d||x.idle) return; var a=x.d.split("-"), n=Math.round((Date.UTC(+a[0],a[1]-1,+a[2])-t0)/864e5); if(n<=90) add("📅",cname(x.cc)+" 법 "+(n<0?"시행일이 지났어요":n?"시행까지 "+n+"일":"오늘 시행"),x.todo||x.t,"cal"); });
+ (AG.vendors||[]).forEach(function(v){ if(v.st!=="ok"&&v.st!=="hold") add("📄",v.n+" 계약 확인",v.t,"dpa"); });
+ var bad=X.fail&&X.fail.length?'<p class="note">⚠️ 불러오지 못한 것: '+esc(X.fail.join(", "))+' · 🛠 다른 화면에서 직접 확인해 주세요.</p>':'';
+ $("todo").innerHTML=(L.length?L.map(function(x){ var c='<span class="i">'+x.i+'</span><span class="t"><b>'+esc(x.b)+'</b><small>'+esc(x.s)+'</small></span><span class="g">보기 ›</span>'; return x.url?'<a class="do" href="'+x.url+'" target="_top">'+c+'</a>':'<button type="button" class="do" data-to="'+x.to+'">'+c+'</button>'; }).join(""):'<p class="note">👍 지금 할 일이 없어요.</p>')+bad;
+ $("n").hidden=!L.length; $("n").textContent=L.length;
+}
+/* 다른 화면의 건수 */
+function counts(){
+ X.fail=[]; var t=SES.access_token;
+ function one(n,p,f){ return p.then(f,function(){ X.fail.push(n); }); }
+ return Promise.all([
+  one("파트너 신청",post("/api/partner",{op:"admin_list"},t),function(j){ X.partner=(j.list||[]).filter(function(x){ return x.status==="pending"; }).length; }),
+  one("AI 답 신고",post("/api/ai-report",{op:"admin_list"},t),function(j){ X.ai=(j.reports||[]).filter(function(x){ return x.status!=="seen"; }).length; }),
+  one("여행 글 신고",post("/api/trip",{op:"admin_list"},t),function(j){ X.trip=(j.items||[]).length+(j.comments||[]).length; })
+ ]).then(todo);
+}
+$("close").onclick=function(){ try{ if(P&&P.cfPageClose){ P.cfPageClose(); return; } }catch(e){} if(history.length>1) history.back(); else location.href="/"; };
+$("qc").onclick=function(){ try{ if(P&&P.cfAfterPageClose){ P.cfAfterPageClose("doc","quickc"); return; } }catch(e){} location.href="/#quickc"; };
+document.addEventListener("click",function(e){ var b=e.target.closest?e.target.closest("[data-tab],[data-to]"):null; if(b) tab(b.getAttribute("data-tab")||b.getAttribute("data-to")); });
+session().then(function(s){
+ SES=s; if(!s||!s.access_token){ $("gate").innerHTML="운영자 계정으로 로그인해 주세요."; return; }
+ return fetch("/api/geo-policy?registry=1",{cache:"no-store",headers:{Authorization:"Bearer "+s.access_token}}).then(function(r){
+  if(r.status===403||r.status===401){ $("gate").innerHTML="운영자만 볼 수 있는 화면이에요. 운영자 계정이라면 로그아웃했다가 다시 로그인해 주세요."; return; }
+  return r.json().then(function(j){ if(!j||!j.ok) throw 0; AG=j; $("gate").hidden=true; $("all").hidden=false; tab("todo"); drawAdminGeo(); drawCal(j); drawHold(j.hold); todo(); return counts(); });
+ });
+}).catch(function(){ if(!AG) $("gate").innerHTML="불러오지 못했어요. 닫았다가 다시 열어 주세요."; });
+})();
+</script>
+</body>
+</html>
