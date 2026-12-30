@@ -324,6 +324,22 @@
   if (document.body) go(); else document.addEventListener("DOMContentLoaded", go);
 })();
 
+/* v904 🛡 구글로 새로 가입하다 막혔을 때 이유 알려 주기 — 주소에 붙어 온 글을 그대로 쓰지 않고 정해 둔 두 문장만 보여 줌 (막는 곳: sql/v904_signup_guard.sql) */
+(function () {
+  if (window.top !== window) return;
+  var u = ""; try { u = decodeURIComponent((location.search + location.hash).replace(/\+/g, " ")); } catch (e) {}
+  if (!/error_description=/.test(u)) return;
+  var t = /Temporary email addresses/.test(u) ? "임시 메일로는 가입할 수 없어요. 자주 쓰는 메일로 가입해 주세요." : /Too many new accounts/.test(u) ? "이 인터넷에서 오늘 새로 가입한 계정이 너무 많아요. 내일 다시 하거나 다른 인터넷에서 가입해 주세요." : ""; if (!t) return;
+  function show() {
+    var d = document.createElement("div"); d.id = "cf-nojoin"; d.setAttribute("role", "alert");
+    d.style.cssText = "position:fixed;left:12px;right:12px;bottom:84px;z-index:2147483000;max-width:480px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;background:#1c1440;color:#fff;font:600 15px/1.5 inherit;font-family:inherit;font-size:15px;box-shadow:0 8px 28px rgba(28,20,64,.3)";
+    var s = document.createElement("span"); s.style.flex = "1"; s.textContent = t; var b = document.createElement("button"); b.type = "button"; b.textContent = "닫기"; b.style.cssText = "min-height:44px;padding:0 14px;border:0;border-radius:12px;background:#fff;color:#1c1440;font-weight:700;font-size:14px;font-family:inherit;white-space:nowrap;cursor:pointer"; b.onclick = function () { d.remove(); };
+    d.appendChild(s); d.appendChild(b); document.body.appendChild(d);
+    try { history.replaceState(history.state, "", location.pathname); } catch (e) {}
+  }
+  if (document.body) show(); else document.addEventListener("DOMContentLoaded", show);
+})();
+
 /* v887 📝 동의 화면(로그인 필수 동의 나눔 · 🎙 마이크 첫 설명) 불러오기 — 한 번만 */
 (function () {
   if (window.cfConsent || document.getElementById("cf-consent-js")) return;
