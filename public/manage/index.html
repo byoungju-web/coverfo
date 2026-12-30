@@ -6,11 +6,12 @@
 <meta name="theme-color" content="#F7F4FF">
 <meta name="robots" content="noindex">
 <title>🌍 나라별 준비 현황 (운영자) · coverfo</title>
-<!-- coverfo 🌍 나라별 준비 현황 · 운영자가 할 일을 모아 둔 화면 — public/manage/index.html (v902)
+<!-- coverfo 🌍 나라별 준비 현황 · 운영자가 할 일을 모아 둔 화면 — public/manage/index.html (v902 · v903 🔐 인증번호)
      © 2026 coverfo All Rights Reserved
      설정 → 📍 위치기반서비스 이용약관 바로 아래 줄 (cf-ui-lang.js · 운영자로 로그인했을 때만 보임)
      내용은 서버가 운영자로 확인했을 때만 받아짐 (/api/geo-policy?registry=1 · Secret ADMIN_EMAILS). 다른 분이 주소로 열면 안내만 보임
      · ✅ 할 일 / 🌍 나라 / 📅 법 날짜 / 🇮🇳 인도 / 🤝 계약 / 🛠 다른 화면
+     · v903 🔐 인증 앱의 6자리 번호를 넣어야 열림 (cf-otp.js · 서버 functions/api/admin-gate.js) · 관리자 화면 주소는 적지도 잇지도 않음
      · v840~v901 에 개인정보 보호 센터 안에 있던 운영자 칸을 옮겨 옴 · 결제·충전 코드는 건드리지 않음(/admin 으로 가는 줄만 있음) -->
 <style>
 :root{--ink:#241A45;--mu:#61587F;--mu2:#8C82AD;--ln:#ECE6F8;--bg:#F7F4FF;--pu:#6C4DFF;--ok:#0B8A5E;--warn:#B42318}
@@ -74,17 +75,19 @@ button:focus-visible,a:focus-visible{outline:3px solid #b9a9ff;outline-offset:2p
  <div id="agV"></div>
    </section>
   <section class="card" data-p="etc" role="tabpanel" hidden><h2>🛠 다른 운영자 화면</h2>
-   <a class="do" href="/admin" target="_top"><span class="i">💳</span><span class="t"><b>결제 · 회원</b><small>매출과 결제 내역, 회원 크레딧, 수동 충전</small></span><span class="g">열기 ›</span></a>
-   <a class="do" href="/apps-admin" target="_top"><span class="i">📱</span><span class="t"><b>실용앱 · AI 답 신고</b><small>앱 등록과 이용자가 신고한 AI 답 (맨 아래)</small></span><span class="g">열기 ›</span></a>
+   <p class="note">💳 결제 · 회원과 📱 실용앱 · AI 답 신고는 <b>관리자 주소</b>를 인터넷 주소창에 직접 넣어야 열려요. 그 주소는 안전을 위해 여기에 적지 않아요.</p>
    <a class="do" href="/partner/" target="_top"><span class="i">🤝</span><span class="t"><b>파트너 신청</b><small>신청 허가·거절, 제휴 열기와 닫기 (화면 아래쪽)</small></span><span class="g">열기 ›</span></a>
    <a class="do" href="/trip/" target="_top"><span class="i">🛡</span><span class="t"><b>신고된 여행 글</b><small>여행 커뮤니티의 🛡 칸에서 확인</small></span><span class="g">열기 ›</span></a>
    <button type="button" class="do" id="qc"><span class="i">🧭</span><span class="t"><b>빠른 실행 나라 바꾸기</b><small>시험할 때만 써요. 평소에는 "자동"으로 두세요</small></span><span class="g">열기 ›</span></button>
+   <h3 id="otpH" style="margin:20px 0 4px;font-size:16px">🔐 인증 기기</h3>
+   <div id="otpD"></div>
    <h3 style="margin:20px 0 4px;font-size:16px">🎙 탈퇴한 사람의 음성 메모</h3>
    <div id="agVn"></div>
   </section>
   </div>
 </main>
 <div class="toast" id="toast" role="status"></div>
+<script src="/cf-otp.js?v=903"></script>
 <script>
 (function(){
 "use strict";
@@ -181,9 +184,10 @@ function todo(){
  function add(i,b,s,to,url){ L.push({i:i,b:b,s:s,to:to,url:url}); }
  if(!h) add("🗄️","Supabase에서 SQL 실행","sql/v900_india_hold.sql 을 아직 실행하지 않았어요","in");
  else if(!(+h.v>=901)) add("🗄️","Supabase에서 SQL 실행","sql/v901_india_more.sql 을 아직 실행하지 않았어요","in");
+ if(AG.otp<2) add("🔐","인증 기기를 하나 더 등록하세요","폰을 잃어버려도 들어올 수 있게 2대를 등록해 두세요","etc");
  if(h&&h.breach) add("🚨","유출 안내문을 띄우고 있어요","인도 이용자 화면에 나오는 중이에요. 끝났으면 꺼 주세요","in");
  if(X.partner) add("🤝","파트너 신청 "+X.partner+"건","허가하거나 거절해 주세요","","/partner/");
- if(X.ai) add("🚩","AI 답 신고 "+X.ai+"건","아직 확인하지 않은 신고예요","","/apps-admin");
+ if(X.ai) add("🚩","AI 답 신고 "+X.ai+"건","관리자 주소의 실용앱 화면 맨 아래에서 확인해 주세요","etc");
  if(X.trip) add("🛡","신고된 여행 글·댓글 "+X.trip+"건","🛡 칸에서 확인해 주세요","","/trip/");
  (AG.cal||[]).forEach(function(x){ if(!x.d||x.idle) return; var a=x.d.split("-"), n=Math.round((Date.UTC(+a[0],a[1]-1,+a[2])-t0)/864e5); if(n<=90) add("📅",cname(x.cc)+" 법 "+(n<0?"시행일이 지났어요":n?"시행까지 "+n+"일":"오늘 시행"),x.todo||x.t,"cal"); });
  (AG.vendors||[]).forEach(function(v){ if(v.st!=="ok"&&v.st!=="hold") add("📄",v.n+" 계약 확인",v.t,"dpa"); });
@@ -191,6 +195,12 @@ function todo(){
  $("todo").innerHTML=(L.length?L.map(function(x){ var c='<span class="i">'+x.i+'</span><span class="t"><b>'+esc(x.b)+'</b><small>'+esc(x.s)+'</small></span><span class="g">보기 ›</span>'; return x.url?'<a class="do" href="'+x.url+'" target="_top">'+c+'</a>':'<button type="button" class="do" data-to="'+x.to+'">'+c+'</button>'; }).join(""):'<p class="note">👍 지금 할 일이 없어요.</p>')+bad;
  $("n").hidden=!L.length; $("n").textContent=L.length;
 }
+/* v903 인증 기기 */
+function links(){
+ if(window.cfOtp) window.cfOtp.devices($("otpD"),function(){ start0(); });
+}
+/* 기기 수가 바뀌면 할 일만 다시 셈 */
+function start0(){ session().then(function(s){ if(s) SES=s; return fetch("/api/geo-policy?registry=1",{cache:"no-store",headers:{Authorization:"Bearer "+SES.access_token}}); }).then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(j&&j.ok){ AG.otp=j.otp; todo(); } }).catch(function(){}); }
 /* 다른 화면의 건수 */
 function counts(){
  X.fail=[]; var t=SES.access_token;
@@ -204,13 +214,16 @@ function counts(){
 $("close").onclick=function(){ try{ if(P&&P.cfPageClose){ P.cfPageClose(); return; } }catch(e){} if(history.length>1) history.back(); else location.href="/"; };
 $("qc").onclick=function(){ try{ if(P&&P.cfAfterPageClose){ P.cfAfterPageClose("doc","quickc"); return; } }catch(e){} location.href="/#quickc"; };
 document.addEventListener("click",function(e){ var b=e.target.closest?e.target.closest("[data-tab],[data-to]"):null; if(b) tab(b.getAttribute("data-tab")||b.getAttribute("data-to")); });
-session().then(function(s){
+function start(){ return session().then(function(s){
  SES=s; if(!s||!s.access_token){ $("gate").innerHTML="운영자 계정으로 로그인해 주세요."; return; }
  return fetch("/api/geo-policy?registry=1",{cache:"no-store",headers:{Authorization:"Bearer "+s.access_token}}).then(function(r){
-  if(r.status===403||r.status===401){ $("gate").innerHTML="운영자만 볼 수 있는 화면이에요. 운영자 계정이라면 로그아웃했다가 다시 로그인해 주세요."; return; }
-  return r.json().then(function(j){ if(!j||!j.ok) throw 0; AG=j; $("gate").hidden=true; $("all").hidden=false; tab("todo"); drawAdminGeo(); drawCal(j); drawHold(j.hold); todo(); return counts(); });
+  if(r.status===403||r.status===401) return r.json().catch(function(){ return {}; }).then(function(j){
+   if(j&&j.need&&window.cfOtp){ window.cfOtp.gate($("gate"),start); return; }   /* v903 🔐 등록하거나 번호를 넣으면 다시 확인 */
+   $("gate").innerHTML="운영자만 볼 수 있는 화면이에요. 운영자 계정이라면 로그아웃했다가 다시 로그인해 주세요."; });
+  return r.json().then(function(j){ if(!j||!j.ok) throw 0; AG=j; $("gate").innerHTML=""; $("gate").hidden=true; $("all").hidden=false; tab("todo"); links(); drawAdminGeo(); drawCal(j); drawHold(j.hold); todo(); return counts(); });
  });
-}).catch(function(){ if(!AG) $("gate").innerHTML="불러오지 못했어요. 닫았다가 다시 열어 주세요."; });
+}).catch(function(){ if(!AG) $("gate").innerHTML="불러오지 못했어요. 닫았다가 다시 열어 주세요."; }); }
+start();
 })();
 </script>
 </body>

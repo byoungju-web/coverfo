@@ -4,10 +4,12 @@
 //   GET  /api/admin?orders=1&limit=100   → 최근 결제·충전 내역
 //   GET  /api/admin?users=1&q=검색어      → 회원(이메일) + 크레딧 잔액
 //   POST /api/admin {op:'topup', email, amount, note}  → 수동 충전(+) / 차감(-)
+import { otpNeed, OTP_MSG } from './admin-gate.js';   // v903
 
 function json(data, status) {
   return new Response(JSON.stringify(data), { status: status || 200, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
+/* v903 🔐 운영자 이메일이 맞아도 6자리 인증번호까지 확인 (admin-gate.js) — 결제·충전 계산은 그대로 */
 function cfg(env) {
   return {
     sbUrl: (env.SUPABASE_URL || '').replace(/\/+$/, ''),
@@ -31,6 +33,7 @@ async function requireAdmin(c, request) {
   const u = await getUser(c, request);
   if (!u) return { err: json({ error: 'login' }, 401) };
   if (c.admins.indexOf(String(u.email || '').toLowerCase()) < 0) return { err: json({ error: '관리자만 볼 수 있습니다' }, 403) };
+  const need = otpNeed(request, u); if (need) return { err: json({ error: OTP_MSG[need], need }, 403) };   /* v903 */
   return { user: u };
 }
 async function rpc(c, name, args) {

@@ -9,7 +9,7 @@
 //
 // · 🔒 제휴 닫기 (관리자만): 닫혀 있으면 신청한 적 없는 사람에게는 내용을 주지 않고(open:false), 새 신청·새 귀속을 받지 않는다.
 //   이미 신청·허가된 파트너는 계약 관계라 자기 진행 상황·대시보드는 계속 볼 수 있다
-// · 관리자 = 아래 ADMIN_EMAILS 로그인 계정 또는 기존 /api/admin 이 열리는 계정
+// · 관리자 = /api/admin 이 열리는 계정 (v903 이메일 + 6자리 인증번호)
 //
 // · 표: cf_partners · cf_partner_refs (sql/cf_partner.sql)
 // · 대시보드 숫자는 모두 실제 기록: 가입 수 = cf_partner_refs · 크레딧 매출 = 귀속된 이용자의 cf_orders(paid, 귀속 뒤 결제)
@@ -19,8 +19,7 @@
 
 const AGREE_VER = '2026-12';
 const COUNTRY = { US: '미국', JP: '일본', VN: '베트남', TH: '태국', PH: '필리핀', ID: '인도네시아', CA: '캐나다', AU: '호주' };
-const ATTACH_DAYS = 7;
-const ADMIN_EMAILS = ['hasin7jk@gmail.com'];   // 가입하고 7일 안에 처음 들어온 파트너 링크만 귀속
+const ATTACH_DAYS = 7;   // 가입하고 7일 안에 처음 들어온 파트너 링크만 귀속
 
 export async function onRequestGet(context) {
   const { request, env } = context;
@@ -171,7 +170,7 @@ async function patch(c, path, body) { try { await fetch(`${c.url}/rest/v1/${path
 async function insert(c, table, row) { try { const r = await fetch(`${c.url}/rest/v1/${table}`, { method: 'POST', headers: hdr(c, { Prefer: 'return=minimal' }), body: JSON.stringify(row) }); return r.ok; } catch { return false; } }
 async function isOpen(c) { const r = await get(c, 'cf_partner_settings?id=eq.1&select=open'); return !(r && r[0] && r[0].open === false); }
 async function upsertSetting(c, row) { try { const r = await fetch(`${c.url}/rest/v1/cf_partner_settings?on_conflict=id`, { method: 'POST', headers: hdr(c, { Prefer: 'resolution=merge-duplicates,return=minimal' }), body: JSON.stringify(row) }); return r.ok; } catch { return false; } }
-async function adminOf(request, u) { if (u && ADMIN_EMAILS.includes(String(u.email || '').toLowerCase())) return true; return isAdmin(request); }
+async function adminOf(request, u) { return !!u && isAdmin(request); }   /* v903 이메일만 보고 통과시키지 않음 — /api/admin 이 6자리 인증번호까지 확인 */
 async function isAdmin(request) {
   const a = request.headers.get('Authorization') || ''; if (!a) return false;
   try { const r = await fetch(new URL('/api/admin?summary=1', request.url).toString(), { headers: { Authorization: a } }); return r.ok; } catch { return false; }

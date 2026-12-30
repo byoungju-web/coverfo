@@ -1023,7 +1023,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
     /* v430 🏆 많이 눌린 글 (작성자 보상 참고용) */
     api("POST","",{op:"admin_clicks"}).then(function(j){ if(j.error||TAB!=="admin") return; var it=j.items||[];
       $("ahead").innerHTML='<div class="day" style="margin:0 0 12px"><h3>🏆 예약 버튼이 많이 눌린 글<small>'+esc(j.since||"")+' 부터 · 숙소+항공+렌터카</small></h3>'+(it.length?it.slice(0,15).map(function(x){ return '<div class="stop"><span class="tm2">'+(x.clicks.stay+x.clicks.air+x.clicks.car)+'번</span><span class="tx2"><b>📍 '+esc(x.place)+'</b>'+esc(x.nick)+' · '+esc(x.email||"이메일 없음")+'<br><small style="color:var(--mute)">🏨 '+x.clicks.stay+' · ✈️ '+x.clicks.air+' · 🚗 '+x.clicks.car+' · 🧭 '+x.clicks.nav+'</small></span><button type="button" data-open="'+x.id+'">글</button></div>'; }).join(""):'<p class="note">아직 기록이 없어요.</p>')+
-        '<p class="note">눌린 수는 예약 수가 아니에요. 실제 예약은 제휴사(Expedia) 보고서에서 확인하고, 보상은 관리자 화면(/admin)의 수동 충전으로 넣어 주세요.</p></div>'; });
+        '<p class="note">눌린 수는 예약 수가 아니에요. 실제 예약은 제휴사(Expedia) 보고서에서 확인하고, 보상은 관리자 화면의 수동 충전으로 넣어 주세요.</p></div>'; });
     api("POST","",{op:"admin_list"}).then(function(j){
       $("grid").innerHTML=""; if(j.error){ say(esc(j.error)); return; }
       ITEMS=j.items||[];

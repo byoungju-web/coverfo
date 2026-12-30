@@ -76,6 +76,7 @@
 //   GET ?registry=1 (Authorization: 운영자 로그인키, Secret ADMIN_EMAILS) → 나라별 준비 현황(할 일·끝낸 일)
 // 다른 파일: functions/_middleware.js (로그인키가 붙은 /api 요청을 막음) · tg.js (텔레그램 미니앱)
 
+import { otpNeed, otpCount, OTP_MSG } from './admin-gate.js';   // v903
 import { PICK, OPEN, EUROPE, TODO, NEED, REP, DONE, LAW, regStatus, needsOf, isDone, allCodes, packHint, authOf, repOf, repList, LIMIT } from './geo-registry.js';   // v840
 import { COMMON, GROUPS, VENDORS, groupOf, LAW_CAL, LAW_CAL_CHECKED } from './geo-config.js';   // v889 🗂️ 나라 설정표
 import { ANNEX, WATCH, ANNEX_SETS, SUMMARY_EN, CHECKED, annexOf } from './geo-annex.js';   // v884 🌏 나라별 부속서 (v889 5묶음 + 아시아·중동)
@@ -267,9 +268,10 @@ async function geoRegistry(request, env) {
   const admins = String((env && env.ADMIN_EMAILS) || '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean);
   const tok = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
   if (!url || !svc || !tok || !admins.length) return J({ ok: false, error: '운영자만 볼 수 있어요' }, 403);
-  let email = '';
-  try { const r = await fetch(url + '/auth/v1/user', { headers: { apikey: svc, Authorization: 'Bearer ' + tok } }); if (r.ok) { const u = await r.json(); email = String((u && u.email) || '').toLowerCase(); } } catch {}
+  let email = '', me = null;
+  try { const r = await fetch(url + '/auth/v1/user', { headers: { apikey: svc, Authorization: 'Bearer ' + tok } }); if (r.ok) { const u = await r.json(); me = u; email = String((u && u.email) || '').toLowerCase(); } } catch {}
   if (!email || !admins.includes(email)) return J({ ok: false, error: '운영자만 볼 수 있어요' }, 403);
+  const need = otpNeed(request, me); if (need) return J({ ok: false, need, error: OTP_MSG[need] }, 403);   /* v903 🔐 6자리 인증번호 */
   let hold = null;   /* v900 🇮🇳 1년 보관 상태 — 숫자만 (표가 없으면 null) */
   try { const r = await fetch(url + '/rest/v1/rpc/cf_in_status', { method: 'POST', headers: { apikey: svc, Authorization: 'Bearer ' + svc, 'Content-Type': 'application/json' }, body: '{}' }); if (r.ok) hold = await r.json(); } catch {}
   const pick = new Set(PICK);   /* v846 설정 '지금 있는 나라' 129개 */
@@ -282,6 +284,6 @@ async function geoRegistry(request, env) {
   });
   const sum = { total: 0, ok: 0, pause: 0, block: 0, sanction: 0, off: 0 };   /* v846 숫자는 설정 목록 나라만 · off 는 목록 밖 */
   rows.forEach((x) => { if (!x.pick) { sum.off++; return; } sum.total++; if (x.sanction) sum.sanction++; else sum[x.status]++; });
-  return J({ ok: true, hold, sum, rows, reps: repList(), need: NEED, vendors: VENDORS, cal: LAW_CAL, calChecked: LAW_CAL_CHECKED,   /* v894 📅 */
+  return J({ ok: true, otp: otpCount(me), hold, sum, rows, reps: repList(), need: NEED, vendors: VENDORS, cal: LAW_CAL, calChecked: LAW_CAL_CHECKED,   /* v894 📅 */
     openSteps: ['할 일을 끝낸다 (대리인 계약·등록·허가 등)', 'geo-registry.js 의 REP 또는 DONE 에 적는다', '처리방침 11항 나라 목록과 13항 변경 이력을 고친다 (10항: 시행 7일 전 알림)', '한 커밋으로 올린다 → 이 표에서 그 나라가 ✅ 열림으로 바뀐 것 확인'] });
 }

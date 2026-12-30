@@ -1,6 +1,8 @@
-// functions/admin.js — coverfo.com/admin : 결제·크레딧 관리자 페이지 (운영자 이메일로 로그인했을 때만)
+// functions/admin.js — (숨긴 주소) : 결제·크레딧 관리자 페이지 (운영자 이메일로 로그인했을 때만)
 // © 2026 coverfo All Rights Reserved
-const HTML = `<!DOCTYPE html>
+/* v903 /admin 은 없는 페이지로. 이 화면은 정한 주소에서만 열림 (functions/admin/[[path]].js) */
+import { gone } from './api/admin-gate.js';
+export const HTML = `<!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
@@ -46,6 +48,7 @@ input:focus{border-color:#5B6CFF}
   </header>
   <div id="deny" class="deny" style="display:none"></div>
   <div id="main" style="display:none">
+    <p style="margin:0 0 12px"><a class="btn" id="toApps" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit">📱 실용앱 · AI 답 신고 ›</a></p>
     <div class="grid">
       <div class="stat"><div class="k">오늘 매출</div><div class="v" id="s-today">-</div><div class="s" id="s-tcount"></div></div>
       <div class="stat"><div class="k">이달 매출</div><div class="v" id="s-month">-</div><div class="s" id="s-mcount"></div></div>
@@ -78,10 +81,12 @@ input:focus{border-color:#5B6CFF}
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha256-hZaWX+kY5lZgChtWjToWj1wNPSKmAIhrtvRKZVXbAec=" crossorigin="anonymous"></script>
+<script src="/cf-otp.js?v=903"></script>
 <script>
 (function(){
   var $ = function(id){ return document.getElementById(id); };
   var token = null;
+  $('toApps').href = location.pathname.replace(/\\/+$/, '') + '/apps';   /* v903 */
   function won(n){ return Number(n||0).toLocaleString('ko-KR') + '원'; }
   function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function dt(s){ if(!s) return '-'; var d=new Date(s); return d.toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}); }
@@ -152,6 +157,7 @@ input:focus{border-color:#5B6CFF}
       if(!s){ $('who').textContent='로그인 필요'; $('deny').style.display='block'; $('deny').innerHTML='홈 화면에서 운영자 이메일로 로그인한 뒤 다시 열어 주세요. <a href="/">홈으로</a>'; return; }
       token = s.access_token; $('who').textContent = s.user && s.user.email || '';
       return api('GET','?summary=1').then(function(j){
+        if(j.need&&window.cfOtp){ window.cfOtp.check(token,$('deny')); return; }   /* v903 🔐 */
         if(j.__status===403){ $('deny').style.display='block'; $('deny').textContent='관리자만 볼 수 있는 페이지입니다.'; return; }
         if(j.__status!==200){ $('deny').style.display='block'; $('deny').textContent=j.error||'불러오기 실패'; return; }
         $('main').style.display='block';
@@ -168,5 +174,5 @@ input:focus{border-color:#5B6CFF}
 </html>`;
 
 export async function onRequestGet() {
-  return new Response(HTML, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+  return gone();
 }

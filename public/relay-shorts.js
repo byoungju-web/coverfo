@@ -5,7 +5,7 @@
    · '실용앱' 탭 = 앱 아이콘 목록 → 🎬 를 누르면 실행기
    · [이 프롬프트로 숏츠 생성기 만들기] = 홈의 '앱 생성하기'와 같은 길 (/engine?mode=app&prompt=…&auto=1)
    v540: '실용앱' 탭 = 완성 앱 판매대 — coverfo 가 만든 앱을 n크레딧 1번 내고 받기 → ▶ 바로 쓰기(/apps/<앱>) · ⬇ 다운로드(구매자 정보 줄)
-         서버 /api/apps · 관리자 등록 /apps-admin · 위 실행기는 '✏️ 내 맞춤으로 새로 만들기'(채팅, 쓴 만큼 크레딧)로 남김 */
+         서버 /api/apps · 위 실행기는 '✏️ 내 맞춤으로 새로 만들기'(채팅, 쓴 만큼 크레딧)로 남김 */
 (function () {
   if (typeof S === 'undefined') return;
   var LICENSE_ID = 'COVERFO-SHORTS-BJLEE-2026-0912';
@@ -163,7 +163,7 @@
   }
   function viewApps() {
     if (!T.loaded) loadStore();
-    var h = '<div class="pro-sec" style="display:flex;align-items:center">실용앱' + (T.admin ? '<a class="sx-admin" href="/apps-admin" target="_top">⚙ 앱 등록 · 관리</a>' : '') + '</div>';
+    var h = '<div class="pro-sec" style="display:flex;align-items:center">실용앱' + '</div>'   /* v903 관리 화면으로 가는 단추는 두지 않음 */;
     if (!T.loaded) h += '<div class="pro-empty">불러오는 중…</div>';
     else if (T.err) h += '<div class="sx-msg err">' + esc(T.err) + '</div>';
     else if (!T.apps.length) h += '<div class="pro-empty">첫 앱을 준비하고 있어요 🎬</div>';

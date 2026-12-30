@@ -1,9 +1,11 @@
-// functions/apps-admin.js — coverfo.com/apps-admin : 📱 실용앱 등록 · 관리 (v540, 운영자만)
+// functions/apps-admin.js — (숨긴 주소) : 📱 실용앱 등록 · 관리 (v540, 운영자만)
 // 앱 정보(이름 · 아이콘 · 설명 · 가격 · AI 1번 가격) 저장 → HTML 파일 올리기(올릴 때마다 버전 +1) → 미리보기 그림 → 공개
 // 결제 관리자 화면(/admin)과 따로 둠 (결제·충전 코드는 건드리지 않음). 서버: /api/apps (admin_*)
 // v543 맨 아래 '🚩 AI 답 신고' — 소리 대화 등에서 이용자가 신고한 AI 답 (서버: /api/ai-report admin_list · admin_seen)
 // © 2026 coverfo All Rights Reserved
-const HTML = `<!DOCTYPE html>
+/* v903 /apps-admin 은 없는 페이지로. 이 화면은 정한 주소에서만 열림 (functions/admin/[[path]].js) */
+import { gone } from './api/admin-gate.js';
+export const HTML = `<!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
@@ -56,6 +58,7 @@ input:focus,textarea:focus{border-color:#7c3aed}
   </header>
   <div id="deny" class="deny" style="display:none"></div>
   <div id="main" style="display:none">
+    <p style="margin:0 0 12px"><a class="btn" id="toPay" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit">‹ 결제 · 회원</a></p>
     <div class="card">
       <h2>앱 목록 <span class="r">누르면 아래에서 고쳐요</span> <button class="btn" id="new" style="height:30px;font-size:12px">+ 새 앱</button></h2>
       <div id="list"></div>
@@ -103,10 +106,12 @@ input:focus,textarea:focus{border-color:#7c3aed}
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha256-hZaWX+kY5lZgChtWjToWj1wNPSKmAIhrtvRKZVXbAec=" crossorigin="anonymous"></script>
+<script src="/cf-otp.js?v=903"></script>
 <script>
 (function(){
   var $ = function(id){ return document.getElementById(id); };
   var token = null, apps = [], cur = null;
+  document.getElementById('toPay').href = location.pathname.replace(/\\/apps\\/*$/, '');   /* v903 */
   function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function msg(id, t, h){ var m=$(id); m.className='msg on '+t; m.textContent=h; }
   function api(body){
@@ -237,7 +242,7 @@ input:focus,textarea:focus{border-color:#7c3aed}
       if(!s){ $('who').textContent='로그인 필요'; $('deny').style.display='block'; $('deny').innerHTML='홈 화면에서 운영자 이메일로 로그인한 뒤 다시 열어 주세요. <a href="/">홈으로</a>'; return; }
       token = s.access_token; $('who').textContent = s.user && s.user.email || '';
       return load().then(function(j){
-        if (j.__s===403){ $('deny').style.display='block'; $('deny').textContent='관리자만 볼 수 있는 페이지입니다.'; return; }
+        if (j.__s===403){ (window.cfOtp?window.cfOtp.check(token,$('deny')):Promise.resolve(false)).then(function(y){ if(!y){ $('deny').style.display='block'; $('deny').textContent='관리자만 볼 수 있는 페이지입니다.'; } }); return; }   /* v903 🔐 */
         $('main').style.display='block';
         if (!apps.length) fill(null);
         loadReports();
@@ -250,5 +255,5 @@ input:focus,textarea:focus{border-color:#7c3aed}
 </html>`;
 
 export async function onRequestGet() {
-  return new Response(HTML, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });
+  return gone();
 }

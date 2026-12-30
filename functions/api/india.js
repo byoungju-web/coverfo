@@ -16,6 +16,7 @@
 // 표: sql/v901_india_more.sql
 
 import { TABLES, PER, clean } from './my-data.js';
+import { otpNeed } from './admin-gate.js';   // v903 🔐
 const WAIT = 30 * 864e5, MAX = 3, NOTES = 40;
 const J = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 const E = (code, st) => J({ ok: false, error: code }, st);
@@ -37,7 +38,7 @@ export async function onRequestPost({ request, env }) {
     const tok = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
     let u = null; if (tok) { const r = await fetch(url + '/auth/v1/user', { headers: { apikey: svc, Authorization: 'Bearer ' + tok } }); if (r.ok) u = await r.json(); }
     const uid = u && /^[0-9a-f-]{36}$/i.test(u.id || '') ? u.id : ''; if (!uid) return E('login', 401);
-    const admins = String((env && env.ADMIN_EMAILS) || '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean), admin = !!u.email && admins.includes(String(u.email).toLowerCase());
+    const admins = String((env && env.ADMIN_EMAILS) || '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean), admin = !!u.email && admins.includes(String(u.email).toLowerCase()) && !otpNeed(request, u);   /* v903 6자리 인증번호까지 */
     const me = 'user_id=eq.' + uid, inIndia = String((request.cf && request.cf.country) || '') === 'IN';
 
     if (op === 'breach_on' || op === 'breach_off' || op === 'vnote_left') {
