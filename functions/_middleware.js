@@ -15,6 +15,7 @@
 import { geoStatus, countryOf, GEO_MSG, COMM_MSG, BOARD_MSG } from './api/geo-policy.js';
 import { isOff } from './api/geo-registry.js';
 import { HUB_CONNECT, HUB_MSG } from './api/geo-config.js';   // v890
+import { aiStopped, STOP_MSG } from './api/guard.js';   // v906 🛑 긴급 멈춤
 
 const OPEN = new Set(['/api/geo-policy', '/api/where', '/api/my-data', '/api/account-delete', '/api/india']);   /* v901 🇮🇳 대신할 사람의 권리 요청은 어느 나라에서나 */   // v821 나라 코드만 돌려주는 주소 · v822 📥 내 데이터 다운로드·🚪 계정 탈퇴(이용자 권리)는 어디서나
 function fromOurPage(req) {   // v821 브라우저에서 coverfo 화면이 보낸 요청인가
@@ -50,6 +51,16 @@ async function hubOp(req) {
 const COMM_HTML = '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>이 지역에서 쓸 수 없는 기능 — coverfo</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f6f3ff;font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif;color:#1c1440}main{max-width:420px;margin:20px;padding:28px 24px;background:#fff;border-radius:24px;box-shadow:0 8px 30px rgba(91,61,245,.12);text-align:center;line-height:1.65}h1{font-size:20px;margin:10px 0}p{margin:8px 0;color:#5b5478}a{display:block;margin-top:12px;padding:14px;border-radius:16px;font-weight:700;text-decoration:none;background:#5b3df5;color:#fff}a.s{background:#f1edff;color:#4a2fd0}</style></head><body><main><div style="font-size:42px">🌏</div><h1>이 지역에서는 쓸 수 없는 기능이에요</h1><p>' + COMM_MSG + '</p><p>예전에 쓴 글은 개인정보 보호 센터에서 내려받거나 계정과 함께 지울 수 있어요.</p><p lang="en">Community features (boards, live, friend rooms and chat) are not available in your current region. Other features work as usual.</p><a href="/">홈으로 · Home</a><a class="s" href="/privacy-center/">🛡️ 개인정보 보호 센터 · Privacy Center</a></main></body></html>';
 const COMM_BAR = '<div id="cf-nocomm" role="status" style="position:fixed;left:12px;right:12px;bottom:12px;z-index:2147482000;background:#1c1440;color:#fff;border-radius:16px;padding:12px 14px;font:600 14px/1.5 system-ui,sans-serif;display:flex;gap:10px;align-items:center"><span style="flex:1">🌏 지금 계신 지역에서는 이 화면의 게시판을 쓸 수 없어요. 다른 기능은 그대로 쓸 수 있어요.</span><button type="button" aria-label="닫기" onclick="this.parentNode.remove()" style="border:0;background:rgba(255,255,255,.16);color:#fff;border-radius:12px;min-width:40px;height:40px;font-size:16px">✕</button></div>';
 
+/* v906 🛑 긴급 멈춤 — 운영자가 켰을 때만 화면에서 온 AI 요청을 막음. 결제·로그인·내 데이터·탈퇴, 지우기·불러오기·신고·끝내기는 그대로 */
+const AI_API = new Set(['abroad', 'apps', 'claim', 'day', 'doc', 'gen', 'haggle', 'kortrip', 'lens-ask', 'listen', 'music', 'news', 'pa-route', 'pal', 'plan', 'podcast', 'podoya', 'relay-ai', 'research', 'step', 'stt', 'talk-live', 'trans', 'tts', 'vnote', 'voice', 'world',
+  'chat', 'lens', 'lens-snap', 'llmcall', 'enhancer', 'quick-intent', 'stage1-fable', 'stage2-astra', 'stage3-gemini', 'stage4-gptimage', 'stage5-veo', 'stage5-veo-extend', 'stage6-meshy', 'stage6-tripo', 'stage6-veo3d', 'stage7-opus'].map((x) => '/api/' + x));
+const AI_KEEP = /^(admin_.*|.*(get|list|save|set|balance)|me|del|delete|leave|unfriend|block|unblock_all|report|end|tick|seen|rooms|msgs|join|open|download|home_devices)$/;
+async function aiBlocked(req, p, env) {
+  if (req.method !== 'POST' || !AI_API.has(p) || !(await aiStopped(env))) return false;
+  let op = ''; try { op = String((await req.clone().json()).op || ''); } catch {}
+  return !(op && AI_KEEP.test(op));
+}
+
 export async function onRequest(context) {
   try {
     const req = context.request;
@@ -76,6 +87,7 @@ export async function onRequest(context) {
         });
       }
     }
+    if (await aiBlocked(req, p.replace(/\/+$/, ''), context.env || {})) return new Response(JSON.stringify({ ok: false, stopped: true, error: STOP_MSG }), { status: 503, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });   // v906
     if (!HUB_CONNECT && req.method === 'POST' && p.replace(/\/+$/, '') === '/api/hub') {   // v890
       const op = await hubOp(req);
       if (op === 'connect') return new Response(JSON.stringify({ ok: false, new_off: true, error: HUB_MSG }), { status: 403, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });

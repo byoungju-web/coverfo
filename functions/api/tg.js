@@ -46,6 +46,7 @@
 // GET  /api/tg?op=setup&key=TG_SECRET                → 웹훅 등록 (배포 후 1번)
 // GET  /api/tg                                       → { ok, ready }
 
+import { watch, aiStopped } from './guard.js';   // v906 🚨 데이터베이스가 멈추면 운영자에게 알림 · 🛑 긴급 멈춤
 import { aiText } from './ai-router.js';   // v804 💬 봇 대화 (AI 라우터 · 한 AI 가 실패하면 다음 AI)
 import { tourWhere, tourCenter, tourWeather } from './tour.js';   // v806 🌤 기상청 단기예보
 import { geoStatus, countryOf, GEO_MSG } from './geo-policy.js';   // v807 🌍 지역 제한 (미니앱은 로그인키 없이 와서 여기서 따로 확인)
@@ -59,7 +60,8 @@ export async function onRequestGet(context) {
   const op = u.searchParams.get('op') || '';
   if (op === 'due') {
     if (!keyOk(env, context.request.headers.get('x-tg-key'))) return json({ error: '열쇠가 맞지 않아요' }, 403);
-    return json(await due(env));
+    try { context.waitUntil(watch(env).catch(() => {})); } catch { }   // v906 이중 감시 (5분마다)
+    try { return json(await due(env)); } catch { return json({ ok: false, sent: 0 }); }   // v906 데이터베이스가 멈춰도 위의 이중 감시는 끝까지
   }
   if (op === 'setup') {
     if (!keyOk(env, u.searchParams.get('key'))) return json({ error: '열쇠가 맞지 않아요' }, 403);
@@ -218,6 +220,7 @@ async function chatReply(env, c, m, chat, text) {
   if (text.startsWith('/')) return say(env, chat, '모르는 명령이에요. 도움말은 /help 예요.');
   if (text.length > 1500) return say(env, chat, '글이 너무 길어요. 1,500자 안으로 줄여서 보내 주세요.');
   if (/(?:\d[ -]?){13,19}/.test(text)) return say(env, chat, '카드·계좌 번호 같은 긴 숫자는 보내지 마세요. 그 부분을 빼고 다시 보내 주세요.');
+  if (await aiStopped(env)) return say(env, chat, '지금은 AI 답을 잠시 멈췄어요. 조금 뒤 다시 보내 주세요. (크레딧은 쓰지 않았어요)');   // v906
   const rp = m.reply_to_message;
   const history = rp && rp.from && rp.from.is_bot && rp.text ? [{ role: 'assistant', content: String(rp.text).slice(0, 1500) }] : [];
   await tg(env, 'sendChatAction', { chat_id: chat, action: 'typing' });

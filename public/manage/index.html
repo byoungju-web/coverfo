@@ -10,7 +10,7 @@
      © 2026 coverfo All Rights Reserved
      설정 → 📍 위치기반서비스 이용약관 바로 아래 줄 (cf-ui-lang.js · 운영자로 로그인했을 때만 보임)
      내용은 서버가 운영자로 확인했을 때만 받아짐 (/api/geo-policy?registry=1 · Secret ADMIN_EMAILS). 다른 분이 주소로 열면 안내만 보임
-     · ✅ 할 일 / 🌍 나라 / 📅 법 날짜 / 🇮🇳 인도 / 🤝 계약 / 🛠 다른 화면
+     · ✅ 할 일 / 🌍 나라 / 📅 법 날짜 / 🇮🇳 인도 / 🤝 계약 / 🚨 보안(v906 · cf-guard.js) / 🛠 다른 화면
      · v903 🔐 인증 앱의 6자리 번호를 넣어야 열림 (cf-otp.js · 서버 functions/api/admin-gate.js) · 관리자 화면 주소는 적지도 잇지도 않음
      · v840~v901 에 개인정보 보호 센터 안에 있던 운영자 칸을 옮겨 옴 · 결제·충전 코드는 건드리지 않음(/admin 으로 가는 줄만 있음) -->
 <style>
@@ -34,10 +34,10 @@ button,input{font:inherit;color:inherit}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(16px);opacity:0;z-index:50;max-width:calc(100% - 28px);width:max-content;background:#1b1631;color:#fff;border-radius:14px;padding:11px 14px;font-size:13.5px;line-height:1.45;transition:.2s;pointer-events:none}
 .toast.on{opacity:1;transform:translateX(-50%)}
 .app{max-width:640px}
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0 8px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;padding:6px 0 8px}
 .tabs button{min-height:46px;border:0;border-radius:14px;background:#fff;font-weight:800;font-size:14.5px;cursor:pointer;box-shadow:0 2px 8px rgba(36,26,69,.06)}
 .tabs button[aria-selected=true]{background:#5b3df5;color:#fff}
-.tabs i{font-style:normal;display:inline-block;min-width:20px;margin-left:5px;padding:1px 6px;border-radius:999px;background:var(--warn);color:#fff;font-size:12px}
+.tabs i{font-style:normal;display:inline-block;min-width:20px;margin-left:5px;padding:1px 6px;border-radius:999px;background:var(--warn);color:#fff;font-size:12px}.tabs i[hidden]{display:none}
 .card h2{font-size:18px}.card .sub{font-size:13.5px;color:var(--mu)}.note{font-size:13.5px}
 .do{display:flex;gap:12px;align-items:center;width:100%;min-height:60px;padding:12px 0;border:0;border-top:1px solid var(--ln);background:none;text-align:left;color:var(--ink);text-decoration:none;cursor:pointer;font:inherit}
 .do:first-child{border-top:0}.do .i{flex:none;width:30px;text-align:center;font-size:20px}.do .t{flex:1;min-width:0}.do b{display:block;font-size:15px}.do small{display:block;margin-top:2px;font-size:13px;line-height:1.5;color:var(--mu)}.do .g{flex:none;font-weight:800;color:var(--pu);white-space:nowrap}
@@ -52,7 +52,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #b9a9ff;outline-offset:2p
   <div id="all" hidden>
   <div class="tabs" role="tablist" aria-label="운영자 메뉴">
    <button type="button" role="tab" data-tab="todo">✅ 할 일<i id="n" hidden></i></button><button type="button" role="tab" data-tab="geo">🌍 나라</button><button type="button" role="tab" data-tab="cal">📅 법 날짜</button>
-   <button type="button" role="tab" data-tab="in">🇮🇳 인도</button><button type="button" role="tab" data-tab="dpa">🤝 계약</button><button type="button" role="tab" data-tab="etc">🛠 다른 화면</button>
+   <button type="button" role="tab" data-tab="in">🇮🇳 인도</button><button type="button" role="tab" data-tab="dpa">🤝 계약</button><button type="button" role="tab" data-tab="sec">🚨 보안</button><button type="button" role="tab" data-tab="etc" style="grid-column:1/-1">🛠 다른 화면</button>
   </div>
   <section class="card" data-p="todo" role="tabpanel"><h2>✅ 지금 할 일</h2><div id="todo"><div class="note">불러오는 중…</div></div></section>
   <section class="card" data-p="geo" role="tabpanel" hidden><h2>🌍 나라 열기</h2>
@@ -74,6 +74,10 @@ button:focus-visible,a:focus-visible{outline:3px solid #b9a9ff;outline-offset:2p
  <p class="sub">학습 금지·보관·삭제·하위 업체 조항이 있는 계약(DPA)이에요. ☐ 는 대표님이 직접 확인할 것, ⏸ 는 계약 전이라 새로 맡기지 않는 곳이에요.</p>
  <div id="agV"></div>
    </section>
+  <section class="card" data-p="sec" role="tabpanel" hidden><h2>🚨 보안</h2>
+ <p class="sub">위험한 일이 생기면 폰으로 알려 줘요. 컴퓨터를 꺼 둬도 돌아가요.</p>
+ <div id="secB"></div>
+  </section>
   <section class="card" data-p="etc" role="tabpanel" hidden><h2>🛠 다른 운영자 화면</h2>
    <p class="note">💳 결제 · 회원과 📱 실용앱 · AI 답 신고는 <b>관리자 주소</b>를 인터넷 주소창에 직접 넣어야 열려요. 그 주소는 안전을 위해 여기에 적지 않아요.</p>
    <a class="do" href="/partner/" target="_top"><span class="i">🤝</span><span class="t"><b>파트너 신청</b><small>신청 허가·거절, 제휴 열기와 닫기 (화면 아래쪽)</small></span><span class="g">열기 ›</span></a>
@@ -88,6 +92,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #b9a9ff;outline-offset:2p
 </main>
 <div class="toast" id="toast" role="status"></div>
 <script src="/cf-otp.js?v=903"></script>
+<script src="/cf-guard.js?v=906"></script>
 <script>
 (function(){
 "use strict";
@@ -185,6 +190,7 @@ function todo(){
  if(!h) add("🗄️","Supabase에서 SQL 실행","sql/v900_india_hold.sql 을 아직 실행하지 않았어요","in");
  else if(!(+h.v>=901)) add("🗄️","Supabase에서 SQL 실행","sql/v901_india_more.sql 을 아직 실행하지 않았어요","in");
  if(AG.otp<2) add("🔐","인증 기기를 하나 더 등록하세요","폰을 잃어버려도 들어올 수 있게 2대를 등록해 두세요","etc");
+ var g=X.guard; if(g){ if(!g.ready) add("🗄️","Supabase에서 SQL 실행","sql/v906_guard.sql 을 아직 실행하지 않았어요","sec"); else if(!(g.bot&&g.linked&&g.conf.tg_on)&&!(g.key&&g.conf.mail_on)) add("🚨","보안 알림을 받을 곳이 없어요","텔레그램이나 이메일을 준비해 주세요","sec"); if(g.stop&&(g.stop.ai||g.stop.signup)) add("🛑","긴급 멈춤이 켜져 있어요","다 해결됐으면 꺼 주세요","sec"); }
  if(h&&h.breach) add("🚨","유출 안내문을 띄우고 있어요","인도 이용자 화면에 나오는 중이에요. 끝났으면 꺼 주세요","in");
  if(X.partner) add("🤝","파트너 신청 "+X.partner+"건","허가하거나 거절해 주세요","","/partner/");
  if(X.ai) add("🚩","AI 답 신고 "+X.ai+"건","관리자 주소의 실용앱 화면 맨 아래에서 확인해 주세요","etc");
@@ -195,6 +201,8 @@ function todo(){
  $("todo").innerHTML=(L.length?L.map(function(x){ var c='<span class="i">'+x.i+'</span><span class="t"><b>'+esc(x.b)+'</b><small>'+esc(x.s)+'</small></span><span class="g">보기 ›</span>'; return x.url?'<a class="do" href="'+x.url+'" target="_top">'+c+'</a>':'<button type="button" class="do" data-to="'+x.to+'">'+c+'</button>'; }).join(""):'<p class="note">👍 지금 할 일이 없어요.</p>')+bad;
  $("n").hidden=!L.length; $("n").textContent=L.length;
 }
+/* v906 🚨 보안 */
+function sec(){ if(!window.cfGuard) return; window.cfGuard.mount($("secB"),{token:function(){ return session().then(function(s){ if(s) SES=s; return SES.access_token; }); },changed:function(g){ X.guard=g; todo(); }}).then(function(g){ X.guard=g; todo(); }); }
 /* v903 인증 기기 */
 function links(){
  if(window.cfOtp) window.cfOtp.devices($("otpD"),function(){ start0(); });
@@ -220,7 +228,7 @@ function start(){ return session().then(function(s){
   if(r.status===403||r.status===401) return r.json().catch(function(){ return {}; }).then(function(j){
    if(j&&j.need&&window.cfOtp){ window.cfOtp.gate($("gate"),start); return; }   /* v903 🔐 등록하거나 번호를 넣으면 다시 확인 */
    $("gate").innerHTML="운영자만 볼 수 있는 화면이에요. 운영자 계정이라면 로그아웃했다가 다시 로그인해 주세요."; });
-  return r.json().then(function(j){ if(!j||!j.ok) throw 0; AG=j; $("gate").innerHTML=""; $("gate").hidden=true; $("all").hidden=false; tab("todo"); links(); drawAdminGeo(); drawCal(j); drawHold(j.hold); todo(); return counts(); });
+  return r.json().then(function(j){ if(!j||!j.ok) throw 0; AG=j; $("gate").innerHTML=""; $("gate").hidden=true; $("all").hidden=false; tab("todo"); links(); sec(); drawAdminGeo(); drawCal(j); drawHold(j.hold); todo(); return counts(); });
  });
 }).catch(function(){ if(!AG) $("gate").innerHTML="불러오지 못했어요. 닫았다가 다시 열어 주세요."; }); }
 start();
