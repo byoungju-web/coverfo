@@ -119,10 +119,10 @@
     /* v841: Uber 공식 도시 목록(uber.com/…/r/cities)에 있는 나라 17곳 추가 — 나라 안에서도 일부 도시만 될 수 있음 */
     GT:1, SV:1, HN:1, CR:1, PA:1, DO:1, CO:1, EC:1, PE:1, BO:1, CL:1, UY:1, PY:1, NP:1, QA:1, KW:1, UA:1, PR:1 /* v844 푸에르토리코: uber.com 산후안 도시·공항 페이지 */ };
   /* v908 Uber Eats 음식 배달이 끝난 홍콩(2021-12-31) · 브라질(2022-03-07) · 사우디 · 아랍에미리트(2020)를 뺌 → 지도로 */
-  var UBEREATS = { US:1, CA:1, GB:1, IE:1, FR:1, DE:1, ES:1, IT:1, NL:1, BE:1, CH:1, SE:1, PL:1, AU:1, NZ:1, JP:1, TW:1, MX:1, ZA:1 };
+  var UBEREATS = { US:1, CA:1, GB:1, IE:1, FR:1, DE:1, ES:1, IT:1, NL:1, BE:1, CH:1, SE:1, PL:1, AU:1, NZ:1, JP:1, TW:1, MX:1, ZA:1, /* v909 */ CL:1, CR:1, DO:1, SV:1, GT:1, PA:1, PR:1, AR:1 };
   var DOORDASH = { US:1, CA:1, AU:1 };
   var FOOD_SITE = { IN:["https://www.zomato.com/","Zomato"], TR:["https://www.yemeksepeti.com/","Yemeksepeti"], AR:["https://www.pedidosya.com.ar/","PedidosYa"] };
-  var STAY_OFF = {};
+  var STAY_OFF = {}, SHOP_OFF = {};
   var GRABFOOD = { SG:"sg", TH:"th", VN:"vn", ID:"id", MY:"my", PH:"ph" };
   var WOLT = { GR:"grc", HU:"hun", SK:"svk", HR:"hrv", RS:"srb", SI:"svn" };   /* wolt.com/en/<ISO3> 나라 페이지(확인됨) */
   var GLOVO = { BG:"bg", MD:"md" };                                            /* glovoapp.com/<cc>/ (확인됨) */
@@ -172,6 +172,7 @@
   }
   function shop(q, c, raw) {
     if (SANCTIONED[c]) return { u: "", w: "쇼핑", none: "이 지역에서는 쇼핑 연결을 제공하지 않습니다 (국제 제재 대상 지역)." };
+    if (SHOP_OFF[c]) return { u: "", w: "쇼핑", none: "이 나라에서는 쇼핑 연결을 제공하지 않아요." };   /* v909 */
     var pk = piiKind(raw || q) || piiKind(q);
     if (pk) return { u: "", w: "쇼핑", none: pk + " 같은 개인정보가 들어 있어 검색하지 않았어요. 상품 이름만 적어 주세요. (coverfo는 개인정보를 저장하지 않습니다)" };
     /* 네이버쇼핑(search.shopping.naver.com)은 로그인하지 않으면 로그인·보안확인 화면으로 돌려보냄이 실측으로 확인돼(2026-10-05) 쓰지 않는다. 막힌 곳을 우회하지 않는다. v855: 한국은 쿠팡 검색(판매량순 — 홈 쇼핑 화면이 이미 쓰는 주소) */
@@ -210,9 +211,9 @@
     SR: { n: "Ulstrel Taxi", ios: AS + "6449247967", and: GS("Ulstrel Taxi"), web: GS("Ulstrel Taxi") },
     SC: { n: "KOEK", ios: "https://koek.sc/seychelles-taxi-app", and: "https://koek.sc/seychelles-taxi-app", web: "https://koek.sc/seychelles-taxi-app" }
   };
-  /* ── v908 🌐 나라별 택시·배달·숙소 표는 국가 설정 엔진이 원본 (functions/api/geo-config.js 11) LINK) ──
+  /* ── v908 🌐 나라별 택시·배달·숙소·쇼핑·기차·버스 표는 국가 설정 엔진이 원본 (functions/api/geo-config.js 11) LINK · 12) RIDE — v909) ──
      · 화면이 열릴 때 /api/country?go=1 을 한 번 읽어 위 표들을 통째로 바꾼다. 나라·회사를 더하거나 뺄 때는 geo-config.js 만 고친다.
-     · 위에 적힌 표(UBER · UBEREATS · LOCAL_TAXI …)는 읽지 못했을 때만 쓰는 비상용이라 고쳐도 평소에는 반영되지 않는다.
+     · 위에 적힌 표(UBER · UBEREATS · LOCAL_TAXI · TRAIN · BUS_AB …)는 읽지 못했을 때만 쓰는 비상용이라 고쳐도 평소에는 반영되지 않는다.
      · 제재 대상 나라는 더해지기만 한다 — 엔진에서 빠져도 이 파일의 목록은 그대로 막는다. 한국·중국은 이 파일의 규칙 그대로. */
   function applyEngine(d) {
     var own = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); }, ok = function (u) { return /^https:\/\/[a-z0-9.-]+\//i.test(String(u || "")); };
@@ -232,7 +233,25 @@
     (d.stayOff || []).forEach(function (k) { so[k] = 1; });
     UBER = ub; GRAB_RIDE = gr; LOCAL_TAXI = lo; UBEREATS = ue; DOORDASH = dd; GRABFOOD = gf; WOLT = wo; GLOVO = gl; FOOD_SITE = fs; STAY_OFF = so;
     (d.sanction || []).forEach(function (k) { SANCTIONED[k] = 1; });
+    so = {}; (d.shopOff || []).forEach(function (k) { so[k] = 1; }); SHOP_OFF = so;
+    applyRide(d, own);
+    try { if (d.names && window.cfUiLang && window.cfUiLang.setNames) window.cfUiLang.setNames(d.names); } catch (e) {}
     return true;
+  }
+  /* v909 🚄🚌 기차·버스 — 기기에 맞는 주소만 고른다. 줄이 너무 적거나 없으면 아래 비상용 표를 그대로 쓴다 */
+  function applyRide(d, own) {
+    if (!d.ride || Object.keys(d.ride).length < 20) return;
+    var app = isIOS() || isAndroid(), web = function (u) { return /^https?:\/\/[a-z0-9.-]+\//i.test(String(u || "")); };
+    var url = function (u) { if (u && typeof u === "object") u = isIOS() ? u.ios : isAndroid() ? u.and : u.web; return web(u) ? String(u) : ""; }, name = function (n) { return String(n && typeof n === "object" ? (app ? n.app : n.web) : n || ""); };
+    var t = {}, nt = {}, inf = {}, no = {}, eu = {}, sea = {}, b = {}, c, v, u;
+    for (c in d.ride) if (own(d.ride, c) && c !== "KR" && (v = d.ride[c])) {
+      if (v.train && (u = url(v.train[0]))) { t[c] = [u, name(v.train[1])]; if (v.train[2] != null) nt[c] = String(v.train[2]); }
+      if (v.trainMore === "eu") eu[c] = 1; else if (v.trainMore === "sea") sea[c] = 1;
+      if (v.trainInfo && (u = url(v.trainInfo[0]))) inf[c] = [u, name(v.trainInfo[1]), String(v.trainInfo[2] || "")];
+      if (v.trainNone) no[c] = v.trainNone === true ? String(d.noTrain || NO_TRAIN) : String(v.trainNone);
+      if (v.bus && ((u = url(v.bus[0])) || (!v.bus[0] && v.bus[2]))) b[c] = [u, name(v.bus[1]), String(v.bus[2] || "")];
+    }
+    TRAIN = t; TRAIN_NOTE = nt; TRAIN_INFO = inf; TRAIN_NONE = no; TRAIN_EU = eu; TRAIN_SEA = sea; BUS_AB = b;
   }
   var ENGINE = false;
   try { fetch("/api/country?go=1").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { ENGINE = applyEngine(d); })["catch"](function () {}); } catch (e) {}
@@ -685,7 +704,7 @@
     if (GRABFOOD[c]) return { u: affWrap("grab", "https://food.grab.com/" + GRABFOOD[c] + "/en/"), w: "🛵 GrabFood", note: "GrabFood 는 검색어를 받는 공개 주소가 없어 나라 첫 화면으로 엽니다." };
     if (WOLT[c]) return { u: "https://wolt.com/en/" + WOLT[c], w: "🛵 Wolt", note: "Wolt 는 나라 첫 화면으로 엽니다. 도시를 고르면 가게가 나와요." };
     if (GLOVO[c]) return { u: "https://glovoapp.com/" + GLOVO[c] + "/", w: "🛵 Glovo", note: "Glovo 나라 첫 화면으로 엽니다." };
-    if (UBEREATS[c]) return { u: affWrap("ubereats", "https://www.ubereats.com/search?q=" + E(food)), w: "🛵 Uber Eats" };
+    if (UBEREATS[c] && !Object.prototype.hasOwnProperty.call(FOOD_SITE, c)) return { u: affWrap("ubereats", "https://www.ubereats.com/search?q=" + E(food)), w: "🛵 Uber Eats" };
     if (Object.prototype.hasOwnProperty.call(FOOD_SITE, c)) return { u: FOOD_SITE[c][0], w: "🛵 " + FOOD_SITE[c][1] };
     if (c === "CN") return { u: "", w: "배달", none: "중국은 메이퇀(美团) 공개 링크가 없어 앱에서 직접 주문해 주세요." };
     return { u: "https://www.google.com/maps/search/?api=1&query=" + E(food + " delivery"), w: "📍 Google Maps (배달 가능한 곳)" };

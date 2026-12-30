@@ -7,7 +7,9 @@
 //     나이 · 동의 · 기억 처음 상태 → 5) GROUPS
 //     나라별로 알릴 글(부속서) → geo-annex.js
 //     긴급번호 · 통화 · 지도 · 말   → 10) LIFE (v907)
-//     택시 · 배달 · 숙소 여는 곳     → 11) LINK (v908)
+//     택시 · 배달 · 숙소 · 쇼핑 여는 곳 → 11) LINK (v908 · v909)
+//     기차 · 버스 예매              → 12) RIDE (v909)
+//     나라 이름                     → 10) LIFE 의 n (앱 안에서 다르게 부르면 name)
 // ▶ 바꾸면 처리방침 11항 나라 목록과 13항 변경 이력(public/cf-doc-fix.js)도 같은 커밋으로 고친다.
 
 /* 1) 모든 나라 공통 — 여기 적은 것은 실제 동작과 같아야 한다 (기능을 만들지 않은 것을 켜 두지 않기) */
@@ -172,7 +174,7 @@ export const LAW_CAL = [
 ];
 
 /* 10) v907 🌐 나라별 생활 정보 — 화면은 이 표를 GET /api/country 로 읽는다 (functions/api/country.js). 새 나라는 한 줄만 더하면 됨
-   n 이름 · lang 주로 쓰는 말 · money 통화 · map 지도(없으면 LIFE_BASE) ·
+   n 이름(국기 + 이름) · name 앱에서 다르게 부를 때만 · lang 주로 쓰는 말 · money 통화 · map 지도(없으면 LIFE_BASE) ·
    sos 긴급번호: m 구급 · p 경찰 · f 소방 (단추에 쓰는 번호) · list 화면에 모두 보이는 번호 [번호, 이름, a구급 p경찰 f소방 t관광] · memo 주의할 점 · say 문장 카드의 말
        src 확인한 곳: K 각국 정부·외교부 안내 · G 영국 정부 여행안내 · T 공개된 목록 2곳(정부 안내로는 확인 전) · H 예전 건강 화면에 있던 번호(다시 확인 전) · at 따로 확인한 날
    ▶ 사실만 적는다. 확인하지 못한 것은 넣지 않는다. 고치면 LIFE_CHECKED 날짜도 고친다 (180일이 지나면 운영자 할 일에 뜸)
@@ -180,7 +182,7 @@ export const LAW_CAL = [
 export const LIFE_CHECKED = '2026-12-26';
 export const LIFE_BASE = { map: 'google' };
 export const LIFE = {
-  KR: { n: "🇰🇷 한국", lang: 'ko', money: 'KRW', map: 'kakao', sos: { m: '119', p: '112', f: '119', say: 'EN', src: 'K', list: [["112", "경찰", "p"], ["119", "구급 · 소방", "a"], ["1330", "관광 통역 안내", "t"]], memo: "1330 은 외국인용 관광 안내 · 통역이에요" } },
+  KR: { n: "🇰🇷 한국", name: "대한민국", lang: 'ko', money: 'KRW', map: 'kakao', sos: { m: '119', p: '112', f: '119', say: 'EN', src: 'K', list: [["112", "경찰", "p"], ["119", "구급 · 소방", "a"], ["1330", "관광 통역 안내", "t"]], memo: "1330 은 외국인용 관광 안내 · 통역이에요" } },
   JP: { n: "🇯🇵 일본", lang: 'ja', money: 'JPY', sos: { m: '119', p: '110', f: '119', say: 'JA', src: 'K', list: [["110", "경찰", "p"], ["119", "구급 · 소방", "a"]] } },
   CN: { n: "🇨🇳 중국", lang: 'zh', money: 'CNY', sos: { m: '120', p: '110', f: '119', say: 'ZH', src: 'K', list: [["110", "경찰", "p"], ["120", "구급", "a"], ["119", "소방", "f"]] } },
   TW: { n: "🇹🇼 대만", lang: 'zh', money: 'TWD', sos: { m: '119', p: '110', f: '119', say: 'ZH', src: 'K', list: [["110", "경찰", "p"], ["119", "구급 · 소방", "a"]] } },
@@ -204,7 +206,7 @@ export const LIFE = {
   GU: { n: "🇬🇺 괌", lang: 'en', money: 'USD', sos: { m: '911', p: '911', f: '911', say: 'EN', src: 'T', list: [["911", "경찰 · 구급 · 소방", "p"]] } },
   VI: { n: "🇻🇮 미국령 버진아일랜드", lang: 'en', money: 'USD', sos: { m: '911', p: '911', f: '911', say: 'EN', src: 'T', list: [["911", "경찰 · 구급 · 소방", "p"]] } },
   AS: { n: "🇦🇸 아메리칸사모아", lang: 'en', money: 'USD', sos: { m: '911', p: '911', f: '911', say: 'EN', src: 'T', list: [["911", "경찰 · 구급 · 소방", "p"]] } },
-  MP: { n: "🇲🇵 사이판 · 북마리아나", lang: 'en', money: 'USD', sos: { m: '911', p: '911', f: '911', say: 'EN', src: 'T', list: [["911", "경찰 · 구급 · 소방", "p"]] } },
+  MP: { n: "🇲🇵 사이판 · 북마리아나", name: "사이판", lang: 'en', money: 'USD', sos: { m: '911', p: '911', f: '911', say: 'EN', src: 'T', list: [["911", "경찰 · 구급 · 소방", "p"]] } },
   IN: { n: "🇮🇳 인도", lang: 'hi', money: 'INR', sos: { m: '112', p: '112', f: '112', say: 'EN', src: 'G', at: '2026-12-30', list: [["112", "통합 긴급", "p"], ["100", "경찰", "p"], ["101", "소방", "f"]], memo: "구급은 112 로 요청하세요" } },
   MN: { n: "🇲🇳 몽골", lang: 'mn', money: 'MNT', sos: { m: '103', p: '102', f: '101', say: 'EN', src: 'G', list: [["102", "경찰", "p"], ["103", "구급", "a"], ["101", "소방", "f"]] } },
   LA: { n: "🇱🇦 라오스", lang: 'lo', money: 'LAK', sos: { m: '1195', p: '1191', f: '1190', say: 'EN', src: 'G', list: [["1191", "경찰", "p"], ["1195", "구급", "a"], ["1190", "소방", "f"]] } },
@@ -276,16 +278,19 @@ export const LIFE = {
    food  ubereats · doordash · grabfood:나라 · wolt:나라세글자 · glovo:나라 · korea(한국 배달 화면) · none · 또는 APPS.food 의 이름. 여럿이면 [먼저 여는 곳, 이름을 말하면 여는 곳]
          칸이 없으면 → 구글 지도에서 배달 가게 찾기
    stay  없으면 LINK_BASE (Hotels.com) · 'off' 로 적으면 그 나라에서 숙소 연결을 끔
+   shop  없으면 LINK_BASE (구글 쇼핑) · 'off' 로 적으면 그 나라에서 쇼핑 연결을 끔 · 한국 쿠팡과 중국은 화면 규칙이 따로 있음
    taxiNote  열 때 같이 보여 줄 짧은 말
    ▶ 앱 · 공식 사이트를 여는 것까지만. 요금 · 시간표를 가져오거나 대신 부르지 않는다. 확인한 공개 주소만 적는다 (https 만)
    ▶ 제재 대상 나라는 3) TODO 에서 막힌다 — 여기에 적어도 열리지 않는다
-   ▶ 2026-12-30 Uber Eats 음식 배달이 끝난 홍콩 · 브라질 · 사우디 · 아랍에미리트는 뺐다 (지도로 연다) */
+   ▶ 2026-12-30 Uber Eats 음식 배달이 끝난 홍콩 · 브라질 · 사우디 · 아랍에미리트는 뺐다 (지도로 연다)
+   ▶ 2026-12-30 (v909) Uber Eats 공식 화면의 나라 목록에 있는 칠레 · 코스타리카 · 도미니카공화국 · 엘살바도르 · 과테말라 · 파나마 · 푸에르토리코를 더함.
+     아르헨티나는 PedidosYa 가 먼저이고, 'uber eats' 라고 말하면 Uber Eats */
 export const LINK_CHECKED = '2026-12-25';   /* 택시 앱을 확인한 날 (v841~v844) */
-export const LINK_BASE = { stay: 'hotels' };
+export const LINK_BASE = { stay: 'hotels', shop: 'google' };
 export const LINK = {
-  KR: { taxi: 'kakaot', food: 'korea' },
+  KR: { taxi: 'kakaot', food: 'korea', shop: 'coupang' },
   US: { taxi: 'uber', food: ['doordash', 'ubereats'] },
-  PR: { taxi: 'uber' },
+  PR: { taxi: 'uber', food: 'ubereats' },
   GU: { taxi: 'stroll' },
   JP: { taxi: 'uber', food: 'ubereats' },
   SG: { taxi: 'grab', food: 'grabfood:sg' },
@@ -297,18 +302,18 @@ export const LINK = {
   LA: { taxi: 'loca' },
   AM: { taxi: 'gg' },
   MX: { taxi: 'uber', food: 'ubereats' },
-  GT: { taxi: 'uber' },
-  SV: { taxi: 'uber' },
+  GT: { taxi: 'uber', food: 'ubereats' },
+  SV: { taxi: 'uber', food: 'ubereats' },
   HN: { taxi: 'uber' },
-  CR: { taxi: 'uber' },
-  PA: { taxi: 'uber' },
+  CR: { taxi: 'uber', food: 'ubereats' },
+  PA: { taxi: 'uber', food: 'ubereats' },
   CO: { taxi: 'uber' },
   BO: { taxi: 'uber' },
-  CL: { taxi: 'uber' },
-  AR: { taxi: 'uber', food: 'pedidosya' },
+  CL: { taxi: 'uber', food: 'ubereats' },
+  AR: { taxi: 'uber', food: ['pedidosya', 'ubereats'] },
   UY: { taxi: 'uber' },
   PY: { taxi: 'uber' },
-  DO: { taxi: 'uber' },
+  DO: { taxi: 'uber', food: 'ubereats' },
   GY: { taxi: 'guyway', taxiNote: '조지타운에서 쓸 수 있어요. ' },
   SR: { taxi: 'ulstrel' },
   CA: { taxi: 'uber', food: ['doordash', 'ubereats'] },
@@ -336,7 +341,7 @@ export const LINK = {
   BG: { food: 'glovo:bg' },
   BR: { taxi: 'uber' },
   CH: { taxi: 'uber', food: 'ubereats' },
-  CN: { taxi: 'none', food: 'none' },
+  CN: { taxi: 'none', food: 'none', shop: 'none' },
   DE: { taxi: 'uber', food: 'ubereats' },
   EC: { taxi: 'uber' },
   ES: { taxi: 'uber', food: 'ubereats' },
@@ -385,4 +390,114 @@ export const APPS = {
     yemeksepeti: { n: 'Yemeksepeti', web: 'https://www.yemeksepeti.com/' },
     pedidosya: { n: 'PedidosYa', web: 'https://www.pedidosya.com.ar/' },
   },
+};
+
+/* 12) v909 🚄🚌 나라별 기차 · 버스 예매 — 화면(public/cf-quick.js)이 GET /api/country?go=1 로 함께 읽는다
+   train      [주소, 이름, 안내]  공식 예매 화면. 주소가 기기마다 다르면 { ios, and, web }, 이름이 다르면 { app, web } · 안내 칸을 아예 빼면 안내 없이 연다
+   trainMore  'eu' 유럽 기차 창(Trainline 함께) · 'sea' 동남아 기차 창(12Go 함께)
+   trainInfo  예매는 안 되지만 시간표 · 문의를 볼 수 있는 공식 화면
+   trainNone  예매할 기차가 없을 때 보여 줄 말 · true 면 아래 NO_TRAIN
+   bus        [주소, 이름, 안내] · 주소를 비우면 안내만 하고 지도로
+   칸이 없으면 → 구글 지도 대중교통
+   ▶ 공식 화면을 여는 것까지만. 요금 · 시간표를 긁어 오거나 예매를 대신하지 않는다. 확인한 주소만 적는다
+   ▶ 한국(코레일 · 코버스 · 티머니)은 화면 규칙이 따로 있어 여기에 적지 않는다 */
+export const RIDE_CHECKED = '2026-12-26';
+export const NO_TRAIN = '이 나라에서는 예매할 수 있는 기차를 찾지 못했어요.';
+const MANY = '여러 버스 회사 표를 함께 파는 예매 사이트예요.';
+const TICA = ['https://ticabus.com/', 'Tica Bus', '중앙아메리카 나라 사이를 오가는 국제 버스예요. 열린 화면에서 \'Comprar Boleto\'를 눌러 주세요. 한 나라 안에서만 다니는 버스는 여기에 없을 수 있어요.'];
+export const RIDE = {
+  US: { train: ['https://www.amtrak.com/', 'Amtrak'], bus: ['https://www.greyhound.com/', 'Greyhound', '그레이하운드와 FlixBus 노선을 함께 예매해요.'] },
+  PR: { trainNone: true },
+  GU: { trainNone: true },
+  VI: { trainNone: true },
+  AS: { trainNone: true },
+  MP: { trainNone: true },
+  JP: { train: ['https://smart-ex.jp/', '신칸센 EX'], bus: ['https://willer-travel.com/ko/', 'WILLER', '일본 고속버스·야간버스를 한국어 화면으로 예매해요.'] },
+  SG: { train: ['https://online.ktmb.com.my/Home/Shuttle', 'KTMB 셔틀 (조호르바루행)', '우드랜즈에서 말레이시아 조호르바루로 가는 셔틀이에요. RTS 새 노선이 열리면 6개월 안에 끝날 예정이에요. '], trainMore: 'sea', bus: ['https://www.redbus.sg/', 'redBus', '싱가포르에서 말레이시아 등으로 가는 국제 버스예요. 시내버스는 예매 없이 타요.'] },
+  MY: { train: ['https://www.ktmb.com.my/', 'KTMB'], trainMore: 'sea', bus: ['https://www.redbus.my/', 'redBus', MANY] },
+  PH: { trainNone: '필리핀 국철(PNR)은 온라인 예매가 없고 역 창구에서 표를 사요.', bus: ['https://www.victoryliner.com/', 'Victory Liner', '마닐라와 루손섬 북부(바기오 쪽) 노선이에요. 인터넷에서는 일부 편만 팔아요.'] },
+  BN: { trainNone: true },
+  IN: { train: ['https://www.irctc.co.in/', 'IRCTC'], bus: ['https://www.redbus.in/', 'redBus', MANY] },
+  MN: { trainNone: '몽골 기차 예매는 연결하지 않아요. 역에서 확인해 주세요.', bus: ['https://eticket.transdep.mn/?language=en', '몽골 도로교통센터', '몽골 시외·장거리 버스를 영어 화면에서 예매해요.'] },
+  LA: { train: [{ ios: 'https://apps.apple.com/app/id6444795307', and: 'https://play.google.com/store/search?c=apps&q=LCR%20Ticket', web: 'https://apps.apple.com/app/id6444795307' }, 'LCR Ticket (라오스-중국철도 앱)', '라오스 전화번호가 있어야 가입된다는 후기가 있어요. 안 되면 12Go나 역 창구를 이용해 주세요. '], trainMore: 'sea', bus: ['https://12go.asia/en/travel/laos', '12Go', '라오스 버스·기차 표를 파는 예매 사이트예요. 버스(Bus)인지 확인하고 골라 주세요.'] },
+  AM: { trainNone: '아르메니아 기차 예매는 연결하지 않아요. 역에서 확인해 주세요.' },
+  MX: { train: ['https://www.trenmaya.gob.mx/', 'Tren Maya', '남동부 마야 열차만 예매돼요. \'Compra Tus Boletos\'를 눌러 주세요. '], bus: ['https://www.ado.com.mx/', 'ADO', '멕시코시티와 남부·동남부(칸쿤·메리다·오악사카 쪽) 노선이 중심이에요. 북부·서부는 다른 회사 버스일 수 있어요.'] },
+  GT: { trainNone: true, bus: TICA },
+  BZ: { trainNone: true },
+  SV: { trainNone: true, bus: TICA },
+  HN: { trainNone: true, bus: TICA },
+  NI: { trainNone: true, bus: TICA },
+  CR: { trainInfo: [{ ios: 'https://apps.apple.com/app/id1632487842', and: 'https://play.google.com/store/search?c=apps&q=Incofer%20CR', web: 'https://apps.apple.com/app/id1632487842' }, 'Incofer (코스타리카철도 앱)', '산호세 주변 통근 열차예요. 앱에서 시간표와 요금을 볼 수 있어요.'], bus: TICA },
+  PA: { trainNone: '파나마는 파나마시티–콜론 열차와 시내 지하철이 있지만, 확인된 온라인 예매 화면이 없어요.', bus: TICA },
+  CO: { train: ['https://turistren.com.co/', 'Turistren (관광열차)', '보고타–시파키라 관광열차예요. 주말과 공휴일에 다니고, 온라인 표는 Tuboleta에서 팔아요. '], bus: ['https://www.redbus.co/', 'redBus', MANY] },
+  BO: { trainNone: '볼리비아는 산타크루스–푸에르토키하로 열차가 있지만, 철도 회사 사이트에서 승객 온라인 예매를 찾지 못했어요. 산타크루스 비모달 터미널에서 확인해 주세요.', bus: ['https://www.ticketsbolivia.com/', 'Tickets Bolivia', MANY] },
+  CL: { train: ['https://ventaonline.trencentral.cl/', 'EFE 칠레철도', '산티아고–치얀 등 EFE 중부 열차예요. '], bus: ['https://www.flixbus.cl/', 'FlixBus', ''] },
+  AR: { train: ['https://webventas.sofse.gob.ar/', 'Trenes Argentinos', '회원 가입을 해야 살 수 있어요. '], bus: ['https://www.centraldepasajes.com.ar/', 'Central de Pasajes', '여러 버스 회사의 장거리 표를 함께 파는 예매 사이트예요.'] },
+  UY: { bus: ['https://www.urubus.com.uy/es/', 'URUBUS', MANY] },
+  PY: { trainNone: '파라과이는 엔카르나시온과 아르헨티나 포사다스를 오가는 국경 열차만 있고, 확인된 온라인 예매 화면이 없어요.', bus: ['https://www.nsa.com.py/', 'NSA', '파라과이 버스 회사 한 곳(NSA)의 예매 화면이에요. 다른 회사 노선은 여기에 없을 수 있어요.'] },
+  DO: { trainNone: true, bus: ['https://caribetours.com.do/', 'Caribe Tours', '도미니카공화국 버스 회사 한 곳의 화면이에요. 조금 내려가면 \'Reservas tu viaje\' 칸이 있어요.'] },
+  GY: { trainNone: true },
+  SR: { trainNone: true },
+  CA: { train: ['https://www.viarail.ca/', 'VIA Rail'], bus: ['https://www.flixbus.ca/', 'FlixBus', '캐나다와 미국을 오가는 노선이 있어요.'] },
+  TW: { train: ['https://www.thsrc.com.tw/', '台灣高鐵'], bus: ['https://booking.ubus.com.tw/', '統聯客運 (UBus)', '대만 고속버스 회사 한 곳(유버스)의 중국어 예매 화면이에요. 다른 회사 노선은 여기에 없을 수 있어요.'] },
+  HK: { train: ['https://www.highspeed.mtr.com.hk/en/ticket/ticket-purchase-channels.html', '홍콩 고속철 예매 안내', '중국 본토로 가는 고속철은 중국철도 12306에서 예매해요. 이 화면에 12306 연결이 있어요. '], bus: ['https://i.hzmbus.com/', 'HZMBus (강주아오 대교 버스)', '홍콩에서 마카오·주하이로 가는 버스예요. 위쪽에서 English를 고를 수 있어요. 홍콩 시내버스는 예매 없이 타요.'] },
+  KH: { trainMore: 'sea', bus: ['https://www.redbus.com.kh/', 'redBus', MANY] },
+  NP: { trainNone: '네팔은 남부의 짧은 노선만 있고, 확인된 온라인 예매 화면이 없어요.', bus: ['https://bussewa.com.np/', 'BusSewa', '네팔 여러 버스 회사 표를 함께 파는 예매 사이트예요.'] },
+  PK: { train: [{ ios: 'https://apps.apple.com/app/id6446243993', and: 'https://play.google.com/store/search?c=apps&q=RABTA%20Pakistan%20Railways', web: 'https://www.pakrail.gov.pk/' }, { app: 'RABTA (파키스탄철도 앱)', web: '파키스탄철도' }, ''], bus: ['https://daewoo.com.pk/', 'Daewoo Express', ''] },
+  MV: { trainNone: true },
+  BT: { trainNone: true },
+  QA: { trainNone: '카타르는 지하철 같은 시내 철도만 있어 예매할 기차가 없어요.' },
+  KW: { trainNone: true },
+  IL: { trainInfo: ['https://www.rail.co.il/', '이스라엘철도', '시간표를 볼 수 있어요. 대부분 예약 없이 표를 사서 타요.'], bus: ['https://www.egged.co.il/en/information-for-passengers/tickets-information', 'Egged', '에일라트 등 좌석을 예약하는 노선 안내 화면이에요. 목록에 없는 노선은 여기서 예약할 수 없어요.'] },
+  IQ: { trainNone: '이라크 기차는 온라인 예매가 없어 역에서 표를 사요. 운행이 자주 바뀌니 먼저 확인해 주세요.' },
+  AU: { train: ['https://transportnsw.info/regional-bookings/', 'NSW TrainLink', '시드니가 있는 뉴사우스웨일스 중심의 지역 열차예요. 다른 주는 노선이 적어요. '], bus: ['https://transportnsw.info/regional-bookings/', 'NSW TrainLink', '뉴사우스웨일스주(시드니)와 그 주변의 장거리 버스·기차예요. 다른 주는 다른 회사 버스일 수 있어요.'] },
+  NZ: { train: ['https://www.greatjourneysnz.com/scenic-trains/', 'Great Journeys NZ', '장거리 관광열차예요. '], bus: ['https://www.intercity.co.nz/', 'InterCity', ''] },
+  PG: { trainNone: true },
+  FJ: { trainNone: true },
+  TL: { trainNone: true },
+  PW: { trainNone: true },
+  TT: { trainNone: true },
+  BS: { trainNone: true },
+  DM: { trainNone: true },
+  UA: { train: ['https://booking.uz.gov.ua/', '우크라이나철도 (UZ)', '전쟁 중이에요. 우리나라 외교부 여행경보를 먼저 확인해 주세요. '], bus: ['https://www.flixbus.ua/', 'FlixBus', '우크라이나 안과 이웃 나라로 가는 노선이에요. 운행이 자주 바뀔 수 있으니 출발 전에 꼭 다시 확인해 주세요.'] },
+  ZA: { trainNone: '남아공 장거리 열차는 지금 운행을 멈춘 상태예요 (2027년 일부 재개 계획).', bus: ['https://www.intercape.co.za/', 'Intercape', ''] },
+  SC: { trainNone: true },
+  NA: { trainNone: '나미비아 승객 열차는 2021년부터 멈춘 상태로 확인돼요.', bus: ['https://www.intercape.co.za/', 'Intercape', '나미비아 안과 남아공 등 이웃 나라로 가는 노선이에요.'] },
+  /* 아래는 아직 준비 중이거나 유럽 대기인 나라 */
+  AE: { train: ['https://www.etihadrail.ae/', 'Etihad Rail', ''], bus: ['https://bus.rta.ae/opentickets.html', 'RTA (두바이)', '두바이와 아부다비·알아인을 잇는 시외버스예요. 다른 구간은 여기에 없을 수 있어요.'] },
+  AT: { train: ['https://www.oebb.at/', 'ÖBB'], trainMore: 'eu' },
+  BE: { train: ['https://www.belgiantrain.be/', 'SNCB'], trainMore: 'eu' },
+  BG: { train: ['https://www.bdz.bg/', 'БДЖ'] },
+  CH: { train: ['https://www.sbb.ch/', 'SBB'], trainMore: 'eu' },
+  CN: { train: ['https://www.12306.cn/', '12306'] },
+  CZ: { trainMore: 'eu' },
+  DE: { train: ['https://www.bahn.de/', 'DB'], trainMore: 'eu' },
+  DK: { trainMore: 'eu' },
+  EC: { trainNone: '에콰도르는 알라우시의 관광열차(나리스 델 디아블로)만 있고 자주 멈춰요. 현지에서 운행을 확인해 주세요.', bus: ['https://www.vamospasajes.com/', 'Vamos', '에콰도르 시외버스 예매 사이트예요. 결제는 WhatsApp으로 이어질 수 있어요.'] },
+  ES: { train: ['https://www.renfe.com/', 'Renfe'], trainMore: 'eu' },
+  FR: { train: ['https://www.sncf-connect.com/', 'SNCF'], trainMore: 'eu' },
+  GB: { train: ['https://www.thetrainline.com/', 'Trainline'], trainMore: 'eu' },
+  GR: { train: ['https://www.hellenictrain.gr/', 'Hellenic Train'] },
+  HR: { train: ['https://www.hzpp.hr/', 'HŽPP'] },
+  HU: { train: ['https://jegy.mav.hu/', 'MÁV'] },
+  ID: { train: ['https://www.kai.id/', 'KAI'], trainMore: 'sea', bus: ['https://www.redbus.id/', 'redBus', MANY] },
+  IE: { trainMore: 'eu' },
+  IT: { train: ['https://www.trenitalia.com/', 'Trenitalia'], trainMore: 'eu' },
+  MD: { train: ['https://www.cfm.md/', 'CFM'] },
+  MM: { trainMore: 'sea' },
+  NL: { train: ['https://www.ns.nl/', 'NS'], trainMore: 'eu' },
+  NO: { trainMore: 'eu' },
+  PE: { train: ['https://www.perurail.com/', 'PeruRail', '마추픽추·쿠스코·티티카카 열차예요. 마추픽추 입장권은 따로 사야 해요. 같은 구간에 Inca Rail(incarail.com)도 있어요. '], bus: ['https://www.redbus.pe/', 'redBus', MANY] },
+  PL: { train: ['https://www.intercity.pl/', 'PKP Intercity'], trainMore: 'eu' },
+  PT: { trainMore: 'eu' },
+  RS: { train: ['https://srbvoz.rs/', 'Srbijavoz'] },
+  SA: { train: ['https://www.sar.com.sa/', 'SAR'] },
+  SE: { train: ['https://www.sj.se/', 'SJ'], trainMore: 'eu' },
+  SI: { train: ['https://potniski.sz.si/', 'SŽ'] },
+  SK: { train: ['https://www.zssk.sk/', 'ZSSK'] },
+  TH: { train: ['https://www.dticket.railway.co.th/', 'SRT 태국철도'], trainMore: 'sea' },
+  TN: { train: ['http://www.sncft.com.tn/', '튀니지철도 (SNCFT)', '회원 가입을 해야 살 수 있어요. \'Billets en ligne\'을 찾아 눌러 주세요. '], bus: ['', '', '튀니지 시외버스(SNTRI)는 인터넷 예매 화면을 확인하지 못해 연결하지 않았어요. 표는 버스 터미널 매표소에서 사 주세요.'] },
+  TR: { train: ['https://ebilet.tcddtasimacilik.gov.tr/', 'TCDD'] },
+  VN: { train: ['https://dsvn.vn/', '베트남철도'], trainMore: 'sea' },
+  ZM: { trainInfo: ['https://tazarasite.com/reservations-and-related-passenger-train-enquiries', 'TAZARA 열차 문의', '온라인 판매가 없어 역에 문의해야 해요. 이 화면에 역 연락처가 있어요.'], bus: ['https://www.intercape.co.za/', 'Intercape', '리빙스턴에서 나미비아 쪽으로 가는 국제 노선이에요. 잠비아 안에서만 다니는 버스는 여기에 없을 수 있어요.'] },
 };

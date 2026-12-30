@@ -123,7 +123,10 @@
       document.cookie = "cf_here=" + encodeURIComponent(c + "|" + z) + ";path=/;max-age=43200;SameSite=Lax" + (location.protocol === "https:" ? ";Secure" : "");
     } catch (e) {}
   }
-  function countryName(code) { for (var k in TZ) if (TZ[k][2] === code) return TZ[k][1]; if (CN[code]) return CN[code]; try { var n = new Intl.DisplayNames(["ko"], { type: "region" }).of(code); if (n && n !== code) return n; } catch (e) {} return code; }   /* v757 모든 나라 이름 (브라우저 내장) */
+  /* v909 🌐 나라 이름은 국가 설정 엔진(functions/api/geo-config.js LIFE)이 먼저 — 못 읽었거나 표에 없는 나라는 전처럼 아래 표·브라우저 내장 이름 */
+  var NM = {};
+  function setNames(m) { if (m && typeof m === "object") for (var k in m) if (/^[A-Z]{2}$/.test(k) && typeof m[k] === "string" && m[k]) NM[k] = m[k].slice(0, 40); }
+  function countryName(code) { if (Object.prototype.hasOwnProperty.call(NM, code)) return NM[code]; for (var k in TZ) if (TZ[k][2] === code) return TZ[k][1]; if (CN[code]) return CN[code]; try { var n = new Intl.DisplayNames(["ko"], { type: "region" }).of(code); if (n && n !== code) return n; } catch (e) {} return code; }   /* v757 모든 나라 이름 (브라우저 내장) */
   function cache(l) { try { return JSON.parse(LS("cf_uic_" + l) || "{}"); } catch (e) { return {}; } }
   /* v651 정해 둔 번역(용어집) — 짧은 이름·단추는 기계 번역이 엉뚱해서("포도야 비서" → "Grape, secretary") 사람이 고른 문장으로 바로 바꾼다.
      네트워크 없이 즉시 바뀌고, 예전에 저장된 엉뚱한 번역보다 우선한다. (v652: English · 日本語 · 简体中文 — 다른 말은 아래 이름 보호 + 기계 번역) */
@@ -299,7 +302,7 @@
       "html[data-theme=dark] .cf-ui-chip{background:#2a2540;color:#eee}html[data-theme=dark] .cf-ui-chip.on{background:#1b1533;border-color:#a78bfa;color:#e9d5ff}html[data-theme=dark] .cf-ui-where{color:#aaa}";
     (document.head || document.documentElement).appendChild(st);
   }
-  window.cfUiLang = { LANGS: LANGS, pick: pick, lang: lang, where: where, country: country, pin: pin, tell: tell, countryName: countryName, translate: translate, set: set, chipsHtml: chipsHtml, mount: mount, paint: paintNow, watch: watch };
+  window.cfUiLang = { LANGS: LANGS, pick: pick, lang: lang, where: where, country: country, pin: pin, tell: tell, countryName: countryName, setNames: setNames, translate: translate, set: set, chipsHtml: chipsHtml, mount: mount, paint: paintNow, watch: watch };
   try { if (!tzGuess()[2]) askIp(); } catch (e) {}
   tell(); document.addEventListener("visibilitychange", function () { if (!document.hidden) tell(); }); document.addEventListener("pointerdown", tell, true); document.addEventListener("keydown", function (e) { if (e.key === "Enter") tell(); }, true);
   if (document.body) watch(); else document.addEventListener("DOMContentLoaded", watch);
