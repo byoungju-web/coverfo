@@ -1,8 +1,9 @@
 // coverfo Service Worker — 캐시 버전을 올려야 변경사항이 반영됩니다
-const CACHE_VERSION = 'coverfo-v909';
+const CACHE_VERSION = 'coverfo-v910';
 
 // v658 화면(페이지) 주소는 미리 담아 두지 않음 — 옛 화면이 다시 나오지 않게
-const PRECACHE_URLS = [];
+// v910 📱 로컬 화면만 미리 담음 — 인터넷이 없어도 열리게 (열 때는 늘 서버에서 새로 받고, 끊겼을 때만 이것을 씀)
+const PRECACHE_URLS = ['/local/', '/cf-local.js?v=910', '/api/country?js=1&v=910', '/cf-ui-lang.js?v=910', '/cf-quick-lang.js?v=910', '/cf-quick.js?v=910', '/cf-local-ui.js?v=910'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -40,7 +41,7 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.indexOf('/media/') === 0 || event.request.headers.has('range')) return;
   // v658 화면 열기·새로고침(페이지 이동)은 늘 서버에서 새로 받음 — 저장해 둔 옛 화면(예전 홈)을 대신 보여 주지 않음
   // v907 🆘 긴급번호 두 화면만: 늘 서버에서 새로 받고, 인터넷이 끊겼을 때만 저장해 둔 화면을 보여 줌
-  if (event.request.mode === 'navigate' && (url.pathname === '/world/help/' || url.pathname === '/health/')) {
+  if (event.request.mode === 'navigate' && (url.pathname === '/world/help/' || url.pathname === '/health/' || url.pathname === '/local/')) {
     event.respondWith(fetch(event.request).then((r) => { if (r.ok) { const c = r.clone(); caches.open(CACHE_VERSION).then((k) => k.put(url.pathname, c)); } return r; }).catch(() => caches.match(url.pathname).then((r) => r || Response.error())));
     return;
   }

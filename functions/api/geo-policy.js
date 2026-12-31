@@ -87,7 +87,7 @@ export const GEO_PAUSE = new Set(allCodes().filter((c) => regStatus(c) === 'paus
 export const GEO_BLOCK = new Set(allCodes().filter((c) => regStatus(c) === 'block'));
 export const GEO_OK = new Set(allCodes().filter((c) => regStatus(c) === 'ok'));
 
-export const GEO_MSG = '지금 계신 지역에서는 서비스 준비 중이에요. 폰 안에서만 도는 기능(🩺 건강 카드·SOS · 🌍 글로벌 매너 · 📅 내일 시간표)만 쓸 수 있어요.';   // v821 해외 가벼운 모드
+export const GEO_MSG = '지금 계신 지역에서는 서비스 준비 중이에요. 폰 안에서만 도는 기능(📱 로컬 모드 · 🩺 건강 카드·SOS · 🌍 글로벌 매너 · 📅 내일 시간표)만 쓸 수 있어요.';   // v821 해외 가벼운 모드
 
 export const BOARD_MSG = '지금 계신 지역에서는 게시판·여행 커뮤니티·세계 배틀·포도야 친구를 쓸 수 없어요. 친구방·라이브·채팅·통역톡 방과 다른 기능은 그대로 쓸 수 있어요.';   // v899 게시판만 끈 나라
 export const COMM_MSG = '지금 계신 지역에서는 게시판·라이브·친구방·채팅을 쓸 수 없어요. 다른 기능은 그대로 쓸 수 있어요.';   // v885 커뮤니티만 끈 나라

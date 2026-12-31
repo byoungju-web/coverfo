@@ -1,4 +1,4 @@
-/* coverfo 📝 동의 화면 — public/cf-consent.js (v901)
+/* coverfo 📝 동의 화면 — public/cf-consent.js (v910)
    © 2026 coverfo All Rights Reserved
    ① 로그인 창: 필수 동의를 하나씩 따로 (만 18세 · 이용약관 · 처리방침 확인 · 계정 기본 정보) + 접속한 나라 · 정보가 가는 나라 펼쳐 보기
       · 로그인 단추(구글·이메일·비밀번호·코드)를 누를 때 빠진 칸이 있으면 멈추고 어느 칸인지 알려 준다. 나이·국외 이전 칸은 홈의 예전 코드 그대로.
@@ -208,15 +208,16 @@
   var inApp = /CoverfoSori/i.test(navigator.userAgent || '') || !!window.CoverfoApp, granted = false, asking = null;
   try { if (navigator.permissions) navigator.permissions.query({ name: 'microphone' }).then(function (p) { granted = p.state === 'granted'; p.onchange = function () { granted = p.state === 'granted'; }; })['catch'](function () {}); } catch (e) {}
   function needUs() { return !inApp && isUS() && get(MUS) !== V93; }   /* v893 */
-  function micOk() { var v = get(MIC); if (needUs()) return false; return inApp || v === VER || (granted && v !== 'off'); }
+  function local() { return !!(window.cfMode && !inApp && window.cfMode.get() === 'local'); }   /* v910 📱 로컬 모드에서는 말소리를 보내기 전에 연결 모드 동의를 함께 받음 */
+  function micOk() { var v = get(MIC); if (needUs() || local()) return false; return inApp || v === VER || (granted && v !== 'off'); }
   function tapped() { try { var u = navigator.userActivation; return u ? !!u.isActive : true; } catch (e) { return true; } }
   function micAsk() {
     if (asking) return asking;
-    css(); var us = isUS(), p = location.pathname, extra = /^\/world\/live/.test(p) ? '방송하는 동안의 소리는 보는 사람에게 전달돼요' : /^\/vnote/.test(p) ? '녹음한 소리는 글로 바꾼 뒤 저장하지 않고, 바꾼 글만 내 계정에 저장해요' : '녹음 파일은 coverfo 서버에 저장하지 않아요';
+    css(); var us = isUS(), lo = local(), p = location.pathname, extra = /^\/world\/live/.test(p) ? '방송하는 동안의 소리는 보는 사람에게 전달돼요' : /^\/vnote/.test(p) ? '녹음한 소리는 글로 바꾼 뒤 저장하지 않고, 바꾼 글만 내 계정에 저장해요' : '녹음 파일은 coverfo 서버에 저장하지 않아요';
     return (asking = new Promise(function (done) {
       var d = document.createElement('div'); d.id = 'cf-mic-ask'; d.className = 'cf-sheet'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', '마이크 사용 안내');
-      d.innerHTML = '<div class="b"><h2>' + (us ? '🎙 마이크 사용에 동의해 주세요' : '🎙 마이크를 쓸게요') + '</h2>말로 시키거나 소리로 대화할 때만 써요.<ul><li>말을 글자로 바꾸는 일은 폰(브라우저)의 음성 인식이, 소리 비서 대화는 인공지능(Google Gemini 또는 OpenAI)이 처리해요</li><li>' + extra + '</li>' + (us ? '<li>목소리로 누구인지 알아내지 않고, 목소리 특징(성문)을 만들거나 저장하지 않아요</li><li>다른 사람의 말이 함께 들어간다면 먼저 그분의 동의를 받아 주세요</li><li>동의한 날짜와 나라를 내 계정에 기록하고, 🛡️ 개인정보 보호 센터에서 언제든 끌 수 있어요</li>' : '') + '<li>허용하지 않아도 글로 쓰는 기능은 그대로 쓸 수 있어요</li></ul>' + (us ? '<p lang="en">I agree that my voice is sent to the speech and AI services above to answer me. coverfo does not identify me by my voice or create a voiceprint. I will get consent from others who may be heard.</p>' : '') + '<div class="r"><button type="button" class="n">나중에</button><button type="button" class="y">' + (us ? '동의 · I agree' : '계속') + '</button></div></div>';
-      function end(y) { d.remove(); asking = null; if (y) { put(MIC, VER); if (us) { put(MUS, V93); put(MUS + '_rec', null); rec93(); } } done(y); }
+      d.innerHTML = '<div class="b"><h2>' + (us ? '🎙 마이크 사용에 동의해 주세요' : '🎙 마이크를 쓸게요') + '</h2>말로 시키거나 소리로 대화할 때만 써요.<ul><li>말을 글자로 바꾸는 일은 폰(브라우저)의 음성 인식이, 소리 비서 대화는 인공지능(Google Gemini 또는 OpenAI)이 처리해요</li><li>' + extra + '</li>' + (lo ? '<li><b>지금은 📱 로컬 모드예요.</b> 계속하면 🔌 연결 모드로 바뀌고, 말소리와 말한 내용이 브라우저의 음성 인식 회사(크롬은 Google)와 coverfo 서버로 전달돼요</li>' : '') + (us ? '<li>목소리로 누구인지 알아내지 않고, 목소리 특징(성문)을 만들거나 저장하지 않아요</li><li>다른 사람의 말이 함께 들어간다면 먼저 그분의 동의를 받아 주세요</li><li>동의한 날짜와 나라를 내 계정에 기록하고, 🛡️ 개인정보 보호 센터에서 언제든 끌 수 있어요</li>' : '') + '<li>허용하지 않아도 글로 쓰는 기능은 그대로 쓸 수 있어요</li></ul>' + (us ? '<p lang="en">I agree that my voice is sent to the speech and AI services above to answer me. coverfo does not identify me by my voice or create a voiceprint. I will get consent from others who may be heard.</p>' : '') + '<div class="r"><button type="button" class="n">나중에</button><button type="button" class="y">' + (us ? '동의 · I agree' : '계속') + '</button></div></div>';
+      function end(y) { d.remove(); asking = null; if (y) { if (lo) window.cfMode.set('link'); put(MIC, VER); if (us) { put(MUS, V93); put(MUS + '_rec', null); rec93(); } } done(y); }
       d.querySelector('.y').onclick = function () { end(true); }; d.querySelector('.n').onclick = function () { end(false); };
       d.addEventListener('click', function (e) { if (e.target === d) end(false); });
       document.body.appendChild(d); d.querySelector('.y').focus();
@@ -233,14 +234,14 @@
     /* 다른 화면의 마이크 단추 */
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition, P = SR && SR.prototype, st = P && P.start;
     if (typeof st === 'function') P.start = function () {
-      var me = this, a = arguments; if (micOk() || (!tapped() && !needUs())) return st.apply(me, a);
+      var me = this, a = arguments; if (micOk() || (!tapped() && !needUs() && !local())) return st.apply(me, a);
       micAsk().then(function (y) {
         if (y) { try { st.apply(me, a); } catch (e) {} return; }
         try { var ev = new Event('error'); ev.error = 'not-allowed'; me.dispatchEvent(ev); me.dispatchEvent(new Event('end')); } catch (e) {}
       });
     };
     var md = navigator.mediaDevices;
-    if (location.pathname !== '/' && md && md.getUserMedia) { var gum = md.getUserMedia.bind(md); md.getUserMedia = function (c) { if (!c || !c.audio || micOk() || (!tapped() && !needUs())) return gum(c); return micAsk().then(function (y) { if (y) return gum(c); throw new DOMException('Permission denied', 'NotAllowedError'); }); }; }
+    if (location.pathname !== '/' && md && md.getUserMedia) { var gum = md.getUserMedia.bind(md); md.getUserMedia = function (c) { if (!c || !c.audio || micOk() || (!tapped() && !needUs() && !local())) return gum(c); return micAsk().then(function (y) { if (y) return gum(c); throw new DOMException('Permission denied', 'NotAllowedError'); }); }; }
     /* v893 홈은 미국에서만 — 다른 나라에서는 홈의 마이크 여는 길을 바꾸지 않음 */
     else if (md && md.getUserMedia) seeGeo().then(function () { if (!isUS()) return; var g0 = md.getUserMedia.bind(md); md.getUserMedia = function (c) { if (!c || !c.audio || !needUs()) return g0(c); return micAsk().then(function (y) { if (y) return g0(c); throw new DOMException('Permission denied', 'NotAllowedError'); }); }; });
   }

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- coverfo 📱 로컬 모드 (v910) © 2026 coverfo All Rights Reserved
+     connect-src 'none' · form-action 'none' : 이 화면에서는 브라우저가 서버로 보내는 길을 막는다. 지우거나 넓히지 말 것 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; worker-src 'self'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#F7F4FF">
+<title>로컬 모드 · coverfo</title>
+<style>
+:root{--ink:#1c1440;--mu:#574d78;--pu:#5b3df5;--ln:#e6e0f7}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+body{margin:0;background:#f7f4ff;color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Noto Sans KR",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+button,input,textarea,select{font:inherit;color:inherit}button,a{touch-action:manipulation}
+main{max-width:560px;margin:0 auto;padding:16px 16px calc(40px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:flex-start;gap:8px}header div{flex:1}h1{margin:0;font-size:24px;line-height:1.3}
+#s{margin:2px 0 0;font-size:15px;color:#0b6b45;font-weight:700}#how{margin:10px 0 0;font-size:14px;color:var(--mu)}
+header button{flex:none;min-height:44px;padding:0 13px;border:1px solid var(--ln);border-radius:14px;background:#fff;font-weight:700;font-size:14px;cursor:pointer}
+#f{display:flex;gap:8px;margin-top:16px}#q{flex:1;min-width:0;height:54px;padding:0 15px;border:2px solid #cbbff5;border-radius:16px;background:#fff}
+#f button{flex:none;min-width:54px;height:54px;padding:0 15px;border:0;border-radius:16px;background:var(--pu);color:#fff;font-weight:700;cursor:pointer}#m{background:#fff!important;border:2px solid #cbbff5!important;color:var(--ink)!important;padding:0 8px!important}#m.on{background:#ffe7e4!important;border-color:#c0392b!important}
+#mn{margin:8px 2px 0;font-size:13.5px;color:var(--mu)}
+#ex{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}#ex button{min-height:40px;padding:4px 13px;border:1px solid #d9d0f7;border-radius:999px;background:#fff;font-size:14px;cursor:pointer}
+#a{margin-top:12px;padding:16px;border-radius:18px;background:#fff;border:1px solid var(--ln)}#a b{display:block}#a .big{font-size:23px;line-height:1.35}#a small{display:block;margin-top:4px;font-size:14px;color:var(--mu)}
+.y{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;margin-top:12px;padding:6px 14px;border:0;border-radius:15px;background:var(--pu);color:#fff;font-weight:700;text-decoration:none;cursor:pointer}.b2{min-height:44px;margin-top:6px;padding:0 16px;border:0;border-radius:13px;background:#efeaff;color:#4a2fd0;font-weight:700;cursor:pointer}
+#tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}#tiles button{min-height:82px;padding:8px 4px;border:2px solid transparent;border-radius:18px;background:#fff;font-weight:700;font-size:15px;line-height:1.3;cursor:pointer}#tiles button[aria-expanded=true]{border-color:var(--pu)}#tiles i{display:block;font-style:normal;font-size:25px;line-height:1.3}
+#p{margin-top:12px;padding:16px;border-radius:18px;background:#fff;border:1px solid var(--ln)}#p ul{list-style:none;margin:12px 0 0;padding:0}#p li{display:flex;align-items:center;gap:8px;padding:11px 0;border-top:1px solid var(--ln)}#p li:first-child{border-top:0}#p li>span{flex:1;min-width:0}#p li small{display:block;font-size:13px;color:var(--mu)}#p li.no{color:var(--mu)}#p li.old{opacity:.72}#p li.ring b{color:#b3261e}
+#p li button,.q button{flex:none;min-height:42px;padding:4px 12px;border:0;border-radius:12px;background:#f1edff;color:#4a2fd0;font-weight:700;font-size:13.5px;line-height:1.25;cursor:pointer}.mm{white-space:pre-wrap}.tm{font-size:22px;font-variant-numeric:tabular-nums}
+.q{display:flex;flex-wrap:wrap;gap:8px}.n{margin:10px 0 8px;font-size:13.5px;color:var(--mu)}
+#p label{display:block;font-size:14px;font-weight:700;margin-top:10px}#p label:first-child{margin-top:0}#p label.c{display:flex;align-items:center;gap:8px;min-height:44px}#p label.c input{width:20px;height:20px}
+#p input:not([type=checkbox]),#p textarea,#p select{display:block;width:100%;min-height:50px;margin-top:5px;padding:10px 13px;border:1px solid #c9bff0;border-radius:13px;background:#fff;font-weight:400;font-size:16px}
+.g{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}.g a{min-height:60px;padding:10px 13px;border-radius:14px;background:#f7f4ff;color:var(--ink);text-decoration:none}.g b,.g small{display:block}.g small{font-size:13px;color:var(--mu)}
+.tel{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:12px}.tel a{padding:12px 4px;border-radius:16px;background:#fff0ee;color:#8f1d14;text-align:center;text-decoration:none}.tel i,.tel b,.tel small{display:block;font-style:normal}.tel i{font-size:22px}.tel b{font-size:25px;line-height:1.3}.tel small{font-size:13.5px;font-weight:700}
+:focus-visible{outline:3px solid #b9a9ff;outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+ <header><div><h1>📱 <span id="t">로컬 모드</span></h1><p id="s"></p></div><button type="button" id="lg"></button><button type="button" id="x"></button></header>
+ <p id="how"></p>
+ <form id="f"><input id="q" type="text" autocomplete="off" enterkeyhint="done" maxlength="300"><button type="button" id="m" hidden></button><button id="go"></button></form>
+ <p id="mn" role="status" hidden></p>
+ <div id="a" role="status" hidden></div>
+ <div id="ex"></div>
+ <div id="tiles"></div>
+ <section id="p" hidden></section>
+ <noscript>자바스크립트를 켜 주세요. Please turn on JavaScript.</noscript>
+</main>
+<script src="/cf-local.js?v=910"></script>
+<script src="/api/country?js=1&amp;v=910"></script>
+<script src="/cf-ui-lang.js?v=910"></script>
+<script src="/cf-quick-lang.js?v=910"></script>
+<script src="/cf-quick.js?v=910"></script>
+<script src="/cf-local-ui.js?v=910"></script>
+</body>
+</html>

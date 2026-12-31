@@ -150,6 +150,13 @@ button,input{font:inherit;color:inherit}
     <div id="tb"><div class="note">불러오는 중…</div></div>
   </section>
 
+  <!-- v910 📱 로컬 모드 · 🔌 연결 모드 — 고르는 창은 cf-mode.js, 막는 곳은 cf-gate.js -->
+  <section class="card" id="mdCard"><h2>📱 로컬 모드 · 🔌 연결 모드</h2>
+    <p class="sub">로컬 모드에서는 내가 쓴 글·말·사진·위치를 서버로 보내기 전에 멈추고 물어봐요. 로그인하면 연결 모드예요.</p>
+    <div class="note" id="mdNow" role="status">확인하는 중…</div>
+    <button type="button" class="btn" id="mdBtn" style="margin-top:10px;min-height:46px">모드 바꾸기</button>
+  </section>
+
   <!-- v826 🔒 서버에 저장하지 않는 것 — 코드·처리방침으로 확인한 것만 적음 -->
   <section class="card safe" aria-labelledby="safeH"><h2 id="safeH">🔒 coverfo 서버에 저장하지 않아요</h2>
     <p class="sub">아래 정보는 coverfo 서버에 없어요. 그래서 서버가 털려도 새어 나갈 수 없어요.</p>
@@ -642,6 +649,9 @@ Promise.all([
 });
 })();
 </script>
+<script src="/cf-gate.js?v=910"></script>
+<script src="/cf-mode.js?v=910"></script>
+<script>(function(){ var n=document.getElementById("mdNow"), b=document.getElementById("mdBtn"); if(!window.cfMode||!window.cfModeUi){ n.textContent="불러오지 못했어요."; b.hidden=true; return; } function p(){ n.textContent="지금: "+(cfMode.get()==="link"?"🔌 연결 모드":"📱 로컬 모드"); } p(); b.onclick=function(){ cfModeUi.panel(); }; window.addEventListener("cfmode",p); window.addEventListener("storage",p); })();</script>
 <script src="/cf-kmark.js?v=1"></script>
 <script src="/cf-loc.js?v=901"></script>
 </body>

@@ -9,6 +9,7 @@
 // v822 🛡️ 개인정보 보호 센터: 준비 중인 지역에서도 📥 내 데이터 다운로드(/api/my-data)와 🚪 계정 탈퇴(/api/account-delete)는 열어 둔다 (열람·삭제 권리).
 // 이 파일에서 오류가 나도 사이트가 멈추지 않게, 모든 오류는 그냥 통과시킨다.
 // v890 🔗 커넥션 허브 새 앱 연결 막기 (geo-config.js HUB_CONNECT)
+// v910 📱🔌 로컬·연결 모드: 화면마다 연결 문(cf-gate.js)을 맨 앞에 넣음 (아래 GATE_TAG)
 // v885 🚫 열려 있지만 커뮤니티만 끈 나라(geo-registry.js LIMIT — 파키스탄·네팔·라오스·이라크):
 //   게시판·여행 커뮤니티·라이브·세계 배틀·친구방·포도야 친구·채팅·통역톡 방의 /api 요청을 451 로 막고, 커뮤니티만 있는 화면은 안내 화면으로 바꾼다.
 //   지우기·나가기·차단·신고는 열어 둔다 (이용자 권리). 한 마디 번역·전화통역, 결제·크레딧은 그대로 (통역톡의 이 기능들은 막지 않음).
@@ -61,7 +62,41 @@ async function aiBlocked(req, p, env) {
   return !(op && AI_KEEP.test(op));
 }
 
+/* v910 🔌 연결 문(public/cf-gate.js)을 화면의 <head> 맨 앞에 넣는다 — 로컬 모드에서 이용자가 쓴 내용이 동의 전에 나가지 않게, 화면의 다른 코드보다 먼저 있어야 해서.
+   · 채팅·스튜디오·릴레이(React 화면)는 넣지 않는다 — cf-ui-lang.js 가 부름 (로그인해야 쓰는 화면이라 이미 동의한 상태)
+   · 약관·개인정보·결제·운영자·텔레그램·SOS·건강 카드, 이용자가 만든 앱·공유 화면에는 넣지 않는다
+   · 저장해 둔 옛 화면(304)이 문 없이 나오지 않게 ETag 끝에 표시를 붙인다. 여기서 오류가 나면 원래 화면을 그대로 보낸다 */
+const GATE_TAG = '<script src="/cf-gate.js?v=910"></script>', GATE_MARK = '-g910';
+const NO_GATE = /^\/(api|local|chat|studio|engine|relay|git|webcontainer|media|s|app|apps|view|buy|subscribe|pricing|refund|terms|privacy|privacy-center|manage|admin|tg|india|health|world\/help)(\/|$)/;
+function wantsGate(req) {
+  if (req.method !== 'GET' || typeof HTMLRewriter === 'undefined') return false;
+  const d = req.headers.get('Sec-Fetch-Dest') || '', p = new URL(req.url).pathname;
+  if (d ? d !== 'document' && d !== 'iframe' : !/text\/html/i.test(req.headers.get('Accept') || '')) return false;
+  return !NO_GATE.test(p) && !/\.[a-z0-9]+$/i.test(p);
+}
+function gateReq(req) {   // 표시가 붙은 ETag 만 원래 모양으로 돌려서 묻는다
+  const n = req.headers.get('If-None-Match') || '';
+  if (!n && !req.headers.get('If-Modified-Since')) return null;
+  const h = new Headers(req.headers), t = n.split(',').map((x) => x.trim()).filter((x) => x.endsWith(GATE_MARK + '"')).map((x) => x.slice(0, -GATE_MARK.length - 1) + '"');
+  h.delete('If-Modified-Since'); if (t.length) h.set('If-None-Match', t.join(', ')); else h.delete('If-None-Match');
+  return new Request(req, { headers: h });
+}
+function gateRes(r) {
+  const e = r.headers.get('ETag'), tag = e && e.endsWith('"') ? e.slice(0, -1) + GATE_MARK + '"' : '';
+  if (r.status === 304) { if (!tag) return r; const h = new Headers(r.headers); h.set('ETag', tag); return new Response(null, { status: 304, headers: h }); }
+  if (r.status !== 200 || !/text\/html/i.test(r.headers.get('Content-Type') || '')) return r;
+  const h = new Headers(r.headers); h.delete('Content-Length'); if (tag) h.set('ETag', tag);
+  let done = false;
+  return new HTMLRewriter().on('head', { element(el) { if (!done) { done = true; el.prepend(GATE_TAG, { html: true }); } } }).transform(new Response(r.body, { status: 200, headers: h }));
+}
 export async function onRequest(context) {
+  let on = false, q = null;
+  try { on = wantsGate(context.request); if (on) q = gateReq(context.request); } catch { on = false; }
+  if (!on) return handle(context);
+  const r = await handle(q ? { request: context.request, env: context.env, next: () => context.next(q) } : context);
+  try { return gateRes(r); } catch { return r; }
+}
+async function handle(context) {
   try {
     const req = context.request;
     const p = new URL(req.url).pathname;

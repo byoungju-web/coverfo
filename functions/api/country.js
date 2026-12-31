@@ -76,7 +76,8 @@ export function checkSettings(open, now = Date.now()) {
 }
 export async function onRequestGet({ request }) {
   const u = new URL(request.url), H = { 'X-Content-Type-Options': 'nosniff', 'Access-Control-Allow-Origin': '*' };
-  if (u.searchParams.get('js')) return new Response('/* coverfo 🌐 나라별 생활 정보 (functions/api/geo-config.js 에서 만듦) */window.cfCountry=' + JSON.stringify({ checked: LIFE_CHECKED, base: LIFE_BASE, life: LIFE }).replace(/</g, '\\u003c') + ';', { headers: { ...H, 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
+  /* v910 ?js=1&v=… 는 📱 로컬 화면용 — 여는 곳(goTable)도 함께 */
+  if (u.searchParams.get('js')) return new Response('/* coverfo 🌐 나라별 생활 정보 (functions/api/geo-config.js 에서 만듦) */window.cfCountry=' + JSON.stringify({ checked: LIFE_CHECKED, base: LIFE_BASE, life: LIFE, go: u.searchParams.get('v') ? goTable() : undefined }).replace(/</g, '\\u003c') + ';', { headers: { ...H, 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
   if (u.searchParams.get('go')) return new Response(JSON.stringify(goTable()), { headers: { ...H, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
   const q = u.searchParams.get('cc'), c = q === null ? countryOf(request) : String(q).toUpperCase();
   if (q !== null && !/^[A-Z]{2}(-[A-Z]{2})?$/.test(c)) return new Response(JSON.stringify({ ok: false, error: '나라 코드가 맞지 않아요' }), { status: 400, headers: { ...H, 'Content-Type': 'application/json; charset=utf-8' } });

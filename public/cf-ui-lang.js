@@ -161,7 +161,7 @@
   }
   function translateOne(text, to, done) { trGoogle(text, to, done, function () { trMyMemory(text, to, done, function () { done(""); }); }); }
   /* 한 문장 번역(밖에서도 씀 — cf-quick.js 가 한국 밖에서 지도·쇼핑 검색어를 영어로 바꿀 때). 실패하면 "" */
-  function translate(text, to, done) { var gl = GLOSS[to] && GLOSS[to][String(text || "").trim()]; if (gl) { done(gl); return; } var key = "cf_tr_" + to + "|" + text; var hit = LS(key); if (hit) { done(hit); return; } translateOne(String(text || ""), to || "en", function (out) { if (out) LSS(key, out); done(out || ""); }); }
+  function translate(text, to, done) { var gl = GLOSS[to] && GLOSS[to][String(text || "").trim()]; if (gl) { done(gl); return; } if (window.cfMode && window.cfMode.get() === "local") { done(""); return; }   /* v910 로컬 모드: 이용자가 쓴 말은 번역 회사로 보내지 않음 */ var key = "cf_tr_" + to + "|" + text; var hit = LS(key); if (hit) { done(hit); return; } translateOne(String(text || ""), to || "en", function (out) { if (out) LSS(key, out); done(out || ""); }); }
 
   /* v322: 처음 번역도 빠르게 — 예전에는 한 문장씩 차례로(한 번에 1개) 물어서 첫 화면이 오래 걸렸다.
      · 여러 문장을 줄바꿈으로 묶어 한 번에 묻고(최대 25문장·1,800자), 묶음 4개를 동시에 보낸다.
@@ -303,6 +303,7 @@
     (document.head || document.documentElement).appendChild(st);
   }
   window.cfUiLang = { LANGS: LANGS, pick: pick, lang: lang, where: where, country: country, pin: pin, tell: tell, countryName: countryName, setNames: setNames, translate: translate, set: set, chipsHtml: chipsHtml, mount: mount, paint: paintNow, watch: watch };
+  if (window.__cfLocal) return;   /* v910 📱 로컬 화면(/local/)에서는 나라·말만 알려 주고 번역·서버 요청은 하지 않음 */
   try { if (!tzGuess()[2]) askIp(); } catch (e) {}
   tell(); document.addEventListener("visibilitychange", function () { if (!document.hidden) tell(); }); document.addEventListener("pointerdown", tell, true); document.addEventListener("keydown", function (e) { if (e.key === "Enter") tell(); }, true);
   if (document.body) watch(); else document.addEventListener("DOMContentLoaded", watch);
@@ -345,7 +346,14 @@
 
 /* v887 📝 동의 화면(로그인 필수 동의 나눔 · 🎙 마이크 첫 설명) 불러오기 — 한 번만 */
 (function () {
-  if (window.cfConsent || document.getElementById("cf-consent-js")) return;
-  var s = document.createElement("script"); s.id = "cf-consent-js"; s.async = true; s.src = "/cf-consent.js?v=901";
+  if (window.cfConsent || window.__cfLocal || document.getElementById("cf-consent-js")) return;
+  var s = document.createElement("script"); s.id = "cf-consent-js"; s.async = true; s.src = "/cf-consent.js?v=910";
+  (document.head || document.documentElement).appendChild(s);
+})();
+
+/* v910 🔌 연결 문(cf-gate.js) — functions/_middleware.js 가 넣지 않는 화면(채팅·릴레이 등)에서만 여기서 부름 */
+(function () {
+  if (window.cfMode || window.__cfLocal || document.getElementById("cf-gate-js")) return;
+  var s = document.createElement("script"); s.id = "cf-gate-js"; s.src = "/cf-gate.js?v=910";
   (document.head || document.documentElement).appendChild(s);
 })();

@@ -254,7 +254,7 @@
     TRAIN = t; TRAIN_NOTE = nt; TRAIN_INFO = inf; TRAIN_NONE = no; TRAIN_EU = eu; TRAIN_SEA = sea; BUS_AB = b;
   }
   var ENGINE = false;
-  try { fetch("/api/country?go=1").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { ENGINE = applyEngine(d); })["catch"](function () {}); } catch (e) {}
+  if (!window.__cfLocal) try { fetch("/api/country?go=1").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { ENGINE = applyEngine(d); })["catch"](function () {}); } catch (e) {}
   function taxi(dest, c, raw) {
     if (SANCTIONED[c]) return { u: "", w: "택시", none: "이 지역에서는 택시 연결을 제공하지 않습니다 (국제 제재 대상 지역)." };
     var pk = piiKind(raw || dest, true);
@@ -1334,7 +1334,8 @@
     if (opts.noAI || !AI_FALLBACK) { cb(null); return; }
     aiClassify(text, c, function (j) { if (!j) { cb(null); return; } go({ kind: j.kind, q: text, query: j.query || "", body: j.body || "" }); });
   }
-  if (AI_FALLBACK) try { fetch("/api/quick-intent").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.cost != null) AI_COST = Number(j.cost) || 0; })["catch"](function () {}); } catch (e) {}
+  if (window.__cfLocal && window.cfCountry && window.cfCountry.go) ENGINE = applyEngine(window.cfCountry.go);   /* v910 📱 로컬 화면: 설정표를 스크립트로 받음 */
+  if (AI_FALLBACK && !window.__cfLocal) try { fetch("/api/quick-intent").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.cost != null) AI_COST = Number(j.cost) || 0; })["catch"](function () {}); } catch (e) {}
   window.cfQuick = { isTransit: isTransit, transitWhere: transitWhere, /* v866 cf-transit.js */ kma: kma, country: country, setCountry: setCountry, isOverride: isOverride, classify: classify, build: build, decide: decide, stayInfo: stayInfo, amountOf: amountOf, trip: { hotel: tripHotel, flight: tripFlight, car: tripCar, saved: tripSaved, core: stayCore }, aiCost: function () { return AI_COST; }, onAI: null, engine: function () { return ENGINE; } /* v908 설정표를 읽었는지 */,
     /* 세계 주요 경제국 30 (관리자 시험 칩·확인표에 쓰임) */
     COUNTRIES: [["AUTO", "🌐 자동(시간대)"], ["KR", "🇰🇷 대한민국"], ["US", "🇺🇸 미국"], ["JP", "🇯🇵 일본"], ["CN", "🇨🇳 중국"], ["IN", "🇮🇳 인도"], ["GB", "🇬🇧 영국"], ["DE", "🇩🇪 독일"], ["FR", "🇫🇷 프랑스"], ["ES", "🇪🇸 스페인"], ["IT", "🇮🇹 이탈리아"],
