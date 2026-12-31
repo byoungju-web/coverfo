@@ -20,7 +20,7 @@
    헤더는 React 가 그리므로, 그려진 뒤에 찾아서 바꾸고 다시 그려지면 또 바꾼다. */
 (function () {
   if (window.__cfHlang) return; window.__cfHlang = 1;
-  var LANG2 = [["en","English"],["ja","日本語"],["zh","中文(简体)"],["zh-TW","中文(繁體)"],["th","ไทย"],["vi","Tiếng Việt"],["id","Bahasa Indonesia"],["ms","Bahasa Melayu"],["tl","Filipino"],["km","ខ្មែរ"],["my","မြန်မာ"],["ne","नेपाली"],["uz","Oʻzbek"],["mn","Монгол"],["hi","हिन्दी"],["ur","اردو"],["bn","বাংলা"],["es","Español"],["pt","Português"],["fr","Français"],["de","Deutsch"],["it","Italiano"],["nl","Nederlands"],["pl","Polski"],["ru","Русский"],["tr","Türkçe"],["ar","العربية"]];
+  var LANG2 = [["en","English"],["ja","日本語"],["zh","中文(简体)"],["zh-TW","中文(繁體)"],["th","ไทย"],["vi","Tiếng Việt"],["id","Bahasa Indonesia"],["ms","Bahasa Melayu"],["tl","Filipino"],["km","ខ្មែរ"],["my","မြန်မာ"],["ne","नेपाली"],["uz","Oʻzbek"],["mn","Монгол"],["hi","हिन्दी"],["ur","اردو"],["bn","বাংলা"],["es","Español"],["pt","Português"],["fr","Français"],["de","Deutsch"],["it","Italiano"],["nl","Nederlands"],["pl","Polski"],["ru","Русский"],["tr","Türkçe"],["ar","العربية"],["he","עברית"],["uk","Українська"]];
   var ALL = [["auto", "자동 (Auto)"], ["ko", "한국어"]].concat(LANG2);
   function U() { return window.cfUiLang || null; }
   function pick() { var u = U(); try { return u ? u.pick() : (localStorage.getItem("cf_ui") || "auto"); } catch (e) { return "auto"; } }

@@ -1,5 +1,7 @@
 /* coverfo 화면 언어 — 포도톡(pt2.js)의 "화면 언어"와 같은 방식
-   ① 자동(시간대 따름): 폰 시간대로 나라를 어림해 그 나라 말로 (준비 안 된 말이면 영어)
+   ① v919 말을 정하는 순서: 직접 고른 말 → 폰 언어 → 지금 있는 나라의 말(폰 언어를 지원하지 않을 때) → 영어
+      · 한국어는 폰 언어가 한국어이거나 직접 골랐을 때만 (전에는 모르는 말이면 한국어로 보였음)
+      · 지도·택시·긴급번호 같은 기능의 나라는 그대로 country() — 말과 따로 움직인다
    ② 화면의 한국어 글자를 모아 번역해 바꿔 넣고, 한 번 번역한 문장은 이 기기(localStorage)에 적어 둔다 → 다음부터 즉시
    ③ 번역기: 구글(무료) → MyMemory(무료) 순. 키 필요 없음
    ④ 같은 값을 답변 언어(cf-answer-lang)에도 넣어 AI 답변·렌즈 분석·음성 인식 언어가 함께 바뀐다
@@ -7,7 +9,7 @@
 (function () {
   if (window.cfUiLang) return;
   var LANGS = [
-    ["auto", "🌐", "자동(시간대 따름)"],
+    ["auto", "🌐", "자동(폰 언어)"],
     ["ko", "🇰🇷", "한국어"],
     ["en", "🇺🇸", "English"],
     ["zh", "🇨🇳", "中文"],
@@ -54,6 +56,15 @@
     ["hy", "🇦🇲", "Հայերեն"],
     ["az", "🇦🇿", "Azərbaycanca"],
     ["sq", "🇦🇱", "Shqip"],   /* v779 알바니아에서 알바니아어로 — 기계 번역 */
+    ["zh-TW", "🇹🇼", "中文(繁體)"],   /* v919 번체 · 필리핀어 · 아랍어 · 히브리어 · 우크라이나어 · 우르두어 (맨 위 목록에 이미 있던 러시아어 · 벵골어 · 미얀마어도 함께) — 기계 번역 */
+    ["tl", "🇵🇭", "Filipino"],
+    ["ar", "🌍", "العربية"],
+    ["he", "🇮🇱", "עברית"],
+    ["uk", "🇺🇦", "Українська"],
+    ["ur", "🇵🇰", "اردو"],
+    ["ru", "🌍", "Русский"],
+    ["bn", "🇧🇩", "বাংলা"],
+    ["my", "🇲🇲", "မြန်မာ"],
     ["mk", "🇲🇰", "Македонски"]   /* v780 북마케도니아에서 마케도니아어로 — 기계 번역 */
   ];
   /* 시간대 도시 → [말, 나라 이름, 나라 코드]. 나라 코드는 cf-quick.js(빠른 실행: 지도·쇼핑·송금·숙소를 나라별 앱으로)가 쓴다 */
@@ -87,10 +98,28 @@
   function pick() { return LS("cf_ui") || "auto"; }
   function lang() {
     var p = pick(); if (p !== "auto") return p;
-    var g = tzGuess()[0];
-    for (var i = 1; i < LANGS.length; i++) if (LANGS[i][0] === g) return g;
-    return "en";
+    return phoneLang() || countryLang() || "en";
   }
+  function has(l) { for (var i = 1; i < LANGS.length; i++) if (LANGS[i][0] === l) return true; return false; }
+  /* v919 폰 언어 — 폰에 적힌 순서대로 보고, 지원하는 첫 번째 말 */
+  var SAME = { fil: "tl", nb: "no", nn: "no", iw: "he", "in": "id" };
+  function norm(x) {
+    var s = String(x || "").toLowerCase().replace(/_/g, "-"), p = s.split("-")[0];
+    if (p === "zh") return /-(hant|tw|hk|mo)(-|$)/.test(s) ? "zh-TW" : "zh";
+    p = SAME[p] || p; return has(p) ? p : "";
+  }
+  function phoneLang() {
+    try { var a = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language]; for (var i = 0; i < a.length; i++) { var l = norm(a[i]); if (l) return l; } } catch (e) {}
+    return "";
+  }
+  /* v919 지금 있는 나라의 말 — 폰 언어를 지원하지 않을 때만. 한국에 있다는 이유로 한국어를 보이지는 않는다 */
+  var CL = { TW: "zh-TW", HK: "zh-TW", MO: "zh-TW", QA: "ar", KW: "ar", IQ: "ar", IL: "he", UA: "uk", AM: "hy", BN: "ms", SR: "nl", TL: "pt",
+    PR: "es", GT: "es", SV: "es", HN: "es", NI: "es", CR: "es", PA: "es", BO: "es", UY: "es", PY: "es", DO: "es", EC: "es" };
+  function countryLang() {
+    try { var c = country(), l = CL[c] || ""; if (!l) for (var k in TZ) if (TZ[k][2] === c) { l = TZ[k][0]; break; } return l && l !== "ko" && has(l) ? l : ""; } catch (e) { return ""; }
+  }
+  /* v919 오른쪽에서 왼쪽으로 쓰는 말 */
+  var RTL = { ar: 1, he: 1, ur: 1 };
   /* v317: 시간대로 못 맞추면 접속 나라(서버 /api/where — Cloudflare 가 알려주는 나라 코드. 위치(GPS)는 받지 않는다). 이 탭에서 한 번만 묻는다 */
   var CN = { KR: "대한민국", US: "미국", JP: "일본", CN: "중국", TW: "대만", HK: "홍콩", MO: "마카오", TH: "태국", VN: "베트남", PH: "필리핀", ID: "인도네시아", MY: "말레이시아", SG: "싱가포르", KH: "캄보디아", MM: "미얀마", LA: "라오스", NP: "네팔", UZ: "우즈베키스탄", MN: "몽골", KZ: "카자흐스탄", LK: "스리랑카", IN: "인도", BD: "방글라데시", PK: "파키스탄", GU: "괌", MP: "사이판", AU: "호주", NZ: "뉴질랜드", CA: "캐나다", GB: "영국", FR: "프랑스", DE: "독일", IT: "이탈리아", ES: "스페인", PT: "포르투갈", NL: "네덜란드", RU: "러시아", TR: "튀르키예", AE: "아랍에미리트", SA: "사우디아라비아", EG: "이집트", MX: "멕시코", BR: "브라질" };
   function ipCountry() { try { return sessionStorage.getItem("cf_ipc") || ""; } catch (e) { return ""; } }
@@ -231,7 +260,7 @@
     list.forEach(function (node) {
       var raw = node.__ko || node.nodeValue, key = raw.trim(); if (!key) return;
       node.__ko = raw;
-      if (c[key]) { node.nodeValue = raw.replace(key, c[key]); return; }
+      if (c[key]) { node.nodeValue = raw.replace(key, c[key]); if (RTL[l] && node.parentNode && !node.parentNode.hasAttribute("dir")) node.parentNode.setAttribute("dir", "auto"); return; }
       if (seen[l + "|" + key]) return;
       var shown = false; try { shown = node.parentNode.getClientRects().length > 0; } catch (e) {}
       if (shown) { if (vis.indexOf(key) < 0) vis.push(key); } else hid[key] = 1;
@@ -258,6 +287,8 @@
   function watch() {
     if (lang() === "ko") return;
     if (obs) return;
+    /* v919 화면 전체를 오른쪽부터로 뒤집는 것은 확인한 화면(<html data-cf-rtl>)만. 나머지는 글자만 방향을 맞춘다 */
+    try { var de = document.documentElement; if (RTL[lang()] && de.hasAttribute("data-cf-rtl")) de.dir = "rtl"; } catch (e) {}
     try {
       obs = new MutationObserver(function () { if (obsT) clearTimeout(obsT); obsT = setTimeout(paintNow, 160); });
       obs.observe(document.body, { childList: true, subtree: true, characterData: true });
@@ -281,7 +312,7 @@
     var p = pick();
     return '<div class="cf-ui-lang" data-cf-noui="1">' +
       LANGS.map(function (x) { return '<button type="button" class="cf-ui-chip' + (p === x[0] ? " on" : "") + '" data-cf-ui="' + x[0] + '">' + x[1] + " " + x[2] + "</button>"; }).join("") +
-      "</div>" + (where() ? '<div class="cf-ui-where" data-cf-noui="1">🕐 시간대 기준 · <b>' + esc(where()) + "</b>" + overrideNote() + "</div>" : "");
+      "</div>" + (where() ? '<div class="cf-ui-where" data-cf-noui="1">🕐 지금 있는 나라 (택시·지도·긴급번호) · <b>' + esc(where()) + "</b>" + overrideNote() + "</div>" : "");
   }
   function mount(el) {
     if (!el) return;
@@ -302,7 +333,7 @@
       "html[data-theme=dark] .cf-ui-chip{background:#2a2540;color:#eee}html[data-theme=dark] .cf-ui-chip.on{background:#1b1533;border-color:#a78bfa;color:#e9d5ff}html[data-theme=dark] .cf-ui-where{color:#aaa}";
     (document.head || document.documentElement).appendChild(st);
   }
-  window.cfUiLang = { LANGS: LANGS, pick: pick, lang: lang, where: where, country: country, pin: pin, tell: tell, countryName: countryName, setNames: setNames, translate: translate, set: set, chipsHtml: chipsHtml, mount: mount, paint: paintNow, watch: watch };
+  window.cfUiLang = { LANGS: LANGS, pick: pick, lang: lang, phone: phoneLang, where: where, country: country, pin: pin, tell: tell, countryName: countryName, setNames: setNames, translate: translate, set: set, chipsHtml: chipsHtml, mount: mount, paint: paintNow, watch: watch };
   if (window.__cfLocal) return;   /* v910 📱 로컬 화면(/local/)에서는 나라·말만 알려 주고 번역·서버 요청은 하지 않음 */
   try { if (!tzGuess()[2]) askIp(); } catch (e) {}
   tell(); document.addEventListener("visibilitychange", function () { if (!document.hidden) tell(); }); document.addEventListener("pointerdown", tell, true); document.addEventListener("keydown", function (e) { if (e.key === "Enter") tell(); }, true);

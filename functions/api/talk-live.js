@@ -245,7 +245,17 @@ const INSTRUCTIONS = [
 /* ── v320 세계 어디서나 비서: 지금 있는 나라 · 화면 언어를 안내문 끝에 한 줄로 ──
    화면이 보낸 값(country·lang)을 먼저, 없으면 Cloudflare 접속 나라. 형식이 맞지 않으면 버린다. 저장하지 않는다. */
 const CTRY_NAMES = { KR: 'South Korea', US: 'the United States', JP: 'Japan', CN: 'China', TW: 'Taiwan', HK: 'Hong Kong', MO: 'Macau', TH: 'Thailand', VN: 'Vietnam', PH: 'the Philippines', ID: 'Indonesia', MY: 'Malaysia', SG: 'Singapore', KH: 'Cambodia', MM: 'Myanmar', LA: 'Laos', NP: 'Nepal', UZ: 'Uzbekistan', MN: 'Mongolia', KZ: 'Kazakhstan', LK: 'Sri Lanka', IN: 'India', BD: 'Bangladesh', PK: 'Pakistan', GU: 'Guam', MP: 'Saipan (Northern Mariana Islands)', AU: 'Australia', NZ: 'New Zealand', CA: 'Canada', GB: 'the United Kingdom', FR: 'France', DE: 'Germany', IT: 'Italy', ES: 'Spain', PT: 'Portugal', NL: 'the Netherlands', RU: 'Russia', TR: 'Türkiye', AE: 'the United Arab Emirates', SA: 'Saudi Arabia', EG: 'Egypt', MX: 'Mexico', BR: 'Brazil' };
-const LANG_NAMES = { ko: 'Korean', en: 'English', ja: 'Japanese', zh: 'Chinese (Simplified)', 'zh-TW': 'Chinese (Traditional)', th: 'Thai', vi: 'Vietnamese', id: 'Indonesian', ms: 'Malay', tl: 'Filipino', km: 'Khmer', my: 'Burmese', ne: 'Nepali', uz: 'Uzbek', mn: 'Mongolian', hi: 'Hindi', ur: 'Urdu', bn: 'Bengali', es: 'Spanish', pt: 'Portuguese', fr: 'French', de: 'German', it: 'Italian', nl: 'Dutch', pl: 'Polish', ru: 'Russian', tr: 'Turkish', ar: 'Arabic' };
+const LANG_NAMES = { ko: 'Korean', en: 'English', ja: 'Japanese', zh: 'Chinese (Simplified)', 'zh-TW': 'Chinese (Traditional)', th: 'Thai', vi: 'Vietnamese', id: 'Indonesian', ms: 'Malay', tl: 'Filipino', km: 'Khmer', my: 'Burmese', ne: 'Nepali', uz: 'Uzbek', mn: 'Mongolian', hi: 'Hindi', ur: 'Urdu', bn: 'Bengali', es: 'Spanish', pt: 'Portuguese', fr: 'French', de: 'German', it: 'Italian', nl: 'Dutch', pl: 'Polish', ru: 'Russian', tr: 'Turkish', ar: 'Arabic', he: 'Hebrew', uk: 'Ukrainian' };
+/* v919 화면 언어가 자동이면 폰 언어(Accept-Language)의 첫 번째 아는 말 — 한국어 폰은 ''(전과 같음) */
+function phoneLangName(request) {
+  const h = String((request && request.headers && request.headers.get('Accept-Language')) || '').toLowerCase();
+  for (const x of h.split(',')) {
+    const s = x.split(';')[0].trim(); let p = s.split('-')[0];
+    if (p === 'zh') p = /-(hant|tw|hk|mo)\b/.test(s) ? 'zh-TW' : 'zh'; else p = { fil: 'tl', iw: 'he', in: 'id' }[p] || p;
+    if (p === 'ko') return ''; if (LANG_NAMES[p]) return LANG_NAMES[p];
+  }
+  return '';
+}
 function cnBlocked(b, request) {   /* v759 */
   const c = String((b && b.country) || '').toUpperCase(), n = String((request && request.cf && request.cf.country) || '').toUpperCase();
   return c === 'CN' || n === 'CN';
@@ -255,7 +265,7 @@ function contextLine(b, request) {
   if (!/^[A-Z]{2}$/.test(c)) c = String((request && request.cf && request.cf.country) || '').toUpperCase();
   if (!/^[A-Z]{2}$/.test(c) || c === 'XX' || c === 'T1') c = '';
   const lang = String((b && b.lang) || '');
-  const langName = LANG_NAMES[lang] || '';
+  const langName = LANG_NAMES[lang] || (!lang || lang === 'auto' ? phoneLangName(request) : '');
   const where = c ? (CTRY_NAMES[c] || c) : '';
   const parts = ['CURRENT CONTEXT:'];
   if (where) parts.push(`The user is currently in ${where} (country code ${c}).`);
