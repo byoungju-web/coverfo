@@ -97,17 +97,18 @@ export async function onRequestPost(context) {
       if (op === 'del') { await del(c, 'cf_pal_talk?id=eq.' + id); return json({ ok: true }); }
       const n = (t.result && t.result.options || []).length, i = parseInt(b.i, 10);
       if (!(i >= 0 && i < n)) return json({ error: '후보를 골라 주세요' }, 400);
-      const picks = Object.assign({}, t.picks || {}); picks[side] = i;
-      /* v599 🚦 상대가 2단계(약속 맞추기) 이상이고, 상대 포도야가 이 후보가 "된다"고 했으면 상대 포도야가 같이 골라 확정 */
+      const picks = Object.assign({}, t.picks || {}); picks[side] = i; delete picks.auto; delete picks.sug;
+      /* v599 🚦 상대가 2단계(약속 맞추기) 이상이고, 상대 포도야가 이 후보가 "된다"고 했으면 상대에게 이 후보를 권한다
+         v912 ✋ 전에는 여기서 바로 확정했음 → 확정은 두 사람이 직접 눌러야 함 (picks.sug = 권함을 받은 쪽) */
       const os = side === 'a' ? 'b' : 'a', opt = t.result.options[i] || {};
       if (picks[os] == null && opt['ok_' + os] === true) {
         const OP = await get(c, 'cf_pal_profile?user_id=eq.' + (os === 'a' ? t.a : t.b) + '&select=share');
         const olv = OP && OP[0] && OP[0].share && OP[0].share.lv != null ? +OP[0].share.lv : 1;
-        if (olv >= 2) { picks[os] = i; picks.auto = os; }
+        if (olv >= 2) picks.sug = os;
       }
       const status = picks.a != null && picks.a === picks.b ? 'agreed' : 'open';
-      await patch(c, 'cf_pal_talk?id=eq.' + id, { picks, status });
-      return json({ ok: true, picks, status, auto: picks.auto === os });
+      await patch(c, 'cf_pal_talk?id=eq.' + id, Object.assign({ picks, status }, picks.sug === 'b' ? { seen_b: false } : {}));
+      return json({ ok: true, picks, status, sug: picks.sug === os });
     }
     return json({ error: '잘못된 요청입니다' }, 400);
   } catch (e) {
@@ -132,7 +133,7 @@ async function me(c, uid) {
     const side = t.a === uid ? 'a' : 'b', other = side === 'a' ? t.b : t.a;
     if (side === 'b' && !t.seen_b) unseen++;
     return { id: t.id, side, pid: pidOf[other] || '', mode: t.mode, ask: side === 'a' ? t.ask : '', msgs: t.msgs, result: view(t.result, side),
-             picks: t.picks || {}, status: t.status, seen: side === 'a' || t.seen_b, at: t.created_at, auto: (t.picks || {}).auto || '' };
+             picks: t.picks || {}, status: t.status, seen: side === 'a' || t.seen_b, at: t.created_at, auto: (t.picks || {}).auto || '', sug: t.status !== 'agreed' && (t.picks || {}).sug === side };
   });
   const sv = await meData(c, uid).then((d) => d.avoice || '').catch(() => '');
   const voice = Object.keys(VOICE).find((k) => VOICE[k][0] === sv) || 'f1';

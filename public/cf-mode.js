@@ -1,4 +1,4 @@
-/* coverfo 📱 로컬 모드 · 🔌 연결 모드 화면 — public/cf-mode.js (v910)
+/* coverfo 📱 로컬 모드 · 🔌 연결 모드 화면 — public/cf-mode.js (v910 · v912 단추 자리)
    · ask(): 연결이 필요할 때 뜨는 동의 창 · toast(): 거절한 뒤의 짧은 안내 · panel(): 두 모드 고르기 · home(): 홈 입력칸 위 단추와 설정 줄
    · 판단과 막기는 cf-gate.js. 여기는 화면만 */
 (function () {
@@ -12,7 +12,7 @@
     '.cf-md .go{display:block;width:100%;margin-top:12px}' +
     '.cf-md .m{display:block;width:100%;margin-top:10px;padding:14px;border:2px solid #e3dcf8;border-radius:18px;background:#fff;color:#1c1440;text-align:left;font-size:14px;line-height:1.55}.cf-md .m b{font-size:16.5px}.cf-md .m.on{border-color:#5b3df5;background:#f7f4ff}.cf-md .m i{float:right;font-style:normal;font-weight:800;font-size:13px;color:#5b3df5}.cf-md .m span{display:block;margin-top:3px;color:#3e3560}' +
     '.cf-md button:focus-visible,#cf-mode-b:focus-visible{outline:3px solid #b9a9ff;outline-offset:2px}' +
-    '#cf-mode-b{position:absolute;z-index:3;box-sizing:border-box;height:34px;padding:0 13px;border:1px solid #d9d0f7;border-radius:999px;background:#fff;color:#2a2340;font:700 13px/1 inherit;font-family:inherit;letter-spacing:-.02em;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}#cf-mode-b.link{color:#0b6b45;border-color:#bfe6d2}' +
+    '#cf-mode-b{position:absolute;z-index:3;box-sizing:border-box;height:32px;padding:0 11px;border:1px solid #d9d0f7;border-radius:999px;background:#fff;color:#2a2340;font:700 13px/1 inherit;font-family:inherit;letter-spacing:-.02em;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}#cf-mode-b.link{color:#0b6b45;border-color:#bfe6d2}' +
     '#cf-mode-t{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:2147483250;max-width:480px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;background:#1c1440;color:#fff;font-size:14px;line-height:1.45;font-weight:600}#cf-mode-t span{flex:1}#cf-mode-t button{flex:none;min-height:42px;padding:0 14px;border:0;border-radius:12px;background:#fff;color:#1c1440;font:700 14px/1.2 inherit;font-family:inherit;cursor:pointer}';
   (document.head || document.documentElement).appendChild(css);
 
@@ -72,10 +72,10 @@
   function box() { return document.querySelector('.v4-inwrap textarea') || document.querySelector('textarea[placeholder*="시켜만"]'); }
   function name() { return window.cfMode.get() === 'link' ? '🔌 연결 모드' : '📱 로컬 모드'; }
   function paint() {
-    if (btn) { btn.textContent = name(); btn.classList.toggle('link', window.cfMode.get() === 'link'); btn.setAttribute('aria-label', name() + ' · 눌러서 바꾸기'); }
+    if (btn) { btn.textContent = window.cfMode.get() === 'link' ? '🔌 연결' : '📱 로컬'; btn.classList.toggle('link', window.cfMode.get() === 'link'); btn.setAttribute('aria-label', name() + ' · 눌러서 바꾸기'); }
     if (line) line.querySelector('small').textContent = '지금 ' + name();
   }
-  /* 입력칸(둥근 흰 칸)의 오른쪽 위 빈자리. 빈자리가 모자라거나 다른 것이 있으면 보이지 않게 하고 설정 줄만 둔다 */
+  /* 입력칸(둥근 흰 칸) 안 오른쪽 위 */
   function place() {
     var t = box(); if (!t || document.hidden) return;
     var c = t, w = innerWidth; for (var i = 0; i < 6 && c && c !== document.body; i++, c = c.parentElement) { var s = getComputedStyle(c), r0 = c.getBoundingClientRect(); if (parseFloat(s.borderTopLeftRadius) >= 14 && r0.width > Math.min(w, 760) * .7) break; }
@@ -83,11 +83,9 @@
     var h = c.parentElement; if (!btn) { btn = document.createElement('button'); btn.type = 'button'; btn.id = 'cf-mode-b'; btn.onclick = function (e) { e.preventDefault(); e.stopPropagation(); panel(); }; paint(); }
     if (btn.parentNode !== h) { if (getComputedStyle(h).position === 'static') h.style.position = 'relative'; h.appendChild(btn); }
     var r = c.getBoundingClientRect(), p = h.getBoundingClientRect(); if (!r.width) return;
-    btn.style.top = Math.round(r.top - p.top - h.clientTop - 42) + 'px'; btn.style.right = Math.round(p.right - r.right + 4) + 'px';
-    if (r.top - 44 < 0 || r.top > innerHeight) return;   /* 화면 밖이면 전 상태 그대로 */
-    if (document.querySelector('.cf-md,.cf-sheet,#cfpg.on')) return;   /* 창이 덮고 있는 동안은 그대로 */
-    btn.style.visibility = 'hidden'; var x = r.right - 60, free = [r.top - 40, r.top - 10].every(function (y) { var e = document.elementFromPoint(x, y); return !e || e.contains(c) || e === h; });
-    btn.style.visibility = free ? '' : 'hidden';
+    /* v912 입력칸 '안' 오른쪽 위 — 칸 위쪽은 '나의 AI 비서' 카드가 있어 가려졌음. 글을 쓰는 동안에는 숨김 */
+    btn.style.top = Math.round(r.top - p.top - h.clientTop + 11) + 'px'; btn.style.right = Math.round(p.right - r.right + 12) + 'px';
+    btn.style.visibility = t.value || document.activeElement === t ? 'hidden' : '';
   }
   function setting() {
     if (line) return; var l = document.querySelector('.sb-f[data-cf-doc="lbs"]'); if (!l) return;
@@ -101,7 +99,7 @@
     var t = ''; try { t = sessionStorage.getItem('cf_ask') || ''; sessionStorage.removeItem('cf_ask'); if (!t && sessionStorage.getItem('cf_ask_open')) { sessionStorage.removeItem('cf_ask_open'); if (window.cfMode.get() === 'local') window.cfMode.ask('hand'); } } catch (e) {} if (!t) return;
     window.cfMode.ask('hand').then(function (y) { if (!y) return; var n = 0, i = setInterval(function () { if (window.cfTry && box() && window.cfPaHome) { clearInterval(i); window.cfTry.run(t); } else if (++n > 60) clearInterval(i); }, 200); });
   }
-  function home() { handoff(); place(); setting(); setInterval(function () { place(); setting(); }, 700); }
+  function home() { handoff(); place(); setting(); ['input', 'focusin', 'focusout'].forEach(function (n) { document.addEventListener(n, function () { setTimeout(place, 0); }); }); setInterval(function () { place(); setting(); }, 700); }
   window.addEventListener('cfmode', paint); window.addEventListener('storage', function (e) { if (e.key === 'cf_mode') paint(); });
   window.cfModeUi = { ask: ask, toast: toast, panel: panel, home: home };
 })();

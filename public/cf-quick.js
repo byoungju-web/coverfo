@@ -865,7 +865,9 @@
     if (md) { d0 = new Date(now.getFullYear(), parseInt(md[1], 10) - 1, parseInt(md[2], 10)); }
     else { var me = q.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*(\d{1,2})\b/i) || q.match(/\b(\d{1,2})\/(\d{1,2})\b/); if (me) { var mo = isNaN(me[1]) ? "janfebmaraprmayjunjulaugsepoctnovdec".indexOf(me[1].slice(0, 3).toLowerCase()) / 3 : parseInt(me[1], 10) - 1; d0 = new Date(now.getFullYear(), mo, parseInt(me[2], 10)); } }
     if (d0) { if (d0 < t0) d0 = new Date(d0.getFullYear() + 1, d0.getMonth(), d0.getDate()); ci = fmt(d0); co = fmt(new Date(d0.getTime() + nights * 86400000)); }
-    var name = q.replace(TRIP_RE, " ").replace(/\d+\s*박\s*\d+\s*일/g, " ").replace(/\d{1,2}\s*월\s*\d{1,2}\s*일?/g, " ").replace(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*\d{1,2}\b/gi, " ").replace(/\b\d{1,2}\/\d{1,2}\b/g, " ")
+    /* v912 오늘·내일·모레·글피·tomorrow 도 체크인 날짜로 (전에는 지역 이름에 "내일"이 섞여 엉뚱한 곳이 검색됨) */
+    if (!ci) { var rel = /글피/.test(q) ? 3 : /모레/.test(q) ? 2 : /내일|\btomorrow\b/i.test(q) ? 1 : /오늘|\b(today|tonight)\b/i.test(q) ? 0 : -1; if (rel >= 0) { var dr = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + rel); ci = fmt(dr); co = fmt(new Date(dr.getFullYear(), dr.getMonth(), dr.getDate() + nights)); } }
+    var name = q.replace(TRIP_RE, " ").replace(/(^|\s)(오늘|내일|모레|글피|다음\s*주말?|이번\s*주말?|주말|today|tonight|tomorrow)(에|부터)?(?=\s|$)/gi, " ").replace(/\d+\s*박\s*\d+\s*일/g, " ").replace(/\d{1,2}\s*월\s*\d{1,2}\s*일?/g, " ").replace(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*\d{1,2}\b/gi, " ").replace(/\b\d{1,2}\/\d{1,2}\b/g, " ")
       .replace(/\d+\s*(박|nights?|명|인원|인|사람|people|persons?|adults?|guests?)/gi, " ").replace(/(예약|숙박|묵을|묵고|체크인|빈\s*방|객실|방\s*잡아?|해\s*줘|줘|좀|알려|찾아)/g, " ")
       .replace(/(^|\s)(book(ing|ed)?|reserve|find|get|me|a|an|the|room|rooms|for|in|at|on|to|near|stay|nights?|please|from|until|till|people|persons?|adults?|guests?|and)(?=\s|$)/gi, "$1").replace(/\s+/g, " ").trim();
     return { stay: name || clean(q), ci: ci, co: co, ppl: ppl, nights: nights };
@@ -1289,7 +1291,9 @@
      decide(text, cb): cb({u, w, note?, alt?}) 또는 cb(null → 채팅으로). 비동기(번역·AI). */
   function decide(text, cb, opts) {
     opts = opts || {}; var c = opts.country || country();
-    var r = classify(text);
+    /* v912 ✋ 실행 전 확인(cf-confirm.js): 방금 확인한 말이면 고른 것을 그대로 연다 */
+    var CF = opts.country ? null : window.cfConfirm, ok = CF && CF.take(text); if (ok && ok.res) { cb(ok.res); return; }
+    var r = ok && ok.k ? ok.k : classify(text);
     var finish = function (res) { if (!res) { cb(null); return; } if (res.none) { cb({ none: res.none, w: res.w }); return; } cb(res); };
     var go = function (rr) {
       if (!rr) { cb(null); return; }
@@ -1332,11 +1336,11 @@
     };
     if (r) { go(r); return; }
     if (opts.noAI || !AI_FALLBACK) { cb(null); return; }
-    aiClassify(text, c, function (j) { if (!j) { cb(null); return; } go({ kind: j.kind, q: text, query: j.query || "", body: j.body || "" }); });
+    aiClassify(text, c, function (j) { if (!j) { cb(null); return; } var ak = { kind: j.kind, q: text, query: j.query || "", body: j.body || "" }; if (CF && CF.want(text, ak, c)) { cb({ none: "✋ 고르고 [확인]을 눌러 주세요.", w: "확인" }); return; } go(ak); });
   }
   if (window.__cfLocal && window.cfCountry && window.cfCountry.go) ENGINE = applyEngine(window.cfCountry.go);   /* v910 📱 로컬 화면: 설정표를 스크립트로 받음 */
   if (AI_FALLBACK && !window.__cfLocal) try { fetch("/api/quick-intent").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.cost != null) AI_COST = Number(j.cost) || 0; })["catch"](function () {}); } catch (e) {}
-  window.cfQuick = { isTransit: isTransit, transitWhere: transitWhere, /* v866 cf-transit.js */ kma: kma, country: country, setCountry: setCountry, isOverride: isOverride, classify: classify, build: build, decide: decide, stayInfo: stayInfo, amountOf: amountOf, trip: { hotel: tripHotel, flight: tripFlight, car: tripCar, saved: tripSaved, core: stayCore }, aiCost: function () { return AI_COST; }, onAI: null, engine: function () { return ENGINE; } /* v908 설정표를 읽었는지 */,
+  window.cfQuick = { isTransit: isTransit, transitWhere: transitWhere, /* v866 cf-transit.js */ kma: kma, country: country, setCountry: setCountry, isOverride: isOverride, classify: classify, build: build, decide: decide, stayInfo: stayInfo, foodOf: deliveryFood, amountOf: amountOf, trip: { hotel: tripHotel, flight: tripFlight, car: tripCar, saved: tripSaved, core: stayCore }, aiCost: function () { return AI_COST; }, onAI: null, engine: function () { return ENGINE; } /* v908 설정표를 읽었는지 */,
     /* 세계 주요 경제국 30 (관리자 시험 칩·확인표에 쓰임) */
     COUNTRIES: [["AUTO", "🌐 자동(시간대)"], ["KR", "🇰🇷 대한민국"], ["US", "🇺🇸 미국"], ["JP", "🇯🇵 일본"], ["CN", "🇨🇳 중국"], ["IN", "🇮🇳 인도"], ["GB", "🇬🇧 영국"], ["DE", "🇩🇪 독일"], ["FR", "🇫🇷 프랑스"], ["ES", "🇪🇸 스페인"], ["IT", "🇮🇹 이탈리아"],
       ["CA", "🇨🇦 캐나다"], ["AU", "🇦🇺 호주"], ["BR", "🇧🇷 브라질"], ["MX", "🇲🇽 멕시코"], ["NL", "🇳🇱 네덜란드"], ["CH", "🇨🇭 스위스"], ["SE", "🇸🇪 스웨덴"], ["BE", "🇧🇪 벨기에"], ["AT", "🇦🇹 오스트리아"], ["PL", "🇵🇱 폴란드"], ["TR", "🇹🇷 튀르키예"],
@@ -1547,4 +1551,10 @@
   }
   function boot() { if (hook()) return; var n = 0, t = setInterval(function () { if (hook() || ++n > 40) clearInterval(t); }, 500); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
+})();
+
+/* v912 ✋ 실행 전 확인 — 홈에서만 (쇼핑·메시지·애매한 예약) */
+(function () {
+  if (window.__cfLocal || !/^\/(index\.html)?$/.test(location.pathname) || document.getElementById("cf-confirm-js")) return;
+  var s = document.createElement("script"); s.id = "cf-confirm-js"; s.src = "/cf-confirm.js?v=912"; (document.head || document.documentElement).appendChild(s);
 })();
