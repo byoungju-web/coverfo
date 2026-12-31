@@ -59,5 +59,12 @@
     h += '<a class="y' + (s ? ' y2' : '') + '" target="_blank" rel="noopener noreferrer" href="' + esc(N.map(n, c)) + '">📍 지도에서 대사관 찾기</a>';
     return h + (s ? '' : '<p class="n">공식 목록은 아직 확인하지 못해 지도로 찾아요. 주소와 전화는 공식 사이트에서 한 번 더 확인하세요.</p>');
   }
-  window.cfLife = { ready: function () { return !!(N && window.cfQuick && Object.keys(L()).length); }, table: L, parts: parts, sos: sos, memo: memo, emb: emb, esc: esc };
+  /* v918 ⛈ 공식 날씨 · 재난 사이트 (geo-config.js 14) — 여는 것까지만. 확인한 곳이 없으면 세계기상기구 지도 */
+  function warn(c) {
+    var C = window.cfCountry || {}, w = (C.wx || {})[c], d = (C.dz || {})[c], a = [];
+    if (w) a.push(['🌦', '날씨 · 기상 경보', w]); if (d) a.push(['⚠️', '재난 안내', d]); if (!w && C.wmo) a.push(['🌐', '세계 위험 기상 지도', C.wmo]);
+    a = a.filter(function (x) { return /^https?:\/\//.test(x[2][0]); });
+    return !a.length ? '' : '<h3 class="wh">⛈ 재난 · 날씨 공식 사이트</h3><div class="g">' + a.map(function (x) { return '<a target="_blank" rel="noopener noreferrer" href="' + esc(x[2][0]) + '"' + (a.length === 1 ? ' class="f"' : '') + '><b>' + x[0] + ' ' + x[1] + '</b><small>' + esc(x[2][1]) + '</small></a>'; }).join('') + '</div><p class="n">' + (w ? '' : '이 나라의 공식 날씨 사이트는 아직 확인하지 못했어요. ') + 'coverfo는 경보를 대신 알려 드리지 않아요. 열린 사이트에서 직접 확인해 주세요.</p>';
+  }
+  window.cfLife = { warn: warn, ready: function () { return !!(N && window.cfQuick && Object.keys(L()).length); }, table: L, parts: parts, sos: sos, memo: memo, emb: emb, esc: esc };
 })();

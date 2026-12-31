@@ -9,7 +9,7 @@
      · 폰이 있는 나라만 보인다. 나라 고르기는 없다 (2026-12-31 정함) — 모든 나라 보기는 /manage/ 의 🌏 이 나라 생활 탭(운영자)
      · 단추는 cf-life.js 가 그림 · 로그인 없이 · 로컬 모드에서도 열림
      · 대사관은 내 나라와 폰이 있는 나라만. 고른 내 나라는 이 폰에만 둔다(cf-nat.js) -->
-<link rel="stylesheet" href="/cf-life.css?v=917">
+<link rel="stylesheet" href="/cf-life.css?v=918">
 </head>
 <body>
 <main>
@@ -21,6 +21,7 @@
     <h2>🆘 긴급</h2>
     <div class="g t" id="sos"></div>
     <p class="n" id="memo"></p>
+    <div id="wx"></div><!-- v918 ⛈ 재난 · 날씨 공식 사이트 -->
     <div class="e2" id="eb" hidden>
       <h3>🏛 내 나라 대사관 · 영사관</h3>
       <p class="n" id="who" data-cf-noui></p>
@@ -36,14 +37,14 @@
   <p class="n" id="ft" hidden style="margin-top:20px">예약과 결제는 열린 앱이나 사이트에서 직접 해요. 일부 링크는 coverfo가 수수료를 받을 수 있어요.</p>
   <noscript>자바스크립트를 켜 주세요.</noscript>
 </main>
-<script src="/api/country?js=1&amp;v=917"></script>
-<script src="/cf-nat.js?v=917"></script>
+<script src="/api/country?js=1&amp;v=918"></script>
+<script src="/cf-nat.js?v=918"></script>
 <script src="/cf-ui-lang.js?v=12"></script>
-<script src="/cf-quick-lang.js?v=917"></script>
+<script src="/cf-quick-lang.js?v=918"></script>
 <script>window.__cfLocal = 1;</script><!-- 여는 곳 표를 위에서 이미 받았으므로 cf-quick.js 가 서버에 다시 묻지 않게 -->
-<script src="/cf-quick.js?v=917"></script>
+<script src="/cf-quick.js?v=918"></script>
 <script>window.__cfLocal = 0;</script>
-<script src="/cf-life.js?v=917"></script>
+<script src="/cf-life.js?v=918"></script>
 <script>
 (function () {
   'use strict';
@@ -63,7 +64,7 @@
     cur = c; var v = F.table()[c]; $('cn').textContent = N.name(c); $('here').textContent = '지금 계신 나라예요.';
     if (!v) { helpOnly('이 나라의 생활 정보는 아직 준비 중이에요.'); return; }
     var h = F.parts(c); if (h !== drawn) { drawn = h; $('b').innerHTML = h; }
-    $('sos').innerHTML = F.sos(c); $('memo').textContent = F.memo(c); $('e').hidden = $('ft').hidden = false; emb();
+    $('sos').innerHTML = F.sos(c); $('memo').textContent = F.memo(c); $('wx').innerHTML = F.warn(c); $('e').hidden = $('ft').hidden = false; emb();
   }
   start();
   /* 접속 나라가 늦게 오거나 위치로 나라가 고쳐졌을 때 · 다른 나라로 옮긴 뒤 다시 볼 때 */

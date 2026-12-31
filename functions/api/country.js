@@ -8,7 +8,7 @@
 //   · 로그인 없이 · 저장 안 함 · 개인정보 없음 · 준비 중인 지역에서도 열림 (_middleware.js OPEN — 긴급번호 때문에)
 //   · 법 규칙(나이·동의·막기)은 실제 접속한 나라로 서버가 따로 정한다(geo-policy.js · _middleware.js). 여기 값은 보여 주기용
 //   · 🔒 나라 줄에 무엇을 적어도 나이는 공통보다 낮아지지 않고, 음성 저장·AI 학습·판매·광고는 켜지지 않는다
-import { COMMON, LIMIT, GROUPS, TODO, LIFE, LIFE_BASE, LIFE_CHECKED, LINK, LINK_BASE, LINK_CHECKED, APPS, RIDE, RIDE_CHECKED, NO_TRAIN, OPEN, EMB, EMB_CHECKED } from './geo-config.js';
+import { COMMON, LIMIT, GROUPS, TODO, LIFE, LIFE_BASE, LIFE_CHECKED, LINK, LINK_BASE, LINK_CHECKED, APPS, RIDE, RIDE_CHECKED, NO_TRAIN, OPEN, EMB, EMB_CHECKED, WX, DZ, WMO_MAP, WX_CHECKED } from './geo-config.js';
 import { geoStatus, geoPack, countryOf } from './geo-policy.js';
 
 const LOCKED = ['voiceStorage', 'aiTraining', 'saleShare', 'ads'];
@@ -75,12 +75,15 @@ export function checkSettings(open, now = Date.now()) {
   const ed = Math.floor((now - Date.parse(EMB_CHECKED)) / 864e5);   /* v916 🏛 공식 대사관 목록 */
   if (ed > 180) L.push('나라별 대사관 목록 주소를 확인한 지 ' + ed + '일이 지났어요. 다시 확인하고 EMB_CHECKED 날짜를 고쳐 주세요');
   for (const c of Object.keys(EMB)) if (!/^https:\/\/[a-z0-9.-]+\//i.test(EMB[c][0]) || !EMB[c][1]) L.push(c + ' 의 대사관 목록 주소나 이름이 맞지 않아요');
+  const wd = Math.floor((now - Date.parse(WX_CHECKED)) / 864e5);   /* v918 ⛈ 공식 날씨 · 재난 사이트 */
+  if (wd > 180) L.push('나라별 날씨·재난 사이트 주소를 확인한 지 ' + wd + '일이 지났어요. 다시 확인하고 WX_CHECKED 날짜를 고쳐 주세요');
+  for (const T of [WX, DZ]) for (const c of Object.keys(T)) if (!/^https?:\/\/[a-z0-9.-]+\//i.test(T[c][0]) || !T[c][1]) L.push(c + ' 의 날씨·재난 사이트 주소나 이름이 맞지 않아요');
   return L.concat(checkLinks(now));
 }
 export async function onRequestGet({ request }) {
   const u = new URL(request.url), H = { 'X-Content-Type-Options': 'nosniff', 'Access-Control-Allow-Origin': '*' };
   /* v910 ?js=1&v=… 는 📱 로컬 화면용 — 여는 곳(goTable)도 함께 */
-  if (u.searchParams.get('js')) return new Response('/* coverfo 🌐 나라별 생활 정보 (functions/api/geo-config.js 에서 만듦) */window.cfCountry=' + JSON.stringify({ checked: LIFE_CHECKED, base: LIFE_BASE, life: LIFE, open: OPEN, emb: EMB, go: u.searchParams.get('v') ? goTable() : undefined }).replace(/</g, '\\u003c') + ';', { headers: { ...H, 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
+  if (u.searchParams.get('js')) return new Response('/* coverfo 🌐 나라별 생활 정보 (functions/api/geo-config.js 에서 만듦) */window.cfCountry=' + JSON.stringify({ checked: LIFE_CHECKED, base: LIFE_BASE, life: LIFE, open: OPEN, emb: EMB, wx: WX, dz: DZ, wmo: WMO_MAP, go: u.searchParams.get('v') ? goTable() : undefined }).replace(/</g, '\\u003c') + ';', { headers: { ...H, 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
   if (u.searchParams.get('go')) return new Response(JSON.stringify(goTable()), { headers: { ...H, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
   const q = u.searchParams.get('cc'), c = q === null ? countryOf(request) : String(q).toUpperCase();
   if (q !== null && !/^[A-Z]{2}(-[A-Z]{2})?$/.test(c)) return new Response(JSON.stringify({ ok: false, error: '나라 코드가 맞지 않아요' }), { status: 400, headers: { ...H, 'Content-Type': 'application/json; charset=utf-8' } });

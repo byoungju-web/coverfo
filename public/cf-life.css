@@ -22,3 +22,4 @@ section .t a{border-color:#f3c9c5;background:#fff3f1;color:#8f1d14}section .t b{
 :focus-visible{outline:3px solid #b9a9ff;outline-offset:2px}
 @media(max-width:300px){.g{grid-template-columns:1fr}}
 .cn{margin:16px 2px 0;font-size:22px;font-weight:800;letter-spacing:-.02em}.cn+.n{margin-top:2px}.e2 h3{margin:0;font-size:16.5px}.e2 h3+.n{margin-top:4px}
+.wh{margin:20px 2px 8px;font-size:16.5px}

@@ -10,6 +10,7 @@
 //     택시 · 배달 · 숙소 · 쇼핑 여는 곳 → 11) LINK (v908 · v909)
 //     기차 · 버스 예매              → 12) RIDE (v909)
 //     공식 대사관 목록              → 13) EMB (v916)
+//     공식 날씨 · 재난 사이트       → 14) WX · DZ (v918)
 //     나라 이름                     → 10) LIFE 의 n (앱 안에서 다르게 부르면 name)
 // ▶ 바꾸면 처리방침 11항 나라 목록과 13항 변경 이력(public/cf-doc-fix.js)도 같은 커밋으로 고친다.
 
@@ -523,4 +524,36 @@ export const EMB = {
   ZA: ['https://dirco.gov.za/?p=2870', '남아프리카공화국 외교부'],
   GB: ['https://www.gov.uk/world', '영국 정부'],
   EU: ['https://consular-protection.ec.europa.eu/find-embassy-consulate_en', '유럽연합'],
+};
+
+/* 14) v918 ⛈ 나라별 공식 날씨 · 재난 사이트 — [주소, 기관 이름] · 화면(public/cf-life.js)이 읽는다
+   ▶ 여는 것까지만. 경보 내용을 가져오거나 대신 알리지 않는다 (늦거나 틀리면 위험해서)
+   ▶ WX = 기상 기관: 세계기상기구(WMO) 회원 기관 목록과 각 정부 사이트에서 확인. 옛 주소는 지금 주소로 바꿈
+      열어 보지 못하고 목록·검색으로만 확인한 곳: AR SG US(접속 확인 화면) · MY QA CA DO SV(응답이 늦음) · TW HN AM PK(정부 문서·검색)
+      넣지 않은 곳(화면은 WMO_MAP 을 연다): LA SR(주소가 안 열림) · NI IQ TL(공식 주소를 찾지 못함) · 아직 열지 않은 나라
+   ▶ DZ = 재난 안내: 정부 사이트에서 확인한 곳만 */
+export const WX_CHECKED = '2026-12-31';
+export const WMO_MAP = ['https://severeweather.wmo.int/', '세계기상기구 (WMO)'];
+const NWS = '미국 기상청 (NWS)';
+export const WX = {
+  KR: ['https://www.weather.go.kr/w/index.do', '기상청'], US: ['https://www.weather.gov/', NWS],
+  PR: ['https://www.weather.gov/sju/', NWS + ' 산후안'], VI: ['https://www.weather.gov/sju/', NWS + ' 산후안'],
+  GU: ['https://www.weather.gov/gum/', NWS + ' 괌'], MP: ['https://www.weather.gov/gum/', NWS + ' 괌'], PW: ['https://www.weather.gov/gum/', NWS + ' 괌'], AS: ['https://www.weather.gov/ppg/', NWS + ' 파고파고'],
+  JP: ['https://www.jma.go.jp/jma/indexe.html', '일본 기상청'], TW: ['https://www.cwa.gov.tw/', '대만 중앙기상서'], HK: ['https://www.weather.gov.hk/en/index.html', '홍콩 천문대'],
+  SG: ['https://www.weather.gov.sg/', '싱가포르 기상청'], MY: ['http://www.met.gov.my/', '말레이시아 기상청'], PH: ['https://www.pagasa.dost.gov.ph/', '필리핀 기상청 (PAGASA)'], BN: ['https://www.met.gov.bn/', '브루나이 기상청'],
+  KH: ['https://mowram.gov.kh/', '캄보디아 수자원기상부'], MN: ['https://namem.gov.mn/', '몽골 기상환경청'], IN: ['https://mausam.imd.gov.in/', '인도 기상청 (IMD)'], NP: ['https://www.dhm.gov.np/', '네팔 수문기상청'],
+  PK: ['https://www.pmd.gov.pk/en/', '파키스탄 기상청'], MV: ['https://v2.meteorology.gov.mv/', '몰디브 기상청'], BT: ['https://www.nchm.gov.bt/', '부탄 수문기상센터'], AM: ['http://www.meteomonitoring.am/', '아르메니아 수문기상센터'],
+  QA: ['http://qweather.gov.qa/Index.aspx', '카타르 기상청'], KW: ['https://www.met.gov.kw/', '쿠웨이트 기상센터'], IL: ['https://ims.gov.il/en', '이스라엘 기상청'],
+  AU: ['https://www.bom.gov.au/', '호주 기상청 (BOM)'], NZ: ['https://www.metservice.com/', '뉴질랜드 MetService'], PG: ['https://www.pngmet.gov.pg/', '파푸아뉴기니 기상청'], FJ: ['https://www.met.gov.fj/', '피지 기상청'],
+  CA: ['https://weather.gc.ca/canada_e.html', '캐나다 기상청'], MX: ['https://smn.conagua.gob.mx/es/', '멕시코 기상청 (SMN)'], GT: ['https://insivumeh.gob.gt/', '과테말라 INSIVUMEH'], BZ: ['https://www.nms.gov.bz/', '벨리즈 기상청'],
+  SV: ['https://www.marn.gob.sv/', '엘살바도르 환경부'], HN: ['https://cenaos.copeco.gob.hn/', '온두라스 CENAOS'], CR: ['https://www.imn.ac.cr/web/imn/inicio', '코스타리카 기상청 (IMN)'], PA: ['https://www.imhpa.gob.pa/es/', '파나마 IMHPA'],
+  CO: ['https://www.ideam.gov.co/', '콜롬비아 IDEAM'], BO: ['https://senamhi.gob.bo/', '볼리비아 SENAMHI'], CL: ['https://www.meteochile.gob.cl/PortalDMC-web/index.xhtml', '칠레 기상청'], AR: ['https://www.smn.gov.ar/', '아르헨티나 기상청 (SMN)'],
+  UY: ['https://www.inumet.gub.uy/', '우루과이 INUMET'], PY: ['https://www.meteorologia.gov.py/', '파라과이 기상청'], DO: ['https://indomet.gob.do/', '도미니카공화국 INDOMET'], GY: ['https://hydromet.gov.gy/', '가이아나 수문기상청'],
+  TT: ['https://www.metoffice.gov.tt/', '트리니다드토바고 기상청'], BS: ['https://met.gov.bs/', '바하마 기상청'], DM: ['https://www.weather.gov.dm/', '도미니카 연방 기상청'],
+  UA: ['https://www.meteo.gov.ua/', '우크라이나 수문기상센터'], ZA: ['https://www.weathersa.co.za/', '남아프리카공화국 기상청'], SC: ['https://www.meteo.sc/', '세이셸 기상청'], NA: ['http://www.meteona.com/', '나미비아 기상청'],
+};
+const READY = ['https://www.ready.gov/', '미국 정부 Ready'];
+export const DZ = {
+  KR: ['https://www.safekorea.go.kr/', '국민재난안전포털'], US: READY, PR: READY, GU: READY, VI: READY, AS: READY, MP: READY,
+  NZ: ['https://getready.govt.nz/', '뉴질랜드 정부 Get Ready'], AM: ['https://rescue.mia.gov.am/en/', '아르메니아 구조국'],
 };
