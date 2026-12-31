@@ -5,10 +5,12 @@
 //   { op:"parts" }            → { parts: N }  나눠 받을 횟수 (Cloudflare 요청 한 번에 부를 수 있는 수 제한 때문에 나눔)
 //   { op:"export", part:i }   → { part, account?, tables:{표이름:[줄…]}, vnote?:[…] }
 //   { op:"consents" }         → { consents:[{kind,pack,country,ver,created_at}], boardAge: true|false|null, locLogs:[{service,source,created_at}] }   (v831 📝 내가 한 동의 · v838 📍 위치 이용 기록 — 읽기만)
+//   { op:"counts", part:i }   → { part, parts, counts:{표이름: 줄 수 | null} }   v915 🛡️ 내 정보 한눈에 — 내용은 읽지 않고 줄 수만. 표가 없으면 0, 세지 못했으면 null
+//   { op:"vnote_clear" }      → { deleted, more }   v915 🎙 음성 메모 글 모두 지우기 (more 면 이어서 다시 부름)
 //
 // · 이용자 본인 것만: 각 표에서 "내가 쓴 사람" 칸(user_id·owner·host 등)이 내 id 인 줄만 읽는다. 다른 사람이 나를 신고·팔로우한 줄은 넣지 않는다.
 // · 비밀 값은 빼고 보낸다: 열쇠·토큰·비밀번호·결제 키·알림 주소처럼 이름에 token·secret·key·password·endpoint 가 들어간 칸.
-// · 읽기만 한다 (고치거나 지우지 않음) · 저장·기록하지 않는다 · 결제 코드는 건드리지 않는다 (결제 기록 표는 읽기만).
+// · vnote_clear 말고는 읽기만 한다 (고치거나 지우지 않음) · 저장·기록하지 않는다 · 결제 코드는 건드리지 않는다 (결제 기록 표는 읽기만).
 // · 준비 중인 나라에서도 열려 있다 (functions/_middleware.js OPEN) — 열람 권리는 어디서나 쓸 수 있게.
 
 const J = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
@@ -79,6 +81,8 @@ export async function onRequestPost({ request, env }) {
     const locLogs = (Array.isArray(ll) ? ll : []).map((x) => ({ service: String(x.service || ''), source: String(x.source || ''), created_at: String(x.created_at || '') }));
     return J({ ok: true, consents, boardAge, locLogs });
   }
+  if (op === 'counts') return counts(env, url, svc, uid, Math.floor(+b.part), parts);
+  if (op === 'vnote_clear') return vnoteClear(env, url, svc, uid);
   if (op !== 'export') return J({ error: '알 수 없는 요청입니다' }, 400);
   const part = Math.floor(+b.part);
   if (!(part >= 0 && part < parts)) return J({ error: '잘못된 요청입니다' }, 400);
@@ -116,4 +120,47 @@ export async function onRequestPost({ request, env }) {
   out.tables = {};
   for (const x of res) if (x) out.tables[x[0]] = x[1];
   return J(out);
+}
+
+/* v915 🛡️ 줄 수만 세기 — HEAD 요청이라 내용은 오지 않음 */
+async function counts(env, url, svc, uid, part, parts) {
+  if (!(part >= 0 && part < parts)) return J({ error: '잘못된 요청입니다' }, 400);
+  const out = {}, me = encodeURIComponent(uid);
+  if (part === parts - 1) {
+    const m = env && env.MEDIA && typeof env.MEDIA.list === 'function' ? env.MEDIA : null;
+    out.vnote = null;
+    if (m) try { let n = 0, cursor; for (let i = 0; i < 5; i++) { const l = await m.list({ prefix: 'vnote/' + uid + '/', limit: 1000, cursor }); n += (l.objects || []).length; if (!l.truncated) break; cursor = l.cursor; } out.vnote = n; } catch {}
+  }
+  const L = TABLES.slice(part * PER, part * PER + PER).map(([t, c]) => [t, c + '=eq.' + me, c]);
+  if (part === parts - 1) L.push(['cf_pal_talk', 'or=(a.eq.' + me + ',b.eq.' + me + ')', 'id']);   /* 내려받기 목록에는 없는 표 (친구와 함께 쓰는 대화) */
+  await Promise.all(L.map(async ([t, q, c]) => {
+    try {
+      const r = await fetch(url + '/rest/v1/' + t + '?select=' + c + '&' + q, { method: 'HEAD', headers: { apikey: svc, Authorization: 'Bearer ' + svc, Prefer: 'count=exact', Range: '0-0' } });
+      const k = /\/(\d+)$/.exec(r.headers.get('Content-Range') || '');
+      out[t] = r.status === 404 ? 0 : (r.ok || r.status === 416) && k ? +k[1] : null;
+    } catch { out[t] = null; }
+  }));
+  return J({ ok: true, part, parts, counts: out });
+}
+
+/* v915 🎙 음성 메모 글 모두 지우기 — 내 폴더(vnote/내 번호/)만. 인도에서 가입한 사람 것은 하나씩 1년 보관 표로 옮긴 뒤 지움 (vnote.js del 과 같은 규칙) */
+async function vnoteClear(env, url, svc, uid) {
+  const m = env && env.MEDIA && typeof env.MEDIA.list === 'function' ? env.MEDIA : null;
+  if (!m) return J({ error: '음성 메모 저장소를 찾지 못했어요' }, 503);
+  const H = { apikey: svc, Authorization: 'Bearer ' + svc, 'Content-Type': 'application/json' };
+  const rpc = (n, a) => fetch(url + '/rest/v1/rpc/' + n, { method: 'POST', headers: H, body: JSON.stringify(a) });
+  let india = false, deleted = 0;
+  try {
+    const r = await rpc('cf_in_is', { p_user: uid });
+    if (r.ok) india = (await r.json()) === true; else if (r.status !== 404) return J({ error: '지우지 못했어요. 잠시 뒤 다시 해 주세요.' }, 502);
+    const l = await m.list({ prefix: 'vnote/' + uid + '/', limit: india ? 12 : 1000 }), keys = (l.objects || []).map((o) => o.key);
+    if (!india) { if (keys.length) await m.delete(keys); deleted = keys.length; }
+    else for (const k of keys) {
+      const g = await m.get(k); let d = null; try { d = g ? JSON.parse(await g.text()) : null; } catch {}
+      const w = await rpc('cf_in_note', { p_user: uid, p_data: d });
+      if (!w.ok) return J({ error: '지우지 못했어요. 잠시 뒤 다시 해 주세요.' }, 502);
+      await m.delete(k); deleted++;
+    }
+    return J({ ok: true, deleted, more: !!l.truncated });
+  } catch { return J({ error: '지우지 못했어요. 잠시 뒤 다시 해 주세요.' }, 502); }
 }
