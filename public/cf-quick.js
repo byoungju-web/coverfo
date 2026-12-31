@@ -1556,5 +1556,6 @@
 /* v912 ✋ 실행 전 확인 — 홈에서만 (쇼핑·메시지·애매한 예약) */
 (function () {
   if (window.__cfLocal || !/^\/(index\.html)?$/.test(location.pathname) || document.getElementById("cf-confirm-js")) return;
-  var s = document.createElement("script"); s.id = "cf-confirm-js"; s.src = "/cf-confirm.js?v=912"; (document.head || document.documentElement).appendChild(s);
+  var s = document.createElement("script"); s.id = "cf-confirm-js"; s.src = "/cf-confirm.js?v=914"; (document.head || document.documentElement).appendChild(s);
+  var f = document.createElement("script"); f.src = "/cf-sori-fix.js?v=914"; (document.head || document.documentElement).appendChild(f);   /* v914 앱 틱 소리 */
 })();

@@ -112,7 +112,7 @@
   }
   function show(text, kind, k, b, c) {
     var L = options(kind, k, b, text, c), ask = !ALWAYS[kind], said = text; if (!L.length || (ask && L.length < 2)) return false;
-    css(); close(); var N = NAME[kind], at = 0, born = Date.now(), msg = L.msg, aff = false, hold = 0;
+    css(); close(); var N = NAME[kind], at = 0, born = Date.now(), msg = L.msg, aff = false, hold = 0, typed = false;
     box = document.createElement('div'); box.id = 'cf-cfm'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', N[1] + ' 확인');
     box.innerHTML = '<div class="b"><div class="st" aria-hidden="true"><span class="d">말하기</span><span class="d">고르기</span><span>확인</span><span>실행</span></div><h2>' + N[0] + ' ' + N[1] + '</h2><p class="q" data-cf-noui>“' + esc(text) + '”</p><button type="button" class="e">말 고치기</button>' +
       (msg ? '<label>보낼 말<textarea maxlength="1000" data-cf-noui>' + esc(msg.body) + '</textarea></label>' : '') + (ask ? '<label>' + (kind === 'stay' ? '어느 지역 숙소인가요?' : kind === 'rental' ? '어디에서 빌리나요?' : '어디에서 어디로 가나요?') + '<input type="text" maxlength="60" autocomplete="off" data-cf-noui placeholder="' + (kind === 'stay' ? '예) 내일 부산' : kind === 'rental' ? '예) 내일 제주' : '예) 내일 서울에서 부산') + '"></label>' : '') + '<div class="l" role="radiogroup" aria-label="후보"></div><p class="n f"></p><div class="r"><button type="button" class="x">취소</button><button type="button" class="y"></button></div></div>';
@@ -131,13 +131,14 @@
         if (!b2 || b2.none || b2.need || !b2.u) return; n = options(kind, k2, b2, t, c); if (!n.length) return;
         text = t; k = k2; b = b2; L = n; if (at >= L.length) at = 0; draw();
       });
-      f.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); y.click(); } });
+      f.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); typed = true; y.click(); typed = false; } });
     }
     box.addEventListener('click', function (e) {
       if (e.target === box) { close(); return; } var t = e.target.closest ? e.target.closest('button') : null; if (!t) return;
       if (t.classList.contains('o')) { at = +t.getAttribute('data-i'); draw(); l.children[at].focus({ preventScroll: true }); return; }
       if (t.classList.contains('x')) { close(); return; }
       if (t.classList.contains('e')) { close(); edit(said); return; }
+      if (t === y && !e.isTrusted && !typed && Date.now() - born < 2500) return;   /* v914 음성비서가 창을 띄우자마자 스스로 누르는 것은 받지 않음 */
       if (t === y && Date.now() - hold < 700) return;   /* 후보가 막 바뀐 순간에 누른 것은 받지 않음 */
       if (t === y) { var m = msg ? box.querySelector('textarea').value.trim() : ''; if (msg && !m && L[at].ch !== 'sms') { box.querySelector('textarea').focus(); return; } go(L[at], m); }
     });
