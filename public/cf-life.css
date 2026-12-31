@@ -1,0 +1,24 @@
+/* coverfo 🌏 이 나라 생활 모양 — public/cf-life.css (v917) · /life/ 와 /manage/ 의 탭이 함께 씀 */
+:root{--ink:#1c1440;--mu:#5a5078;--pu:#5b3df5;--ln:#e4def7;--sos:#b3261e}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+body{margin:0;background:#f7f4ff;color:var(--ink);font:16px/1.5 "Noto Sans KR",system-ui,-apple-system,sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+button,select{font:inherit;color:inherit}a,button{touch-action:manipulation}
+main{max-width:560px;margin:0 auto;padding:14px 16px calc(44px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:8px}h1{flex:1;margin:0;font-size:24px;line-height:1.3;letter-spacing:-.03em}
+.x{flex:none;min-height:44px;padding:0 14px;border:1px solid var(--ln);border-radius:14px;background:#fff;font-weight:700;font-size:14px;cursor:pointer}
+label{display:block;margin-top:14px;font-size:14px;font-weight:700;color:var(--mu)}
+select{display:block;width:100%;height:52px;margin-top:5px;padding:0 12px;border:2px solid #cbbff5;border-radius:15px;background:#fff;font-size:17px;font-weight:700}
+.n{margin:8px 2px 0;font-size:13.5px;color:var(--mu)}.w{margin:10px 0 0;padding:10px 13px;border-radius:13px;background:#fff6df;color:#694700;font-size:14px}
+section{margin-top:22px}h2{margin:0 2px 8px;font-size:18px;letter-spacing:-.02em}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.g a{display:block;min-height:66px;padding:11px 13px;border:1px solid var(--ln);border-radius:16px;background:#fff;color:var(--ink);text-decoration:none}
+.g a:active{background:#efe9ff}.g b,.g small{display:block}.g b{font-size:16px}.g small{font-size:13.5px;color:#4a2fd0;font-weight:700;line-height:1.35}.g em{display:block;margin-top:3px;font-style:normal;font-size:12.5px;line-height:1.4;color:var(--mu)}
+.g .f{grid-column:1/-1}
+.m{padding:13px 15px;border:1px solid var(--ln);border-radius:16px;background:#fff;font-size:17px;font-weight:700}
+section .t a{border-color:#f3c9c5;background:#fff3f1;color:#8f1d14}section .t b{font-size:22px}section .t small{color:#8f1d14}
+.e2{margin-top:12px;padding:14px;border:1px solid var(--ln);border-radius:18px;background:#fff}.e2 label{margin-top:0}
+.y{display:flex;align-items:center;justify-content:center;min-height:50px;margin-top:10px;padding:6px 14px;border-radius:15px;background:var(--pu);color:#fff;font-weight:700;text-align:center;text-decoration:none}.y2{background:#f1edff;color:#4a2fd0}
+.d{min-height:44px;margin-top:6px;padding:0 4px;border:0;background:none;color:var(--mu);font-size:14px;text-decoration:underline;cursor:pointer}
+:focus-visible{outline:3px solid #b9a9ff;outline-offset:2px}
+@media(max-width:300px){.g{grid-template-columns:1fr}}
+.cn{margin:16px 2px 0;font-size:22px;font-weight:800;letter-spacing:-.02em}.cn+.n{margin-top:2px}.e2 h3{margin:0;font-size:16.5px}.e2 h3+.n{margin-top:4px}

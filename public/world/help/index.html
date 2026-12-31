@@ -137,6 +137,7 @@ footer{border-top:1px solid var(--line);background:#fff;padding:16px 12px 26px;t
       <p class="sub">내 위치로 지도 앱에서 바로 찾아요. 진료 시간 · 전화번호는 지도에서 꼭 확인하세요.</p>
       <div class="near" id="near"></div>
       <label id="natL" hidden style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13.5px;font-weight:800">🏛 내 나라 <select id="nat" class="co" style="flex:1;min-width:0;max-width:none;min-height:44px"></select></label>
+      <button type="button" id="natB" hidden style="min-height:44px;margin-top:4px;padding:0 2px;border:0;background:none;color:var(--muted);font-size:13.5px;text-decoration:underline">내 나라가 달라요</button>
       <p class="sub" id="natN" hidden style="margin-top:6px"></p>
       <button type="button" class="bk" id="locB" style="width:100%;margin-top:10px">📍 내 위치 확인하기</button>
       <div class="loc" id="loc" hidden></div>
@@ -281,9 +282,9 @@ footer{border-top:1px solid var(--line);background:#fff;padding:16px 12px 26px;t
     {k:"pass",ko:"여권을 잃어버렸어요.",use:"여권 분실 · 도난",t:{EN:["I lost my passport.","아이 로스트 마이 패스포트"],JA:["パスポートをなくしました。","파스포-토오 나쿠시마시타"],ZH:["我的护照丢了。","워더 후자오 띠우러"],TH:["หนังสือเดินทางหาย","낭쓰 던탕 하이"],VI:["Tôi bị mất hộ chiếu.","또이 비 멋 호 찌에우"],FR:["J'ai perdu mon passeport.","제 뻬르뒤 몽 빠스뽀르"],ES:["He perdido mi pasaporte.","에 페르디도 미 파사포르테"],ID:["Paspor saya hilang.","빠스뽀르 사야 힐랑"]}},
     {k:"emb",ko:"한국 대사관에 연락하고 싶어요.",use:"여권 재발급 · 영사 도움이 필요할 때",t:{EN:["I want to contact the Korean embassy.","아이 원트 투 컨택트 더 코리안 엠버시"],JA:["韓国大使館に連絡したいです。","캉코쿠 타이시칸니 렌라쿠 시타이데스"],ZH:["我想联系韩国大使馆。","워 샹 롄시 한궈 따스관"],TH:["อยากติดต่อสถานทูตเกาหลี","약 띳떠 싸탄툿 까올리"],VI:["Tôi muốn liên lạc với Đại sứ quán Hàn Quốc.","또이 무온 리엔 락 버이 다이 쓰 꽌 한 꾸옥"],FR:["Je voudrais contacter l'ambassade de Corée.","즈 부드레 꽁딱떼 랑바싸드 드 꼬레"],ES:["Quiero contactar con la embajada de Corea.","끼에로 꼰딱따르 꼰 라 엠바하다 데 꼬레아"],ID:["Saya ingin menghubungi Kedutaan Besar Korea.","사야 잉인 믕후붕이 끄두따안 브사르 꼬레아"]}}
   ];
-  /* v916 🏛 국적 — 고른 나라가 먼저, 안 골랐으면 폰이나 화면이 한국어일 때만 한국으로 본다 (전과 같음) */
+  /* v916 🏛 국적 */
   var NA=window.cfNat||null;
-  function nat(){ var n=NA?NA.get():""; if(n||!NA) return n||"KR"; try{ return /^ko/i.test(navigator.language||"")||!window.cfUiLang||!window.cfUiLang.lang||window.cfUiLang.lang()==="ko"?"KR":""; }catch(e){ return "KR"; } }   /* 화면 말은 시간대를 따라가서(일본에 가면 일본어) 폰 언어를 먼저 본다 */
+  function nat(){ return NA?NA.mine():"KR"; }   /* v917 고른 나라 → 한국어 폰이면 한국 → 폰 언어의 나라 (cf-nat.js) */
   function isKr(){ return nat()==="KR"; }
   var MYEMB={k:"emb",ko:"우리나라 대사관에 연락하고 싶어요.",use:"여권 재발급 · 영사 도움이 필요할 때",t:{EN:["I want to contact my country's embassy.","아이 원트 투 컨택트 마이 컨트리스 엠버시"],JA:["自分の国の大使館に連絡したいです。","지분노 쿠니노 타이시칸니 렌라쿠 시타이데스"],ZH:["我想联系我国大使馆。","워 샹 롄시 워궈 따스관"],TH:["อยากติดต่อสถานทูตของประเทศฉัน","약 띳떠 싸탄툿 컹 쁘라텟 찬"],VI:["Tôi muốn liên lạc với Đại sứ quán nước tôi.","또이 무온 리엔 락 버이 다이 쓰 꽌 느억 또이"],FR:["Je voudrais contacter l'ambassade de mon pays.","즈 부드레 꽁딱떼 랑바싸드 드 몽 뻬이"],ES:["Quiero contactar con la embajada de mi país.","끼에로 꼰딱따르 꼰 라 엠바하다 데 미 빠이스"],ID:["Saya ingin menghubungi kedutaan besar negara saya.","사야 잉인 믕후붕이 끄두따안 브사르 느가라 사야"]}};
   var PK={}; PH.forEach(function(p){ PK[p.k]=p; });
@@ -300,7 +301,7 @@ footer{border-top:1px solid var(--line);background:#fff;padding:16px 12px 26px;t
   var NS={pass:["가방 · 숙소 · 최근에 간 곳을 먼저 확인하세요.","가까운 경찰서에서 분실(도난) 신고서를 받으세요.","내 나라 대사관 · 영사관에 여권 재발급(긴급여권)을 문의하세요. 신분증 사본 · 사진이 있으면 함께 준비하세요."],emb:["아래 단추에서 내 나라의 공식 대사관 목록이나 지도를 여세요.","여권 정보 · 지금 위치 · 연락 가능한 번호를 정리하세요.","주소와 전화번호는 내 나라 정부의 공식 사이트에서 확인하세요."]};
   function embBtn(){ var n=nat(), s=NA.site(n); return '<a href="'+esc(s?s[0]:NA.map(n,S.co))+'" target="_blank" rel="noopener noreferrer" style="background:var(--sos);color:#fff">🏛 '+(s?'공식 대사관 목록 · '+esc(NA.host(s)):'지도에서 내 나라 대사관 찾기')+'</a>'; }
   function drawNat(){ var k=isKr(), a=document.querySelectorAll("[data-kr]"); for(var i=0;i<a.length;i++) a[i].hidden=!k;
-    if(!NA||!window.cfCountry) return; var n=NA.get(), s=NA.site(nat()); $("natL").hidden=$("natN").hidden=false; $("nat").innerHTML=NA.options(n||(k?"KR":""));
+    if(!NA||!window.cfCountry) return; var s=NA.site(nat()); $("natB").hidden=$("natN").hidden=false; $("natB").textContent=nat()?"내 나라가 달라요":"내 나라 고르기"; $("nat").innerHTML=NA.options(nat());
     $("natN").innerHTML=(s?'<a href="'+esc(s[0])+'" target="_blank" rel="noopener noreferrer" style="font-weight:800;color:var(--safe)">공식 대사관 목록 · '+esc(NA.host(s))+' ›</a><br>':'')+'고른 나라는 이 폰에만 저장해요.'; }
   var S={co:"XX",ty:"hosp",ln:"EN",loc:null};
   try{ var sv=JSON.parse(localStorage.getItem("cf_help_v1")||"null")||{}; if(sv.co||sv.ln){ delete sv.co; delete sv.ln; localStorage.setItem("cf_help_v1",JSON.stringify(sv)); } }catch(e){}   /* v856 나라는 저장하지 않는다 — 늘 지금 있는 나라 (예전에 저장된 나라 번호가 다른 나라에서 뜨지 않게) */
@@ -404,7 +405,8 @@ footer{border-top:1px solid var(--line);background:#fff;padding:16px 12px 26px;t
   });
   $("co").addEventListener("change",function(){ S.co=this.value; S.ln=CO[S.co][1]; picked=true; $("diff").hidden=true; drawCo(); drawCards(); drawNear(); });
   function natAll(){ drawNat(); drawCo(); drawCards(); drawNear(); }
-  if(NA) $("nat").addEventListener("change",function(){ NA.set(this.value); natAll(); });
+  if(NA) $("nat").addEventListener("change",function(){ NA.set(this.value); $("natL").hidden=true; natAll(); });
+  if(NA) $("natB").addEventListener("click",function(){ $("natL").hidden=!$("natL").hidden; });
 
   /* 나라 자동 찾기 (v856) — 늘 지금 있는 나라. 폰 시간대의 나라가 먼저(해외 로밍이면 접속 나라가 한국으로 잡힐 수 있어서), 없으면 접속 나라(/cdn-cgi/trace).
      둘이 다르면 지금 있는 나라가 맞는지 확인하라고 알린다. 손으로 고른 나라는 이 화면에서만 */

@@ -5,146 +5,72 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F7F4FF">
 <title>🌏 이 나라 생활 · coverfo</title>
-<!-- coverfo 🌏 이 나라 생활 — public/life/index.html (v916) © 2026 coverfo All Rights Reserved
-     · 순서 (2026-12-31 정함): 이동 → 음식 → 숙소 → 병원·약국 → 환전소·ATM → 통화 → 긴급(맨 끝)
-     · 주소를 여기에 따로 적지 않는다 — 여는 곳은 홈과 같은 cf-quick.js 와 나라 설정표(geo-config.js)가 정한다
-     · 앱·공식 사이트를 여는 것까지만. 요금·시간표·환율을 가져오지 않고, 예약·결제·전화는 이용자가 직접 누른다
-     · 그 나라에 확인된 연결이 없으면 단추를 만들지 않고 없다고 적는다 · 수수료가 있는 곳을 앞에 두지 않는다
-     · 로그인 없이 · 로컬 모드에서도 열림 · 이 화면에서 고른 나라는 저장하지 않음 · 국적은 이 폰에만(cf-nat.js) -->
-<style>
-:root{--ink:#1c1440;--mu:#5a5078;--pu:#5b3df5;--ln:#e4def7;--sos:#b3261e}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
-body{margin:0;background:#f7f4ff;color:var(--ink);font:16px/1.5 "Noto Sans KR",system-ui,-apple-system,sans-serif;word-break:keep-all;overflow-wrap:anywhere}
-button,select{font:inherit;color:inherit}a,button{touch-action:manipulation}
-main{max-width:560px;margin:0 auto;padding:14px 16px calc(44px + env(safe-area-inset-bottom))}
-header{display:flex;align-items:center;gap:8px}h1{flex:1;margin:0;font-size:24px;line-height:1.3;letter-spacing:-.03em}
-.x{flex:none;min-height:44px;padding:0 14px;border:1px solid var(--ln);border-radius:14px;background:#fff;font-weight:700;font-size:14px;cursor:pointer}
-label{display:block;margin-top:14px;font-size:14px;font-weight:700;color:var(--mu)}
-select{display:block;width:100%;height:52px;margin-top:5px;padding:0 12px;border:2px solid #cbbff5;border-radius:15px;background:#fff;font-size:17px;font-weight:700}
-.n{margin:8px 2px 0;font-size:13.5px;color:var(--mu)}.w{margin:10px 0 0;padding:10px 13px;border-radius:13px;background:#fff6df;color:#694700;font-size:14px}
-section{margin-top:22px}h2{margin:0 2px 8px;font-size:18px;letter-spacing:-.02em}
-.g{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-.g a{display:block;min-height:66px;padding:11px 13px;border:1px solid var(--ln);border-radius:16px;background:#fff;color:var(--ink);text-decoration:none}
-.g a:active{background:#efe9ff}.g b,.g small{display:block}.g b{font-size:16px}.g small{font-size:13.5px;color:#4a2fd0;font-weight:700;line-height:1.35}.g em{display:block;margin-top:3px;font-style:normal;font-size:12.5px;line-height:1.4;color:var(--mu)}
-.g .f{grid-column:1/-1}
-.m{padding:13px 15px;border:1px solid var(--ln);border-radius:16px;background:#fff;font-size:17px;font-weight:700}
-#e .t a{border-color:#f3c9c5;background:#fff3f1;color:#8f1d14}#e .t b{font-size:22px}#e .t small{color:#8f1d14}
-.e2{margin-top:12px;padding:14px;border:1px solid var(--ln);border-radius:18px;background:#fff}.e2 label{margin-top:0}
-.y{display:flex;align-items:center;justify-content:center;min-height:50px;margin-top:10px;padding:6px 14px;border-radius:15px;background:var(--pu);color:#fff;font-weight:700;text-align:center;text-decoration:none}.y2{background:#f1edff;color:#4a2fd0}
-.d{min-height:44px;margin-top:6px;padding:0 4px;border:0;background:none;color:var(--mu);font-size:14px;text-decoration:underline;cursor:pointer}
-:focus-visible{outline:3px solid #b9a9ff;outline-offset:2px}
-@media(max-width:300px){.g{grid-template-columns:1fr}}
-</style>
+<!-- coverfo 🌏 이 나라 생활 — public/life/index.html (v916 · v917 지금 있는 나라만) © 2026 coverfo All Rights Reserved
+     · 폰이 있는 나라만 보인다. 나라 고르기는 없다 (2026-12-31 정함) — 모든 나라 보기는 /manage/ 의 🌏 이 나라 생활 탭(운영자)
+     · 단추는 cf-life.js 가 그림 · 로그인 없이 · 로컬 모드에서도 열림
+     · 대사관은 내 나라와 폰이 있는 나라만. 고른 내 나라는 이 폰에만 둔다(cf-nat.js) -->
+<link rel="stylesheet" href="/cf-life.css?v=917">
 </head>
 <body>
 <main>
   <header><h1>🌏 이 나라 생활</h1><button type="button" class="x" id="x">✕ 닫기</button></header>
-  <label>나라<select id="co"></select></label>
+  <p class="cn" id="cn"></p>
   <p class="n" id="here"></p>
-  <p class="w" id="far" hidden></p>
   <div id="b"><p class="n">불러오는 중…</p></div>
   <section id="e" hidden>
     <h2>🆘 긴급</h2>
     <div class="g t" id="sos"></div>
     <p class="n" id="memo"></p>
-    <div class="e2">
-      <label>🏛 내 나라 대사관 · 영사관<select id="nat"></select></label>
+    <div class="e2" id="eb" hidden>
+      <h3>🏛 내 나라 대사관 · 영사관</h3>
+      <p class="n" id="who" data-cf-noui></p>
       <div id="emb"></div>
+    </div>
+    <button type="button" class="d" id="nb">내 나라가 달라요</button>
+    <div class="e2" id="np" hidden>
+      <label>내 나라<select id="nat"></select></label>
       <p class="n">고른 나라는 이 폰에만 저장하고 서버로 보내지 않아요.</p>
-      <button type="button" class="d" id="nd" hidden>고른 나라 지우기</button>
     </div>
     <a class="y y2" href="/world/help/">🗣 현지어 문장 카드 · 내 위치 알리기</a>
   </section>
   <p class="n" id="ft" hidden style="margin-top:20px">예약과 결제는 열린 앱이나 사이트에서 직접 해요. 일부 링크는 coverfo가 수수료를 받을 수 있어요.</p>
   <noscript>자바스크립트를 켜 주세요.</noscript>
 </main>
-<script src="/api/country?js=1&amp;v=916"></script>
-<script src="/cf-nat.js?v=916"></script>
+<script src="/api/country?js=1&amp;v=917"></script>
+<script src="/cf-nat.js?v=917"></script>
 <script src="/cf-ui-lang.js?v=12"></script>
-<script src="/cf-quick-lang.js?v=916"></script>
-<script>window.__cfLocal = 1;</script><!-- 여는 곳 표를 위에서 이미 받았으므로 cf-quick.js 가 서버에 다시 묻지 않게 (로컬 화면과 같은 방식) -->
-<script src="/cf-quick.js?v=916"></script>
+<script src="/cf-quick-lang.js?v=917"></script>
+<script>window.__cfLocal = 1;</script><!-- 여는 곳 표를 위에서 이미 받았으므로 cf-quick.js 가 서버에 다시 묻지 않게 -->
+<script src="/cf-quick.js?v=917"></script>
 <script>window.__cfLocal = 0;</script>
+<script src="/cf-life.js?v=917"></script>
 <script>
 (function () {
   'use strict';
-  var $ = function (i) { return document.getElementById(i); }, C = window.cfCountry || {}, L = C.life || {}, N = window.cfNat, picked = false, cur = '', here = '', drawn = '';
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]; }); }
-  function nm(c) { return N.plain(c); }
-  /* 단추: [이름, 홈 입력칸에 쓰는 말] — 여는 곳은 홈과 같은 규칙이 정한다 */
-  var S = [
-    ['🚕 이동', [['택시', '택시'], ['기차 예매', '기차 예매'], ['버스 예매', '버스 예매']]],
-    ['🍽 음식', [['배달', 'dlv'], ['근처 맛집', '근처 맛집']]],
-    ['🏨 숙소', [['숙소 찾기', 'stay']]],
-    ['🏥 병원 · 약국', [['가까운 병원', '근처 병원'], ['가까운 약국', '근처 약국']]],
-    ['🏧 환전소 · ATM', [['환전소', '환전소 찾아줘'], ['ATM', 'ATM 찾아줘']]]
-  ];
-  function ask(t, c) { try { var k = window.cfQuick.classify(t); return k ? window.cfQuick.build(k, c) : null; } catch (e) { return null; } }
-  function okUrl(u) { return /^(https:|intent:)/i.test(String(u || '')) && !/^https:\/\/([a-z0-9-]+\.)*coverfo\.com/i.test(u); }
-  function links(it, c) {
-    if (it[1] === 'dlv') {   /* 한국·미국·캐나다·호주는 홈의 배달 화면과 같은 앱들 */
-      var A = c === 'KR' ? ['배민', '쿠팡이츠', '요기요'] : c === 'US' || c === 'CA' || c === 'AU' ? ['DoorDash', 'Uber Eats'] : null;
-      if (!A) { var b = ask('배달 주문', c); return [[it[0], b]]; }
-      return A.map(function (a) { var b = ask(a + ' 배달 주문', c); return [it[0], b && { u: b.u, w: a, none: b.none }]; });
-    }
-    if (it[1] === 'stay') { var s = null; if (c !== 'KR') try { var k = window.cfQuick.classify('숙소 예약'); k.q = nm(c) + ' 호텔 예약'; s = window.cfQuick.build(k, c); } catch (e) {} return [[it[0], s && /destination=/.test(s.u) ? s : ask('숙소 예약', c)]]; }
-    return [[it[0], ask(it[1], c)]];
-  }
-  function clean(w) { return String(w || '').replace(/^[^\p{L}\p{N}]+/u, ''); }
-  function first(t) { var m = /^.*?(요|다)\.(?=\s|$)/.exec(String(t || '')); return m ? m[0] : String(t || ''); }
-  function draw() {
-    if (!cur || !window.cfQuick) return;
-    var h = '';
-    S.forEach(function (s) {
-      var a = [], no = [];
-      s[1].forEach(function (it) { links(it, cur).forEach(function (p) { if (p[1] && okUrl(p[1].u)) a.push(p); else no.push(p[0]); }); });
-      h += '<section><h2>' + s[0] + '</h2>' + (a.length ? '<div class="g">' + a.map(function (p) {
-        var b = p[1], w = clean(b.w).replace(/ 버스 예매$/, ''), t = p[0];
-        if (/korail\.com/.test(b.u)) w = '코레일';
-        if (t === '버스 예매' && /대중교통/.test(w)) { t = '대중교통 길찾기'; w = 'Google Maps'; }
-        if (t === '배달' && /Google Maps/.test(w)) { t = '배달되는 곳'; w = 'Google Maps'; }
-        return '<a rel="noopener noreferrer" href="' + esc(b.u) + '" target="' + (/^https:/.test(b.u) ? '_blank' : '_top') + '"' + (a.length === 1 ? ' class="f"' : '') + '><b>' + esc(t) + '</b><small>' + esc(w.replace(/^(환전소|ATM) · /, '')) + '</small>' + (b.note && /예매/.test(p[0]) && t === p[0] ? '<em>' + esc(first(b.note)) + '</em>' : '') + '</a>';
-      }).join('') + '</div>' : '') + (no.length ? '<p class="n">이 나라에서 확인된 ' + esc(no.map(function (x) { return x === '택시' ? '택시 앱' : x; }).join(' · ')) + ' 연결은 아직 없어요.</p>' : '') + '</section>';
-    });
-    var m = (L[cur] || {}).money, mn = m; try { mn = new Intl.DisplayNames(['ko'], { type: 'currency' }).of(m) || m; } catch (e) {}
-    if (m) h += '<section><h2>💴 통화</h2><div class="m">' + esc(mn === m ? m : mn + ' (' + m + ')') + '</div></section>';
-    if (h !== drawn) { drawn = h; $('b').innerHTML = h; }
-    var o = (L[cur] || {}).sos || {};
-    $('sos').innerHTML = (o.list || []).map(function (n) { return '<a href="tel:' + esc(n[0]) + '"' + (o.list.length === 1 ? ' class="f"' : '') + '><b>' + esc(n[0]) + '</b><small>' + (n[2] === 'a' ? '🚑' : n[2] === 'f' ? '🚒' : n[2] === 't' ? '🗣' : '🚓') + ' ' + esc(n[1]) + '</small></a>'; }).join('');
-    $('memo').textContent = (o.memo ? o.memo + '. ' : '') + '번호를 누르면 전화 화면이 열려요. 거는 것은 직접 눌러요. 번호는 현지에서 바뀔 수 있어요.';
-    emb(); $('e').hidden = $('ft').hidden = false;
-    $('here').textContent = here === cur ? '지금 계신 나라예요.' : ''; $('far').hidden = here === cur || !here;
-    if (here && here !== cur) $('far').textContent = '지금은 ' + nm(here) + '에 계세요. 맛집 · 병원 · 약국 · 환전소 · ATM 찾기는 지금 계신 곳 가까이에서 열려요.';
-  }
-  /* 단추 글에 국적을 쓰지 않는다 — 화면 번역기가 글을 밖으로 보낼 수 있어서 (주소만 보임) */
+  var $ = function (i) { return document.getElementById(i); }, F = window.cfLife, N = window.cfNat, U = window.cfUiLang, cur = '', drawn = '';
+  /* 폰이 있는 나라 (GPS 로 고친 나라 → 시간대 → 접속 나라). 홈 설정에서 다른 나라를 골라 두어도 따르지 않는다 */
+  function here() { try { return (U && U.country && U.country()) || ''; } catch (e) { return ''; } }
+  function helpOnly(t) { $('b').innerHTML = '<p class="w">' + t + '</p><a class="y y2" href="/world/help/">🆘 긴급번호 보기</a>'; $('e').hidden = $('ft').hidden = true; }
   function emb() {
-    var n = N.get(), h = ''; $('nat').innerHTML = N.options(n); $('nd').hidden = !n;
-    if (n && n === cur) h = '<p class="n">지금 고른 나라가 내 나라예요. 다른 나라를 고르면 그곳의 대사관을 찾아 드려요.</p>';
-    else if (n) {
-      var s = N.site(n);
-      if (s) h += '<a class="y" target="_blank" rel="noopener noreferrer" href="' + esc(s[0]) + '">' + '🏛 공식 대사관 목록 · ' + esc(N.host(s)) + '</a>';
-      h += '<a class="y' + (s ? ' y2' : '') + '" target="_blank" rel="noopener noreferrer" href="' + esc(N.map(n, cur)) + '">📍 지도에서 대사관 찾기</a>';
-      if (!s) h += '<p class="n">이 나라의 공식 목록은 아직 확인하지 못해 지도로 찾아요. 주소와 전화는 공식 사이트에서 한 번 더 확인하세요.</p>';
-    }
-    $('emb').innerHTML = h;
-  }
-  function fill() {
-    var a = (C.open || []).filter(function (c) { return L[c]; }); if (cur && a.indexOf(cur) < 0) a.push(cur);
-    a.sort(function (x, y) { return x === here ? -1 : y === here ? 1 : nm(x).localeCompare(nm(y), 'ko'); });
-    $('co').innerHTML = a.map(function (c) { return '<option value="' + c + '"' + (c === cur ? ' selected' : '') + '>' + esc(L[c].n) + '</option>'; }).join('');
+    var n = N.mine(), k = /^ko/i.test(navigator.language || '') || (U && U.lang && U.lang() === 'ko');
+    $('eb').hidden = !n || n === cur; $('emb').innerHTML = n === 'XX' || n ? F.emb(n, cur) : '';
+    $('who').textContent = !n || n === 'XX' ? '' : k ? N.plain(cur) + '에 있는 ' + N.plain(n) + ' 대사관' : N.flag(n) + ' → ' + N.flag(cur);
+    $('nat').innerHTML = N.options(n); $('nb').textContent = n ? '내 나라가 달라요' : '🏛 내 나라 대사관 찾기';
   }
   function start() {
-    var c = ''; try { c = window.cfQuick.country() || ''; } catch (e) {}
-    here = L[c] ? c : ''; if (!picked) cur = here || 'KR'; fill(); draw();
+    var c = here(); if (!F || !F.ready()) { helpOnly('나라 정보를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 열어 주세요.'); return; }
+    if (!c) { helpOnly('지금 계신 나라를 알 수 없어요. 잠시 뒤 다시 열어 주세요.'); return; }
+    cur = c; var v = F.table()[c]; $('cn').textContent = N.name(c); $('here').textContent = '지금 계신 나라예요.';
+    if (!v) { helpOnly('이 나라의 생활 정보는 아직 준비 중이에요.'); return; }
+    var h = F.parts(c); if (h !== drawn) { drawn = h; $('b').innerHTML = h; }
+    $('sos').innerHTML = F.sos(c); $('memo').textContent = F.memo(c); $('e').hidden = $('ft').hidden = false; emb();
   }
-  if (!Object.keys(L).length || !N) { $('b').innerHTML = '<p class="w">나라 정보를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 열어 주세요.</p><a class="y y2" href="/world/help/">🆘 긴급번호 보기</a>'; }
-  else {
-    start();
-    window.addEventListener('pageshow', function (e) { if (e.persisted) start(); });
-    $('co').onchange = function () { picked = true; cur = this.value; draw(); };
-    $('nat').onchange = function () { N.set(this.value); emb(); };
-    $('nd').onclick = function () { N.set(''); emb(); };
-  }
+  start();
+  /* 접속 나라가 늦게 오거나 위치로 나라가 고쳐졌을 때 · 다른 나라로 옮긴 뒤 다시 볼 때 */
+  var n = 0, t = setInterval(function () { if (here() !== cur) start(); if (++n > 12) clearInterval(t); }, 500);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && here() !== cur) start(); });
+  $('nb').onclick = function () { $('np').hidden = !$('np').hidden; };
+  $('nat').onchange = function () { N.set(this.value); $('np').hidden = true; emb(); };
   $('x').onclick = function () { try { if (window.parent !== window && window.parent.cfPageClose) { window.parent.cfPageClose(); return; } } catch (e) {} if (history.length > 1 && document.referrer) history.back(); else location.href = '/'; };
 })();
 </script>
