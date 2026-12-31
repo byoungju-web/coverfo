@@ -9,6 +9,7 @@
 //     긴급번호 · 통화 · 지도 · 말   → 10) LIFE (v907)
 //     택시 · 배달 · 숙소 · 쇼핑 여는 곳 → 11) LINK (v908 · v909)
 //     기차 · 버스 예매              → 12) RIDE (v909)
+//     공식 대사관 목록              → 13) EMB (v916)
 //     나라 이름                     → 10) LIFE 의 n (앱 안에서 다르게 부르면 name)
 // ▶ 바꾸면 처리방침 11항 나라 목록과 13항 변경 이력(public/cf-doc-fix.js)도 같은 커밋으로 고친다.
 
@@ -500,4 +501,26 @@ export const RIDE = {
   TR: { train: ['https://ebilet.tcddtasimacilik.gov.tr/', 'TCDD'] },
   VN: { train: ['https://dsvn.vn/', '베트남철도'], trainMore: 'sea' },
   ZM: { trainInfo: ['https://tazarasite.com/reservations-and-related-passenger-train-enquiries', 'TAZARA 열차 문의', '온라인 판매가 없어 역에 문의해야 해요. 이 화면에 역 연락처가 있어요.'], bus: ['https://www.intercape.co.za/', 'Intercape', '리빙스턴에서 나미비아 쪽으로 가는 국제 노선이에요. 잠비아 안에서만 다니는 버스는 여기에 없을 수 있어요.'] },
+};
+
+/* 13) v916 🏛 나라별 공식 대사관·영사관 목록 — [그 나라 정부의 주소, 기관 이름] · 화면(public/cf-nat.js)이 읽는다
+   ▶ 정부 사이트에서 직접 확인한 것만 적는다. 없는 나라는 화면이 지도에서 찾기로 연다. EU 는 유럽연합 나라 국민이 함께 쓰는 공식 화면
+   ▶ 호주(사이트가 확인을 막음) · 필리핀(2017년 목록만 찾음)은 확인하지 못해 넣지 않았다 */
+export const EMB_CHECKED = '2026-12-31';
+export const EMB = {
+  KR: ['https://www.mofa.go.kr/www/wpge/m_21503/sm_21504/index.do', '대한민국 외교부'],
+  US: ['https://www.usembassy.gov/', '미국 국무부'],
+  CA: ['https://travel.gc.ca/offices', '캐나다 정부'],
+  MX: ['https://portales.sre.gob.mx/directorio/embajadas-de-mexico-en-el-exterior', '멕시코 외교부'],
+  CO: ['https://cancilleria.gov.co/node/11106', '콜롬비아 외교부'],
+  AR: ['https://www.cancilleria.gob.ar/es/representaciones', '아르헨티나 외교부'],
+  JP: ['https://www.mofa.go.jp/about/emb_cons/mofaserv.html', '일본 외무성'],
+  TW: ['https://www.mofa.gov.tw/OverseasOffice.aspx?n=168&sms=87', '대만 외교부'],
+  SG: ['https://mfa.gov.sg/Overseas-Missions', '싱가포르 외교부'],
+  MY: ['https://www.kln.gov.my/web/guest/overseas-missions', '말레이시아 외교부'],
+  IN: ['https://www.mea.gov.in/emergency-no-missionspost', '인도 외교부'],
+  NZ: ['https://www.safetravel.govt.nz/new-zealand-embassy-locator', '뉴질랜드 정부'],
+  ZA: ['https://dirco.gov.za/?p=2870', '남아프리카공화국 외교부'],
+  GB: ['https://www.gov.uk/world', '영국 정부'],
+  EU: ['https://consular-protection.ec.europa.eu/find-embassy-consulate_en', '유럽연합'],
 };
