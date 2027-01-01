@@ -1,5 +1,5 @@
-/* coverfo 📚 정해 둔 번역 · Español — public/cf-pack-es.js (v920) · 왼쪽은 화면의 한국어 그대로, 오른쪽만 고치면 된다. 규칙은 cf-pack.js */
-(window.cfPackData = window.cfPackData || {}).es = {
+/* coverfo 📚 정해 둔 번역 · Español — public/cf-pack-es.js (v921) · 왼쪽은 화면의 한국어 그대로, 오른쪽만 고치면 된다. 규칙은 cf-pack.js */
+(window.cfPackData = window.cfPackData || {})["es"] = {
 "🌏 이 나라 생활": "🌏 Vida en este país",
 "✕ 닫기": "✕ Cerrar",
 "닫기": "Cerrar",
@@ -448,5 +448,7 @@
 "마추픽추·쿠스코·티티카카 열차예요.": "Trenes a Machu Picchu, Cusco y Titicaca.",
 "TAZARA 열차 문의": "Consultas de trenes TAZARA",
 "온라인 판매가 없어 역에 문의해야 해요.": "No hay venta en línea; pregunta en la estación.",
-"리빙스턴에서 나미비아 쪽으로 가는 국제 노선이에요.": "Rutas internacionales de Livingstone hacia Namibia."
+"리빙스턴에서 나미비아 쪽으로 가는 국제 노선이에요.": "Rutas internacionales de Livingstone hacia Namibia.",
+"이 화면은 자동 번역(AI)이고 원어민이 확인하지 않아 틀린 곳이 있을 수 있어요. 급하거나 중요한 일은 현지 사람이나 긴급번호 안내원에게 직접 확인하세요.": "Esta página es una traducción automática (IA) que ningún hablante nativo ha revisado, así que puede tener errores. Para algo urgente o importante, confírmalo con personas del lugar o con el operador de emergencias.",
+"이해를 돕는 자동 번역(AI)이고 원어민이 확인하지 않았어요. 뜻이 다르면 한국어 원문이 기준이에요.": "Es una traducción automática (IA) para ayudarte a entender, sin revisión de un hablante nativo. Si el significado difiere, se aplica el original en coreano."
 };

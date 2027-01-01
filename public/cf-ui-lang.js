@@ -246,11 +246,11 @@
     } catch (e) {}
     return false;
   }
-  /* v920 📚 정해 둔 번역(cf-pack.js · en·es·ja) — 긴급 도움 · 이 나라 생활 · 동의 창 · 실행 전 확인 창에서만. 받는 동안에는 번역 회사에 묻지 않고 기다리고, 못 받으면 하던 대로 */
+  /* v920 📚 정해 둔 번역(cf-pack.js · en·es·ja·ar·ms·zh-TW) — 긴급 도움 · 이 나라 생활 · 동의 창 · 실행 전 확인 창에서만. 받는 동안에는 번역 회사에 묻지 않고 기다리고, 못 받으면 하던 대로 */
   var PKP = /^\/(life|world\/help)(\/|$)/.test(location.pathname), PKB = "#cf-login,.cf-sheet,#cf-cfm,#cf-did", pk = 0;   /* 0 아직 · 1 받는 중 · 2 됨 · 3 못 받음 */
   function pkIn(el) { try { return PKP || !!(el && el.closest && el.closest(PKB)); } catch (e) { return false; } }
   function pkLoad(l) {
-    if (pk) return; pk = 1; var F = ["/cf-pack.js?v=920"], left; if (/^(en|es|ja)$/.test(l)) F.push("/cf-pack-" + l + ".js?v=920"); left = F.length;
+    if (pk) return; pk = 1; var F = ["/cf-pack.js?v=921"], left; if (/^(en|es|ja|ar|ms|zh-TW)$/.test(l)) F.push("/cf-pack-" + l.replace("zh-TW", "tw") + ".js?v=921"); left = F.length;
     function end(ok) { if (pk !== 1) return; if (!ok) pk = 3; else if (!--left) pk = window.cfPack ? 2 : 3; if (pk > 1) paintNow(); }
     F.forEach(function (u) { var s = document.createElement("script"); s.src = u; s.onload = function () { end(1); }; s.onerror = function () { end(0); }; (document.head || document.documentElement).appendChild(s); });
     setTimeout(function () { end(0); }, 6000);
@@ -273,7 +273,7 @@
       var raw = node.__ko || node.nodeValue, key = raw.trim(); if (!key) return;
       node.__ko = raw;
       var pv = pkGet(key, l, node.parentNode); if (pv === null) return;   /* v920 */
-      if (pv) { if (pv !== key) node.nodeValue = raw.replace(key, function () { return pv; }); return; }
+      if (pv) { if (pv !== key) node.nodeValue = raw.replace(key, function () { return pv; }); if (RTL[l] && node.parentNode && /^(|auto|rtl)$/.test(node.parentNode.getAttribute("dir") || "")) node.parentNode.setAttribute("dir", /[\u0590-\u08ff]/.test(pv) ? "rtl" : "auto"); return; }   /* v921 ℹ️·국기로 시작하면 auto 가 왼쪽부터로 잡혀 숫자 차례가 뒤집힘 */
       if (c[key]) { node.nodeValue = raw.replace(key, c[key]); if (RTL[l] && node.parentNode && !node.parentNode.hasAttribute("dir")) node.parentNode.setAttribute("dir", "auto"); return; }
       if (seen[l + "|" + key]) return;
       var shown = false; try { shown = node.parentNode.getClientRects().length > 0; } catch (e) {}
