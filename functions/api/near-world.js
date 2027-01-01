@@ -13,10 +13,11 @@
 //     구글 약관대로 결과는 저장하지 않고(캐시 없음) 화면에 '장소 정보: Google 지도'를 밝히고 구글 지도 주소로 연결한다
 //   · 공식 안내: 나라·도시마다 정부·공식 관광청 사이트 링크만 (내용을 가져오지 않음 · 주소는 2026-12-14 확인)
 //   · 중국 본토는 구글 지도가 잘 안 열려서 가오더(Amap) 지도 검색 링크를 함께 준다
-//   · 결제 · 충전 코드는 건드리지 않는다 (크레딧을 쓰지 않음)
+//   · v922 크레딧: 장소 찾기 1번 1 · 사진·영업시간 1곳 0.7 (구글 비용이 들어서 · 실패하면 돌려줌) · 행사·축제는 무료 · 결제·충전 코드는 건드리지 않는다
 
 import { SANCTION } from './country.js';   // v907
 import { noLoc, NOLOC_MSG } from './geo-registry.js';   // v897 📍 위치 기능을 끈 나라
+import { pay } from './cost.js';   // v922 💸 1번 1크레딧 · 사진·영업시간 0.7 · 행사·축제는 무료
 const KINDS = {
   food:  { t: ['restaurant'], rad: 2500, rank: 'POPULARITY', w: 'restaurants', zh: '美食' },
   cafe:  { t: ['cafe', 'coffee_shop'], rad: 2000, rank: 'POPULARITY', w: 'cafes', zh: '咖啡' },
@@ -144,7 +145,7 @@ export async function onRequestPost(context) {
   if (!uid) return json({ error: '로그인이 필요합니다', login: true }, 401);
   const gk = String(env.GOOGLE_PLACES_KEY || '').trim();
   if (!gk) return json({ error: '해외 장소 검색 설정이 아직 없어요 (GOOGLE_PLACES_KEY)', setup: true }, 500);
-  if (b.op === 'more') return json(await more(gk, b));   /* v870 📷 한 곳의 사진·영업시간 */
+  if (b.op === 'more') return json(await more(gk, b, env, uid));   /* v870 📷 한 곳의 사진·영업시간 */
   if (noLoc(request)) return json({ ok: false, need: 'pos', no_loc: true, note: NOLOC_MSG });   /* v897 */
   const kind = KINDS[b.kind] ? String(b.kind) : 'food';
   const K = KINDS[kind];
@@ -159,6 +160,8 @@ export async function onRequestPost(context) {
   if (approx && BLOCK.has(ipc)) return json(blocked(ipc));
   const lg = String(b.lang || 'ko'), lang = LANGS[lg] || LANGS[lg.split('-')[0]] || (lg === 'tw' ? 'zh-TW' : 'en');
   if (b.kind === 'event') return json(await events(env, b, request, x, y, approx));   /* v725 🎪 행사·축제 */
+  const paid = await pay(env, uid, 'near');   /* v922 */
+  if (!paid.ok) return json(paid.out);
   try {
     const r = await fetch('https://places.googleapis.com/v1/places:searchNearby', {
       method: 'POST',
@@ -172,7 +175,7 @@ export async function onRequestPost(context) {
       }),
       signal: AbortSignal.timeout(10000),
     });
-    if (!r.ok) return json({ ok: false, error: '장소를 찾지 못했어요 (구글 ' + r.status + ')' });
+    if (!r.ok) { await paid.undo(); return json({ ok: false, error: '장소를 찾지 못했어요 (구글 ' + r.status + ') · 크레딧은 돌려드렸어요' }); }
     const d = await r.json().catch(() => ({}));
     const rows = Array.isArray(d.places) ? d.places : [];
     let items = rows.map((p) => {
@@ -193,10 +196,11 @@ export async function onRequestPost(context) {
     }).filter((it) => it.name && it.url);
     if (K.rank === 'DISTANCE') items.sort((a, c) => (a.dist == null ? 9e9 : a.dist) - (c.dist == null ? 9e9 : c.dist));
     const area = areaOf(rows[0], request);
-    if (BLOCK.has(area.country)) return json(blocked(area.country));
-    return json({ ok: true, kind, approx, area, items, links: linksOf(area, kind, x, y), src: 'google' });
+    if (BLOCK.has(area.country)) { await paid.undo(); return json(blocked(area.country)); }
+    return json({ ok: true, cost: paid.cost, kind, approx, area, items, links: linksOf(area, kind, x, y), src: 'google' });
   } catch (e) {
-    return json({ ok: false, error: '장소를 찾지 못했어요' });
+    await paid.undo();
+    return json({ ok: false, error: '장소를 찾지 못했어요 · 크레딧은 돌려드렸어요' });
   }
 }
 
@@ -204,10 +208,10 @@ export async function onRequestPost(context) {
    · q 는 장소 번호만 찾는 검색(무료 등급) → 상세 1번 + 사진 1장. 결과는 저장·캐시하지 않고 사진은 이 응답에 담아 준다(주소를 따로 열지 않음)
    · 사진 찍은 이를 함께 준다 (구글 지도 약관) · 한국 · 제재 대상 나라면 주지 않는다 */
 const PRICE = { PRICE_LEVEL_INEXPENSIVE: '저렴한 편', PRICE_LEVEL_MODERATE: '보통 가격', PRICE_LEVEL_EXPENSIVE: '비싼 편', PRICE_LEVEL_VERY_EXPENSIVE: '아주 비싼 편' };
-async function more(gk, b) {
+async function more(gk, b, env, uid) {
   const lg = String(b.lang || 'ko'), lang = LANGS[lg] || LANGS[lg.split('-')[0]] || 'en';
   const none = { ok: false, note: '구글 지도에서 찾지 못했어요' };
-  let id = /^[\w-]{10,300}$/.test(String(b.pid || '')) ? String(b.pid) : '';
+  let paid = null, id = /^[\w-]{10,300}$/.test(String(b.pid || '')) ? String(b.pid) : '';
   try {
     if (!id) {
       const q = str(b.q, 100);
@@ -220,21 +224,23 @@ async function more(gk, b) {
       id = String((d.places && d.places[0] && d.places[0].id) || '');
       if (!/^[\w-]{10,300}$/.test(id)) return none;
     }
+    paid = await pay(env, uid, 'more');   /* v922 장소 번호 찾기까지는 구글이 무료 → 그다음부터 */
+    if (!paid.ok) return paid.out;
     const r = await fetch('https://places.googleapis.com/v1/places/' + id + '?languageCode=' + lang, {
       headers: { 'X-Goog-Api-Key': gk, 'X-Goog-FieldMask': 'id,displayName,formattedAddress,addressComponents,location,googleMapsUri,primaryTypeDisplayName,rating,userRatingCount,priceLevel,currentOpeningHours.openNow,regularOpeningHours.weekdayDescriptions,photos' },
       signal: AbortSignal.timeout(8000),
     });
-    if (!r.ok) return none;
+    if (!r.ok) { await paid.undo(); return none; }
     const p = await r.json().catch(() => ({}));
     const cc = (Array.isArray(p.addressComponents) ? p.addressComponents : []).find((c) => Array.isArray(c.types) && c.types.includes('country'));
     const country = String((cc && cc.shortText) || '').toUpperCase();
-    if (BLOCK.has(country)) return blocked(country);
-    if (country === 'KR') return none;
+    if (BLOCK.has(country)) { await paid.undo(); return blocked(country); }
+    if (country === 'KR') { await paid.undo(); return none; }
     const ph = Array.isArray(p.photos) && p.photos[0] && /^places\/[\w-]+\/photos\/[\w-]+$/.test(String(p.photos[0].name || '')) ? p.photos[0] : null;
     const au = (ph && Array.isArray(ph.authorAttributions) && ph.authorAttributions[0]) || {};
     const by = String(au.uri || '').replace(/^\/\//, 'https://');
     const oh = p.currentOpeningHours, wd = p.regularOpeningHours && p.regularOpeningHours.weekdayDescriptions;
-    return { ok: true, item: {
+    return { ok: true, cost: paid.cost, item: {
       name: str(p.displayName && p.displayName.text, 80), cat: str(p.primaryTypeDisplayName && p.primaryTypeDisplayName.text, 40), addr: str(p.formattedAddress, 160),
       lat: Number(p.location && p.location.latitude) || 0, lng: Number(p.location && p.location.longitude) || 0,
       rating: typeof p.rating === 'number' ? Math.round(p.rating * 10) / 10 : null, count: typeof p.userRatingCount === 'number' ? p.userRatingCount : null,
@@ -242,7 +248,7 @@ async function more(gk, b) {
       url: /^https:\/\/(maps\.google\.com|www\.google\.com\/maps)/.test(String(p.googleMapsUri || '')) ? String(p.googleMapsUri) : '',
       img: ph ? await photoData(gk, ph.name) : '', by: str(au.displayName, 60), byUrl: /^https:\/\/(maps|www)\.google\.com\//.test(by) ? by : '',
     } };
-  } catch { return none; }
+  } catch { if (paid && paid.undo) await paid.undo(); return none; }
 }
 async function photoData(gk, name) {
   try {

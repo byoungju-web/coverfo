@@ -324,7 +324,7 @@ export async function cfNearReply(o: { env: Env; request: Request; messages: any
     if (world) {
       /* v870 🌍 해외: 구글 장소 자료는 약관 때문에 대화에 남기지 않는다 → 화면(CfWorldCards)이 /api/near-world 에서 바로 받아 보여 준다 */
       text =
-        `지금 계신 곳 둘레의 ${name}이에요. 구글 지도 자료이고, 많이 찾는 곳이 먼저 나와요.`.replace(/(카페|숙소)이에요/, '$1예요') +
+        `아래 단추를 누르면 지금 계신 곳 둘레의 ${name}을 찾아 드려요 (1크레딧). 구글 지도 자료이고, 많이 찾는 곳이 먼저 나와요.`.replace(/(카페|숙소)을/, '$1를') +
         (ask.extra ? ` "${ask.extra}" 조건에 맞는지는 확인하지 못했으니, 카드의 내용을 보고 골라 주세요.` : '');
       near = { kind: ask.kind, items: [], world: 1, k: Math.random().toString(36).slice(2, 12), at: Date.now() };
     } else if (has) {

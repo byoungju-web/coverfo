@@ -1,7 +1,7 @@
 /*
  * coverfo 🌍 chat 해외 가게·장소 카드 — v870 (2026-12-27)
  *  · 지역을 말한 답("방콕 맛집"): AI 설명(웹 자료) 아래에 카드. 📷 사진·영업시간은 누를 때만 구글에서 받아 온다 (한 번에 몇십 원이라 저절로 부르지 않음)
- *  · 지역 없이 물은 답: 폰 위치 둘레를 해외 내주변(/api/near-world)으로 — 화면이 바로 받는다
+ *  · 지역 없이 물은 답: 폰 위치 둘레를 해외 내주변(/api/near-world)으로 — v922 크레딧(1)이 들어서 저절로 부르지 않고 단추를 누를 때만
  *  · 구글 지도 약관: 받은 내용은 저장하지 않고(이 화면의 메모리에만) AI 에 넣지 않으며 'Google Maps' 와 사진 찍은 이를 밝힌다.
  *    그래서 대화 기록에는 가게 자료가 남지 않고, 나중에 열면 [다시 찾기] 를 누른다. 구글이 아닌 지도는 함께 두지 않는다
  *  · ⭐ 저장은 AI 답에 나온 이름과 말한 지역만 (구글에서 받은 이름·주소는 저장하지 않음)
@@ -139,7 +139,7 @@ function MoreButton(props: { k: string; ask: any; onDone: (d: More) => void }) {
         }
       }}
     >
-      {st || '📷 사진·영업시간'}
+      {st || '📷 사진·영업시간 · 0.7크레딧'}
     </button>
   );
 }
@@ -192,12 +192,12 @@ const nearMemo = new Map<string, NearData>();
 const nearBusy = new Set<string>();
 
 export function CfWorldNear(props: { data: { kind: string; k: string; at: number } }) {
-  const { kind, k, at } = props.data;
+  const { kind, k } = props.data;
   const [d, setD] = useState<NearData | null>(nearMemo.get(k) || null);
   const [msg, setMsg] = useState('');
   const [n, setN] = useState(5);
 
-  const load = async (quiet: boolean) => {
+  const load = async () => {
     if (nearBusy.has(k)) {
       return;
     }
@@ -205,7 +205,7 @@ export function CfWorldNear(props: { data: { kind: string; k: string; at: number
     nearBusy.add(k);
     setMsg('📍 주변을 찾고 있어요…');
 
-    const p = await phonePos(quiet);
+    const p = await phonePos(false);
     const j = p ? await api({ kind: kind === 'eat' ? 'food' : kind, x: p.x, y: p.y }) : null;
     nearBusy.delete(k);
 
@@ -221,13 +221,6 @@ export function CfWorldNear(props: { data: { kind: string; k: string; at: number
     }
   };
 
-  /* 방금 받은 답이면 바로, 예전 대화를 다시 연 것이면 누를 때만 */
-  useEffect(() => {
-    if (!d && Date.now() - at < 60000) {
-      load(true);
-    }
-  }, []);
-
   if (!d) {
     return (
       <div style={{ marginTop: 12 }}>
@@ -237,8 +230,8 @@ export function CfWorldNear(props: { data: { kind: string; k: string; at: number
           </div>
         )}
         {!nearBusy.has(k) && (
-          <button type="button" style={go()} onClick={() => load(false)}>
-            📍 지금 위치에서 다시 찾기
+          <button type="button" style={go()} onClick={() => load()}>
+            📍 지금 위치 둘레 찾기 · 1크레딧
           </button>
         )}
       </div>

@@ -4,19 +4,15 @@
  *     kind : place | navi | music | shop | call | sms | taxi | train | delivery | pay | stay
  *            | flight | rental | used | weather (v254) | none
  *     query: 지도·쇼핑·유튜브에 넣을 검색어 (해외면 영어로), body: 문자 본문
- *   · 모델: Claude Fable 5.1 (ENGINE_MODELS.stage1) — 서울 중계(anthropic-relay) 경유
- *   · 크레딧 (v254): AI 판단 1회 = 0.1크레딧. 크레딧은 정수로 빠지므로 1크레딧(COST_QUICK)을 차감할 때
- *     10회(QUICK_PACK) 묶음을 열고, 묶음이 남아 있는 동안은 차감 없이 1회씩 씀 (chat 답변 0.2 묶음과 같은 방식,
- *     표는 sql/cf_quick_pack.sql 의 cf_quick_pack). 모델 호출이 실패하면 묶음 1회를 되돌림.
- *     SQL 을 실행하기 전에는 예전처럼 1회 1크레딧(실패 시 환불).
- *     크레딧이 모자라면 402 → 브라우저가 채팅으로 보낸다(막지 않음)
- *   · v338 무료: 기본으로 AI 판단은 크레딧을 빼지 않는다 (홈에 '0.1 차감' 안내도 띄우지 않음).
- *     Cloudflare 변수 QUICK_FREE=0 을 넣으면 위의 예전 방식(0.1크레딧 묶음)으로 돌아간다.
+ *   · 모델: Claude Haiku 5.5 (v922 · 전에는 Fable 5.1 — 값이 100분의 1) — 서울 중계(anthropic-relay) 경유. Cloudflare 변수 QUICK_MODEL 로 바꿀 수 있음
+ *   · 크레딧 (v922): AI 판단 1회 = 0.1크레딧 (COST_QUICK ÷ QUICK_PACK). 0.1 단위는 통역톡과 같은 묶음(cf_tr_pack)에서 꺼내므로 새 SQL 이 없다.
+ *     모델 호출이 실패하면 돌려준다. 크레딧이 모자라면 402 → 브라우저가 채팅으로 보낸다(막지 않음)
+ *     Cloudflare 변수 QUICK_FREE=1 을 넣으면 무료 (v338 에서는 기본이 무료였음)
+ *   · 크레딧 기록에 이용자가 쓴 말은 적지 않는다
  *   · 로그인한 사용자만. 판단만 하고, 실제로 여는 주소는 브라우저(public/cf-quick.js)가 나라별 공식 링크 형식으로 만든다
  */
 import type { ActionFunctionArgs, LoaderFunctionArgs } from '@remix-run/cloudflare';
 import { anthropicText, envOf, extractJson, fail, getUserId, ok, readJson } from '~/lib/engine/server';
-import { ENGINE_MODELS } from '~/lib/engine/models';
 
 type Env = Record<string, any>;
 type SB = { url: string; service: string };
@@ -54,9 +50,13 @@ function packOf(env: Env) {
   return Number.isFinite(n) && n >= 1 && n <= 1000 ? n : 10;
 }
 
-/** v338: AI 판단 무료 여부 (기본 무료 · QUICK_FREE=0 이면 유료) */
+/** AI 판단 무료 여부 (v922 기본 유료 · QUICK_FREE=1 이면 무료) */
 function isFree(env: Env) {
-  return String(env.QUICK_FREE ?? '1').trim() !== '0';
+  return String(env.QUICK_FREE ?? '').trim() === '1';
+}
+
+function modelOf(env: Env) {
+  return String(env.QUICK_MODEL || '').trim() || 'claude-haiku-5-5';
 }
 
 /** 1회 단가 (표시용, 소수 둘째 자리까지) */
@@ -99,10 +99,33 @@ async function spend(c: SB, userId: string, cost: number, prompt: string) {
   }
 }
 
-async function refund(c: SB, jobId: string | null | undefined) {
-  if (jobId) {
-    await rpc(c, 'cf_refund', { p_job: jobId }).catch(() => undefined);
+/** 0.1크레딧 묶음(cf_tr_pack)에서 꺼낸다. 모자라면 크레딧을 정수로 빼서 묶음을 채운다 (trans.js · cost.js 와 같은 방식) */
+async function charge(c: SB, userId: string, tenths: number): Promise<{ ok: boolean; s?: any }> {
+  let t: any = await rpc(c, 'cf_tr_take', { p_user: userId, p_need: tenths });
+
+  if (t && t.ok) {
+    return { ok: true };
   }
+
+  const whole = Math.max(1, Math.ceil((tenths - Number((t && t.left) || 0)) / 10));
+  const s: any = await spend(c, userId, whole, '[빠른 실행] AI 판단');
+
+  if (!s || !s.ok) {
+    return { ok: false, s };
+  }
+
+  if (s.job_id != null) {
+    await fetch(`${c.url}/rest/v1/cf_jobs?id=eq.${encodeURIComponent(s.job_id)}`, {
+      method: 'PATCH',
+      headers: { apikey: c.service, Authorization: `Bearer ${c.service}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify({ status: 'done', updated_at: new Date().toISOString() }),
+    }).catch(() => undefined);
+  }
+
+  await rpc(c, 'cf_tr_add', { p_user: userId, p_add: whole * 10 });
+  t = await rpc(c, 'cf_tr_take', { p_user: userId, p_need: tenths });
+
+  return { ok: !!(t && t.ok), s };
 }
 
 function prompt(text: string, country: string) {
@@ -164,9 +187,6 @@ export async function action({ request, context }: ActionFunctionArgs) {
     .toUpperCase()
     .replace(/[^A-Z]/g, '')
     .slice(0, 2);
-  const cost = costOf(env);
-  const packSize = packOf(env);
-
   if (!text) {
     return ok({ kind: 'none', query: '', body: '', cost: 0 });
   }
@@ -177,73 +197,28 @@ export async function action({ request, context }: ActionFunctionArgs) {
     return fail('SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY 가 없습니다', 500);
   }
 
-  // v338 무료: 크레딧·묶음을 건드리지 않고 판단만
-  if (isFree(env)) {
-    try {
-      const r = await anthropicText(env, ENGINE_MODELS.stage1, prompt(text, country), 200);
-      const j = extractJson(r.text) || {};
-      const kind = KINDS.has(String(j.kind)) ? String(j.kind) : 'none';
+  const unit = isFree(env) ? 0 : unitOf(env);
+  const tenths = unit > 0 ? Math.max(1, Math.round(unit * 10)) : 0;
 
-      return ok({ kind, query: String(j.query || '').slice(0, 200), body: String(j.body || '').slice(0, 300), cost: 0 });
-    } catch (e: any) {
-      return ok({ kind: 'none', query: '', body: '', cost: 0, error: String(e?.message || e).slice(0, 200) });
+  // 크레딧 차감 (모델 호출 전). 모자라면 402 — 브라우저는 채팅으로 보낸다
+  if (tenths) {
+    const p = await charge(c, user.id, tenths).catch((e: any) => ({ ok: false, s: { reason: String(e?.message || e) } }));
+
+    if (!p.ok) {
+      return fail('insufficient', 402, { need: tenths / 10, free: p.s?.free ?? 0, paid: p.s?.paid ?? 0, reason: p.s?.reason || '' });
     }
   }
-
-  // v254 묶음: 남은 AI 판단 횟수가 있으면 크레딧 차감 없이 1회 사용
-  let packOn = false; // 묶음 표·함수가 있는지 (sql/cf_quick_pack.sql)
-  let left: number | null = null;
-  let s: any = null;
-  const t: any = await rpc(c, 'cf_quick_pack_take', { p_user: user.id }).catch(() => null);
-
-  if (t && typeof t === 'object' && 'ok' in t) {
-    packOn = true;
-
-    if (t.ok) {
-      left = Number(t.left || 0);
-    }
-  }
-
-  if (left === null) {
-    // 크레딧 차감 (모델 호출 전). 모자라면 402 — 브라우저는 채팅으로 보낸다
-    s = await spend(c, user.id, cost, `[빠른 실행] AI 판단${packOn ? ` (${packSize}회 묶음)` : ''}: ${text.slice(0, 80)}`).catch((e: any) => ({
-      ok: false,
-      reason: String(e.message || e),
-    }));
-
-    if (!s || !s.ok) {
-      return fail('insufficient', 402, { need: cost, free: s?.free ?? 0, paid: s?.paid ?? 0, reason: s?.reason || '' });
-    }
-
-    // 묶음을 새로 엶: 이번 1회는 지금 쓰고 나머지(packSize-1)를 넣어 둠
-    if (packOn) {
-      const f: any = await rpc(c, 'cf_quick_pack_fill', { p_user: user.id, p_n: packSize - 1, p_src: 'credit' }).catch(() => null);
-      left = f && f.ok ? Number(f.left || 0) : 0;
-    }
-  }
-
-  const unit = packOn ? unitOf(env) : cost;
 
   try {
-    const r = await anthropicText(env, ENGINE_MODELS.stage1, prompt(text, country), 200);
+    const r = await anthropicText(env, modelOf(env), prompt(text, country), 200);
     const j = extractJson(r.text) || {};
     const kind = KINDS.has(String(j.kind)) ? String(j.kind) : 'none';
 
-    return ok({
-      kind,
-      query: String(j.query || '').slice(0, 200),
-      body: String(j.body || '').slice(0, 300),
-      cost: unit,
-      left,
-      free: s ? s.free : undefined,
-      paid: s ? s.paid : undefined,
-    });
+    return ok({ kind, query: String(j.query || '').slice(0, 200), body: String(j.body || '').slice(0, 300), cost: tenths / 10 });
   } catch (e: any) {
-    // 모델 호출 실패 → 묶음이면 1회 되돌림, 아니면 크레딧 환불. 조용히 "none" (브라우저가 채팅으로 보낸다)
-    if (packOn) {
-      await rpc(c, 'cf_quick_pack_undo', { p_user: user.id }).catch(() => undefined);
-    } else if (s) {
-      await refund(c, s.job_id);
+    // 모델 호출 실패 → 돌려주고 조용히 "none" (브라우저가 채팅으로 보낸다)
+    if (tenths) {
+      await rpc(c, 'cf_tr_add', { p_user: user.id, p_add: tenths }).catch(() => undefined);
     }
 
     return ok({ kind: 'none', query: '', body: '', cost: 0, refunded: true, error: String(e?.message || e).slice(0, 200) });

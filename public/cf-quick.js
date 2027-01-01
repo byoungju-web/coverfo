@@ -10,7 +10,7 @@
    · 숙소(v9): 판별되면 홈 화면의 숙소 화면(cf-stay)이 여기어때·야놀자·Booking.com·Airbnb 공개 검색 주소를 보여 준다.
    · 쇼핑(v7·v8): 판별되면 홈 화면의 쇼핑 화면(cf-shop)이 쇼핑몰별 공개 검색 주소를 보여 준다. 제재국·개인정보는 shop() 에서 먼저 막는다.
      비공식 스킴·자동 결제 없음 — 송금·예약은 앱이 채워진 채 열리고 비밀번호/결제는 본인이 누른다.
-   · 규칙에 안 걸리면 /api/quick-intent (Claude Fable 5.1, 크레딧 소액 차감) 에게 한 번 물어보고, 그래도 아니면 채팅으로.
+   · 규칙에 안 걸리면 /api/quick-intent (Claude Haiku 5.5, 1회 0.1크레딧 · 같은 말은 이 폰에 7일 저장해 다시 묻지 않음 v922) 에게 한 번 물어보고, 그래도 아니면 채팅으로.
    · 🧳 한 번에 준비(v43): "내일 제주 1박 출장 준비해줘" 처럼 여행·출장 + 준비·계획이거나 항공·숙소·렌터카 중 2가지 이상이면 kind "plan".
      /api/plan 이 계획(어디서·어디로·날짜·인원·단계·준비물)만 세우고, 단계마다 이 파일의 build()(항공권·숙소·렌터카·날씨 …)를 그대로 부른다 (홈 cf-plan-js).
    홈(landing-html.ts)과 시험 페이지(quick-test.html)가 같이 쓴다. */
@@ -1274,17 +1274,60 @@
     var done = false, t = setTimeout(function () { if (!done) { done = true; cb(text); } }, 2500);
     window.cfUiLang.translate(text, "en", function (out) { if (done) return; done = true; clearTimeout(t); cb(out || text); });
   }
-  /* ── 규칙 실패 시 AI(Claude Fable 5.1)에게 한 번: /api/quick-intent ── */
+  /* ── v922 💸 크레딧 알림: 해외 장소 목록 · 해외 내주변 · 웹 검색을 부를 때 몇 크레딧인지, 모자라면 무료로 구글 지도를 여는 길을 알려 준다.
+     화면 흐름은 그대로 두고 아래쪽에 작은 안내만 띄운다 (요청과 답을 바꾸지 않음) ── */
+  var PRICE = { places: 1, near: 1, more: 0.7, search: 0.2 }, PNAME = { places: "🌍 해외 장소 찾기", near: "📍 해외 내주변", more: "📷 사진·영업시간", search: "🔎 웹 검색" }, costT = 0;
+  function costSay(parts, ms) {
+    try {
+      var e = document.getElementById("cf-cost"); if (!parts) { if (e) e.remove(); return; }
+      if (!e) { e = document.createElement("div"); e.id = "cf-cost"; e.setAttribute("role", "status"); e.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:2147481000;max-width:460px;margin:0 auto;background:#1c1440;color:#fff;border-radius:16px;padding:12px 16px;font:600 14.5px/1.55 system-ui,-apple-system,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.28);text-align:center"; document.body.appendChild(e); }
+      e.textContent = ""; parts.forEach(function (p) { var n; if (typeof p === "string") { n = document.createElement("div"); n.style.wordBreak = "keep-all"; } else { n = document.createElement("a"); n.href = p.u; if (/^https:/.test(p.u)) { n.target = "_blank"; n.rel = "noopener noreferrer"; } n.style.cssText = "display:inline-block;margin:8px 4px 0;padding:9px 14px;border-radius:12px;background:#fff;color:#1c1440;text-decoration:none;font-weight:700"; } n.textContent = typeof p === "string" ? p : p.t; e.appendChild(n); });
+      clearTimeout(costT); costT = setTimeout(function () { var x = document.getElementById("cf-cost"); if (x) x.remove(); }, ms);
+    } catch (e2) {}
+  }
+  function costWatch() {
+    if (window.__cfCost || window.__cfLocal || !window.fetch) return; window.__cfCost = 1; var F = window.fetch;
+    window.fetch = function (u, o) {
+      var r = F.apply(this, arguments), k = "", b = null;
+      try {
+        var url = String((u && u.url) || u || ""); if (o && typeof o.body === "string" && /\/api\/(talk-live|near-world)(\?|$)/.test(url)) {
+          b = JSON.parse(o.body); k = /near-world/.test(url) ? (b.op === "more" ? "more" : b.kind === "event" ? "" : "near") : b.op === "places" || b.op === "search" ? b.op : "";
+        }
+      } catch (e) { k = ""; }
+      if (!k) return r;
+      if (k !== "places" || country() !== "KR") costSay([PNAME[k] + " · " + PRICE[k] + "크레딧"], 12000);   /* 한국 안 장소(카카오)는 무료라 알리지 않음 */
+      r.then(function (x) { return x.clone().json(); }).then(function (j) {
+        if (j && j.cost > 0) costSay([PNAME[k] + " · " + j.cost + "크레딧 썼어요"], 4000);
+        else if (j && j.needCredit) { var q = String(b.q || "").slice(0, 100), a = ["크레딧이 부족해요. " + PNAME[k] + " · 1번 " + j.need + "크레딧"]; if (k === "places" && q) a.push({ t: "🗺 구글 지도로 보기 (무료)", u: "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q) }); if (k === "near") a.push({ t: "🗺 구글 지도 열기 (무료)", u: "https://www.google.com/maps" }); a.push({ t: "크레딧 충전", u: "/pricing" }); costSay(a, 15000); }
+        else costSay(null);
+      })["catch"](function () { costSay(null); });
+      return r;
+    };
+  }
+  try { costWatch(); } catch (e) {}
+  /* ── v922 AI 판단 기억: 같은 말을 또 하면 크레딧 없이 이 폰의 기억으로. 7일 · 최대 60개 · 전화·문자·송금은 기억하지 않음 · 쓴 말 대신 지문(해시)으로 찾는다 ── */
+  var AIK = "cf_ai_memo";
+  function aiKey(s) { var a = 2166136261, b = 5381; for (var i = 0; i < s.length; i++) { a = Math.imul(a ^ s.charCodeAt(i), 16777619) >>> 0; b = (Math.imul(b, 33) ^ s.charCodeAt(i)) >>> 0; } return a.toString(36) + b.toString(36); }
+  function aiMemo(k, v) {
+    try {
+      var m = JSON.parse(localStorage.getItem(AIK) || "{}"), now = Date.now(), x; for (x in m) if (!(now - m[x].t < 6048e5)) delete m[x];
+      if (!v) return m[k] || null;
+      m[k] = v; v.t = now; var ks = Object.keys(m).sort(function (p, q) { return m[p].t - m[q].t; }); while (ks.length > 60) delete m[ks.shift()];
+      localStorage.setItem(AIK, JSON.stringify(m));
+    } catch (e) {} return null;
+  }
+  /* ── 규칙 실패 시 AI(Claude Haiku 5.5 · v922)에게 한 번: /api/quick-intent ── */
   var AI_FALLBACK = true;   /* v254 AI 판단 라우터 켬: 규칙에 안 걸린 문장을 AI(1회 0.1크레딧)에게 한 번 물음. false 면 바로 채팅으로 */
   var AI_COST = 0.1;   /* 표시용 기본값(1회 0.1). 서버 GET /api/quick-intent 의 cost 로 갱신 */
   function aiClassify(text, c, cb) {
     var tok = null;
     try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf("sb-") === 0 && k.indexOf("-auth-token") > 0) { var v = JSON.parse(localStorage.getItem(k) || "null"); if (v && v.access_token) tok = v.access_token; } } } catch (e) {}
     if (!tok) { cb(null); return; }
+    var mk = aiKey(c + "|" + String(text).replace(/\s+/g, " ").trim()), hit = aiMemo(mk); if (hit) { cb(hit.k ? { kind: hit.k, query: hit.q || "", body: "" } : null); return; }   /* v922 */
     try { if (window.cfQuick && window.cfQuick.onAI) window.cfQuick.onAI(AI_COST); } catch (e) {}
     var done = false, t = setTimeout(function () { if (!done) { done = true; cb(null); } }, 4000);
     fetch("/api/quick-intent", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok }, body: JSON.stringify({ text: text, country: c }) })
-      .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (done) return; done = true; clearTimeout(t); cb(j && j.kind && j.kind !== "none" ? j : null); })
+      .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.kind && !j.error && !/^(call|sms|pay)$/.test(j.kind)) aiMemo(mk, { k: j.kind === "none" ? "" : j.kind, q: j.query || "" }); if (done) return; done = true; clearTimeout(t); cb(j && j.kind && j.kind !== "none" ? j : null); })
       ["catch"](function () { if (done) return; done = true; clearTimeout(t); cb(null); });
   }
   /* ── 공개 API ──

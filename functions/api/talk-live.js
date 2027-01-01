@@ -63,6 +63,7 @@
 //   서버 타이머(Durable Object)가 필요하다 — 지금은 OpenAI 세션 최대 시간이 상한.
 
 import { noMem, noLoc, NOLOC_MSG } from './geo-registry.js';   // v897 📍 위치 기능을 끈 나라
+import { pay } from './cost.js';   /* v922 💸 */
 const COST_DEFAULT = 1;
 const MODEL_DEFAULT = 'gpt-realtime-2.1-mini';   // 2026-07 공개 · 오디오 입력 $10 / 출력 $20 (100만 토큰당)
 /* v544 기본 목소리: 여성 목소리(coral)로 바꿈 (예전 'marin') · 이용자가 소리 창에서 고르면 그 목소리 (cf_me.avoice) */
@@ -828,8 +829,8 @@ export async function onRequestPost(context) {
     ]);
     return appToken(env, uid, cost, b.name ? cleanName(b.name) : '', !!(b.name && b.relay), contextLine(b, context.request) + pl + ml, false /* v571 🖐 화면 도우미 종료: 예전 소리 앱이 screen:1 을 보내도 화면 도구를 주지 않음 */, (s) => { tuneSession(s, b, vv, !!b.name); applyVoice(s, vp); return Promise.resolve(); }, !!(b.name && b.phone), !!(b.name && (b.rtc || asdp)), asdp, op === 'token' && gemOn(env, b), context.waitUntil ? (x) => context.waitUntil(x) : null);   /* v745 🟦 소리 앱(v60~)도 Gemini */
   }
-  if (op === 'search') return json(await webSearch(env, b));
-  if (op === 'places') return json(await placeSearch(env, b, context.request));
+  if (op === 'search') return json(await webSearch(env, b, uid));   /* v922 1번 0.2크레딧 (cost.js) */
+  if (op === 'places') return json(await placeSearch(env, b, context.request, uid));   /* v922 해외(구글)만 1크레딧 · 한국(카카오)은 무료 */
   if (op === 'device') {
     /* 기기 키는 진짜 로그인 키로만 받는다 (기기 키로 기기 키를 다시 받아 끝없이 늘리지 못하게) */
     if (isDevice(context.request)) return json({ error: '로그인 키가 필요합니다' }, 401);
@@ -1155,20 +1156,22 @@ async function appToken(env, uid, cost, name, relay, ctx, screen, tune, phone, r
   }
 }
 
-/* ── v333 웹 검색 (Brave · hub.js 아침 브리핑 briefNews 와 같은 주소·머리표) ── 무료 · 저장하지 않음 */
-async function webSearch(env, b) {
+/* ── v333 웹 검색 (Brave · hub.js 아침 브리핑 briefNews 와 같은 주소·머리표) ── v922 1번 0.2크레딧(실패하면 돌려줌) · 저장하지 않음 */
+async function webSearch(env, b, uid) {
   const q = String((b && b.q) || '').replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 150);
   if (!q) return { ok: false, error: '무엇을 찾을지 알려 주세요', items: [] };
   if (!env.BRAVE_API_KEY) return { ok: false, error: '검색 설정이 아직 없어요 (BRAVE_API_KEY)', items: [] };
   const c = String((b && b.country) || 'KR').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 2) || 'KR';
   const ko = /[가-힣]/.test(q);
+  const paid = await pay(env, uid, 'search');   /* v922 */
+  if (!paid.ok) return paid.out;
   const qs = new URLSearchParams({ q, count: '8', safesearch: 'moderate', text_decorations: 'false' });
   if (ko) { qs.set('search_lang', 'ko'); qs.set('country', 'KR'); } else if (c !== 'KR') qs.set('country', c);
   try {
     const r = await fetch('https://api.search.brave.com/res/v1/web/search?' + qs, {
       headers: { Accept: 'application/json', 'X-Subscription-Token': env.BRAVE_API_KEY }, signal: AbortSignal.timeout(10000),
     });
-    if (!r.ok) return { ok: false, error: '검색하지 못했어요 (' + r.status + ')', items: [] };
+    if (!r.ok) { await paid.undo(); return { ok: false, error: '검색하지 못했어요 (' + r.status + ') · 크레딧은 돌려드렸어요', items: [] }; }
     const d = await r.json();
     const list = [].concat((d.web && d.web.results) || [], (d.news && d.news.results) || []);
     const seen = new Set(), items = [];
@@ -1180,9 +1183,10 @@ async function webSearch(env, b) {
       items.push({ title: String(x.title || '').replace(/<[^>]+>/g, '').slice(0, 120), url: String(x.url).slice(0, 500), desc: String(x.description || '').replace(/<[^>]+>/g, '').slice(0, 260), site });
       if (items.length >= 5) break;
     }
-    return { ok: true, q, items };
+    return { ok: true, cost: paid.cost, q, items };
   } catch (e) {
-    return { ok: false, error: '검색하지 못했어요', items: [] };
+    await paid.undo();
+    return { ok: false, error: '검색하지 못했어요 · 크레딧은 돌려드렸어요', items: [] };
   }
 }
 
@@ -1244,7 +1248,7 @@ const GLANG = { ko: 'ko', en: 'en', ja: 'ja', vi: 'vi', th: 'th', fr: 'fr', de: 
 const W_PHARM = /(薬局|ドラッグストア|藥局|药店|藥房|nhà thuốc|hiệu thuốc|ร้านขายยา|pharmacy|chemist|drugstore|pharmacie|apotheke|farmacia|farmacie|eczane|apotek|farmasi|farmácia|apotheek|lékárna|φαρμακείο|ljekarna|gyógyszertár|patika|аптек|dorixona|ឱសថស្ថាន|ຮ້ານຂາຍຢາ|फार्मेसी|दवा की दुकान|apteekki|lyfjaverslun|дәріхана|аптека|apteka|صيدلية|farmacie|apteek|lekarna|აფთიაქი|duka la dawa|apoteka|lekáreň|aptieka|vaistinė|դեղատուն|aptek|farmaci)/i;   /* v779 */   /* v778 */   /* v777 */   /* v776 */   /* v775 (apotek = 덴마크·스웨덴·노르웨이도 같은 말) */   /* v774 */   /* v772 */
 const W_HOSP = /(病院|クリニック|醫院|医院|bệnh viện|phòng khám|โรงพยาบาล|คลินิก|hospital|clinic|\bA&E\b|emergency|hôpital|urgences|krankenhaus|notaufnahme|arzt|ospedale|pronto soccorso|urgencias|hastane|rumah sakit|klinik|ziekenhuis|nemocnice|νοσοκομείο|spital|bolnica|kórház|эмнэлэг|kasalxona|shifoxona|មន្ទីរពេទ្យ|ໂຮງໝໍ|अस्पताल|sykehus|sygehus|sjukhus|sairaala|sjúkrahús|аурухана|szpital|مستشفى|spital|haigla|bolnišnica|საავადმყოფო|hospitali|болница|nemocnica|slimnīca|ligoninė|հիվանդանոց|xəstəxana)/i;   /* v778 */   /* v777 */   /* v776 */   /* v775 */   /* v774 */   /* v772 */
 function gLang(b, cc) { const l = String((b && b.lang) || '').toLowerCase(); if (l === 'zh' || l === 'zh-tw' || l === 'zh-cn') return (cc === 'TW' || cc === 'HK' || cc === 'MO' || l === 'zh-tw') ? 'zh-TW' : 'zh-CN'; return GLANG[l] || 'ko'; }
-async function googlePlaces(env, q, page, request, b) {
+async function googlePlaces(env, q, page, request, b, uid) {
   const gk = String(env.GOOGLE_PLACES_KEY || '').trim();
   if (!gk) return { ok: false, error: '해외 장소 검색 설정이 아직 없어요 (GOOGLE_PLACES_KEY)', items: [] };
   const sight = SIGHT_RE.test(q) && !/(맛집|식당|음식점|밥집|카페)/.test(q);
@@ -1267,19 +1271,27 @@ async function googlePlaces(env, q, page, request, b) {
     const cf = request && request.cf, la = Number(cf && cf.latitude), lo = Number(cf && cf.longitude);
     if (!nl && !body.locationBias && !area && !karea && isFinite(la) && isFinite(lo) && (la || lo)) body.locationBias = { circle: { center: { latitude: la, longitude: lo }, radius: 30000 } };
   } catch {}
-  let token = '';
+  /* v922 💸 구글을 부르는 횟수만큼 크레딧. '더 보기'는 앞 쪽을 다시 부르지 않게 다음 쪽 표(token)만 5분 기억한다 (장소 내용은 저장하지 않음) */
+  const cc0 = typeof caches !== 'undefined' && caches.default ? caches.default : null;
+  const hx = cc0 ? Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(uid + '|' + JSON.stringify(body)))), (v) => v.toString(16).padStart(2, '0')).join('') : '';
+  const tk = (n) => new Request('https://coverfo-gtok.cache/' + hx + '/' + n);
+  let token = '', from = 1;
+  if (page > 1 && cc0) { try { const h = await cc0.match(tk(page)); if (h) { token = await h.text(); if (token) from = page; } } catch {} }
+  const paid = await pay(env, uid, 'places', page - from + 1);
+  if (!paid.ok) return paid.out;
   try {
-    for (let i = 1; i <= page; i++) {
-      if (i > 1) { if (!token) return { ok: true, q, page, items: [], more: false, src: 'google' }; body.pageToken = token; }
+    for (let i = from; i <= page; i++) {
+      if (i > 1) { if (!token) await paid.undo(); if (!token) return { ok: true, q, page, items: [], more: false, src: 'google' }; body.pageToken = token; }
       const r = await fetch('https://places.googleapis.com/v1/places:searchText', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': gk,
           'X-Goog-FieldMask': 'places.id,places.displayName,places.formattedAddress,places.addressComponents,places.location,places.googleMapsUri,places.primaryTypeDisplayName,places.internationalPhoneNumber,nextPageToken' },
         body: JSON.stringify(body), signal: AbortSignal.timeout(9000),
       });
-      if (!r.ok) return { ok: false, error: '장소를 찾지 못했어요 (구글 ' + r.status + ')', items: [] };
+      if (!r.ok) { await paid.undo(); return { ok: false, error: '장소를 찾지 못했어요 (구글 ' + r.status + ') · 크레딧은 돌려드렸어요', items: [] }; }
       const d = await r.json().catch(() => ({}));
       token = String(d.nextPageToken || '');
+      if (token && cc0) { try { await cc0.put(tk(i + 1), new Response(token, { headers: { 'Cache-Control': 'max-age=300' } })); } catch {} }
       if (i === page) {
         const items = (Array.isArray(d.places) ? d.places : []).map((x) => ({
           name: String((x.displayName && x.displayName.text) || '').slice(0, 60),
@@ -1293,21 +1305,22 @@ async function googlePlaces(env, q, page, request, b) {
         })).filter((x) => x.name && x.url);
         let cc = '';   /* v767 결과 나라 */
         try { const p0 = (Array.isArray(d.places) ? d.places : [])[0]; const ac = (p0 && Array.isArray(p0.addressComponents)) ? p0.addressComponents : []; const c = ac.find((a) => Array.isArray(a.types) && a.types.indexOf('country') >= 0); cc = c && /^[A-Z]{2}$/.test(String(c.shortText || '')) ? String(c.shortText) : ''; } catch {}
-        return { ok: true, q, page, items, more: !!token, src: 'google', kind: kind2, cc };
+        return { ok: true, q, page, items, more: !!token, src: 'google', kind: kind2, cc, cost: paid.cost };
       }
     }
   } catch (e) {
-    return { ok: false, error: '장소를 찾지 못했어요', items: [] };
+    await paid.undo();
+    return { ok: false, error: '장소를 찾지 못했어요 · 크레딧은 돌려드렸어요', items: [] };
   }
   return { ok: true, q, page, items: [], more: false, src: 'google' };
 }
 const FOREIGN_RE = /(일본|도쿄|오사카|교토|후쿠오카|삿포로|오키나와|나고야|요코하마|시부야|신주쿠|긴자|난바|도톤보리|대만|타이베이|타이페이|가오슝|타이중|베트남|다낭|하노이|호치민|나트랑|푸꾸옥|호이안|태국|방콕|파타야|푸켓|치앙마이|필리핀|세부|마닐라|보라카이|싱가포르|영국|런던|맨체스터|에든버러|프랑스|파리|니스|리옹|독일|베를린|뮌헨|프랑크푸르트|함부르크|호주|시드니|멜버른|브리즈번|골드코스트|홍콩|마카오|말레이시아|쿠알라룸푸르|코타키나발루|발리|인도네시아|이탈리아|로마|밀라노|베네치아|피렌체|스페인|바르셀로나|마드리드|스위스|튀르키예|이스탄불|두바이|괌|사이판|하와이|뉴욕|미국|캐나다|뉴질랜드|로스앤젤레스|샌프란시스코|라스베이거스|시애틀|자카르타|페낭|세비야|나폴리|베니스|토론토|밴쿠버|몬트리올|퀸스타운|카파도키아|안탈리아|터키|아부다비|아랍에미리트|포르투갈|리스본|네덜란드|암스테르담|오스트리아|잘츠부르크|할슈타트|프라하|체스키크룸로프|아테네|칸쿤|멕시코시티|상파울루|리우데자네이루|취리히|인터라켄|제네바|루체른|캄보디아|씨엠립|시엠립|시엠레아프|앙코르와트|프놈펜|라오스|비엔티안|방비엥|루앙프라방|울란바토르|테를지|뉴델리|뭄바이|자이푸르|바라나시|우즈베키스탄|타슈켄트|사마르칸트|부하라|크로아티아|두브로브니크|자그레브|스플리트|헝가리|부다페스트|더블린|코펜하겐|스웨덴|스톡홀름|오슬로|베르겐|트롬쇠|헬싱키|로바니에미|아이슬란드|레이캬비크|카트만두|포카라|콜롬보|시기리야|카자흐스탄|알마티|아스타나|카타르|난디|사우디|리야드|쿠스코|마추픽추|부에노스아이레스|남아공|남아프리카|케이프타운|요하네스버그|폴란드|바르샤바|크라쿠프|브뤼셀|브뤼헤|이집트|카이로|룩소르|보고타|메데인|모로코|마라케시|트빌리시|비슈케크|이식쿨|요르단|페트라|무스카트|나이로비|마사이마라|잔지바르|세렝게티|몰타|발레타|슬로베니아|류블랴나|블레드|루마니아|부쿠레슈티|브라쇼브|에스토니아|탈린|팔라우|브루나이|플로브디프|세르비아|베오그라드|몬테네그로|코토르|부드바|슬로바키아|브라티슬라바|라트비아|리투아니아|빌뉴스|아르메니아|예레반|아제르바이잔|룩셈부르크|키프로스|알바니아|티라나|바레인|갈라파고스|키토|우루과이|몬테비데오|모리셔스|파나마시티|도미니카공화국|푼타카나|몬테카를로|세이셸|팀푸|나미비아|빈트후크|르완다|키갈리|몬테고베이|바하마|튀니지|튀니스|북마케도니아|스코페|오흐리드)/;   /* v780 (부탄·과테말라·자메이카·모나코는 국내 상품·가게 이름과 겹쳐서 나라 이름은 넣지 않음: 부탄가스, 과테말라·자메이카 원두, 모나코 ○○ · 킹스턴·나소도 국내 상품·말과 겹쳐서 뺌) */   /* v779 (코스타리카·에콰도르·파나마는 국내 커피 원두·모자 이름과 겹쳐서 나라 이름은 넣지 않음) */   /* v778 (불가리아·소피아·리가·바쿠는 국내 상품·가게 이름과 겹쳐서 넣지 않음: 불가리스, 소피아 ○○, 바쿠스) */   /* v777 (조지아·오만·케냐·탄자니아·킬리만자로·암만은 국내 말·상품 이름과 겹쳐서 넣지 않음: 조지아 커피, 오만(驕慢), 케냐 AA·킬리만자로 원두, 암만(아무리)) */   /* v776 (페루·칠레·아르헨티나·벨기에·콜롬비아는 국내 음식·가게 이름과 겹쳐서 나라 이름은 넣지 않음: 페루 음식점, 칠레 와인, 아르헨티나 스테이크, 벨기에 와플, 콜롬비아 커피 · 산티아고·카사블랑카도 국내 가게 이름과 겹쳐서 뺌) */   /* v775 (덴마크·노르웨이·핀란드·네팔·스리랑카·피지는 국내 가게·상품 이름과 겹쳐서 나라 이름은 넣지 않음: 덴마크 우유, 노르웨이 연어, 핀란드 사우나, 네팔 음식점, 피지(피부)) */   /* v774 (몽골·인도·몰디브·아일랜드는 국내 가게·말과 겹쳐서 나라 이름은 넣지 않음: 인도=보도, 몽골리안 바베큐, 카페 몰디브, ○○아일랜드) */   /* v773 (멕시코·브라질·그리스·체코·비엔나는 국내 가게·음식 이름과 겹쳐서 나라 이름은 넣지 않음) */   /* v772 2차 10개 나라 지명 추가 */   /* v767 해외 지명 (한국어) */
-async function placeSearch(env, b, request) {
+async function placeSearch(env, b, request, uid) {
   const q = String((b && b.q) || '').replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100);
   const page0 = Math.max(1, Math.min(3, Number(b && b.page) || 1));
   const ctry = placeCountry(b, request);
-  if (q && ctry && ctry !== 'KR') return googlePlaces(env, q, page0, request, b);   /* v548 해외 */
-  if (q && FOREIGN_RE.test(q)) return googlePlaces(env, q, page0, request, b);   /* v767 한국에서 "도쿄 맛집"처럼 해외 지명을 말하면 카카오 대신 구글 */
+  if (q && ctry && ctry !== 'KR') return googlePlaces(env, q, page0, request, b, uid);   /* v548 해외 */
+  if (q && FOREIGN_RE.test(q)) return googlePlaces(env, q, page0, request, b, uid);   /* v767 한국에서 "도쿄 맛집"처럼 해외 지명을 말하면 카카오 대신 구글 */
   const kind = placeKind(q);   /* v550 */
   const nx = Number(b && b.x), ny = Number(b && b.y);
   const near = isFinite(nx) && isFinite(ny) && nx > 124 && nx < 132 && ny > 33 && ny < 39;   /* 한국 좌표만 */
