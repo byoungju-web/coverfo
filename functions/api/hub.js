@@ -1903,14 +1903,8 @@ async function briefMake(env, uid, auto) {
     const [weather, news, agenda, trail] = await Promise.all([briefWeather(env, s), briefNews(env, topics), briefAgenda(env, uid, cu), briefTrail(env, uid)]);
     const sc = await briefScript(env, s, { weather, news, agenda, trail });
     const voice = { A: BRIEF_VOICES.includes(s.voice_a) ? s.voice_a : 'coral', B: BRIEF_VOICES.includes(s.voice_b) ? s.voice_b : 'ash' };
-    const st = { old: false };
-    const parts = new Array(sc.lines.length);
-    for (let i = 0; i < sc.lines.length; i += 5) {
-      await Promise.all(sc.lines.slice(i, i + 5).map((ln, k) => briefSay(env, ln.t, voice[ln.s], BRIEF_HOST[ln.s], st).then((buf) => { parts[i + k] = buf; })));
-    }
-    const audio = joinMp3(parts);
-    const name = 'relay/brief-' + uid.slice(0, 8) + '-' + kstDay() + '-' + Math.random().toString(36).slice(2, 8) + '.mp3';
-    await env.MEDIA.put(name, audio, { httpMetadata: { contentType: 'audio/mpeg' } });
+        const { briefVoice } = await import('./brief-voice.js');   /* v933 구글 목소리 · WAV */
+    const name = await briefVoice(env, uid, kstDay(), sc.lines, voice);
     /* v284 🔔 웹 알림 보낼 시각: 오늘 알림 시각(한국시간). 지금 만들기로 그 시각이 이미 지났으면 보내지 않는다 */
     const k = new Date(Date.now() + 9 * 3600e3);
     const pushAt = Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate(), Number(s.hh) || 0, Number(s.mm) || 0) - 9 * 3600e3;
