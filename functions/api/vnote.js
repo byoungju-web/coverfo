@@ -2,13 +2,16 @@
 //
 //   녹음(또는 녹음 파일) → 받아쓰기(OpenAI gpt-4o-transcribe) → 정리(요약 · 할 일 · 결정 사항, gpt-4o-mini) → 내 계정에 글로 저장
 //   · 녹음 파일(소리)은 저장하지 않습니다. 받아쓴 글과 정리만 R2(MEDIA)에 저장: vnote/{사용자id}/{번호}.json
-//   · 로그인 필요. 값: 1건(최대 VNOTE_MAX_MIN 분) COST_VNOTE 크레딧 (기본 1). 받아쓰기·정리에 실패하면 크레딧을 돌려드립니다(cf_refund).
+//   · 로그인 필요. 값: 5분마다 COST_VNOTE 크레딧 (기본 1 → 5분까지 1 · 10분까지 2, v930). 최대 VNOTE_MAX_MIN 분.
+//     화면이 길이를 안 보냈거나 짧게 보냈으면 실제 길이로 모자란 만큼 더 빼고, 모자라면 낸 만큼만 정리. 받아쓰기·정리에 실패하면 크레딧을 돌려드립니다(cf_refund).
 //   · v901 탈퇴하면 메모 글도 자동으로 지워짐 (sql/v901_india_more.sql 이 cf_media_trash 에 적고 ticket.js 가 지움)
 //   · 결제·충전 코드는 건드리지 않음 — 기존 크레딧 함수(cf_spend / cf_refund)만 부릅니다.
 //
-//   GET    /api/vnote                    → { on, cost, maxMin }   (화면 표시용, 키 값은 내보내지 않음)
+//   GET    /api/vnote                    → { on, cost, stepMin, maxMin }   (화면 표시용, 키 값은 내보내지 않음)
 //   POST   /api/vnote  (FormData)        → op=add · file · mode(memo|meeting) · sec(녹음 길이, 화면 기준)
 //   POST   /api/vnote  (JSON)            → {op:'list'} · {op:'get', id} · {op:'del', id} · {op:'todo', id, i, done}
+
+import { realSec, cutText, transcribeWith } from './audio-len.js';
 
 const MAX_BYTES = 24 * 1024 * 1024;   // OpenAI 받아쓰기 한도(25MB) 안쪽
 const LIST_MAX = 50;
@@ -74,15 +77,13 @@ function extOf(type, name) {
 }
 
 async function transcribe(c, file) {
-  const fd = new FormData();
-  fd.append('file', file, 'audio.' + extOf(file.type, file.name));
-  fd.append('model', c.sttModel);
-  fd.append('response_format', 'json');
-  const r = await fetch('https://api.openai.com/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: 'Bearer ' + c.openai }, body: fd, signal: AbortSignal.timeout(120000) });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error('stt ' + r.status + ' ' + String((j.error && j.error.message) || '').slice(0, 120));
-  return String(j.text || '').trim();
+  const r = await transcribeWith(c.openai, c.sttModel, file, 'audio.' + extOf(file.type, file.name), { ms: 120000 });
+  if (!r.ok) throw new Error('stt ' + r.status + ' ' + String((r.j.error && r.j.error.message) || '').slice(0, 120));
+  return { text: String(r.j.text || '').trim(), sec: realSec(r.j), j: r.j };
 }
+/* v930 5분마다 1배 (15초까지는 봐줌) */
+const STEP_MIN = 5;
+const steps = (sec) => Math.max(1, Math.ceil((sec - 15) / (STEP_MIN * 60)));
 
 function sumPrompt(mode, text) {
   const meet = mode === 'meeting';
@@ -122,7 +123,7 @@ function brief(n) { return { id: n.id, at: n.at, mode: n.mode, title: n.title, s
 
 export async function onRequestGet(context) {
   const c = conf(context.env || {});
-  return json({ on: !!(c.openai && c.media && c.sbUrl && c.service), cost: c.cost, maxMin: c.maxMin });
+  return json({ on: !!(c.openai && c.media && c.sbUrl && c.service), cost: c.cost, stepMin: STEP_MIN, maxMin: c.maxMin });
 }
 
 export async function onRequestPost(context) {
@@ -145,13 +146,22 @@ export async function onRequestPost(context) {
     const sec = Math.max(0, Math.min(7200, Math.round(Number(form.get('sec')) || 0)));
     if (sec > c.maxMin * 60 + 15) return no('too_long', 400, { maxMin: c.maxMin });
 
-    let s = null;
-    try { s = await spend(c, uid, c.cost, mode === 'meeting' ? '[음성 회의록] 받아쓰기·정리' : '[음성 메모] 받아쓰기·정리'); } catch (e) { s = null; }
-    if (!s || !s.ok) return no('insufficient', 402, { need: c.cost, free: (s && s.free) || 0, paid: (s && s.paid) || 0 });
+    const label = mode === 'meeting' ? '[음성 회의록] 받아쓰기·정리' : '[음성 메모] 받아쓰기·정리';
+    let n = steps(sec), s = null;
+    try { s = await spend(c, uid, c.cost * n, label); } catch (e) { s = null; }
+    if (!s) return no('credit', 503);   /* v930 크레딧을 확인하지 못함 (부족과 구분) */
+    if (!s.ok) return no('insufficient', 402, { need: c.cost * n, free: (s && s.free) || 0, paid: (s && s.paid) || 0 });
 
     try {
-      const text = await transcribe(c, file);
+      const tr = await transcribe(c, file);
+      let text = tr.text, cut = false;
       if (!text || text.replace(/[\s.,!?…]/g, '').length < 2) { await refund(c, s.job_id); return no('empty', 422, { refunded: true }); }
+      const need = steps(tr.sec);
+      if (need > n && c.cost > 0) {
+        const m = await spend(c, uid, c.cost * (need - n), label).catch(() => null);
+        if (m && m.ok) { await jobDone(c, m.job_id); n = need; s.free = m.free; s.paid = m.paid; }
+        else { cut = true; text = cutText(tr.j, text, n * STEP_MIN * 60, tr.sec); }
+      }
       const o = await organize(c, mode, text);
       const at = Date.now();
       const id = String(at) + Math.random().toString(36).slice(2, 6);
@@ -159,7 +169,7 @@ export async function onRequestPost(context) {
       if (!note.title) note.title = (mode === 'meeting' ? '회의록 ' : '음성 메모 ') + new Date(at + 9 * 3600e3).toISOString().slice(5, 16).replace('T', ' ');
       await r2Put(c, keyOf(uid, id), note);
       await jobDone(c, s.job_id);
-      return json({ ok: true, note, cost: c.cost, free: s.free, paid: s.paid });
+      return json({ ok: true, note, cost: c.cost * n, free: s.free, paid: s.paid, ...(cut ? { cut: true, need: c.cost * need, min: n * STEP_MIN } : {}) });
     } catch (e) {
       await refund(c, s.job_id);
       return no('ai', 502, { refunded: true });
@@ -183,7 +193,7 @@ export async function onRequestPost(context) {
     } catch (e) { return no('store', 500); }
     out.sort().reverse();
     const notes = (await Promise.all(out.slice(0, LIST_MAX).map((k) => r2Get(c, k)))).filter(Boolean).map(brief);
-    return json({ ok: true, items: notes, cost: c.cost, maxMin: c.maxMin });
+    return json({ ok: true, items: notes, cost: c.cost, stepMin: STEP_MIN, maxMin: c.maxMin });
   }
   if (op === 'get' || op === 'del' || op === 'todo') {
     if (!idOk(b.id)) return no('bad_request', 400);

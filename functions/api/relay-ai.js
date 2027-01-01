@@ -37,6 +37,7 @@ export async function onRequestPost(context) {
   const uid = await _getUserId(context.request, env);
   const spent = await _spend(env, uid, 3, `ai-${task}`);
   if (spent === false) return _json({ error: '크레딧이 부족합니다' }, 402);
+  if (spent === 'err') return _json({ error: '크레딧을 확인하지 못했어요. 잠시 뒤 다시 해 주세요. 크레딧은 빠지지 않았어요.' }, 503);   // v930
 
   try {
     const model = 'claude-haiku-5-5'; // 빠르고 경제적 — models.ts RELAY_MODELS.ai 와 맞춤
@@ -182,11 +183,12 @@ async function _getUserId(request, env) {
 }
 
 /* 크레딧 — studio(gen.js)·yt-top.js 와 같은 방식: cf_spend(p_user, p_cost, p_kind, p_prompt) → { ok, job_id }
-   kind 허용 목록에 'relay' 가 없으면 'chat' 으로 한 번 더. 반환: job_id(성공) · false(크레딧 부족) · null(설정 없음) */
+   kind 허용 목록에 'relay' 가 없으면 'chat' 으로 한 번 더. 반환: job_id(성공) · false(크레딧 부족) · 'err'(빼지 못함 → 멈춤) · null(개발 환경) */
 async function _spend(env, uid, amount, label) {
   const sbUrl = (env.SUPABASE_URL || '').replace(/\/+$/, '');
   const svc = env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!sbUrl || !svc || !uid) return null;
+  if (!sbUrl && !svc && !env.VITE_SUPABASE_URL) return null;   // 개발 환경(데이터베이스 없음)만 그냥 통과
+  if (!sbUrl || !svc || !uid) return 'err';
   for (const kind of ['relay', 'chat']) {
     try {
       const r = await fetch(`${sbUrl}/rest/v1/rpc/cf_spend`, {
@@ -200,7 +202,7 @@ async function _spend(env, uid, amount, label) {
       return false;
     } catch {}
   }
-  return null;
+  return 'err';   // v930 크레딧을 빼지 못하면 공짜로 하지 않고 멈춤
 }
 
 async function _refund(env, job) {

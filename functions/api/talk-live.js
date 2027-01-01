@@ -59,10 +59,11 @@
 // · v371 🎪 tour_search: 축제·행사 · 가볼 만한 곳을 한국관광공사 TourAPI(/api/tour)로 찾아 화면 목록 — 화면(cf-tour-js)이 처리
 // · v366 🧠 내 비서 기억(cf_memory): 이용자가 기억해 달라고 한 것(최근 30줄)을 안내문 끝에 붙인다 · 도구 remember · forget_memory · my_memory (화면이 /api/memory 로 처리)
 // · 비용: 1분 COST 크레딧 (Secret/변수 LIVE_COST_PER_MIN 로 바꿀 수 있음). 모델은 REALTIME_MODEL 로 바꿀 수 있음.
-// · 알려진 한계: 1분 차감은 화면이 tick 을 보내야 이어진다. 화면 코드를 고쳐 tick 을 보내지 않는 경우까지 막으려면
-//   서버 타이머(Durable Object)가 필요하다 — 지금은 OpenAI 세션 최대 시간이 상한.
+// · v930 ⏱ 1분 차감은 화면이 tick 을 보내야 이어지므로, 서버가 따로 확인한다 (live-watch.js): OpenAI 통화는 5분마다 살펴 끊고,
+//   Gemini 는 새 임시 키를 줄 때 낸 분 수를 본다. 남은 한계: Gemini 임시 키 1개(최대 15분) · 옛 소리 앱의 임시 키 방식은 그 안에서 끊지 못함
 
 import { noMem, noLoc, NOLOC_MSG } from './geo-registry.js';   // v897 📍 위치 기능을 끈 나라
+import { liveNote, liveDrop, livePaid } from './live-watch.js';   /* v930 ⏱ */
 import { pay } from './cost.js';   /* v922 💸 */
 const COST_DEFAULT = 1;
 const MODEL_DEFAULT = 'gpt-realtime-2.1-mini';   // 2026-07 공개 · 오디오 입력 $10 / 출력 $20 (100만 토큰당)
@@ -798,7 +799,7 @@ export async function onRequestPost(context) {
   const cost = Math.max(0, Number(env.LIVE_COST_PER_MIN) || COST_DEFAULT);
   const call = /^[A-Za-z0-9_-]{4,120}$/.test(String(b.call || '')) ? String(b.call) : '';
 
-  if (op === 'end') { if (call) await hangup(env, call); return json({ ok: true }); }
+  if (op === 'end') { if (call) { await hangup(env, call); await liveDrop(env, call); } return json({ ok: true }); }
   /* v544 🎙 소리 목소리 · 말하는 스타일 (무료) */
   if (op === 'voice_get') { const p = await voicePref(env, uid); return json({ ok: true, voice: p.voice || VOICE, style: p.style, name: p.name || '', voices: VOICES }); }
   if (op === 'name_set') return nameSave(env, uid, b);   /* v685 소리 이름 고르기 (무료) */
@@ -926,6 +927,7 @@ export async function onRequestPost(context) {
     await done(env, job);
     const loc = r.headers.get('Location') || '';
     const id = (loc.match(/calls\/([A-Za-z0-9_-]+)/) || [])[1] || '';
+    { const w = liveNote(env, id, uid); if (context.waitUntil) context.waitUntil(w); else await w; }   /* v930 */
     return json(gemErr ? { sdp: answer, call: id, cost, gem_error: gemErr } : { sdp: answer, call: id, cost });
   } catch (e) {
     await refund(env, job);
@@ -1044,6 +1046,9 @@ async function gemStart(env, uid, session) {
 async function gemTokenOp(env, uid, b) {
   if (!env.GEMINI_API_KEY) return json({ error: 'GEMINI_API_KEY 가 설정되지 않았습니다' }, 500);
   if (!(await gemTicketOk(env, uid, b.gt))) return json({ error: '다시 연결할 수 없어요. 대화를 새로 시작해 주세요' }, 403);
+  /* v930 ⏱ 표는 시작할 때 60분짜리로 만든다 → 끝나는 때에서 60분을 빼면 시작한 때 */
+  let since = 0; try { since = JSON.parse(fromB64u(String(b.gt).split('.')[1])).e - 60 * 60e3; } catch {}
+  if (since && !(await livePaid(env, uid, since))) return json({ error: '크레딧이 나가지 않아 대화를 이어 갈 수 없어요. 대화를 새로 시작해 주세요', unpaid: true }, 402);
   const model = 'models/' + String(env.GEMINI_LIVE_MODEL || GEM_MODEL).replace(/^models\//, '');
   try { const tk = await gemToken(env, model); return tk.ok ? json({ ok: true, token: tk.token }) : json({ error: tk.error }, 424); }   /* v743 502 는 Cloudflare 오류 화면으로 바뀔 수 있어 424 */
   catch (e) { return json({ error: 'Gemini 임시 키 오류: ' + String(e.message || e).slice(0, 200) }, 500); }
@@ -1107,6 +1112,7 @@ async function appToken(env, uid, cost, name, relay, ctx, screen, tune, phone, r
       await done(env, job);
       const loc = r.headers.get('Location') || '';
       const id = (loc.match(/calls\/([A-Za-z0-9_-]+)/) || [])[1] || '';
+      { const w = liveNote(env, id, uid); if (wait) wait(w); else await w; }   /* v930 */
       return json({ sdp: answer, call: id, cost, model });
     } catch (e) {
       await refund(env, job);

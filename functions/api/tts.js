@@ -7,7 +7,7 @@
  * Response: audio/mpeg binary
  *
  * 음성 종류: alloy · echo · fable · onyx · nova · shimmer
- * 크레딧: 2 (실패 시 환불)
+ * 크레딧: 2,000자까지 2 · 넘으면 3 (v930 · 실패 시 환불)
  */
 export async function onRequestPost(context) {
   const env = context.env || {};
@@ -23,7 +23,7 @@ export async function onRequestPost(context) {
   catch { return _json({ error: '잘못된 요청입니다' }, 400); }
 
   const { text, voice = 'nova', speed = 1 } = body;
-  if (!text) return _json({ error: '텍스트를 입력해 주세요' }, 400);
+  if (!text || typeof text !== 'string') return _json({ error: '텍스트를 입력해 주세요' }, 400);
   if (text.length > 4096) return _json({ error: '텍스트가 너무 깁니다 (최대 4096자)' }, 400);
 
   const VOICES = ['alloy', 'echo', 'fable', 'onyx', 'nova', 'shimmer'];
@@ -31,8 +31,10 @@ export async function onRequestPost(context) {
 
   // 크레딧 차감
   const uid = await _getUserId(context.request, env);
-  const spent = await _spend(env, uid, 2, 'tts');
-  if (spent === false) return _json({ error: '크레딧이 부족합니다' }, 402);
+  const cost = text.length > 2000 ? 3 : 2;
+  const spent = await _spend(env, uid, cost, 'tts');
+  if (spent === false) return _json({ error: `크레딧이 부족합니다 (읽어 주기 ${cost}크레딧)`, need: cost }, 402);
+  if (spent === 'err') return _json({ error: '크레딧을 확인하지 못했어요. 잠시 뒤 다시 해 주세요. 크레딧은 빠지지 않았어요.' }, 503);   // v930
 
   try {
     const r = await fetch('https://api.openai.com/v1/audio/speech', {
@@ -65,6 +67,7 @@ export async function onRequestPost(context) {
         'Content-Type': 'audio/mpeg',
         'Content-Disposition': `inline; filename="${fname}"`,
         'X-Relay-Url': mediaUrl,
+        'X-Relay-Cost': String(cost),
         'Cache-Control': 'no-store',
       },
     });
@@ -120,11 +123,12 @@ async function _getUserId(request, env) {
 }
 
 /* 크레딧 — studio(gen.js)·yt-top.js 와 같은 방식: cf_spend(p_user, p_cost, p_kind, p_prompt) → { ok, job_id }
-   kind 허용 목록에 'relay' 가 없으면 'chat' 으로 한 번 더. 반환: job_id(성공) · false(크레딧 부족) · null(설정 없음) */
+   kind 허용 목록에 'relay' 가 없으면 'chat' 으로 한 번 더. 반환: job_id(성공) · false(크레딧 부족) · 'err'(빼지 못함 → 멈춤) · null(개발 환경) */
 async function _spend(env, uid, amount, label) {
   const sbUrl = (env.SUPABASE_URL || '').replace(/\/+$/, '');
   const svc = env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!sbUrl || !svc || !uid) return null;
+  if (!sbUrl && !svc && !env.VITE_SUPABASE_URL) return null;   // 개발 환경(데이터베이스 없음)만 그냥 통과
+  if (!sbUrl || !svc || !uid) return 'err';
   for (const kind of ['relay', 'chat']) {
     try {
       const r = await fetch(`${sbUrl}/rest/v1/rpc/cf_spend`, {
@@ -138,7 +142,7 @@ async function _spend(env, uid, amount, label) {
       return false;
     } catch {}
   }
-  return null;
+  return 'err';   // v930 크레딧을 빼지 못하면 공짜로 하지 않고 멈춤
 }
 
 async function _refund(env, job) {

@@ -58,7 +58,7 @@ export async function costPlan(req, path, cc) {
   else if (a === 'lens' && op === 'video') k = 'lens:video';
   else if (a === 'near-world' && op === 'more') k = 'near-world:more';
   else if (a === 'talk-live') { if (op === 'tick') block = false; if (op === 'places' || op === 'search') k = 'talk-live:' + op; }
-  return { k, x, block, heavy: HEAVY(k), cr: a === 'research' && b.depth === 'deep' ? 10 : a === 'music' && b.mode === 'song' ? 4 : CR[k], cc: /^[A-Z]{2}/.test(cc || '') ? cc.slice(0, 2) : 'ZZ', chat: a === 'chat' };
+  return { k, x, block, heavy: HEAVY(k), cr: a === 'research' && b.depth === 'deep' ? 10 : a === 'music' && b.mode === 'song' ? 4 : a === 'tts' ? (String(b.text || '').length > 2000 ? 3 : 2) : CR[k], cc: /^[A-Z]{2}/.test(cc || '') ? cc.slice(0, 2) : 'ZZ', chat: a === 'chat' };
 }
 
 /* ── 막을지 (서버마다 15초 기억). 멈춤 표시의 날짜가 오늘이 아니면 저절로 풀린 것 ── */

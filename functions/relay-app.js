@@ -128,7 +128,7 @@ const RECIPES = [
     id: 'tts',
     icon: '📢',
     name: '텍스트 → 음성',
-    desc: '텍스트를 자연스러운 AI 음성으로 변환합니다. 6가지 음성 중 선택 가능.',
+    desc: '텍스트를 자연스러운 AI 음성으로 변환합니다. 6가지 음성 중 선택 가능. 2,000자가 넘으면 3크레딧.',
     cost: 2,
     input: 'text',
     steps: [{ type: 'tts', label: 'AI 음성 생성' }],
@@ -137,7 +137,7 @@ const RECIPES = [
     id: 'stt',
     icon: '🎙️',
     name: '음성 → 텍스트',
-    desc: '녹음하거나 파일을 올리면 AI가 텍스트로 변환합니다. 한국어·영어·일본어 등 자동 감지.',
+    desc: '녹음하거나 파일을 올리면 AI가 텍스트로 변환합니다. 한국어·영어·일본어 등 자동 감지. 15분마다 2크레딧.',
     cost: 2,
     input: 'audio',
     steps: [{ type: 'stt', label: '음성 인식' }],
@@ -274,6 +274,7 @@ async function startRec() {
     mediaRec.ondataavailable = (e) => { if (e.data.size > 0) audioChunks.push(e.data); };
     mediaRec.onstop = () => {
       S.audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+      S.audioBlob.cfSec = (Date.now() - recStartTime) / 1000;
       stream.getTracks().forEach(t => t.stop());
       clearInterval(recTimer);
       render();
@@ -316,8 +317,22 @@ async function apiTTS(text, voice) {
   return URL.createObjectURL(blob);
 }
 
+/* v930 음성 길이(초). 녹음한 것은 녹음 시간, 파일은 열어 봐서. 모르면 0 → 서버가 실제 길이로 셈 */
+function audioSec(blob) {
+  if (blob.cfSec) return Promise.resolve(blob.cfSec);
+  return new Promise((ok) => {
+    const a = document.createElement('audio'), u = URL.createObjectURL(blob);
+    const end = (v) => { clearTimeout(t); URL.revokeObjectURL(u); ok(v); };
+    const t = setTimeout(() => end(0), 4000);
+    a.preload = 'metadata'; a.onloadedmetadata = () => end(isFinite(a.duration) ? a.duration : 0); a.onerror = () => end(0); a.src = u;
+  });
+}
+
 async function apiSTT(audioBlob, language) {
   const fd = new FormData();
+  const sec = await audioSec(audioBlob), cost = 2 * Math.max(1, Math.ceil((sec - 15) / 900));
+  if (cost > 2 && !confirm('음성이 ' + Math.ceil(sec / 60) + '분이라 받아쓰기에 ' + cost + '크레딧이 들어요. 계속할까요?')) throw new Error('받아쓰기를 하지 않았어요. 크레딧은 빠지지 않았어요.');
+  fd.append('sec', String(Math.round(sec)));
   fd.append('file', audioBlob, 'audio.webm');
   if (language) fd.append('language', language);
 
@@ -451,6 +466,7 @@ async function runRecipe() {
         data = result.text;
         S.steps[i].detail = data.length > 80 ? data.slice(0, 80) + '…' : data;
         log('ok', '음성 인식 완료 (' + result.language + ')');
+        if (result.note) { log('err', result.note); alert(result.note); }
 
       } else if (step.type === 'ai') {
         if (!data) throw new Error('처리할 텍스트가 없습니다');

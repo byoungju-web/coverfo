@@ -13,6 +13,7 @@
 //   · 긴급 멈춤 표시는 R2 의 sys/stop.json (밖에서 못 여는 칸) — functions/_middleware.js 가 읽음
 import { otpNeed, OTP_MSG } from './admin-gate.js';
 import { costTick } from './cost-guard.js';   // v926 💰
+import { liveSweep } from './live-watch.js';   // v930 ⏱ 크레딧이 안 나가는 말로 대화 끊기
 
 const STOP = 'sys/stop.json', STATE = 'sys/guard.json', WATCH = 'sys/guard-watch.json';
 export const STOP_MSG = '지금은 AI 기능을 잠시 멈췄어요. 조금 뒤 다시 해 주세요. (AI features are paused for now.)';
@@ -66,6 +67,7 @@ async function deliver(env, c, s) {
 }
 async function run(env, c) {
   const s = await db(c, 'POST', 'rpc/cf_guard_scan', { p_admins: c.admins }); await costTick(env, s.pending);   // v926 💰 한도 맞추기 · 아침 보고에 원가 한 줄
+  await liveSweep(env).catch(() => {});   // v930
   const d = await deliver(env, c, s);
   const cur = await getJ(env, STOP); if (!cur || !!cur.ai !== !!s.stop_ai) await putJ(env, STOP, { ai: !!s.stop_ai, at: Date.now() });   // 데이터베이스에 적힌 것과 맞춤
   await putJ(env, STATE, { at: Date.now(), chats: s.tg_on ? s.chats : [], mail: !!s.mail_on, d });

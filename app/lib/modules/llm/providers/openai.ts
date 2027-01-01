@@ -64,6 +64,18 @@ export default class OpenAIProvider extends BaseProvider {
   };
 
   staticModels: ModelInfo[] = [
+    /*
+     * v930 GPT-6 Luna: chat 글 답변 모델. 전에는 여기 없어서 OpenAI 모델 목록을 못 불러오면 맨 앞의 비싼 Astra 로 답했다.
+     * 맨 앞에 두어, 모르는 모델 이름이 와도 가장 싼 이 모델로 답한다. 길이 값은 목록에서 불러오던 때와 같다.
+     */
+    {
+      name: 'gpt-6-luna',
+      label: 'GPT-6 Luna (저비용)',
+      provider: 'OpenAI',
+      maxTokenAllowed: 32000,
+      maxCompletionTokens: 4096,
+    },
+
     // GPT-6 Astra: 2026-09-03 출시, 최신 플래그십
     {
       name: 'gpt-6-astra',

@@ -1201,7 +1201,7 @@
       if (fd.chips) h += '<div class="set-chips">' + fd.chips.map(function (c) { return '<button class="set-chip' + (val === c ? ' on' : '') + '" data-fl-chip="' + fd.k + '|' + esc(c) + '">' + esc(c) + '</button>'; }).join('') + '</div>';
       else if (fd.ta) h += '<textarea class="set-in" data-fl-f="' + fd.k + '" maxlength="4000" placeholder="' + esc(fd.ph || '') + '">' + esc(val) + '</textarea>';
       else h += '<input class="set-in" data-fl-f="' + fd.k + '" maxlength="80" placeholder="' + esc(fd.ph || '') + '" value="' + esc(val).replace(/"/g, '&quot;') + '">';
-      if (F.audio === fd.k) h += '<div class="set-row" style="margin-top:6px"><button class="btn btn-secondary btn-sm" id="fl-rec"' + (f.recBusy ? ' disabled' : '') + '>' + (f.recOn ? '⏹ 그만 (받아쓰기)' : f.recBusy ? '받아쓰는 중…' : '🎙️ 말로 하기') + '</button><span class="set-cost">말로 하면 받아쓰기 ' + RSTEP.stt + ' 크레딧</span></div>';
+      if (F.audio === fd.k) h += '<div class="set-row" style="margin-top:6px"><button class="btn btn-secondary btn-sm" id="fl-rec"' + (f.recBusy ? ' disabled' : '') + '>' + (f.recOn ? '⏹ 그만 (받아쓰기)' : f.recBusy ? '받아쓰는 중…' : '🎙️ 말로 하기') + '</button><span class="set-cost">말로 하면 받아쓰기 ' + RSTEP.stt + ' 크레딧 (15분마다)</span></div>';
     });
     h += '<div class="set-row"><button class="btn btn-primary" id="fl-go"' + (f.busy ? ' disabled' : '') + '>' + (f.busy ? '만드는 중… (1~2분)' : F.i + ' 만들기') + '</button><span class="set-cost"><b>' + (typeof F.cost === 'function' ? F.cost(f.v) : F.cost) + '</b> 크레딧</span></div>';
     if (f.steps.length) h += stepsHtml(f.steps);
