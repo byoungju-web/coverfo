@@ -57,7 +57,9 @@ export const NOLOC_MSG = '지금 계신 나라에서는 현재 위치를 쓰지 
 export const MEM_MSG = '지금 계신 나라에서는 🧠 기억하기를 쓸 수 없어요. 예전에 저장한 기억은 볼 수 있고 지울 수 있어요.';   /* v899 */
 export function noMem(request) { try { return isOff(request.cf && request.cf.country, 'memory'); } catch { return false; } }
 /* v885 끈 기능 (목록은 geo-config.js LIMIT) */
-export function isOff(cc, feat) { const l = LIMIT[String(cc || '').toUpperCase()]; return !!(l && l.includes(feat)); }
+export function isOff(cc, feat) { return offOf(cc).includes(feat); }
+/* v936 설정표에서 끈 것 + 🛑 안전 스위치로 잠시 끈 위치 (switch.js 가 요청마다 읽어 둔 값) */
+export function offOf(cc) { const c = String(cc || '').toUpperCase(), l = LIMIT[c] || [], s = globalThis.__cfSw; return s && (s.loc['*'] || s.loc[c]) && !l.includes('location') ? [...l, 'location'] : l; }
 
 /* 그 나라 법 이름 (묶음 이름과 다를 때 — 새로 연 나라의 추가 고지에 씀) */
 export const LAW = {

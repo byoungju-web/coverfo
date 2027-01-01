@@ -77,7 +77,8 @@
 // 다른 파일: functions/_middleware.js (로그인키가 붙은 /api 요청을 막음) · tg.js (텔레그램 미니앱)
 
 import { otpNeed, otpCount, OTP_MSG } from './admin-gate.js';   // v903
-import { PICK, OPEN, EUROPE, TODO, NEED, REP, DONE, LAW, regStatus, needsOf, isDone, allCodes, packHint, authOf, repOf, repList, LIMIT } from './geo-registry.js';   // v840
+import { swCountry, SW_MSG } from './switch.js';   // v936 🛑
+import { PICK, OPEN, EUROPE, TODO, NEED, REP, DONE, LAW, regStatus, needsOf, isDone, allCodes, packHint, authOf, repOf, repList, LIMIT, offOf } from './geo-registry.js';   // v840
 import { COMMON, GROUPS, VENDORS, groupOf, LAW_CAL, LAW_CAL_CHECKED, LIFE } from './geo-config.js';   // v889 🗂️ 나라 설정표
 import { ANNEX, WATCH, ANNEX_SETS, SUMMARY_EN, CHECKED, annexOf } from './geo-annex.js';   // v884 🌏 나라별 부속서 (v889 5묶음 + 아시아·중동)
 
@@ -136,9 +137,9 @@ export async function onRequestGet({ request, env }) {
   if (qs && qs.get('table') === '1') return geoTable(request);   /* v889 */
   if (qs && qs.get('annex') === '1') return geoAnnexAll(request);   /* v884 */
   try { if (new URL(request.url).searchParams.get('modes') === '1') return new Response(JSON.stringify({ ok: true, modes: geoModes() }), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } }); } catch {}   /* v822 */
-  const cc = countryOf(request), st = geoStatus(cc), pk = geoPack(cc), R = PACKS[pk] || PACKS.base;
+  const cc = countryOf(request), sw = swCountry(cc), st = sw ? 'block' : geoStatus(cc), pk = geoPack(cc), R = PACKS[pk] || PACKS.base;   /* v936 🛑 운영자가 잠시 쉬게 한 나라 */
   const gpc = (request.headers.get('Sec-GPC') || '') === '1';   /* v808 ③ 브라우저의 '판매·공유 거부' 신호 — coverfo 는 원래 판매·공유를 안 함 */
-  return new Response(JSON.stringify({ ok: true, country: cc, status: st, pack: pk, msg: st === 'ok' ? '' : GEO_MSG, off: LIMIT[cc] || [], rule: { minAge: R.minAge, memDefault: R.memDefault, consentVer: R.consentVer, law: (ANNEX[cc] && ANNEX[cc].law) || R.law, gpc, xfer: !!R.xfer, xferTo: R.xfer ? XFER_TO : [] } }), {
+  return new Response(JSON.stringify({ ok: true, country: cc, status: st, pack: pk, msg: st === 'ok' ? '' : sw ? SW_MSG.cc : GEO_MSG, off: offOf(cc), rule: { minAge: R.minAge, memDefault: R.memDefault, consentVer: R.consentVer, law: (ANNEX[cc] && ANNEX[cc].law) || R.law, gpc, xfer: !!R.xfer, xferTo: R.xfer ? XFER_TO : [] } }), {
     headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
   });
 }

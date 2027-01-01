@@ -18,8 +18,9 @@ import { isOff } from './api/geo-registry.js';
 import { HUB_CONNECT, HUB_MSG } from './api/geo-config.js';   // v890
 import { aiStopped, STOP_MSG } from './api/guard.js';   // v906 🛑 긴급 멈춤
 import { costPlan, costStop, costCopy, costCount } from './api/cost-guard.js';   // v926 💰 비용 한도
+import { swLoad, swStop, swLocOff } from './api/switch.js';   // v936 🛑 안전 스위치
 
-const OPEN = new Set(['/api/geo-policy', '/api/where', '/api/country', '/api/my-data', '/api/account-delete', '/api/india']);   /* v901 🇮🇳 대신할 사람의 권리 요청은 어느 나라에서나 */   // v821 나라 코드만 돌려주는 주소 · v822 📥 내 데이터 다운로드·🚪 계정 탈퇴(이용자 권리)는 어디서나
+const OPEN = new Set(['/api/geo-policy', '/api/where', '/api/country', '/api/my-data', '/api/account-delete', '/api/india', '/api/switch', '/api/guard', '/api/cost-guard']);   /* v936 뒤의 셋은 운영자 화면(이메일 + 인증번호 확인) — 나라를 꺼도 운영자가 다시 켤 수 있게 */   /* v901 🇮🇳 대신할 사람의 권리 요청은 어느 나라에서나 */   // v821 나라 코드만 돌려주는 주소 · v822 📥 내 데이터 다운로드·🚪 계정 탈퇴(이용자 권리)는 어디서나
 function fromOurPage(req) {   // v821 브라우저에서 coverfo 화면이 보낸 요청인가
   if ((req.headers.get('Sec-Fetch-Site') || '') === 'same-origin') return true;
   const o = req.headers.get('Origin') || '';
@@ -93,15 +94,34 @@ function gateRes(r) {
 export async function onRequest(context) {
   let on = false, q = null;
   try { on = wantsGate(context.request); if (on) q = gateReq(context.request); } catch { on = false; }
-  if (!on) return handle(context);
-  const r = await handle(q ? { request: context.request, env: context.env, next: () => context.next(q) } : context);
-  try { return gateRes(r); } catch { return r; }
+  const ng = await geoOff(context.request, context.env || {}); if (ng) { q = new Request(on && q ? q : context.request); q.headers.delete('If-None-Match'); q.headers.delete('If-Modified-Since'); }   // v936 📍
+  if (!on && !ng) return handle(context);
+  const r = await handle(q ? { request: context.request, env: context.env, next: (x) => context.next(x || q) } : context);
+  try { const z = on ? gateRes(r) : r; return ng ? noGeo(z) : z; } catch { return r; }
+}
+/* v936 📍 위치를 꺼 둔 나라: 화면 전체에서 브라우저가 현재 위치를 내주지 않게 함 (SOS 와 건강 카드는 그대로 — 위치를 회사로 보내지 않는 화면).
+   저장해 둔 화면에 이 표시가 남지 않게, 꺼 둔 동안에는 새로 받고 저장하지 않음 */
+async function geoOff(q, env) {
+  try {
+    const d = q.headers.get('Sec-Fetch-Dest') || '';
+    if (q.method !== 'GET' || (d !== 'document' && d !== 'iframe') || /^\/(api|health|world\/help)(\/|$)/.test(new URL(q.url).pathname)) return false;
+    await swLoad(env); return swLocOff(countryOf(q));
+  } catch { return false; }
+}
+function noGeo(r) {
+  const h = new Headers(r.headers), e = h.get('Permissions-Policy') || ''; if (!/geolocation/.test(e)) h.set('Permissions-Policy', (e ? e + ', ' : '') + 'geolocation=()');
+  h.delete('ETag'); h.delete('Last-Modified'); h.set('Cache-Control', 'no-store'); return new Response(r.body, { status: r.status, headers: h });
 }
 async function handle(context) {
   let plan = null;   // v926 💰 세어야 할 AI 요청
   try {
     const req = context.request;
     const p = new URL(req.url).pathname;
+    if (p.startsWith('/api/')) {   // v936 🛑 안전 스위치: 나라·소리·위치·업체·충전 (크레딧을 빼기 전에)
+      await swLoad(context.env || {});
+      const w = await swStop(req, p.replace(/\/+$/, ''), countryOf(req), context.env || {}, (x) => context.next(x), /^Bearer\s+\S/i.test(req.headers.get('Authorization') || '') || fromOurPage(req));
+      if (w) return w;
+    }
     const only = isOff(countryOf(req), 'board');   // v899
     if (only || isOff(countryOf(req), 'community')) {   // v885
       if (await commBlocked(req, p, only)) return new Response(JSON.stringify({ ok: false, geo: only ? 'board' : 'community', error: only ? BOARD_MSG : COMM_MSG }), { status: 451, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
