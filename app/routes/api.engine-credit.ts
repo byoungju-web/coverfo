@@ -3,8 +3,8 @@
 //   POST /api/engine-credit {op:'spend', kind, prompt} → { ok, job_id, free, paid, cost } | 402 { error:'insufficient', need, free, paid }
 //   POST /api/engine-credit {op:'refund', job_id}      → { ok }
 //   POST /api/engine-credit {op:'done', job_id}        → { ok }
-// 단가(크레딧)는 Cloudflare 변수로 바꿀 수 있습니다: COST_ENGINE_APP(30) COST_ENGINE_3D(25) COST_ENGINE_EDIT(5)
-//   COST_ENGINE_EDIT_IMG(8) COST_ENGINE_EDIT_3D(15) COST_ENGINE_EDIT_VIDEO(15) COST_ENGINE_TOAPP(8) COST_ENGINE_EXTEND(25) COST_CHAT_BUILD(8)
+// 단가(크레딧)는 Cloudflare 변수로 바꿀 수 있습니다: COST_ENGINE_APP(30) COST_ENGINE_3D(45) COST_ENGINE_EDIT(5)
+//   COST_ENGINE_EDIT_IMG(8) COST_ENGINE_EDIT_3D(30) COST_ENGINE_EDIT_VIDEO(35) COST_ENGINE_EDIT_BOTH(45) COST_ENGINE_TOAPP(8) COST_ENGINE_EXTEND(25) COST_CHAT_BUILD(8)
 import type { ActionFunctionArgs, LoaderFunctionArgs } from '@remix-run/cloudflare';
 import { envOf, fail, getUserId, ok, readJson } from '~/lib/engine/server';
 import { enginePrices, finishJob, KINDS, refundJob, type Kind } from '~/lib/engine/job-gate';

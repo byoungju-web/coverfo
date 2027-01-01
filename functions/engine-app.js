@@ -228,7 +228,7 @@ h3 .right{margin-left:auto}
   function topGo(url) { try { (window.top || window).location.href = url; } catch (e) { location.href = url; } }
 
   /* ───────── 크레딧 (스튜디오와 같은 지갑) ───────── */
-  var COSTS = { engine_app: 30, engine_3d: 25, engine_edit: 5, engine_edit_img: 8, engine_edit_3d: 15, engine_edit_video: 15, engine_toapp: 8, engine_extend: 25 };
+  var COSTS = { engine_app: 30, engine_3d: 45, engine_edit: 5, engine_edit_img: 8, engine_edit_3d: 30, engine_edit_video: 35, engine_edit_both: 45, engine_toapp: 8, engine_extend: 25 };
   var CREDIT = { enabled: true, free: 0, paid: 0 };
   var jobId = null; // 이번 실행의 크레딧 기록 번호 (실패하면 환불에 씀)
   function renderCredit() {
@@ -453,9 +453,9 @@ h3 .right{margin-left:auto}
     setStage(7, '', '대기');
     log('run', '✏️ 수정 모드 — "' + (prev.title || prev.prompt).slice(0, 40) + '" 에 요청: ' + changeRequest.slice(0, 60));
     log('run', redo ? '명령에 따라 다시 만드는 것: ' + redo + ' (나머지는 이전 결과 사용)' : '코드만 수정합니다 (이미지·영상·3D 모델은 이전 결과 사용)');
-    var ekind = plan.model ? 'engine_edit_3d' : plan.video ? 'engine_edit_video' : plan.images ? 'engine_edit_img' : 'engine_edit';
+    var ekind = plan.model && plan.video ? 'engine_edit_both' : plan.model ? 'engine_edit_3d' : plan.video ? 'engine_edit_video' : plan.images ? 'engine_edit_img' : 'engine_edit';
     if (!(await spendCredit(ekind, changeRequest))) { setBusy(false); return; }
-    show('info', '이전 결과를 이어서 수정합니다' + (redo ? ' — ' + redo + ' 다시 만듦' : ' — 코드만 다시 씀') + ' · 보통 ' + (redo ? '4~8' : '2~4') + '분');
+    show('info', '이전 결과를 이어서 수정합니다' + (redo ? ' — ' + redo + ' 다시 만듦' : ' — 코드만 다시 씀') + (jobId && COSTS[ekind] ? ' · ' + COSTS[ekind] + '크레딧' : '') + ' · 보통 ' + (redo ? '4~8' : '2~4') + '분');
     var S = { prompt: prev.prompt, title: prev.title || prev.prompt.slice(0, 40), img1: null, img2: null, videoUrl: A.videoUrl, modelUrl: A.modelUrl };
     LAST = S;
     var pImg = prev.prompt + ' — ' + changeRequest;

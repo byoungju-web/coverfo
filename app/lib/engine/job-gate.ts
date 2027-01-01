@@ -32,12 +32,13 @@ const STAGES_OF: Record<string, string[]> = {
   engine_edit: ['7'],
   engine_edit_img: ['3', '4', '7'],
   engine_edit_video: ['3', '4', '5', '7'],
-  engine_edit_3d: ['3', '4', '5', '6', '7'],
+  engine_edit_3d: ['3', '4', '6', '7'],
+  engine_edit_both: ['3', '4', '5', '6', '7'], // v927 영상과 3D 모델을 한 번에
   engine_toapp: ['2', '7'],
   engine_extend: ['5x'],
 };
-/* 종류와 값 — api.engine-credit.ts 에 있던 것을 그대로 옮김 (값은 바뀌지 않음) */
-export const KINDS = ['engine_app', 'engine_3d', 'engine_edit', 'engine_edit_img', 'engine_edit_3d', 'engine_edit_video', 'engine_toapp', 'engine_extend', 'chat_build'] as const;
+/* 종류와 값. v927: 비용보다 적게 받던 3D 에셋 25→45 · 3D 수정 15→30 · 영상 수정 15→35 · 둘 다 수정 45 */
+export const KINDS = ['engine_app', 'engine_3d', 'engine_edit', 'engine_edit_img', 'engine_edit_3d', 'engine_edit_video', 'engine_edit_both', 'engine_toapp', 'engine_extend', 'chat_build'] as const;
 export type Kind = (typeof KINDS)[number];
 
 export function enginePrices(env: any): Record<Kind, number> {
@@ -48,11 +49,12 @@ export function enginePrices(env: any): Record<Kind, number> {
 
   return {
     engine_app: n('COST_ENGINE_APP', 30),
-    engine_3d: n('COST_ENGINE_3D', 25),
+    engine_3d: n('COST_ENGINE_3D', 45),
     engine_edit: n('COST_ENGINE_EDIT', 5),
     engine_edit_img: n('COST_ENGINE_EDIT_IMG', 8),
-    engine_edit_3d: n('COST_ENGINE_EDIT_3D', 15),
-    engine_edit_video: n('COST_ENGINE_EDIT_VIDEO', 15),
+    engine_edit_3d: n('COST_ENGINE_EDIT_3D', 30),
+    engine_edit_video: n('COST_ENGINE_EDIT_VIDEO', 35),
+    engine_edit_both: n('COST_ENGINE_EDIT_BOTH', 45),
     engine_toapp: n('COST_ENGINE_TOAPP', 8),
     engine_extend: n('COST_ENGINE_EXTEND', 25), // 영상 7초 연장 (스튜디오 영상 1건과 같은 값)
     chat_build: n('COST_CHAT_BUILD', 8), // 채팅에서 앱 생성(build) — 하루 무료 1회 소진 후 1회당 차감
