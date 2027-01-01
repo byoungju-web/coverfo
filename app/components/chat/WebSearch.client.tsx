@@ -89,18 +89,18 @@ export function WebSearch({ onSearchResult, disabled = false }: WebSearchProps) 
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
       body: JSON.stringify({ q, count: 8 }),
     });
-    const result = (await response.json()) as { success?: boolean; text?: string; results?: any[]; error?: string };
+    const result = (await response.json()) as { success?: boolean; text?: string; results?: any[]; error?: string; cost?: number };
 
     if (!response.ok || !result.success || !result.text) {
       throw new Error(result.error || '검색에 실패했습니다');
     }
 
     if (!result.results || result.results.length === 0) {
-      throw new Error('검색 결과가 없습니다');
+      throw new Error('검색 결과가 없습니다' + (result.cost ? ` (${result.cost}크레딧 썼어요)` : ''));
     }
 
     onSearchResult(result.text);
-    toast.success(`웹 검색 결과 ${result.results.length}건을 붙였습니다`);
+    toast.success(`웹 검색 결과 ${result.results.length}건을 붙였습니다${result.cost ? ` · ${result.cost}크레딧 썼어요` : ''}`);
   };
 
   const handleFetch = async () => {
@@ -147,7 +147,7 @@ export function WebSearch({ onSearchResult, disabled = false }: WebSearchProps) 
   return (
     <div ref={containerRef} className="relative">
       <IconButton
-        title="웹 검색 (검색어) 또는 주소 내용 가져오기"
+        title="웹 검색 (검색어 · 0.2크레딧) 또는 주소 내용 가져오기 (무료)"
         disabled={disabled || isSearching}
         onClick={() => setIsOpen(!isOpen)}
         className="transition-all"
@@ -199,7 +199,7 @@ export function WebSearch({ onSearchResult, disabled = false }: WebSearchProps) 
               'disabled:opacity-50 disabled:cursor-not-allowed',
             )}
           >
-            {isSearching ? '검색 중…' : isUrlLike(url.trim()) ? '가져오기' : '검색'}
+            {isSearching ? '검색 중…' : isUrlLike(url.trim()) ? '가져오기' : '검색 · 0.2크레딧'}
           </button>
         </div>
       )}

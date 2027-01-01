@@ -25,7 +25,8 @@ function cfLoginToken(): string {
   return '';
 }
 
-const starterTemplateSelectionPrompt = (templates: Template[]) => `
+/* v923: 서버(api.llmcall.ts)가 이 지시문과 목록을 직접 쓴다 */
+export const starterTemplateSelectionPrompt = (templates: Template[]) => `
 You are an experienced developer who helps people choose the best starter template for their projects.
 IMPORTANT: Vite is preferred
 IMPORTANT: Only choose shadcn templates if the user explicitly asks for shadcn.
@@ -85,7 +86,7 @@ Important: Provide only the selection tags in your response, no additional text.
 MOST IMPORTANT: YOU DONT HAVE TIME TO THINK JUST START RESPONDING BASED ON HUNCH 
 `;
 
-const templates: Template[] = STARTER_TEMPLATES.filter((t) => !t.name.includes('shadcn'));
+export const templates: Template[] = STARTER_TEMPLATES.filter((t) => !t.name.includes('shadcn'));
 
 const parseSelectedTemplate = (llmOutput: string): { template: string; title: string } | null => {
   try {
@@ -105,13 +106,8 @@ const parseSelectedTemplate = (llmOutput: string): { template: string; title: st
 };
 
 export const selectStarterTemplate = async (options: { message: string; model: string; provider: ProviderInfo }) => {
-  const { message, model, provider } = options;
-  const requestBody = {
-    message,
-    model,
-    provider,
-    system: starterTemplateSelectionPrompt(templates),
-  };
+  // v923: 모델과 지시문은 서버가 정함 (앱 만들기 8크레딧에 포함)
+  const requestBody = { message: options.message };
   // coverfo: 로그인 토큰을 붙여 보냄 (서버가 로그인한 사람만 받음)
   const cfToken = cfLoginToken();
 
@@ -121,9 +117,8 @@ export const selectStarterTemplate = async (options: { message: string; model: s
     body: JSON.stringify(requestBody),
   });
   const respJson: { text: string } = await response.json();
-  console.log(respJson);
 
-  const { text } = respJson;
+  const text = String(respJson?.text || '');
   const selectedTemplate = parseSelectedTemplate(text);
 
   if (selectedTemplate) {

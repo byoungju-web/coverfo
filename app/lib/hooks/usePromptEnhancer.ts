@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { toast } from 'react-toastify';
 import type { ProviderInfo } from '~/types/model';
 import { createScopedLogger } from '~/utils/logger';
 
@@ -38,22 +39,14 @@ export function usePromptEnhancer() {
   const enhancePrompt = async (
     input: string,
     setInput: (value: string) => void,
-    model: string,
-    provider: ProviderInfo,
-    apiKeys?: Record<string, string>,
+    _model?: string, // v923: 모델은 서버가 정함 (값싼 모델 · 1번 0.1크레딧)
+    _provider?: ProviderInfo,
+    _apiKeys?: Record<string, string>,
   ) => {
     setEnhancingPrompt(true);
     setPromptEnhanced(false);
 
-    const requestBody: any = {
-      message: input,
-      model,
-      provider,
-    };
-
-    if (apiKeys) {
-      requestBody.apiKeys = apiKeys;
-    }
+    const requestBody = { message: input };
 
     // coverfo: 로그인 토큰을 붙여 보냄 (서버가 로그인한 사람만 받음)
     const cfToken = cfLoginToken();
@@ -63,6 +56,15 @@ export function usePromptEnhancer() {
       headers: cfToken ? { Authorization: 'Bearer ' + cfToken } : undefined,
       body: JSON.stringify(requestBody),
     });
+
+    // v923: 크레딧 부족·오류면 쓴 글을 그대로 두고 알려 준다 (예전에는 오류 글이 입력칸에 들어갔음)
+    if (!response.ok) {
+      const j: any = await response.json().catch(() => null);
+      toast.error((j && j.error) || '글을 다듬지 못했어요');
+      setEnhancingPrompt(false);
+
+      return;
+    }
 
     const reader = response.body?.getReader();
 

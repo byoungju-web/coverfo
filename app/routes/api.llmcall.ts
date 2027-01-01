@@ -1,311 +1,69 @@
-import { type ActionFunctionArgs } from '@remix-run/cloudflare';
-import { streamText } from '~/lib/.server/llm/stream-text';
-import type { IProviderSetting, ProviderInfo } from '~/types/model';
-import { generateText } from 'ai';
-import { PROVIDER_LIST } from '~/utils/constants';
-import { MAX_TOKENS, PROVIDER_COMPLETION_LIMITS, isReasoningModel } from '~/lib/.server/llm/constants';
-import { LLMManager } from '~/lib/modules/llm/manager';
-import type { ModelInfo } from '~/lib/modules/llm/types';
-import { getApiKeysFromCookie, getProviderSettingsFromCookie } from '~/lib/api/cookies';
-import { createScopedLogger } from '~/utils/logger';
-import { getUserId, supabaseAuthConfig } from '~/lib/engine/server';
+/*
+ * coverfo — 앱 만들기의 '틀 고르기' (새 앱을 처음 만들 때 어떤 시작 틀이 맞는지 한 번 고름)
+ *   POST /api/llmcall { message }  → { text: "<selection>…</selection>" }
+ *   · v923: 값은 앱 만들기 8크레딧에 포함 → 여기서는 따로 빼지 않는다
+ *   · v923: 예전에는 화면이 보낸 모델·지시문(system)을 그대로 써서, 로그인만 하면 아무 모델이나 크레딧 없이 부를 수 있었음.
+ *     이제 지시문과 모델(Claude Haiku 5.5 · 변수 SMALL_MODEL)을 서버가 정하고, 답에서 틀 이름과 제목만 돌려준다 → 다른 용도로 쓸 수 없음
+ *   · 앱 만들기 크레딧이 모자라거나 10분에 20번을 넘으면 AI 를 부르지 않고 '빈 틀'로 답한다 (앱 만들기는 그대로 이어짐 — 크레딧 안내는 /api/chat 이 함)
+ */
+import type { ActionFunctionArgs } from '@remix-run/cloudflare';
+import { anthropicText, envOf, fail, getUserId, ok, readJson } from '~/lib/engine/server';
+import { creditsOf, smallModel } from '~/lib/engine/tenths';
+import { starterTemplateSelectionPrompt, templates } from '~/utils/selectStarterTemplate';
 
-export async function action(args: ActionFunctionArgs) {
-  return llmCallAction(args);
-}
+const answer = (name: string, title: string) =>
+  ok({ text: `<selection>\n  <templateName>${name}</templateName>\n  <title>${title}</title>\n</selection>` });
 
-async function getModelList(options: {
-  apiKeys?: Record<string, string>;
-  providerSettings?: Record<string, IProviderSetting>;
-  serverEnv?: Record<string, string>;
-}) {
-  const llmManager = LLMManager.getInstance(import.meta.env);
-  return llmManager.updateModelList(options);
-}
+/** 10분에 20번까지 (Cloudflare 캐시에 횟수만 잠깐) */
+async function tooMany(user: string) {
+  try {
+    const cache: any = (globalThis as any).caches?.default;
 
-const logger = createScopedLogger('api.llmcall');
-
-function getCompletionTokenLimit(modelDetails: ModelInfo): number {
-  // 1. If model specifies completion tokens, use that
-  if (modelDetails.maxCompletionTokens && modelDetails.maxCompletionTokens > 0) {
-    return modelDetails.maxCompletionTokens;
-  }
-
-  // 2. Use provider-specific default
-  const providerDefault = PROVIDER_COMPLETION_LIMITS[modelDetails.provider];
-
-  if (providerDefault) {
-    return providerDefault;
-  }
-
-  // 3. Final fallback to MAX_TOKENS, but cap at reasonable limit for safety
-  return Math.min(MAX_TOKENS, 16384);
-}
-
-function validateTokenLimits(modelDetails: ModelInfo, requestedTokens: number): { valid: boolean; error?: string } {
-  const modelMaxTokens = modelDetails.maxTokenAllowed || 128000;
-  const maxCompletionTokens = getCompletionTokenLimit(modelDetails);
-
-  // Check against model's context window
-  if (requestedTokens > modelMaxTokens) {
-    return {
-      valid: false,
-      error: `Requested tokens (${requestedTokens}) exceed model's context window (${modelMaxTokens}). Please reduce your request size.`,
-    };
-  }
-
-  // Check against completion token limits
-  if (requestedTokens > maxCompletionTokens) {
-    return {
-      valid: false,
-      error: `Requested tokens (${requestedTokens}) exceed model's completion limit (${maxCompletionTokens}). Consider using a model with higher token limits.`,
-    };
-  }
-
-  return { valid: true };
-}
-
-async function llmCallAction({ context, request }: ActionFunctionArgs) {
-  // coverfo 2026-10-10: 로그인한 사람만 (화면을 거치지 않고 직접 불러 coverfo 의 AI 키를 쓰지 못하게)
-  {
-    const env: any = context.cloudflare?.env || {};
-
-    if (supabaseAuthConfig(env) && !(await getUserId(request, env).catch(() => null))) {
-      return new Response(JSON.stringify({ error: true, code: 'login', message: '로그인이 필요합니다.', statusCode: 401, isRetryable: false }), {
-        status: 401,
-        headers: { 'Content-Type': 'application/json; charset=utf-8' },
-      });
+    if (!cache) {
+      return false;
     }
+
+    const key = new Request(`https://coverfo-pick.cache/${encodeURIComponent(user)}/${Math.floor(Date.now() / 6e5)}`);
+    const hit = await cache.match(key);
+    const n = Number(hit ? await hit.text() : 0) + 1;
+    await cache.put(key, new Response(String(n), { headers: { 'Cache-Control': 'max-age=600' } }));
+
+    return n > 20;
+  } catch {
+    return false;
+  }
+}
+
+export async function action({ request, context }: ActionFunctionArgs) {
+  if (request.method !== 'POST') {
+    return fail('POST only', 405);
   }
 
-  const { system, message, model, provider, streamOutput } = await request.json<{
-    system: string;
-    message: string;
-    model: string;
-    provider: ProviderInfo;
-    streamOutput?: boolean;
-  }>();
+  const env = envOf(context);
+  const user = await getUserId(request, env);
 
-  const { name: providerName } = provider;
-
-  // validate 'model' and 'provider' fields
-  if (!model || typeof model !== 'string') {
-    throw new Response('Invalid or missing model', {
-      status: 400,
-      statusText: 'Bad Request',
-    });
+  if (!user) {
+    return fail('로그인이 필요합니다', 401);
   }
 
-  if (!providerName || typeof providerName !== 'string') {
-    throw new Response('Invalid or missing provider', {
-      status: 400,
-      statusText: 'Bad Request',
-    });
+  const body = await readJson<{ message?: string }>(request);
+  const message = String(body.message || '')
+    .trim()
+    .slice(0, 3000);
+  const build = Number.parseInt(String(env.COST_CHAT_BUILD ?? ''), 10);
+  const left = message ? await creditsOf(env, user.id) : 0;
+
+  if (!message || (left !== null && left < (Number.isFinite(build) && build >= 0 ? build : 8)) || (await tooMany(user.id))) {
+    return answer('blank', '');
   }
 
-  const cookieHeader = request.headers.get('Cookie');
-  const apiKeys = getApiKeysFromCookie(cookieHeader);
-  const providerSettings = getProviderSettingsFromCookie(cookieHeader);
+  try {
+    const r = await anthropicText(env, smallModel(env), `${starterTemplateSelectionPrompt(templates)}\n\nUser: ${message}\nResponse:`, 300);
+    const name = (r.text.match(/<templateName>(.*?)<\/templateName>/)?.[1] || '').trim();
+    const title = (r.text.match(/<title>(.*?)<\/title>/)?.[1] || '').replace(/[<>"]/g, '').trim().slice(0, 80);
 
-  if (streamOutput) {
-    try {
-      const result = await streamText({
-        options: {
-          system,
-        },
-        messages: [
-          {
-            role: 'user',
-            content: `${message}`,
-          },
-        ],
-        env: context.cloudflare?.env as any,
-        apiKeys,
-        providerSettings,
-      });
-
-      return new Response(result.textStream, {
-        status: 200,
-        headers: {
-          'Content-Type': 'text/plain; charset=utf-8',
-        },
-      });
-    } catch (error: unknown) {
-      console.log(error);
-
-      if (error instanceof Error && error.message?.includes('API key')) {
-        throw new Response('Invalid or missing API key', {
-          status: 401,
-          statusText: 'Unauthorized',
-        });
-      }
-
-      // Handle token limit errors with helpful messages
-      if (
-        error instanceof Error &&
-        (error.message?.includes('max_tokens') ||
-          error.message?.includes('token') ||
-          error.message?.includes('exceeds') ||
-          error.message?.includes('maximum'))
-      ) {
-        throw new Response(
-          `Token limit error: ${error.message}. Try reducing your request size or using a model with higher token limits.`,
-          {
-            status: 400,
-            statusText: 'Token Limit Exceeded',
-          },
-        );
-      }
-
-      throw new Response(null, {
-        status: 500,
-        statusText: 'Internal Server Error',
-      });
-    }
-  } else {
-    try {
-      const models = await getModelList({ apiKeys, providerSettings, serverEnv: context.cloudflare?.env as any });
-      const modelDetails = models.find((m: ModelInfo) => m.name === model);
-
-      if (!modelDetails) {
-        throw new Error('Model not found');
-      }
-
-      const dynamicMaxTokens = modelDetails ? getCompletionTokenLimit(modelDetails) : Math.min(MAX_TOKENS, 16384);
-
-      // Validate token limits before making API request
-      const validation = validateTokenLimits(modelDetails, dynamicMaxTokens);
-
-      if (!validation.valid) {
-        throw new Response(validation.error, {
-          status: 400,
-          statusText: 'Token Limit Exceeded',
-        });
-      }
-
-      const providerInfo = PROVIDER_LIST.find((p) => p.name === provider.name);
-
-      if (!providerInfo) {
-        throw new Error('Provider not found');
-      }
-
-      logger.info(`Generating response Provider: ${provider.name}, Model: ${modelDetails.name}`);
-
-      // DEBUG: Log reasoning model detection
-      const isReasoning = isReasoningModel(modelDetails.name);
-      logger.info(`DEBUG: Model "${modelDetails.name}" detected as reasoning model: ${isReasoning}`);
-
-      // Use maxCompletionTokens for reasoning models (o1, GPT-5), maxTokens for traditional models
-      const tokenParams = isReasoning ? { maxCompletionTokens: dynamicMaxTokens } : { maxTokens: dynamicMaxTokens };
-
-      // Filter out unsupported parameters for reasoning models
-      const baseParams = {
-        system,
-        messages: [
-          {
-            role: 'user' as const,
-            content: `${message}`,
-          },
-        ],
-        model: providerInfo.getModelInstance({
-          model: modelDetails.name,
-          serverEnv: context.cloudflare?.env as any,
-          apiKeys,
-          providerSettings,
-        }),
-        ...tokenParams,
-        toolChoice: 'none' as const,
-      };
-
-      // For reasoning models, set temperature to 1 (required by OpenAI API)
-      const finalParams = isReasoning
-        ? { ...baseParams, temperature: 1 } // Set to 1 for reasoning models (only supported value)
-        : { ...baseParams, temperature: 0 };
-
-      // DEBUG: Log final parameters
-      logger.info(
-        `DEBUG: Final params for model "${modelDetails.name}":`,
-        JSON.stringify(
-          {
-            isReasoning,
-            hasTemperature: 'temperature' in finalParams,
-            hasMaxTokens: 'maxTokens' in finalParams,
-            hasMaxCompletionTokens: 'maxCompletionTokens' in finalParams,
-            paramKeys: Object.keys(finalParams).filter((key) => !['model', 'messages', 'system'].includes(key)),
-            tokenParams,
-            finalParams: Object.fromEntries(
-              Object.entries(finalParams).filter(([key]) => !['model', 'messages', 'system'].includes(key)),
-            ),
-          },
-          null,
-          2,
-        ),
-      );
-
-      const result = await generateText(finalParams);
-      logger.info(`Generated response`);
-
-      return new Response(JSON.stringify(result), {
-        status: 200,
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      });
-    } catch (error: unknown) {
-      console.log(error);
-
-      const errorResponse = {
-        error: true,
-        message: error instanceof Error ? error.message : 'An unexpected error occurred',
-        statusCode: (error as any).statusCode || 500,
-        isRetryable: (error as any).isRetryable !== false,
-        provider: (error as any).provider || 'unknown',
-      };
-
-      if (error instanceof Error && error.message?.includes('API key')) {
-        return new Response(
-          JSON.stringify({
-            ...errorResponse,
-            message: 'Invalid or missing API key',
-            statusCode: 401,
-            isRetryable: false,
-          }),
-          {
-            status: 401,
-            headers: { 'Content-Type': 'application/json' },
-            statusText: 'Unauthorized',
-          },
-        );
-      }
-
-      // Handle token limit errors with helpful messages
-      if (
-        error instanceof Error &&
-        (error.message?.includes('max_tokens') ||
-          error.message?.includes('token') ||
-          error.message?.includes('exceeds') ||
-          error.message?.includes('maximum'))
-      ) {
-        return new Response(
-          JSON.stringify({
-            ...errorResponse,
-            message: `Token limit error: ${error.message}. Try reducing your request size or using a model with higher token limits.`,
-            statusCode: 400,
-            isRetryable: false,
-          }),
-          {
-            status: 400,
-            headers: { 'Content-Type': 'application/json' },
-            statusText: 'Token Limit Exceeded',
-          },
-        );
-      }
-
-      return new Response(JSON.stringify(errorResponse), {
-        status: errorResponse.statusCode,
-        headers: { 'Content-Type': 'application/json' },
-        statusText: 'Error',
-      });
-    }
+    return templates.some((t) => t.name === name) ? answer(name, title) : answer('blank', title);
+  } catch {
+    return answer('blank', '');
   }
 }
