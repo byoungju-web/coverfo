@@ -1035,7 +1035,7 @@ async function memNudge(env, now) {
    · 대상: 🔔 먼저 챙기기를 켠 사람(cf_memory_set.nudge) 중 커넥션 허브에서 구글 캘린더를 연결한 사람
    · 한국 시각 6시~22시 59분에만 · 한 사람의 캘린더는 10분에 1번만 확인 (cal_at) · 한 번 깨울 때 최대 8명
    · 알릴 때: 장소가 있는 일정은 시작 60분 전, 장소가 없으면 15분 전 (CAL_NUDGE_LEAD · CAL_NUDGE_SHORT 로 바꿀 수 있음)
-   · 내용: 일정 제목·시각·장소 + 그 시각 그 장소의 비 올 확률(카카오 장소 검색 → Open-Meteo) + 카카오맵 링크
+   · 내용: 일정 제목·시각·장소 + 그 시각 그 장소의 비 올 확률(v934 한국관광공사 지역 찾기 → 기상청) + 카카오맵 링크
    · 이동 시간(교통)은 아직 계산하지 않는다 — 카카오모빌리티 길찾기 API 는 사용 권한 신청이 필요해서
    · 크레딧: 먼저 챙기기와 같은 MEMORY_NUDGE_COST(기본 1)를 알림을 보낼 때만 · 웹 알림·카톡 어느 쪽도 못 보내면 돌려준다
    · 같은 일정은 두 번 알리지 않는다 (cal_sent · 최근 40개) · 캘린더는 읽기만 한다 */
@@ -1127,7 +1127,7 @@ async function calEvents(env, cu, from, to) {
   }
   return out.sort((a, b) => a.start - b.start);
 }
-/* 알림 문구: 제목·시각·장소 + 비 올 확률 (장소가 카카오 장소 검색으로 찾아질 때만) */
+/* 알림 문구: 제목·시각·장소 + 비 올 확률 (장소가 어느 지역인지 분명할 때만) */
 async function calMessage(env, e, now) {
   const k = new Date(e.start + 9 * 3600e3);
   const h = k.getUTCHours(), mi = k.getUTCMinutes();
@@ -1137,18 +1137,7 @@ async function calMessage(env, e, now) {
   let body = when + (e.location ? ' · ' + e.location : '');
   let rain = '';
   if (e.location) {
-    try {
-      const kk = String(env.KAKAO_REST_KEY || '').trim();
-      const g = await (await fetch('https://dapi.kakao.com/v2/local/search/keyword.json?size=1&query=' + encodeURIComponent(e.location), { headers: { Authorization: 'KakaoAK ' + kk }, signal: AbortSignal.timeout(6000) })).json();
-      const d = g && g.documents && g.documents[0];
-      if (d && d.x && d.y) {
-        const w = await (await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + Number(d.y) + '&longitude=' + Number(d.x) + '&hourly=precipitation_probability&timezone=UTC&forecast_days=2', { signal: AbortSignal.timeout(6000) })).json();
-        const hs = (w && w.hourly && w.hourly.time) || [], ps = (w && w.hourly && w.hourly.precipitation_probability) || [];
-        const want = new Date(e.start).toISOString().slice(0, 13);
-        const i = hs.findIndex((x) => String(x).slice(0, 13) === want);
-        if (i >= 0 && ps[i] >= 50) rain = '비 올 확률 ' + ps[i] + '% — 우산 챙기세요';
-      }
-    } catch {}
+    try { rain = await (await import('./brief-weather.js')).calRain(env, e.location, e.start); } catch {}   /* v934 기상청 · 카카오 검색은 쓰지 않음 */
     body += '\n이동 시간 생각해서 미리 준비하세요' + (rain ? ' · ' + rain : '');
     /* 카톡 '나에게 보내기' 버튼 주소는 카카오 앱 설정에 등록된 도메인(coverfo.com)만 — 다른 지도 주소는 넣지 않는다 */
     return { title, body, url: '/?cal=1', link: 'https://coverfo.com/?cal=1', button: '📅 coverfo 열기' };
@@ -1503,18 +1492,12 @@ function safeEq(a, b) {
 
 /* ───────────── v283 ☀️ 아침 브리핑 (날씨 + 관심 뉴스 + 오늘 일정·할 일 → 2분 음성) ─────────────
    · 만드는 시각: 알림 15분 전 (coverfo-cron 이 5분마다 깨움 → cron_due 가 'b:<계정>' 를 돌려줌 → cron_run)
-   · 날씨: Open-Meteo (무료, 키 없음) · 뉴스: Brave 검색 (BRAVE_API_KEY, 최근 하루) · 일정: 커넥션 허브의 구글 캘린더·투두이스트 (읽기만)
-   · 대본: Claude → 음성: OpenAI gpt-4o-mini-tts (팟캐스트 podcast.js 와 같은 방식, 안 되면 tts-1-hd) → R2(MEDIA) /media/relay/brief-….mp3
+   · 날씨: 기상청 · MET Norway (v934 · brief-weather.js) · 뉴스: Brave 검색 (BRAVE_API_KEY, 최근 하루) · 일정: 커넥션 허브의 구글 캘린더·투두이스트 (읽기만)
+   · 대본: Claude → 음성: 구글 Gemini TTS (v933 · brief-voice.js) → R2(MEDIA) /media/relay/brief-….wav
    · 크레딧: 1인 3 · 2인 5 (BRIEF_COST_SOLO · BRIEF_COST_DUO 로 바꿀 수 있음). cf_spend 로만 차감하고 실패하면 cf_refund — 결제·충전 쪽은 건드리지 않음
    · 소리 앱은 알림 시각에 brief_latest 로 오늘 것을 받아 알림을 띄운다 */
 const BRIEF_LEAD_MIN = 15;
 const BRIEF_VOICES = ['alloy', 'ash', 'ballad', 'coral', 'echo', 'fable', 'nova', 'onyx', 'sage', 'shimmer', 'verse'];
-const BRIEF_OLD_VOICES = ['alloy', 'echo', 'fable', 'onyx', 'nova', 'shimmer'];
-const BRIEF_OLD_MAP = { coral: 'shimmer', ash: 'echo', sage: 'nova', ballad: 'fable', verse: 'echo' };
-const BRIEF_HOST = {
-  A: 'You are the warm, upbeat host of a short Korean morning briefing. Clear, friendly, natural pace, like a radio morning show.',
-  B: 'You are the calm co-host of a short Korean morning briefing. Clear and kind, adding short helpful comments.',
-};
 function briefCost(env) {
   const n = Number(env.BRIEF_COST_SOLO);
   return Number.isFinite(n) && n >= 0 ? n : 3;
@@ -1549,7 +1532,7 @@ async function briefGet(env, uid) {
   return { ok: true, settings: briefOut(s), items, today: items.find((x) => x.day === today) || null, cost: briefCost(env), push: !!env.VAPID_PUBLIC };
 }
 /* v477 📄 아침 브리핑 '글로 보기' — 크레딧 0.
-   AI 원고·음성(OpenAI)·Brave 검색·일정 읽기(AI)를 쓰지 않는다. 쓰는 것: 날씨(Open-Meteo, 무료) · 뉴스 제목(네이버 검색 API 뉴스, 하루 25,000회 무료 · NAVER_CLIENT_ID/SECRET — 쇼핑 검색과 같은 키) · 오늘 알림(cf_remind, 우리 DB).
+   AI 원고·음성·Brave 검색·일정 읽기(AI)를 쓰지 않는다. 쓰는 것: 날씨(기상청 · MET Norway, 무료) · 뉴스 제목(네이버 검색 API 뉴스, 하루 25,000회 무료 · NAVER_CLIENT_ID/SECRET — 쇼핑 검색과 같은 키) · 오늘 알림(cf_remind, 우리 DB).
    cf_spend 를 부르지 않으므로 결제·충전 쪽과 무관하다. */
 async function briefText(env, uid) {
   const s = { ...briefDefaults(), ...((await briefSettings(env, uid)) || {}), user_id: uid };
@@ -1616,57 +1599,7 @@ async function briefLatest(env, uid) {
   return { ok: true, ready: !!(it && it.status === 'ready' && it.audio_url), item: it || null, on: !!(s && s.on1) };
 }
 
-/* 날씨 (Open-Meteo) — 포도톡 생활 브리핑(pmWeather)과 같은 출처 */
-const WMO = { 0: '맑음', 1: '대체로 맑음', 2: '구름 조금', 3: '흐림', 45: '안개', 48: '안개', 51: '이슬비', 53: '이슬비', 55: '이슬비', 61: '비', 63: '비', 65: '강한 비',
-  66: '어는 비', 67: '어는 비', 71: '눈', 73: '눈', 75: '많은 눈', 77: '싸락눈', 80: '소나기', 81: '소나기', 82: '강한 소나기', 85: '눈 소나기', 86: '눈 소나기', 95: '뇌우', 96: '뇌우', 99: '뇌우' };
-/* v533: 큰 도시는 좌표를 미리 알고 있어서 위치 찾기가 필요 없다 */
-const CITY_LL = { '서울': [37.57, 126.98], '부산': [35.18, 129.08], '인천': [37.46, 126.71], '대구': [35.87, 128.6], '대전': [36.35, 127.38], '광주': [35.16, 126.85],
-  '울산': [35.54, 129.31], '세종': [36.48, 127.29], '수원': [37.26, 127.03], '성남': [37.42, 127.13], '고양': [37.66, 126.83], '용인': [37.24, 127.18], '창원': [35.23, 128.68],
-  '청주': [36.64, 127.49], '전주': [35.82, 127.15], '천안': [36.82, 127.11], '포항': [36.02, 129.34], '제주': [33.5, 126.53], '강릉': [37.75, 128.88], '춘천': [37.88, 127.73] };
-const MET_KO = { clearsky: '맑음', fair: '대체로 맑음', partlycloudy: '구름 조금', cloudy: '흐림', fog: '안개', lightrain: '약한 비', rain: '비', heavyrain: '강한 비',
-  lightrainshowers: '소나기', rainshowers: '소나기', heavyrainshowers: '강한 소나기', lightsnow: '약한 눈', snow: '눈', heavysnow: '많은 눈', snowshowers: '눈 소나기', lightsnowshowers: '눈 소나기',
-  sleet: '진눈깨비', lightsleet: '진눈깨비', sleetshowers: '진눈깨비', rainandthunder: '뇌우', heavyrainandthunder: '뇌우', rainshowersandthunder: '뇌우' };
-async function briefWeather(env, s) {
-  let lat = s.lat, lng = s.lng;
-  const c0 = CITY_LL[String(s.city || '서울').replace(/(특별시|광역시|특별자치시|특별자치도|시)$/, '')];
-  if ((lat == null || lng == null) && c0) { lat = c0[0]; lng = c0[1]; }
-  try {
-    if (lat == null || lng == null) {
-      const g = await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=ko&name=' + encodeURIComponent(s.city || '서울'), { signal: AbortSignal.timeout(8000) })).json();
-      const r = g && g.results && g.results[0];
-      if (!r) return '';
-      lat = Math.round(r.latitude * 100) / 100; lng = Math.round(r.longitude * 100) / 100;
-      if (s.user_id) await sbReq(env, 'PATCH', 'hub_briefs?user_id=eq.' + encodeURIComponent(s.user_id), { lat, lng }, 'return=minimal').catch(() => {});
-    }
-  } catch { if (lat == null || lng == null) return ''; }
-  const om = await briefWeatherOM(s, lat, lng).catch(() => '');
-  return om || (await briefWeatherMet(s, lat, lng).catch(() => ''));
-}
-/* 노르웨이 기상청 (무료 · 키 없음 · 이용 규칙상 User-Agent 필요) */
-async function briefWeatherMet(s, lat, lng) {
-  const r = await fetch('https://api.met.no/weatherdata/locationforecast/2.0/compact?lat=' + lat + '&lon=' + lng, { headers: { 'User-Agent': 'coverfo.com brief (https://coverfo.com)' }, signal: AbortSignal.timeout(8000) });
-  if (!r.ok) return '';
-  const d = await r.json();
-  const ts = (d && d.properties && d.properties.timeseries) || [];
-  if (!ts.length) return '';
-  const now = ts[0].data, t0 = now.instant.details.air_temperature;
-  const sym = String(((now.next_1_hours || now.next_6_hours || {}).summary || {}).symbol_code || '').replace(/_(day|night|polartwilight)$/, '');
-  const kday = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
-  const temps = ts.filter((x) => new Date(Date.parse(x.time) + 9 * 3600e3).toISOString().slice(0, 10) === kday).map((x) => x.data.instant.details.air_temperature);
-  const hi = temps.length ? Math.max(...temps) : t0, lo = temps.length ? Math.min(...temps) : t0;
-  return s.city + ' 날씨: ' + (MET_KO[sym] || '') + ' 지금 ' + Math.round(t0) + '도, 최고 ' + Math.round(hi) + '도 / 최저 ' + Math.round(lo) + '도';
-}
-async function briefWeatherOM(s, lat, lng) {
-  {
-    const d = await (await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lng +
-      '&current=temperature_2m,apparent_temperature,weathercode&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FSeoul&forecast_days=1', { signal: AbortSignal.timeout(8000) })).json();
-    const c = d.current || {}, dy = d.daily || {};
-    const pop = dy.precipitation_probability_max && dy.precipitation_probability_max[0];
-    if (c.temperature_2m == null || !dy.temperature_2m_max) return '';
-    return `${s.city} 날씨: ${WMO[c.weathercode] || ''} 지금 ${Math.round(c.temperature_2m)}도(체감 ${Math.round(c.apparent_temperature)}도), 최고 ${Math.round(dy.temperature_2m_max[0])}도 / 최저 ${Math.round(dy.temperature_2m_min[0])}도` +
-      (pop != null ? `, 비 올 확률 ${pop}%` : '');
-  }
-}
+async function briefWeather(env, s) { return (await import('./brief-weather.js')).briefWeather(env, s); }   /* v934 기상청 · MET Norway (Open-Meteo 무료판은 비상업용이라 뺌) */
 /* 관심 뉴스 (Brave 검색, 최근 하루) — app/lib/.server/brave.ts 와 같은 주소·머리표 */
 async function briefNews(env, topics) {
   if (!env.BRAVE_API_KEY || !topics.length) return [];
@@ -1804,84 +1737,12 @@ async function briefScript(env, s, facts) {
   const sources = (Array.isArray(o.sources) ? o.sources : []).filter((x) => x && urls.has(x.url)).slice(0, 5).map((x) => ({ title: String(x.title || '').slice(0, 160), url: x.url }));
   return { title: String(o.title || ds + ' 아침 브리핑').slice(0, 80), lines, body: String(o.body || '').slice(0, 2000), sources };
 }
-/* 음성 (podcast.js 와 같은 방식) */
-async function briefSay(env, text, voice, instr, st) {
-  let r = null;
-  if (!st.old) {
-    r = await briefSpeech(env, { model: 'gpt-4o-mini-tts', input: text, voice, instructions: instr + ' Speak naturally in Korean.', response_format: 'mp3' });
-    if (!r.ok) st.old = true;
-  }
-  if (!r || !r.ok) r = await briefSpeech(env, { model: 'tts-1-hd', input: text, voice: BRIEF_OLD_VOICES.includes(voice) ? voice : (BRIEF_OLD_MAP[voice] || 'nova'), response_format: 'mp3' });
-  if (!r.ok) { const e = await r.text().catch(() => ''); throw new Error('목소리 ' + r.status + ' ' + e.slice(0, 120)); }
-  return new Uint8Array(await r.arrayBuffer());
-}
-function briefSpeech(env, body) {
-  return fetch('https://api.openai.com/v1/audio/speech', {
-    method: 'POST', headers: { Authorization: 'Bearer ' + env.OPENAI_API_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-  });
-}
-function joinMp3(parts) {
-  let head = null;
-  const bodies = parts.map((u) => { const x = stripMp3(u); if (!head && x.xing) head = x.xing; return x.body; });
-  let len = bodies.reduce((a, x) => a + x.length, 0), frames = 0;
-  for (const b of bodies) { let i = 0; while (i < b.length) { const fl = frameLen(b, i); if (!fl) break; frames++; i += fl; } }
-  if (head) len += head.length;
-  const out = new Uint8Array(len);
-  let o = 0;
-  if (head) { out.set(head, 0); o = head.length; fixXing(out, head.length, frames, len); }
-  for (const x of bodies) { out.set(x, o); o += x.length; }
-  return out;
-}
-function fixXing(u, fl, frames, bytes) {
-  for (let i = 4; i + 8 <= fl; i++) {
-    const t = String.fromCharCode(u[i], u[i + 1], u[i + 2], u[i + 3]);
-    if (t !== 'Xing' && t !== 'Info') continue;
-    const flags = (u[i + 4] << 24) | (u[i + 5] << 16) | (u[i + 6] << 8) | u[i + 7];
-    let p = i + 8;
-    const put = (v) => { u[p] = (v >>> 24) & 255; u[p + 1] = (v >>> 16) & 255; u[p + 2] = (v >>> 8) & 255; u[p + 3] = v & 255; p += 4; };
-    if (flags & 1) put(frames);
-    if (flags & 2) put(bytes);
-    if (flags & 4) { for (let k = 0; k < 100; k++) u[p + k] = Math.min(255, Math.floor(k * 256 / 100)); }
-    return;
-  }
-}
-function stripMp3(u) {
-  let s = 0, e = u.length, xing = null;
-  if (u.length > 10 && u[0] === 0x49 && u[1] === 0x44 && u[2] === 0x33) {
-    const size = ((u[6] & 0x7f) << 21) | ((u[7] & 0x7f) << 14) | ((u[8] & 0x7f) << 7) | (u[9] & 0x7f);
-    s = 10 + size + ((u[5] & 0x10) ? 10 : 0);
-  }
-  if (e - s > 128 && u[e - 128] === 0x54 && u[e - 127] === 0x41 && u[e - 126] === 0x47) e -= 128;
-  while (s + 4 < e && !(u[s] === 0xff && (u[s + 1] & 0xe0) === 0xe0)) s++;
-  const fl = frameLen(u, s);
-  if (fl > 0 && s + fl <= e) {
-    const scanEnd = Math.min(s + fl, s + 64);
-    for (let i = s + 4; i + 4 <= scanEnd; i++) {
-      const t = String.fromCharCode(u[i], u[i + 1], u[i + 2], u[i + 3]);
-      if (t === 'Xing' || t === 'Info') { xing = u.slice(s, s + fl); s += fl; break; }
-      if (t === 'VBRI') { s += fl; break; }
-    }
-  }
-  return { xing, body: u.subarray(s, e) };
-}
-function frameLen(u, i) {
-  if (i + 4 > u.length || u[i] !== 0xff || (u[i + 1] & 0xe0) !== 0xe0) return 0;
-  const ver = (u[i + 1] >> 3) & 3, layer = (u[i + 1] >> 1) & 3, bri = (u[i + 2] >> 4) & 15, sri = (u[i + 2] >> 2) & 3, pad = (u[i + 2] >> 1) & 1;
-  if (layer !== 1 || bri === 0 || bri === 15 || sri === 3) return 0;
-  const v1 = ver === 3;
-  const BR1 = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320];
-  const BR2 = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160];
-  const SR = { 3: [44100, 48000, 32000], 2: [22050, 24000, 16000], 0: [11025, 12000, 8000] }[ver];
-  if (!SR) return 0;
-  const br = (v1 ? BR1 : BR2)[bri] * 1000, sr = SR[sri];
-  return Math.floor((v1 ? 144 : 72) * br / sr) + pad;
-}
 async function briefSaveItem(env, uid, row) {
   await sbReq(env, 'POST', 'hub_brief_items?on_conflict=user_id,day', { user_id: uid, day: kstDay(), ...row, created_at: new Date().toISOString() }, 'resolution=merge-duplicates,return=minimal');
 }
 /* 브리핑 한 편 만들기. auto=true(예약)면 오늘 것이 이미 있으면 건너뛰고, 오류는 기록만 한다 */
 async function briefMake(env, uid, auto) {
-  if (!env.OPENAI_API_KEY) throw httpErr(500, 'OPENAI_API_KEY 가 설정되지 않았어요');
+  if (!env.GOOGLE_GENERATIVE_AI_API_KEY && !env.GEMINI_API_KEY) throw httpErr(500, '음성 열쇠(GOOGLE_GENERATIVE_AI_API_KEY)가 설정되지 않았어요');   /* v934 */
   if (!env.MEDIA) throw httpErr(500, '음성 저장소(MEDIA)가 연결되지 않았어요');
   const cu = 'cf_' + uid;
   const s0 = (await briefSettings(env, uid)) || { ...briefDefaults(), user_id: uid };
@@ -1903,7 +1764,7 @@ async function briefMake(env, uid, auto) {
     const [weather, news, agenda, trail] = await Promise.all([briefWeather(env, s), briefNews(env, topics), briefAgenda(env, uid, cu), briefTrail(env, uid)]);
     const sc = await briefScript(env, s, { weather, news, agenda, trail });
     const voice = { A: BRIEF_VOICES.includes(s.voice_a) ? s.voice_a : 'coral', B: BRIEF_VOICES.includes(s.voice_b) ? s.voice_b : 'ash' };
-        const { briefVoice } = await import('./brief-voice.js');   /* v933 구글 목소리 · WAV */
+    const { briefVoice } = await import('./brief-voice.js');   /* v933 구글 목소리 · WAV */
     const name = await briefVoice(env, uid, kstDay(), sc.lines, voice);
     /* v284 🔔 웹 알림 보낼 시각: 오늘 알림 시각(한국시간). 지금 만들기로 그 시각이 이미 지났으면 보내지 않는다 */
     const k = new Date(Date.now() + 9 * 3600e3);
