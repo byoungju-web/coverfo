@@ -1000,6 +1000,18 @@
     if ((PLAN_TRIP.test(q) && PLAN_DO.test(q)) || (PLAN_EN_TRIP.test(q) && PLAN_EN_DO.test(q))) return true;
     return (any(R.flight, q) ? 1 : 0) + (any(R.rental, q) ? 1 : 0) + (any(R.stayWord, q) ? 1 : 0) >= 2;
   }
+  /* 🍽 v935 가게 종류로 찾는 말("부산 해운대 횟집 알려줘" · "단양 마늘밥 잘하는 데") — AI 판단(0.1크레딧) 없이 바로 맛집 지도로. 여는 곳은 AI 가 맛집으로 판단했을 때와 같다
+     · 가게 말이 있어도 만들기·창업·레시피·뜻 같은 다른 부탁이면 건드리지 않는다(지금처럼 AI 판단 → 채팅) */
+  var EAT_SHOP = /(횟집|(국밥|고기|치킨|피자|분식|초밥|냉면|막국수|국수|칼국수|우동|라면|라멘|만두|파스타|스테이크|버거|햄버거|샌드위치|돈까스|돈가스|떡볶이|순대|삼겹살|족발|보쌈|곱창|막창|대창|양꼬치|갈비|닭갈비|닭발|찜닭|해장국|순대국|설렁탕|곰탕|감자탕|삼계탕|추어탕|쌈밥|백반|한정식|쌀국수|마라탕|훠궈|샤브샤브|조개구이|장어|낙지|게장|아구찜|해물|커피|찻|빙수|도넛|케이크|와플|빵|술|맥주|전통주)집|고깃집|찻집|중국집|빵집|떡집|(한|중|일|양)식(당|집)|이자카야|와인\s?바|칵테일\s?바|맥주\s?바|루프탑\s?바|고기\s?뷔페|한식\s?뷔페|커피숍|커피\s?전문점|베이커리|스시야|오마카세|패밀리\s?레스토랑|레스토랑|(?<!네이버\s?|다음\s?|맘)카페(?![가-힣]{0,1}(인|라떼|모카|가입|회원)))/;
+  var EAT_DISH = /(^|\s)([가-힣]{0,5}(밥|국수|냉면|칼국수|국밥|해장국|삼계탕|설렁탕|감자탕|매운탕|추어탕|마라탕|찌개|전골|아구찜|찜닭|갈비찜|조개구이|생선구이|초밥|물회|치킨|피자|파스타|스테이크|짜장면|짬뽕|탕수육|라멘|우동|쌀국수|떡볶이|순대|만두|돈까스|돈가스|삼겹살|갈비|족발|보쌈|곱창|막창|게장|빙수|케이크|커피|빵)|회)\s*(잘\s*하는|맛있게\s*하는|맛있는|맛나는|유명한)\s*(데|곳|집|가게)/;
+  /* 가게 말 뒤에 와도 되는 말 — 이것만 남아야 '찾아 달라'는 말로 본다 ("카페 음악 추천" 같은 말은 안 걸리게) */
+  var EAT_TAIL = /^(\s|[?.!~,]|들|을|를|이|가|은|는|도|에|로|으로|의|좀|하나|한\s?군데|한\s?곳|곳|데|목록|리스트|추천|알려|찾아|보여|소개|골라|해|줘|봐|주세요|줄래|있어|있나|있을까|있니|있는지|없나|없을까|없어|어디|야|지|예요|에요|인가|가자|가고|갈까|갈래|싶어|싶다|싶은데|요|예약|부탁|할래|할까)*$/;
+  var EAT_NOT = /(레시피|만드|만들|끓이|굽는|요리\s*법|조리|방법|하는\s*법|창업|차리|차릴|개업|폐업|양도|매매|임대|월세|권리금|프랜차이즈|가맹|알바|아르바이트|구인|채용|직원|사장|매출|장사|마케팅|홍보|인테리어|메뉴판|로고|간판|포스터|디자인|그려|그림|이미지|사진|영상|동영상|앱|어플|홈페이지|웹|사이트|게임|프로그램|코드|글|문구|소개글|후기\s*(써|작성)|리뷰\s*(써|작성|답)|답글|문자|메일|편지|계획서|보고서|이름|상호|뜻|의미|유래|역사|차이|칼로리|영양|몸에|건강|세금|위생|법|왜|언제|누가|얼마|뭐야|뭔가요|무엇|번역|영어로|일본어로|중국어로|드라마|영화|노래|소설|주식|배달|시켜|주문|타고|기계|머신|원두|쿠폰|기프티콘)/;
+  function eatPlace(t) {
+    var q = String(t || "").replace(/\s+/g, " ").trim(); if (q.length > 40 || EAT_NOT.test(q) || !notQuestion(q)) return null;
+    var d = q.match(EAT_DISH), m = d || q.match(EAT_SHOP); if (!m || !EAT_TAIL.test(q.slice(m.index + m[0].length))) return null;
+    return d ? { kind: "place", q: q, eat: 1, query: (q.slice(0, d.index) + " " + d[2]).replace(/\s+/g, " ").trim() + " 맛집" } : { kind: "place", q: q, eat: 1, query: clean(q.slice(0, m.index + m[0].length)) };   /* 뒤의 '알려줘 · 예약 · ?' 는 빼고 검색 */
+  }
   function classifyKE(t) {
     var q = t;
     if (isPlan(q)) return { kind: "plan", q: q };
@@ -1030,6 +1042,7 @@
     if (any(R.navi, q)) return { kind: "navi", q: q };
     if (any(R.music, q)) return { kind: "music", q: q };
     if (any([R.place[0], R.place[1], R.place[2]], q) || (any(R.placeNear, q) && any(R.placeKinds, q))) return { kind: "place", q: q };
+    var ep = eatPlace(q); if (ep) return ep;   /* 🍽 v935 */
     if (!any([/(맛집|카페|식당|술집|숙소|펜션|호텔|관광|여행|가볼만|놀거리|근처|주변|길\s*안내|예약|항공권|비행기표|전화|문자|메일)/], q) && notQuestion(q)) {
       var shopWord = any(R.shopWord, q), buy = any(R.shopBuy, q), ask = any(R.shopAsk, q);
       if (shopWord || (buy && ask) || any(R.shopPay, q)) return { kind: "shop", q: q };
@@ -1049,7 +1062,7 @@
     /* "오늘 저녁 뭐 먹지" 처럼 때를 나타내는 말만 남으면 '맛집' 을 붙인다 */
     var t = String(pq || "").replace(/(^|\s)(오늘|내일|지금|이따|저녁|점심|아침|야식)(?=\s|$)/g, " ").replace(/\s+/g, " ").trim();
     if (!t) return "근처 맛집";
-    if (!isFood(t) && !/(근처|주변)/.test(t)) return t + " 맛집";
+    if (!isFood(t) && !EAT_SHOP.test(t) && !/(근처|주변)/.test(t)) return t + " 맛집";
     return t;
   }
   function food(pq, c, raw) {
@@ -1231,7 +1244,7 @@
       else if (k === "delivery") r.query = stripL(q, r.lang, ["delivery"]);
       if (k === "place" && r.lang && !r.query) r.query = q;
     }
-    if (k === "place") { var pq = r.query || clean(q); if (/^(근처|주변|여기|가까운|이\s*근방|근방)?$/.test(pq.trim())) pq = (pq.trim() || "근처") + " 맛집"; if (isFood(q)) return food(pq, c, q); if (isAttr(q)) return attr(pq, c, q); return mapsSearch(pq, c); }   /* "배고파 근처 뭐 먹지" → 근처 맛집 */
+    if (k === "place") { var pq = r.query || clean(q); if (/^(근처|주변|여기|가까운|이\s*근방|근방)?$/.test(pq.trim())) pq = (pq.trim() || "근처") + " 맛집"; if (r.eat || isFood(q)) return food(pq, c, q); if (isAttr(q)) return attr(pq, c, q); return mapsSearch(pq, c); }   /* "배고파 근처 뭐 먹지" → 근처 맛집 */
     if (k === "navi") { if (r.query) return navi(r.query, "", c, q); var ft = naviFromTo(q); return navi(ft.to, ft.from, c, q); }
     if (k === "music") return music(r.query || q, c, q);
     if (k === "shop") {
@@ -1380,7 +1393,7 @@
       if (!rr) { cb(null); return; }
       /* 쇼핑·숙소: 제재국이거나 개인정보 형식이 보이면 번역기로 보내기 전에 바로 막는다 (문장이 밖으로 나가지 않게) */
       if ((rr.kind === "shop" || rr.kind === "stay") && (SANCTIONED[c] || piiKind(rr.q, rr.kind === "stay"))) { finish(build(rr, c)); return; }
-      if (rr.kind === "place" && isFood(rr.q) && (SANCTIONED[c] || piiKind(rr.q, true))) { finish(build(rr, c)); return; }
+      if (rr.kind === "place" && (rr.eat || isFood(rr.q)) && (SANCTIONED[c] || piiKind(rr.q, true))) { finish(build(rr, c)); return; }
       if (rr.kind === "navi" && (SANCTIONED[c] || piiKind(rr.q, true))) { finish(build(rr, c)); return; }
       if (rr.kind === "place" && !isFood(rr.q) && isAttr(rr.q) && (SANCTIONED[c] || piiKind(rr.q, true))) { finish(build(rr, c)); return; }
       if (rr.kind === "delivery" && (SANCTIONED[c] || piiKind(rr.q))) { finish(build(rr, c)); return; }
@@ -1409,7 +1422,7 @@
         if (!base) { finish(build(rr, c)); return; }
         maybeTranslate(base, c, function (en) {
           if (rr.kind === "stay") { var res = stay(rr.q, c); if (en && en !== base) { res.u = res.u.split(E(res.info.stay)).join(E(en)); if (res.alt) res.alt.u = res.alt.u.split(E(res.info.stay)).join(E(en)); res.info.stay = en; } finish(res); return; }
-          finish(build({ kind: rr.kind, q: rr.q, query: en || base }, c));
+          finish(build({ kind: rr.kind, q: rr.q, query: en || base, eat: rr.eat }, c));
         });
         return;
       }
