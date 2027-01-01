@@ -228,7 +228,7 @@ h3 .right{margin-left:auto}
   function topGo(url) { try { (window.top || window).location.href = url; } catch (e) { location.href = url; } }
 
   /* ───────── 크레딧 (스튜디오와 같은 지갑) ───────── */
-  var COSTS = { engine_app: 30, engine_3d: 45, engine_edit: 5, engine_edit_img: 8, engine_edit_3d: 30, engine_edit_video: 35, engine_edit_both: 45, engine_toapp: 8, engine_extend: 25 };
+  var COSTS = { engine_app: 30, engine_3d: 45, engine_edit: 7, engine_edit_img: 10, engine_edit_3d: 30, engine_edit_video: 35, engine_edit_both: 45, engine_toapp: 10, engine_extend: 25 };
   var CREDIT = { enabled: true, free: 0, paid: 0 };
   var jobId = null; // 이번 실행의 크레딧 기록 번호 (실패하면 환불에 씀)
   function renderCredit() {

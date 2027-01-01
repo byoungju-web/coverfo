@@ -37,7 +37,7 @@ const STAGES_OF: Record<string, string[]> = {
   engine_toapp: ['2', '7'],
   engine_extend: ['5x'],
 };
-/* 종류와 값. v927: 비용보다 적게 받던 3D 에셋 25→45 · 3D 수정 15→30 · 영상 수정 15→35 · 둘 다 수정 45 */
+/* 종류와 값. v927: 비용보다 적게 받던 3D 에셋 25→45 · 3D 수정 15→30 · 영상 수정 15→35 · 둘 다 수정 45 · v928: 코드 수정 5→7 · 그림 수정 8→10 · 에셋으로 앱 만들기 8→10 */
 export const KINDS = ['engine_app', 'engine_3d', 'engine_edit', 'engine_edit_img', 'engine_edit_3d', 'engine_edit_video', 'engine_edit_both', 'engine_toapp', 'engine_extend', 'chat_build'] as const;
 export type Kind = (typeof KINDS)[number];
 
@@ -50,12 +50,12 @@ export function enginePrices(env: any): Record<Kind, number> {
   return {
     engine_app: n('COST_ENGINE_APP', 30),
     engine_3d: n('COST_ENGINE_3D', 45),
-    engine_edit: n('COST_ENGINE_EDIT', 5),
-    engine_edit_img: n('COST_ENGINE_EDIT_IMG', 8),
+    engine_edit: n('COST_ENGINE_EDIT', 7),
+    engine_edit_img: n('COST_ENGINE_EDIT_IMG', 10),
     engine_edit_3d: n('COST_ENGINE_EDIT_3D', 30),
     engine_edit_video: n('COST_ENGINE_EDIT_VIDEO', 35),
     engine_edit_both: n('COST_ENGINE_EDIT_BOTH', 45),
-    engine_toapp: n('COST_ENGINE_TOAPP', 8),
+    engine_toapp: n('COST_ENGINE_TOAPP', 10),
     engine_extend: n('COST_ENGINE_EXTEND', 25), // 영상 7초 연장 (스튜디오 영상 1건과 같은 값)
     chat_build: n('COST_CHAT_BUILD', 8), // 채팅에서 앱 생성(build) — 하루 무료 1회 소진 후 1회당 차감
   };
