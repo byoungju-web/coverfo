@@ -18,6 +18,7 @@ import { isOff } from './api/geo-registry.js';
 import { HUB_CONNECT, HUB_MSG } from './api/geo-config.js';   // v890
 import { aiStopped, STOP_MSG } from './api/guard.js';   // v906 🛑 긴급 멈춤
 import { costPlan, costStop, costCopy, costCount } from './api/cost-guard.js';   // v926 💰 비용 한도
+import { stopOf, stopTag } from './api/switch-stop.js';   // v937 🔗 예약 연결 · 🔞 나이 다시 확인
 import { swLoad, swStop, swLocOff } from './api/switch.js';   // v936 🛑 안전 스위치
 
 const OPEN = new Set(['/api/geo-policy', '/api/where', '/api/country', '/api/my-data', '/api/account-delete', '/api/india', '/api/switch', '/api/guard', '/api/cost-guard']);   /* v936 뒤의 셋은 운영자 화면(이메일 + 인증번호 확인) — 나라를 꺼도 운영자가 다시 켤 수 있게 */   /* v901 🇮🇳 대신할 사람의 권리 요청은 어느 나라에서나 */   // v821 나라 코드만 돌려주는 주소 · v822 📥 내 데이터 다운로드·🚪 계정 탈퇴(이용자 권리)는 어디서나
@@ -97,16 +98,27 @@ export async function onRequest(context) {
   const ng = await geoOff(context.request, context.env || {}); if (ng) { q = new Request(on && q ? q : context.request); q.headers.delete('If-None-Match'); q.headers.delete('If-Modified-Since'); }   // v936 📍
   if (!on && !ng) return handle(context);
   const r = await handle(q ? { request: context.request, env: context.env, next: (x) => context.next(x || q) } : context);
-  try { const z = on ? gateRes(r) : r; return ng ? noGeo(z) : z; } catch { return r; }
+  try { const z = on ? gateRes(r) : r; return ng ? swPage(z, ng) : z; } catch { return r; }
 }
 /* v936 📍 위치를 꺼 둔 나라: 화면 전체에서 브라우저가 현재 위치를 내주지 않게 함 (SOS 와 건강 카드는 그대로 — 위치를 회사로 보내지 않는 화면).
    저장해 둔 화면에 이 표시가 남지 않게, 꺼 둔 동안에는 새로 받고 저장하지 않음 */
+const NO_STOP = /^\/(api|local|git|webcontainer|media|s|app|apps|view|manage|admin|tg|health|world\/help)(\/|$)/;   /* 이용자가 만든 앱·공유 화면, 운영자 화면, SOS */
 async function geoOff(q, env) {
   try {
-    const d = q.headers.get('Sec-Fetch-Dest') || '';
-    if (q.method !== 'GET' || (d !== 'document' && d !== 'iframe') || /^\/(api|health|world\/help)(\/|$)/.test(new URL(q.url).pathname)) return false;
-    await swLoad(env); return swLocOff(countryOf(q));
-  } catch { return false; }
+    const d = q.headers.get('Sec-Fetch-Dest') || '', p = new URL(q.url).pathname;
+    if (q.method !== 'GET' || (d !== 'document' && d !== 'iframe') || /^\/(api|health|world\/help)(\/|$)/.test(p)) return null;
+    await swLoad(env); const cc = countryOf(q), loc = swLocOff(cc), stop = NO_STOP.test(p) || typeof HTMLRewriter === 'undefined' ? null : stopOf(cc);
+    return loc || stop ? { loc, stop } : null;
+  } catch { return null; }
+}
+/* v937 🔗🔞 예약 연결을 껐거나 나이 다시 확인을 켠 나라: 화면 맨 앞에 cf-stop.js 를 넣음. 이것도 꺼 둔 동안에만, 저장하지 않게 */
+function swPage(r, g) {
+  let z = g.loc ? noGeo(r) : r;
+  if (g.stop && z.status === 200 && /text\/html/i.test(z.headers.get('Content-Type') || '')) {
+    const h = new Headers(z.headers); ['Content-Length', 'ETag', 'Last-Modified'].forEach((k) => h.delete(k)); h.set('Cache-Control', 'no-store'); let done = false;
+    z = new HTMLRewriter().on('head', { element(el) { if (!done) { done = true; el.prepend(stopTag(g.stop), { html: true }); } } }).transform(new Response(z.body, { status: 200, headers: h }));
+  }
+  return z;
 }
 function noGeo(r) {
   const h = new Headers(r.headers), e = h.get('Permissions-Policy') || ''; if (!/geolocation/.test(e)) h.set('Permissions-Policy', (e ? e + ', ' : '') + 'geolocation=()');

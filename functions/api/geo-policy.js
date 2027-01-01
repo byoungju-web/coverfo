@@ -77,6 +77,7 @@
 // 다른 파일: functions/_middleware.js (로그인키가 붙은 /api 요청을 막음) · tg.js (텔레그램 미니앱)
 
 import { otpNeed, otpCount, OTP_MSG } from './admin-gate.js';   // v903
+import { stopOf } from './switch-stop.js';   // v937
 import { swCountry, SW_MSG } from './switch.js';   // v936 🛑
 import { PICK, OPEN, EUROPE, TODO, NEED, REP, DONE, LAW, regStatus, needsOf, isDone, allCodes, packHint, authOf, repOf, repList, LIMIT, offOf } from './geo-registry.js';   // v840
 import { COMMON, GROUPS, VENDORS, groupOf, LAW_CAL, LAW_CAL_CHECKED, LIFE } from './geo-config.js';   // v889 🗂️ 나라 설정표
@@ -139,7 +140,7 @@ export async function onRequestGet({ request, env }) {
   try { if (new URL(request.url).searchParams.get('modes') === '1') return new Response(JSON.stringify({ ok: true, modes: geoModes() }), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } }); } catch {}   /* v822 */
   const cc = countryOf(request), sw = swCountry(cc), st = sw ? 'block' : geoStatus(cc), pk = geoPack(cc), R = PACKS[pk] || PACKS.base;   /* v936 🛑 운영자가 잠시 쉬게 한 나라 */
   const gpc = (request.headers.get('Sec-GPC') || '') === '1';   /* v808 ③ 브라우저의 '판매·공유 거부' 신호 — coverfo 는 원래 판매·공유를 안 함 */
-  return new Response(JSON.stringify({ ok: true, country: cc, status: st, pack: pk, msg: st === 'ok' ? '' : sw ? SW_MSG.cc : GEO_MSG, off: offOf(cc), rule: { minAge: R.minAge, memDefault: R.memDefault, consentVer: R.consentVer, law: (ANNEX[cc] && ANNEX[cc].law) || R.law, gpc, xfer: !!R.xfer, xferTo: R.xfer ? XFER_TO : [] } }), {
+  return new Response(JSON.stringify({ ok: true, country: cc, status: st, pack: pk, msg: st === 'ok' ? '' : sw ? SW_MSG.cc : GEO_MSG, off: offOf(cc), stop: stopOf(cc) || undefined, rule: { minAge: R.minAge, memDefault: R.memDefault, consentVer: R.consentVer, law: (ANNEX[cc] && ANNEX[cc].law) || R.law, gpc, xfer: !!R.xfer, xferTo: R.xfer ? XFER_TO : [] } }), {
     headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
   });
 }
@@ -151,7 +152,7 @@ export async function onRequestPost({ request, env }) {
   try { b = await request.json(); } catch { return J({ error: '잘못된 요청입니다' }, 400); }
   const op = String(b.op || '');
   const LOC_OP = op === 'loc_use' || op === 'loc_withdraw' || (op === 'consent' && b.kind === 'location');   /* v838 📍 위치 */
-  if (!LOC_OP && (op !== 'consent' || !['xfer', 'need', 'not_qc', 'mic', 'mic_off', 'in_notice'].includes(b.kind))) return J({ error: '알 수 없는 요청입니다' }, 400);
+  if (!LOC_OP && (op !== 'consent' || !['xfer', 'need', 'not_qc', 'mic', 'mic_off', 'in_notice', 'age'].includes(b.kind))) return J({ error: '알 수 없는 요청입니다' }, 400);
   const url = String((env && env.SUPABASE_URL) || '').replace(/\/+$/, ''), svc = (env && env.SUPABASE_SERVICE_ROLE_KEY) || '';
   const tok = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
   if (!url || !svc) return J({ error: '서버 설정이 아직 없어요' }, 500);
@@ -190,6 +191,12 @@ export async function onRequestPost({ request, env }) {
     let saved = false;
     try { const r = await fetch(url + '/rest/v1/cf_consent', { method: 'POST', headers: H, body: JSON.stringify({ user_id: uid, kind: b.kind, pack: pk, country: cc.slice(0, 2), ver: V93_VER }) }); saved = r.ok; } catch {}
     return J({ ok: true, saved, ver: V93_VER });
+  }
+  if (b.kind === 'age') {   /* v937 🔞 나이 다시 확인 — 운영자가 켜 둔 나라에서 '네'를 누른 기록만. '아니요'는 받지도 남기지도 않음 */
+    const st = stopOf(cc); if (!st || !st.a) return J({ ok: true, saved: false });
+    const v = new Date(Number(st.a.slice(1))).toISOString().slice(0, 16); let saved = false;
+    try { const r = await fetch(url + '/rest/v1/cf_consent', { method: 'POST', headers: H, body: JSON.stringify({ user_id: uid, kind: 'age', pack: pk, country: cc.slice(0, 2), ver: v }) }); saved = r.ok; } catch {}
+    return J({ ok: true, saved, ver: v });
   }
   if (b.kind === 'in_notice') {   /* v899 🇮🇳 인도 고지문을 본 기록 (어느 말로 봤는지 문구 판에 함께) */
     if (cc !== 'IN') return J({ ok: true, saved: false });

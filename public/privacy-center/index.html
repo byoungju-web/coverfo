@@ -544,7 +544,7 @@ function loadConsents(){
     var h=ageLine+'<p>💬 <b>게시판 나이 확인</b>: '+esc(ba)+'</p>';
     if(!cs.length) h+='<p>서버에 남은 동의 기록이 없어요. (로그인할 때 누른 필수 동의, 🧠 기억하기, 국외 이전 동의가 여기에 기록돼요.)</p>';
     else h+='<ul>'+cs.map(function(c){
-      var k=c.kind==="memory"?"🧠 기억하기 켜기 (동의)":c.kind==="memory_off"?"🧠 기억하기 끄기 (철회)":c.kind==="xfer"?"🌏 국외 이전 (동의)":c.kind==="terms"?"📄 이용약관 (동의)":c.kind==="privacy"?"🔒 처리방침 (확인)":c.kind==="basic"?"👤 계정 기본 정보 처리 (동의)":c.kind==="location"?"📍 위치 사용 (동의)":c.kind==="in_notice"?"🇮🇳 인도 고지문 (확인)":c.kind==="not_qc"?"🍁 퀘벡 주에 살지 않음 (확인)":c.kind==="mic"?"🎙 마이크 · 음성 (동의)":c.kind==="mic_off"?"🎙 마이크 · 음성 (철회)":c.kind==="location_off"?"📍 위치 사용 (철회)":esc(c.kind);
+      var k=c.kind==="memory"?"🧠 기억하기 켜기 (동의)":c.kind==="memory_off"?"🧠 기억하기 끄기 (철회)":c.kind==="xfer"?"🌏 국외 이전 (동의)":c.kind==="terms"?"📄 이용약관 (동의)":c.kind==="privacy"?"🔒 처리방침 (확인)":c.kind==="basic"?"👤 계정 기본 정보 처리 (동의)":c.kind==="location"?"📍 위치 사용 (동의)":c.kind==="in_notice"?"🇮🇳 인도 고지문 (확인)":c.kind==="not_qc"?"🍁 퀘벡 주에 살지 않음 (확인)":c.kind==="age"?"🔞 나이 다시 확인":c.kind==="mic"?"🎙 마이크 · 음성 (동의)":c.kind==="mic_off"?"🎙 마이크 · 음성 (철회)":c.kind==="location_off"?"📍 위치 사용 (철회)":esc(c.kind);
       var cc=String(c.country||"").toUpperCase();
       return '<li><b>'+k+'</b> · '+when(c.created_at)+'<br><small>'+(cc?flag(cc)+' '+esc(cname(cc))+' · ':'')+esc(packName(c.pack))+' · 문구 판 '+esc(c.ver||"-")+'</small></li>';
     }).join("")+'</ul>';

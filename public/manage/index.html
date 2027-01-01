@@ -113,7 +113,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #b9a9ff;outline-offset:2p
 <script src="/cf-otp.js?v=903"></script>
 <script src="/cf-guard.js?v=906"></script>
 <script src="/cf-cost.js?v=927"></script>
-<script src="/cf-switch.js?v=936"></script>
+<script src="/cf-switch.js?v=937"></script>
 <script>
 (function(){
 "use strict";
@@ -247,7 +247,7 @@ function sec(){ if(!window.cfGuard) return; window.cfGuard.mount($("secB"),{toke
 /* v926 💰 비용 */
 function cost(){ if(!window.cfCost) return; window.cfCost.mount($("costB"),{token:function(){ return session().then(function(s){ if(s) SES=s; return SES.access_token; }); },changed:function(m){ X.cost=m; todo(); }}).then(function(m){ X.cost=m; todo(); }); }
 /* v936 🛑 안전 스위치 */
-function sw(){ if(!window.cfSwitch) return; window.cfSwitch.mount($("swB"),{name:cname,flag:flag,token:function(){ return session().then(function(s){ if(s) SES=s; return SES.access_token; }); },changed:function(m){ X.sw=m; todo(); }}).then(function(m){ X.sw=m; todo(); }); }
+function sw(){ if(!window.cfSwitch) return; window.cfSwitch.mount($("swB"),{name:cname,flag:flag,token:function(){ return session().then(function(s){ if(s) SES=s; return SES.access_token; }); },changed:function(m){ X.sw=m; todo(); },signup:function(v){ return session().then(function(s){ if(s) SES=s; return fetch("/api/guard",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+SES.access_token},body:JSON.stringify({op:"stop",signup:v})}); }).then(function(r){ return r.json().then(function(j){ if(!r.ok||j.error) throw 0; sec(); return j; }); }); }}).then(function(m){ X.sw=m; todo(); }); }
 /* v903 인증 기기 */
 function links(){
  if(window.cfOtp) window.cfOtp.devices($("otpD"),function(){ start0(); });

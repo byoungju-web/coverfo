@@ -398,6 +398,19 @@
   (document.head || document.documentElement).appendChild(s);
 })();
 
+/* v937 🛑 열어 둔 화면으로 5분 넘게 지나 돌아왔을 때만: 꺼 둔 예약 연결·나이 확인이 있는지 한 번 물어봄 (평소에는 화면을 열 때 서버가 넣음 — functions/_middleware.js) */
+(function () {
+  if (window.__cfLocal || window.__cfStopW || /^\/(manage|admin|health|world\/help)(\/|$)/.test(location.pathname)) return;
+  window.__cfStopW = 1; var at = Date.now();
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState !== "visible" || Date.now() - at < 3e5) return; at = Date.now();
+    fetch("/api/geo-policy", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (g) {
+      if (!g || !g.ok) return; if (window.cfStop) { window.cfStop.set(g.stop); return; } if (!g.stop) return;
+      window.__cfStop = g.stop; var s = document.createElement("script"); s.src = "/cf-stop.js?v=937"; (document.head || document.documentElement).appendChild(s);
+    })["catch"](function () {});
+  });
+})();
+
 /* v910 🔌 연결 문(cf-gate.js) — functions/_middleware.js 가 넣지 않는 화면(채팅·릴레이 등)에서만 여기서 부름 */
 (function () {
   if (window.cfMode || window.__cfLocal || document.getElementById("cf-gate-js")) return;

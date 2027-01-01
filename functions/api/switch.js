@@ -1,9 +1,11 @@
-// functions/api/switch.js — coverfo 🛑 안전 스위치 (v936) · 앱 업데이트 없이 서버 설정으로 바로 끄기
+// functions/api/switch.js — coverfo 🛑 안전 스위치 (v936 · v937 예약 연결 · 나이 다시 확인 · 사고별 단추) · 앱 업데이트 없이 서버 설정으로 바로 끄기
 // © 2026 coverfo All Rights Reserved
 //   운영자(이메일 + 6자리 인증번호 — admin-gate.js)만:
 //   GET                                          → 꺼 둔 것 · 나라 목록 · 업체 목록
+//   POST { op:'many', keys:[…], name, reason, hours } → 사고별 단추: 여러 개를 한 번에 끄기 · { op:'clear' } → 모두 다시 켜기 (v937)
 //   POST { op:'set', k, on, reason, hours }      → on:false 끄기 (이유 꼭 · hours 0 이면 직접 켤 때까지) · on:true 다시 켜기
 //     k = cc:JP 나라 · loc:* / loc:JP 위치 · voice:* / voice:JP 소리 · ven:openai 업체 · pay 새 충전과 새 구독
+//         link:taxi:* / link:taxi:JP 예약 연결(taxi food stay train shop) · age:* / age:JP 나이 다시 확인 → 화면에서 함 (switch-stop.js · public/cf-stop.js)
 //   · 끄기만 된다: 법 확인 전이라 닫힌 나라(geo-config.js TODO)를 여기서 열 수는 없음
 //   · 적는 곳은 데이터베이스 cf_switch (sql/v936_switch.sql), 빨리 읽는 곳은 R2 sys/switch.json (밖에서 못 여는 칸)
 //     → _middleware.js 가 요청마다 읽음(서버마다 15초 기억). 못 읽으면 마지막으로 읽은 값을 그대로 씀. 5분마다 둘을 맞춤(guard.js tick)
@@ -36,14 +38,14 @@ export const VEN = {
   composio: ['Composio', '커넥션 허브 (캘린더·메일·드라이브)', /^https:\/\/backend\.composio\.dev\//],
   parcel: ['스마트택배', '배송 조회, 배송완료 알림', /^https:\/\/info\.sweettracker\.co\.kr\//],
 };
-const KEY = /^(cc:[A-Z]{2}|loc:(\*|[A-Z]{2})|voice:(\*|[A-Z]{2})|ven:[a-z]{2,20}|pay)$/;
-const okKey = (k) => KEY.test(k) && (!k.startsWith('ven:') || Object.prototype.hasOwnProperty.call(VEN, k.slice(4))) && (!/^(cc|loc|voice):[A-Z]/.test(k) || OPEN.includes(k.split(':')[1]));
+const KEY = /^(cc:[A-Z]{2}|(loc|voice|age):(\*|[A-Z]{2})|link:(taxi|food|stay|train|shop):(\*|[A-Z]{2})|ven:[a-z]{2,20}|pay)$/;
+const okKey = (k) => KEY.test(k) && (!k.startsWith('ven:') || Object.prototype.hasOwnProperty.call(VEN, k.slice(4))) && (!/:[A-Z]{2}$/.test(k) || OPEN.includes(k.slice(-2)));
 
 /* ── 읽기: 지금 꺼져 있는 것 ──  globalThis 에 두어 같은 서버 안의 다른 묶음(채팅·엔진 화면)에서도 같은 값을 봄 */
 const G = globalThis;
 let SEEN = 0, LIST = null;
 const live = (L) => (L || []).filter((x) => x && okKey(x.k) && !(x.until && Date.parse(x.until) <= Date.now()));
-function apply() { const s = { cc: {}, loc: {}, voice: {}, ven: {}, pay: false, n: 0 }; live(LIST).forEach((x) => { const [a, b] = x.k.split(':'); s.n++; if (a === 'pay') s.pay = true; else s[a][b] = true; }); G.__cfSw = s; for (const k in s.ven) { guardFetch(); break; } return s; }
+function apply() { const s = { cc: {}, loc: {}, voice: {}, ven: {}, link: {}, age: {}, pay: false, n: 0 }; live(LIST).forEach((x) => { const [a, b, d] = x.k.split(':'); if (a === 'link') { (s.link[b] = s.link[b] || {})[d] = true; return; } if (a === 'age') { s.age[b] = x.at || '2027-01-01'; return; } s.n++; if (a === 'pay') s.pay = true; else s[a][b] = true; });   /* n = 서버에서 막을 것의 수 */ G.__cfSw = s; for (const k in s.ven) { guardFetch(); break; } return s; }
 async function rows(c) { const r = await fetch(c.url + '/rest/v1/cf_switch?select=k,reason,until,at&order=at.desc', { headers: hdr(c), signal: AbortSignal.timeout(6000) }); if (!r.ok) { const e = new Error('db ' + r.status); e.status = r.status; throw e; } return r.json(); }
 let WAIT = null;
 export async function swLoad(env) {
@@ -145,7 +147,8 @@ async function put(env, list) { try { await env.MEDIA.put(FILE, JSON.stringify({
 const cfg = (env) => ({ url: String(env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').replace(/\/+$/, ''), svc: env.SUPABASE_SERVICE_ROLE_KEY || '', admins: String(env.ADMIN_EMAILS || '').toLowerCase().split(/[,\s]+/).filter(Boolean) });
 function hdr(c, x) { return Object.assign({ apikey: c.svc, Authorization: 'Bearer ' + c.svc, 'Content-Type': 'application/json' }, x || {}); }
 const cname = (c) => { try { return new Intl.DisplayNames(['ko'], { type: 'region' }).of(c) || c; } catch { return c; } };
-export function nameOf(k) { const [a, b] = String(k).split(':'), w = b === '*' ? '모든 나라' : b ? cname(b) : ''; return a === 'pay' ? '💳 충전과 새 구독' : a === 'cc' ? '🌍 ' + w + ' 전체' : a === 'loc' ? '📍 위치 (' + w + ')' : a === 'voice' ? '🎙 소리 (' + w + ')' : '🔌 ' + ((VEN[b] || [b])[0]); }
+const LNAME = { taxi: '택시', food: '배달', stay: '숙소·항공·렌터카', train: '기차·버스 예매', shop: '쇼핑' };
+export function nameOf(k) { const [a, b, d] = String(k).split(':'); if (a === 'link') return '🔗 ' + LNAME[b] + ' 연결 (' + (d === '*' ? '모든 나라' : cname(d)) + ')'; const w = b === '*' ? '모든 나라' : b ? cname(b) : ''; return a === 'pay' ? '💳 충전과 새 구독' : a === 'cc' ? '🌍 ' + w + ' 전체' : a === 'loc' ? '📍 위치 (' + w + ')' : a === 'age' ? '🔞 나이 다시 확인 (' + w + ')' : a === 'voice' ? '🎙 소리 (' + w + ')' : '🔌 ' + ((VEN[b] || [b])[0]); }
 async function note(c, title, text) { try { await fetch(c.url + '/rest/v1/cf_guard_log', { method: 'POST', headers: hdr(c, { Prefer: 'return=minimal' }), body: JSON.stringify({ k: 'sw:' + Date.now() + ':' + Math.random().toString(36).slice(2, 7), kind: 'stop', title, body: text }), signal: AbortSignal.timeout(6000) }); } catch {} }
 async function operator(c, request) {
   const a = request.headers.get('Authorization') || ''; if (!/^Bearer\s+\S/i.test(a)) return J({ error: '로그인이 필요해요' }, 401);
@@ -158,6 +161,23 @@ async function view(env, c) {
   let L = null; try { L = live(await rows(c)); } catch (e) { if (e.status !== 404) throw e; }
   return { ok: true, here: '', ready: !!L && !!env.MEDIA, sql: !!L, list: (L || []).map((x) => ({ ...x, name: nameOf(x.k) })), cc: [...OPEN], ven: Object.keys(VEN).map((k) => ({ k, n: VEN[k][0], w: VEN[k][1] })) };
 }
+/* v937 사고별 단추: 여러 개를 한 번에 끄기(모두 되거나 모두 안 됨) · 모두 다시 켜기 */
+async function many(env, c, b, request) {
+  const off = b.op === 'many', K = [...new Set((Array.isArray(b.keys) ? b.keys : []).map(String))].slice(0, 40), h = Number(b.hours) || 0;
+  const reason = String(b.reason || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 200), name = ['개인정보 사고', '업체 장애', '법 개정'].includes(b.name) ? b.name : '여러 개';
+  let r;
+  if (off) {
+    if (!K.length || !K.every(okKey)) return J({ error: '무엇을 끌지 골라 주세요' }, 400);
+    if (reason.length < 2) return J({ error: '왜 끄는지 짧게 적어 주세요' }, 400);
+    if (![0, 1, 6, 24, 72, 168].includes(h)) return J({ error: '시간을 다시 골라 주세요' }, 400);
+    const at = new Date().toISOString(), until = h ? new Date(Date.now() + h * 36e5).toISOString() : null;
+    r = await fetch(c.url + '/rest/v1/cf_switch?on_conflict=k', { method: 'POST', headers: hdr(c, { Prefer: 'resolution=merge-duplicates,return=minimal' }), body: JSON.stringify(K.map((k) => ({ k, reason, until, at }))) });
+  } else r = await fetch(c.url + '/rest/v1/cf_switch?k=neq.-', { method: 'DELETE', headers: hdr(c) });
+  if (!r.ok) return J({ error: r.status === 404 ? 'sql/v936_switch.sql 을 먼저 실행해 주세요' : r.status === 400 ? 'sql/v937_switch.sql 을 먼저 실행해 주세요' : '저장하지 못했어요. 다시 눌러 주세요.' }, 500);
+  const v = await view(env, c), done = await put(env, v.list.map(({ name: _, ...x }) => x)); SEEN = 0;
+  await note(c, off ? '🛑 ' + name + ': ' + K.length + '개를 껐어요' : '🟢 모두 다시 켰어요', (off ? K.map(nameOf).join(', ') + '\n이유: ' + reason + '\n' + (h ? h + '시간 뒤 저절로 켜져요' : '직접 켤 때까지 꺼 둬요') + '\n' : '') + '본인이 한 일이 아니면 구글 비밀번호를 바로 바꾸세요.');
+  v.here = (request.cf && request.cf.country) || ''; return J(Object.assign(v, done ? {} : { late: true }));
+}
 export async function onRequestGet({ request, env }) {
   try { const c = cfg(env); if (!c.url || !c.svc) return J({ error: '서버 설정이 없어요' }, 500); return (await operator(c, request)) || J({ ...(await view(env, c)), here: (request.cf && request.cf.country) || '' }); } catch { return J({ error: '불러오지 못했어요. 잠시 뒤 다시 해 주세요.' }, 500); }
 }
@@ -165,6 +185,7 @@ export async function onRequestPost({ request, env }) {
   try {
     const c = cfg(env); if (!c.url || !c.svc) return J({ error: '서버 설정이 없어요' }, 500);
     const bad = await operator(c, request); if (bad) return bad; let b = {}; try { b = (await request.json()) || {}; } catch {}
+    if (b.op === 'many' || b.op === 'clear') return await many(env, c, b, request);   /* v937 */
     const k = String(b.k || ''); if (b.op !== 'set' || typeof b.on !== 'boolean' || !okKey(k)) return J({ error: '모르는 스위치예요' }, 400);
     const reason = String(b.reason || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 200), h = Number(b.hours) || 0;
     let r;
@@ -174,7 +195,7 @@ export async function onRequestPost({ request, env }) {
       if (![0, 1, 6, 24, 72, 168].includes(h)) return J({ error: '시간을 다시 골라 주세요' }, 400);
       r = await fetch(c.url + '/rest/v1/cf_switch?on_conflict=k', { method: 'POST', headers: hdr(c, { Prefer: 'resolution=merge-duplicates,return=minimal' }), body: JSON.stringify({ k, reason, until: h ? new Date(Date.now() + h * 36e5).toISOString() : null, at: new Date().toISOString() }) });
     }
-    if (!r.ok) return J({ error: r.status === 404 ? 'sql/v936_switch.sql 을 먼저 실행해 주세요' : '저장하지 못했어요. 다시 눌러 주세요.' }, 500);
+    if (!r.ok) return J({ error: r.status === 400 ? 'sql/v937_switch.sql 을 먼저 실행해 주세요' : r.status === 404 ? 'sql/v936_switch.sql 을 먼저 실행해 주세요' : '저장하지 못했어요. 다시 눌러 주세요.' }, 500);
     const v = await view(env, c), done = await put(env, v.list.map(({ name, ...x }) => x)); SEEN = 0;
     await note(c, (b.on ? '🟢 다시 켰어요: ' : '🛑 껐어요: ') + nameOf(k), (b.on ? '' : '이유: ' + reason + '\n' + (h ? h + '시간 뒤 저절로 켜져요' : '직접 켤 때까지 꺼 둬요') + '\n') + '본인이 한 일이 아니면 구글 비밀번호를 바로 바꾸세요.');
     v.here = (request.cf && request.cf.country) || ''; return J(Object.assign(v, done ? {} : { late: true }));
