@@ -2167,7 +2167,7 @@ async function pushVapid(env, endpoint) {
   const jwk = { kty: 'EC', crv: 'P-256', x: b64u(pub.slice(1, 33)), y: b64u(pub.slice(33, 65)), d: env.VAPID_PRIVATE, ext: true };
   const key = await crypto.subtle.importKey('jwk', jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
   const head = b64u(PTE.encode(JSON.stringify({ typ: 'JWT', alg: 'ES256' })));
-  const body = b64u(PTE.encode(JSON.stringify({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 43200, sub: env.PUSH_SUBJECT || 'mailto:hasin7jk@gmail.com' })));
+  const body = b64u(PTE.encode(JSON.stringify({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 43200, sub: env.PUSH_SUBJECT || 'https://coverfo.com' })));
   const sig = b64u(new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, PTE.encode(head + '.' + body))));
   return 'vapid t=' + head + '.' + body + '.' + sig + ', k=' + b64u(pub);
 }
