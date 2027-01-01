@@ -7,9 +7,11 @@
 //   Response: audio/mpeg — 두 사람 목소리가 번갈아 나오는 MP3 한 개   (헤더 X-Relay-Url: R2 에 저장된 주소 /media/relay/...)
 //   크레딧: 6 (Cloudflare 변수 COST_PODCAST 로 바꿀 수 있음) · 실패하면 환불
 //
+// v931 줄마다 구글 Gemini TTS(tts-google.js)로 읽어 WAV 한 개로 이어 붙인다. 구글이 안 될 때만 아래 옛 방식 (2027-01-06 종료):
 // 줄마다 OpenAI gpt-4o-mini-tts 로 읽고(그 모델이 안 되면 tts-1-hd 로 한 번 더), MP3 들을 이어 붙여 한 파일로 만든다.
 // 이어 붙일 때 파일마다 앞에 붙은 머리표(ID3 · Xing/Info)를 떼어 내야 재생 시간이 바르게 나온다.
 
+import { speakOut } from './tts-google.js';
 const MAX_LINES = 24, MAX_LINE = 500, MAX_TOTAL = 6000, PARALLEL = 5;
 const VOICES = ['alloy', 'ash', 'ballad', 'coral', 'echo', 'fable', 'nova', 'onyx', 'sage', 'shimmer', 'verse'];
 const OLD_VOICES = ['alloy', 'echo', 'fable', 'onyx', 'nova', 'shimmer'];   // tts-1-hd 가 아는 목소리
@@ -47,6 +49,8 @@ export async function onRequestPost(context) {
   if (job === false) return json({ error: '크레딧이 부족합니다', need: cost }, 402);
 
   try {
+    const g = await speakOut(env, lines.map((ln) => ({ text: ln.t, voice: voice[ln.s], style: HOST[ln.s] + ' Speak naturally in the language of the text (Korean text in natural Korean).', gap: 0.2 })), 'podcast', null, () => done(env, job));
+    if (g) return g;
     const st = { old: false };   /* 이번 요청 안에서만 기억 */
     const parts = new Array(lines.length);
     for (let i = 0; i < lines.length; i += PARALLEL) {

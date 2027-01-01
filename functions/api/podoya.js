@@ -35,10 +35,11 @@
 //
 // · 크레딧: 기존 차감 함수 cf_spend 로 먼저 빼고, 실패하면 cf_refund 로 돌려준다 (hub.js 와 같은 방식).
 //   결제·충전 코드는 건드리지 않는다. 단가는 아래 COST (Secret PODOYA_COST_<OP> 로 바꿀 수 있음).
-// · AI: OpenAI (OPENAI_API_KEY · 기본 gpt-4o-mini, PODOYA_MODEL 로 바꿈). 키가 없으면 Anthropic(HUB_MODEL) 경유.
+// · AI: OpenAI (OPENAI_API_KEY · 기본 gpt-6-luna, PODOYA_MODEL 로 바꿈). 키가 없으면 Anthropic(HUB_MODEL) 경유.
 // · 검색: BRAVE_API_KEY (coverfo 에 이미 있는 키). 새 키는 필요 없다.
 // · 저장하지 않는다: 넣은 글·결과는 서버에 남기지 않고 바로 돌려준다 (크레딧 기록에 기능 이름과 앞부분 40자만 남음).
 
+import { gptFetch } from './ai-models.js';   // v931 🔁 OpenAI 새 글 모델
 import { noMem, MEM_MSG } from './geo-registry.js';   // v899 🇮🇳 기억하기를 끈 나라
 const COST = { intl: 1, doc: 1, scrape: 1, search: 1, yt: 2, research: 3, work: 2, launch: 1, img: 2, tool: 1 };
 const NAME = { intl: '해외 응대', doc: '문서 만들기', scrape: '웹 스크래핑', search: '시맨틱 검색', yt: '유튜브→블로그', research: '리서치', work: '업무 자동화', launch: '상품 시작하기', img: '상품 디자인', tool: '도구' };
@@ -543,9 +544,8 @@ function toolCheck(b) {
 }
 async function aiVision(env, sys, prompt, dataUrl, maxTokens) {
   if (!env.OPENAI_API_KEY) throw new Error('사진 분석 설정(OPENAI_API_KEY)이 없어요');
-  const r = await fetch('https://api.openai.com/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + env.OPENAI_API_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: env.PODOYA_VISION_MODEL || env.PODOYA_MODEL || 'gpt-4o-mini', temperature: 0.2, max_tokens: maxTokens || 1000,
-      messages: [{ role: 'system', content: sys }, { role: 'user', content: [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: dataUrl, detail: 'high' } }] }] }), signal: AbortSignal.timeout(60000) });
+  const r = await gptFetch(env, { model: env.PODOYA_VISION_MODEL || env.PODOYA_MODEL || 'gpt-6-luna', temperature: 0.2, max_tokens: maxTokens || 1000,
+      messages: [{ role: 'system', content: sys }, { role: 'user', content: [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: dataUrl, detail: 'high' } }] }] }, 60000);
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error('사진 분석 오류 ' + r.status + ': ' + String((j.error && j.error.message) || '').slice(0, 100));
   const out = String((j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '').trim();
@@ -598,8 +598,7 @@ async function talk(env, c, uid, b, nm) {
 async function aiChat(env, sys, msgs, maxTokens) {
   let out = '';
   if (env.OPENAI_API_KEY) {
-    const r = await fetch('https://api.openai.com/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + env.OPENAI_API_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: env.PODOYA_MODEL || 'gpt-4o-mini', temperature: 0.7, max_tokens: maxTokens || 700, messages: [{ role: 'system', content: sys }].concat(msgs) }), signal: AbortSignal.timeout(45000) });
+    const r = await gptFetch(env, { model: env.PODOYA_MODEL || 'gpt-6-luna', temperature: 0.7, max_tokens: maxTokens || 700, messages: [{ role: 'system', content: sys }].concat(msgs) }, 45000);
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error('AI 오류 ' + r.status + ': ' + String((j.error && j.error.message) || '').slice(0, 100));
     out = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
@@ -772,9 +771,9 @@ async function ytTranscript(id) {
 async function ai(env, sys, user, maxTokens, asJson) {
   let out = '';
   if (env.OPENAI_API_KEY) {
-    const body = { model: env.PODOYA_MODEL || 'gpt-4o-mini', temperature: 0.3, max_tokens: maxTokens || 1200, messages: [{ role: 'system', content: sys }, { role: 'user', content: user }] };
+    const body = { model: env.PODOYA_MODEL || 'gpt-6-luna', temperature: 0.3, max_tokens: maxTokens || 1200, messages: [{ role: 'system', content: sys }, { role: 'user', content: user }] };
     if (asJson) body.response_format = { type: 'json_object' };
-    const r = await fetch('https://api.openai.com/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + env.OPENAI_API_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(45000) });
+    const r = await gptFetch(env, body, 45000);
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error('AI 오류 ' + r.status + ': ' + String((j.error && j.error.message) || '').slice(0, 100));
     out = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';

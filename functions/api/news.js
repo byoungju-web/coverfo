@@ -14,6 +14,7 @@
 //   GET  /api/news?q=속보&live=1&geo=1 → v567 🌍 우리나라 밖에서 접속하면(Cloudflare 가 알려 주는 나라) 뉴스를 가져오지 않고 { ok, abroad:true, cc, items:[] } (해외 뉴스는 유료라 쓰지 않음 · 바깥 호출 없음)
 //   POST /api/news {op:'sum', q}   → { ok, q, lines:[{t, refs:[번호]}], items, cost, free, paid }
 
+import { gptFetch } from './ai-models.js';   // v931 🔁 OpenAI 새 글 모델
 const HUB = 'https://naverapihub.apigw.ntruss.com/search/v1/news';
 const TTL = 1800; // 30분
 const LIVE_TTL = 60; // v522 실시간(live=1) 1분
@@ -28,7 +29,7 @@ function conf(env) {
   return {
     id: String(env.NAVER_HUB_ID || ''), secret: String(env.NAVER_HUB_SECRET || ''),
     sbUrl: String(env.SUPABASE_URL || '').replace(/\/+$/, ''), service: String(env.SUPABASE_SERVICE_ROLE_KEY || ''),
-    openai: String(env.OPENAI_API_KEY || ''), model: env.NEWS_MODEL || 'gpt-4o-mini',
+    openai: String(env.OPENAI_API_KEY || ''), model: env.NEWS_MODEL || 'gpt-6-luna',
     cost: f('COST_NEWS', 0.5),
   };
 }
@@ -96,11 +97,7 @@ function sumPrompt(q, items) {
     'Return ONLY JSON: {"lines":[{"t":"<one sentence, max 80 Korean characters>","refs":[<article numbers used>]}]} with exactly 3 lines, most important first.\n\n' + list;
 }
 async function summarize(c, q, items) {
-  const r = await fetch('https://api.openai.com/v1/chat/completions', {
-    method: 'POST', headers: { Authorization: 'Bearer ' + c.openai, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: c.model, temperature: 0.2, response_format: { type: 'json_object' }, messages: [{ role: 'user', content: sumPrompt(q, items) }] }),
-    signal: AbortSignal.timeout(30000),
-  });
+  const r = await gptFetch({ OPENAI_API_KEY: c.openai, SUPABASE_URL: c.sbUrl, SUPABASE_SERVICE_ROLE_KEY: c.service }, { model: c.model, temperature: 0.2, response_format: { type: 'json_object' }, messages: [{ role: 'user', content: sumPrompt(q, items) }] }, 30000);
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error('ai ' + r.status);
   let p = null; try { p = JSON.parse((j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || ''); } catch (e) { p = null; }

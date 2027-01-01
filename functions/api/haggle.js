@@ -17,6 +17,7 @@
 // · 크레딧: 한 번 부를 때 0.1 (통역톡과 같은 0.1 묶음 cf_tr_take/cf_tr_add · cf_spend 만 씀 · 실패하면 돌려줌)
 // · 문장·답장은 저장하지 않는다
 
+import { gptFetch } from './ai-models.js';   // v931 🔁 OpenAI 새 글 모델
 const STEP = 1;   // 0.1 크레딧 (묶음 1칸)
 const KINDS = { stay: '숙소 할인 문의', used: '중고 거래 흥정', clothes: '옷 사이즈·재고 문의', other: '일반 문의' };
 
@@ -112,12 +113,7 @@ function replySys(countered) {
 async function ai(env, sys, user) {
   let out = '';
   if (env.OPENAI_API_KEY) {
-    const r = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: { Authorization: 'Bearer ' + env.OPENAI_API_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: env.TRANS_MODEL || 'gpt-4o-mini', temperature: 0.4, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: sys }, { role: 'user', content: user }] }),
-      signal: AbortSignal.timeout(25000),
-    });
+    const r = await gptFetch(env, { model: env.TRANS_MODEL || 'gpt-6-luna', temperature: 0.4, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: sys }, { role: 'user', content: user }] }, 25000);
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error('AI 오류 ' + r.status);
     out = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';

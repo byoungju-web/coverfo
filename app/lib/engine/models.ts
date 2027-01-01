@@ -24,7 +24,7 @@ export const ENGINE_MODELS = {
  * 새 API 키 없이 기존 키(OpenAI · Anthropic · Google)만 씁니다
  */
 export const RELAY_MODELS = {
-  tts: 'tts-1-hd',              // OpenAI TTS — 음성: alloy / echo / fable / onyx / nova / shimmer
+  tts: 'gemini-3.8-flash-lite-tts', // v931 구글 TTS (functions/api/tts-google.js) — OpenAI tts 모델은 2027-01-06 종료
   stt: 'whisper-1',             // OpenAI Whisper — 자동 언어 감지
   ai: 'claude-haiku-5-5',       // 요약·번역·리라이트 — 빠르고 경제적
   research: 'claude-sonnet-5-5', // 리서치 리포트 작성 — 품질 우선

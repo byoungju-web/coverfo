@@ -1,13 +1,14 @@
-// functions/api/tts.js — Coverfo Relay v2: Text-to-Speech (OpenAI TTS API)
+// functions/api/tts.js — Coverfo Relay v2: Text-to-Speech (v931 구글 Gemini TTS · tts-google.js)
 // © 2026 coverfo All Rights Reserved — Coverfo Creator Engine™ v2
+import { speakOut } from './tts-google.js';
 
 /**
  * POST /api/tts
  * Body: { text, voice?, speed? }
- * Response: audio/mpeg binary
+ * Response: audio/wav (v931 · 옛 모델로 했을 때만 audio/mpeg)
  *
  * 음성 종류: alloy · echo · fable · onyx · nova · shimmer
- * 크레딧: 2,000자까지 2 · 넘으면 3 (v930 · 실패 시 환불)
+ * 크레딧: 2,000자까지 2 · 3,000자까지 3 · 4,096자까지 4 (v931 · 실패 시 환불)
  */
 export async function onRequestPost(context) {
   const env = context.env || {};
@@ -31,12 +32,17 @@ export async function onRequestPost(context) {
 
   // 크레딧 차감
   const uid = await _getUserId(context.request, env);
-  const cost = text.length > 2000 ? 3 : 2;
+  const cost = text.length > 3000 ? 4 : text.length > 2000 ? 3 : 2;
   const spent = await _spend(env, uid, cost, 'tts');
   if (spent === false) return _json({ error: `크레딧이 부족합니다 (읽어 주기 ${cost}크레딧)`, need: cost }, 402);
   if (spent === 'err') return _json({ error: '크레딧을 확인하지 못했어요. 잠시 뒤 다시 해 주세요. 크레딧은 빠지지 않았어요.' }, 503);   // v930
 
   try {
+    const sp = Number(speed) || 1, style = 'Natural, clear and pleasant narration in the language of the text.' + (sp > 1.05 ? ' Speak a little faster than usual.' : sp < 0.95 ? ' Speak slowly.' : '');
+    const g = await speakOut(env, [{ text, voice: safeVoice, style }], 'tts', { 'X-Relay-Cost': String(cost) }, () => _done(env, spent));
+    if (g) return g;
+
+    /* 구글이 안 될 때만: 옛 모델 (2027-01-06 종료) */
     const r = await fetch('https://api.openai.com/v1/audio/speech', {
       method: 'POST',
       headers: { Authorization: `Bearer ${OPENAI_KEY}`, 'Content-Type': 'application/json' },

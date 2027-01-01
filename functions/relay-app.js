@@ -128,7 +128,7 @@ const RECIPES = [
     id: 'tts',
     icon: '📢',
     name: '텍스트 → 음성',
-    desc: '텍스트를 자연스러운 AI 음성으로 변환합니다. 6가지 음성 중 선택 가능. 2,000자가 넘으면 3크레딧.',
+    desc: '텍스트를 자연스러운 AI 음성으로 변환합니다. 6가지 음성 중 선택 가능. 2,000자가 넘으면 3, 3,000자가 넘으면 4크레딧.',
     cost: 2,
     input: 'text',
     steps: [{ type: 'tts', label: 'AI 음성 생성' }],
@@ -186,7 +186,7 @@ const VOICES = [
   { id: 'nova', label: 'Nova (여성, 따뜻한)' },
   { id: 'alloy', label: 'Alloy (중성)' },
   { id: 'echo', label: 'Echo (남성)' },
-  { id: 'fable', label: 'Fable (영국식)' },
+  { id: 'fable', label: 'Fable (지적인)' },
   { id: 'onyx', label: 'Onyx (남성, 낮은)' },
   { id: 'shimmer', label: 'Shimmer (여성, 밝은)' },
 ];
@@ -314,6 +314,7 @@ async function apiTTS(text, voice) {
   });
   if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.error || 'TTS 실패'); }
   const blob = await r.blob();
+  S.audioExt = /wav/.test(blob.type) ? 'wav' : 'mp3';
   return URL.createObjectURL(blob);
 }
 
@@ -694,7 +695,7 @@ function renderResult() {
     h += '<button class="btn btn-secondary btn-sm" id="btn-copy">📋 텍스트 복사</button>';
   }
   if (S.audioUrl) {
-    h += '<a class="btn btn-secondary btn-sm" id="btn-dl-audio" href="' + S.audioUrl + '" download="coverfo-relay.mp3">💾 음성 다운로드</a>';
+    h += '<a class="btn btn-secondary btn-sm" id="btn-dl-audio" href="' + S.audioUrl + '" download="coverfo-relay.' + (S.audioExt || 'mp3') + '">💾 음성 다운로드</a>';
   }
   h += '<button class="btn btn-primary btn-sm" id="btn-new">🔄 새 레시피</button>';
   h += '</div>';

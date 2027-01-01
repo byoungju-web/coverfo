@@ -6,10 +6,11 @@
 //     voice : alloy · ash · ballad · coral · echo · fable · nova · onyx · sage · shimmer · verse
 //     style : dj · ad · news · story · docu · shorts · calm   (아래 STYLES)
 //     custom: 직접 적은 말투 (style 대신, 200자까지)
-//   Response: audio/mpeg   (헤더 X-Relay-Url: R2 에 저장된 주소 /media/relay/...)
+//   Response: audio/wav   (헤더 X-Relay-Url: R2 에 저장된 주소 /media/relay/...)
 //   크레딧: 2 (실패 시 환불)
 //
-// OpenAI gpt-4o-mini-tts 의 instructions 로 말투를 입힙니다. 그 모델이 안 되면 tts-1-hd 로 (말투 없이) 한 번 더.
+// v931 구글 Gemini TTS(tts-google.js)로 읽습니다. 말투는 style 로 따로 줍니다. 구글이 안 될 때만 옛 OpenAI 모델로 (2027-01-06 종료).
+import { speakOut } from './tts-google.js';
 
 const COST = 2;
 const VOICES = ['alloy', 'ash', 'ballad', 'coral', 'echo', 'fable', 'nova', 'onyx', 'sage', 'shimmer', 'verse'];
@@ -48,6 +49,8 @@ export async function onRequestPost(context) {
   if (job === false) return json({ error: '크레딧이 부족합니다', need: COST }, 402);
 
   try {
+    const g = await speakOut(env, [{ text, voice, style: instructions }], 'voice', null, () => done(env, job));
+    if (g) return g;
     let r = await speech(env, { model: 'gpt-4o-mini-tts', input: text, voice, instructions, response_format: 'mp3' });
     if (!r.ok) {
       /* 새 모델이 막히면 예전 모델로 (말투는 빠짐) */

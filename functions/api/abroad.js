@@ -15,6 +15,7 @@
 // · 카카오 장소 정보는 쓰지 않는다 (해외는 구글 지도 링크 · 검색은 Brave)
 // · 결제·예약은 하지 않는다. 여권번호 등 개인정보는 묻지 않는다
 
+import { gptFetch } from './ai-models.js';   // v931 🔁 OpenAI 새 글 모델
 import { withFallback } from './ai-router.js';   // v789 🔀 AI 라우터 — 원래 AI 가 실패하면 다른 AI 로 자동 전환 (화면 그대로)
 const COST_Q = 5;       // 0.5 크레딧
 const COST_IMG = 10;    // 1 크레딧
@@ -140,12 +141,7 @@ async function ai0(env, sys, hist, q, img) {
   let out = '';
   if (env.OPENAI_API_KEY) {
     const content = img ? [{ type: 'text', text: q }, { type: 'image_url', image_url: { url: img } }] : q;
-    const r = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: { Authorization: 'Bearer ' + env.OPENAI_API_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: env.ABROAD_MODEL || env.TRANS_MODEL || 'gpt-4o-mini', temperature: 0.4, max_tokens: 1400, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: sys }].concat(hist, [{ role: 'user', content }]) }),
-      signal: AbortSignal.timeout(40000),
-    });
+    const r = await gptFetch(env, { model: env.ABROAD_MODEL || env.TRANS_MODEL || 'gpt-6-luna', temperature: 0.4, max_tokens: 1400, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: sys }].concat(hist, [{ role: 'user', content }]) }, 40000);
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error('AI 오류 ' + r.status);
     out = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';

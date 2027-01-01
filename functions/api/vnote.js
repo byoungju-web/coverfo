@@ -1,6 +1,6 @@
 // functions/api/vnote.js — coverfo 🎙 음성 메모 · 회의록 (v400)
 //
-//   녹음(또는 녹음 파일) → 받아쓰기(OpenAI gpt-4o-transcribe) → 정리(요약 · 할 일 · 결정 사항, gpt-4o-mini) → 내 계정에 글로 저장
+//   녹음(또는 녹음 파일) → 받아쓰기(OpenAI gpt-4o-transcribe) → 정리(요약 · 할 일 · 결정 사항, gpt-6-luna) → 내 계정에 글로 저장
 //   · 녹음 파일(소리)은 저장하지 않습니다. 받아쓴 글과 정리만 R2(MEDIA)에 저장: vnote/{사용자id}/{번호}.json
 //   · 로그인 필요. 값: 5분마다 COST_VNOTE 크레딧 (기본 1 → 5분까지 1 · 10분까지 2, v930). 최대 VNOTE_MAX_MIN 분.
 //     화면이 길이를 안 보냈거나 짧게 보냈으면 실제 길이로 모자란 만큼 더 빼고, 모자라면 낸 만큼만 정리. 받아쓰기·정리에 실패하면 크레딧을 돌려드립니다(cf_refund).
@@ -11,6 +11,7 @@
 //   POST   /api/vnote  (FormData)        → op=add · file · mode(memo|meeting) · sec(녹음 길이, 화면 기준)
 //   POST   /api/vnote  (JSON)            → {op:'list'} · {op:'get', id} · {op:'del', id} · {op:'todo', id, i, done}
 
+import { gptFetch } from './ai-models.js';   // v931 🔁 OpenAI 새 글 모델
 import { realSec, cutText, transcribeWith } from './audio-len.js';
 
 const MAX_BYTES = 24 * 1024 * 1024;   // OpenAI 받아쓰기 한도(25MB) 안쪽
@@ -31,7 +32,7 @@ function conf(env) {
     cost: n('COST_VNOTE', 1),
     maxMin: Math.max(1, Math.min(20, n('VNOTE_MAX_MIN', 10))),
     sttModel: env.VNOTE_STT_MODEL || 'gpt-4o-transcribe',
-    sumModel: env.VNOTE_MODEL || 'gpt-4o-mini',
+    sumModel: env.VNOTE_MODEL || 'gpt-6-luna',
   };
 }
 function sbH(c) { return { apikey: c.service, Authorization: 'Bearer ' + c.service, 'Content-Type': 'application/json' }; }
@@ -99,11 +100,7 @@ function sumPrompt(mode, text) {
     'Use empty arrays when there is nothing. Max 10 todos, 8 decisions.\n\n[Transcript]\n' + text.slice(0, 60000);
 }
 async function organize(c, mode, text) {
-  const r = await fetch('https://api.openai.com/v1/chat/completions', {
-    method: 'POST', headers: { Authorization: 'Bearer ' + c.openai, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: c.sumModel, temperature: 0.2, response_format: { type: 'json_object' }, messages: [{ role: 'user', content: sumPrompt(mode, text) }] }),
-    signal: AbortSignal.timeout(60000),
-  });
+  const r = await gptFetch({ OPENAI_API_KEY: c.openai, SUPABASE_URL: c.sbUrl, SUPABASE_SERVICE_ROLE_KEY: c.service }, { model: c.sumModel, temperature: 0.2, response_format: { type: 'json_object' }, messages: [{ role: 'user', content: sumPrompt(mode, text) }] }, 60000);
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error('sum ' + r.status);
   let p = null; try { p = JSON.parse((j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || ''); } catch (e) { p = null; }

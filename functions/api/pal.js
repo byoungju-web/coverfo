@@ -33,6 +33,7 @@
 //        요약·후보는 양쪽 말로 따로(title_b · sum_b · options[].when_b… · warn_b) — 친구 쪽 화면은 _b 를 본다.
 //   v604 📞 약속 → 예약 → 둘 다에게: { op:'booked', id, ok, date, time, ppl, memo } — 약속을 시작한 쪽이 AI 전화 결과를 알리면 result.booked 에 남기고
 //        친구 쪽에 '새' 표시. 가게 이름·번호(카카오 장소 정보)는 받지도 저장하지도 않는다 — 날짜·시각·인원(내 조건)과 내가 적은 한마디만.
+import { gptFetch } from './ai-models.js';   // v931 🔁 OpenAI 새 글 모델
 const LANG = { ko: '한국어', en: 'English', ja: '日本語', zh: '中文(简体)', th: 'ภาษาไทย', vi: 'Tiếng Việt' };
 const PIC_MAX = 24000;
 const STEP = 5;        // 0.5 크레딧 (0.1 단위)
@@ -336,12 +337,7 @@ function sumSys(mode, la, lb) {
 async function ai(env, sys, messages, max) {
   let out = '';
   if (env.OPENAI_API_KEY) {
-    const r = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: { Authorization: 'Bearer ' + env.OPENAI_API_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: env.TRANS_MODEL || 'gpt-4o-mini', temperature: 0.8, max_tokens: max || 300, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: sys }].concat(messages) }),
-      signal: AbortSignal.timeout(20000),
-    });
+    const r = await gptFetch(env, { model: env.TRANS_MODEL || 'gpt-6-luna', temperature: 0.8, max_tokens: max || 300, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: sys }].concat(messages) }, 20000);
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error('AI 오류 ' + r.status);
     out = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';

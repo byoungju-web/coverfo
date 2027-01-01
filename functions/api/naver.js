@@ -9,6 +9,7 @@
 //   · 키: Cloudflare Secret NAVER_HUB_ID / NAVER_HUB_SECRET (뉴스 요약과 같은 키 — API HUB Application 에서 블로그·지역·오타변환을 체크해야 함)
 //   · 결제·충전 코드는 건드리지 않음 — 기존 크레딧 함수(cf_spend / cf_refund)만 부름.
 
+import { gptFetch } from './ai-models.js';   // v931 🔁 OpenAI 새 글 모델
 const HUB = 'https://naverapihub.apigw.ntruss.com/search/v1/';
 const TTL = 1800;
 
@@ -21,7 +22,7 @@ function conf(env) {
   return {
     id: String(env.NAVER_HUB_ID || ''), secret: String(env.NAVER_HUB_SECRET || ''),
     sbUrl: String(env.SUPABASE_URL || '').replace(/\/+$/, ''), service: String(env.SUPABASE_SERVICE_ROLE_KEY || ''),
-    openai: String(env.OPENAI_API_KEY || ''), model: env.REVIEW_MODEL || 'gpt-4o-mini',
+    openai: String(env.OPENAI_API_KEY || ''), model: env.REVIEW_MODEL || 'gpt-6-luna',
     cost: f('COST_REVIEW', 0.5),
   };
 }
@@ -109,11 +110,7 @@ function sumPrompt(q, items) {
     'Exactly 3 lines, most useful first (e.g. what it is known for, atmosphere/waiting/parking if mentioned).\n\n' + list;
 }
 async function summarize(c, q, items) {
-  const r = await fetch('https://api.openai.com/v1/chat/completions', {
-    method: 'POST', headers: { Authorization: 'Bearer ' + c.openai, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: c.model, temperature: 0.2, response_format: { type: 'json_object' }, messages: [{ role: 'user', content: sumPrompt(q, items) }] }),
-    signal: AbortSignal.timeout(30000),
-  });
+  const r = await gptFetch({ OPENAI_API_KEY: c.openai, SUPABASE_URL: c.sbUrl, SUPABASE_SERVICE_ROLE_KEY: c.service }, { model: c.model, temperature: 0.2, response_format: { type: 'json_object' }, messages: [{ role: 'user', content: sumPrompt(q, items) }] }, 30000);
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error('ai ' + r.status);
   let p = null; try { p = JSON.parse((j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || ''); } catch (e) { p = null; }

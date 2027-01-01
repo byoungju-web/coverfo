@@ -19,10 +19,11 @@
 //
 // · 크레딧: 지금 쓰는 차감 함수(cf_spend)만 쓴다 (결제·충전 코드는 건드리지 않음). 크레딧은 정수로 빠지므로
 //   0.1 단위는 '묶음'(sql/cf_trans.sql 의 cf_tr_pack)으로: 1크레딧을 빼서 0.1 × 10 을 담아 두고 한 번씩 꺼낸다. 번역이 실패하면 묶음으로 되돌린다.
-// · 번역: OpenAI(OPENAI_API_KEY, 기본 gpt-4o-mini · TRANS_MODEL 로 바꿈). 키가 없으면 Anthropic(HUB_MODEL) 경유.
+// · 번역: OpenAI(OPENAI_API_KEY, 기본 gpt-6-luna · TRANS_MODEL 로 바꿈). 키가 없으면 Anthropic(HUB_MODEL) 경유.
 // · 대화는 30일 뒤 자동 삭제 (요청 중 가끔 지움). 말하기·읽어주기는 폰(브라우저)이 직접 해서 음성은 서버로 오지 않는다.
 // · 필요한 것: sql/cf_trans.sql 1회 실행. 전화통역은 Secret PODO_LINK_KEY (포도랑 워커의 LINK_KEY 와 같은 값).
 
+import { gptFetch } from './ai-models.js';   // v931 🔁 OpenAI 새 글 모델
 const STEP = 1;                 // 번역 1개 = 0.1 크레딧 (= 묶음 1칸)
 const MAX_TEXT = 500;
 const KEEP_DAYS = 30;
@@ -263,12 +264,7 @@ async function translate(env, text, from, targets) {
     'Return ONLY a JSON object whose keys are exactly these codes: ' + targets.map((t) => t + ' (' + LANGS[t] + ')').join(', ') + '.';
   let out = '';
   if (env.OPENAI_API_KEY) {
-    const r = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: { Authorization: 'Bearer ' + env.OPENAI_API_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: env.TRANS_MODEL || 'gpt-4o-mini', temperature: 0.2, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: sys }, { role: 'user', content: text }] }),
-      signal: AbortSignal.timeout(20000),
-    });
+    const r = await gptFetch(env, { model: env.TRANS_MODEL || 'gpt-6-luna', temperature: 0.2, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: sys }, { role: 'user', content: text }] }, 20000);
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error('번역 오류 ' + r.status + ': ' + String((j.error && j.error.message) || '').slice(0, 100));
     out = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';

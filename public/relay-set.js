@@ -16,7 +16,7 @@
   var VOICES2 = [
     ['coral', 'Coral · 밝은 여성'], ['nova', 'Nova · 따뜻한 여성'], ['shimmer', 'Shimmer · 맑은 여성'], ['sage', 'Sage · 차분한 여성'],
     ['ash', 'Ash · 또렷한 남성'], ['echo', 'Echo · 부드러운 남성'], ['onyx', 'Onyx · 낮은 남성'], ['verse', 'Verse · 생기있는 남성'],
-    ['ballad', 'Ballad · 감성 남성'], ['alloy', 'Alloy · 중성'], ['fable', 'Fable · 영국식']
+    ['ballad', 'Ballad · 감성 남성'], ['alloy', 'Alloy · 중성'], ['fable', 'Fable · 지적인 남성']
   ];
   var TOPICS = ['우리 카페 가을 신메뉴', '친구 생일 축하', '월요병 공감', '우리 가게 오픈 1주년', '다이어트 3일차'];
   var GENRES = ['잔잔한 어쿠스틱 기타, 카페 분위기', '신나는 K-pop 댄스, 빠른 템포', '감성 로파이 힙합, 공부할 때', '웅장한 영화 OST, 오케스트라', '귀여운 우쿨렐레, 밝고 경쾌하게'];
@@ -133,11 +133,15 @@
       return r.text();
     });
   }
+  /* v931 목소리 파일은 WAV (예전에 만든 것은 MP3) → 받는 이름과 글자를 실제 형식에 맞춤 */
+  var EXTS = {};
+  function ext(u) { return EXTS[u] || (/\.wav(\?|$)/.test(String(u || '')) ? 'wav' : 'mp3'); }
+  function keep(b) { var u = URL.createObjectURL(b); EXTS[u] = /wav/.test(b.type) ? 'wav' : 'mp3'; return u; }
   function makeVoice(text, style, voice, custom) {
     return post('/api/voice', { text: text, style: style, voice: voice, custom: custom || '' }).then(function (r) {
       if (!r.ok) return errOf(r).then(function (m) { throw new Error(m); });
       var saved = r.headers.get('X-Relay-Url') || '';
-      return r.blob().then(function (b) { return { obj: URL.createObjectURL(b), url: saved }; });
+      return r.blob().then(function (b) { return { obj: keep(b), url: saved }; });
     });
   }
   function makeMusic(body) {
@@ -512,7 +516,7 @@
     h += '<label class="set-lb">목소리</label><select class="set-in" id="sv-voice">' + VOICES2.map(function (x) { return '<option value="' + x[0] + '"' + (v.voice === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>';
     h += '<div class="set-row"><button class="btn btn-primary" id="sv-go"' + (v.busy ? ' disabled' : '') + '>' + (v.busy ? '만드는 중…' : '🎙️ 목소리 만들기') + '</button><span class="set-cost">한 번에 <b>' + COST.voice + '</b> 크레딧</span></div>';
     h += errBox(v.err);
-    if (v.url) h += '<div class="set-out"><audio controls autoplay src="' + v.url + '"></audio><div class="set-row" style="margin-top:6px"><a class="btn btn-secondary btn-sm" href="' + v.url + '" download="coverfo-voice.mp3">💾 MP3 다운로드</a></div></div>';
+    if (v.url) h += '<div class="set-out"><audio controls autoplay src="' + v.url + '"></audio><div class="set-row" style="margin-top:6px"><a class="btn btn-secondary btn-sm" href="' + v.url + '" download="coverfo-voice.' + ext(v.url) + '">💾 ' + ext(v.url).toUpperCase() + ' 다운로드</a></div></div>';
     return h + '</div>';
   }
 
@@ -565,7 +569,7 @@
     h += errBox(s.err);
     if (s.plan) {
       h += '<div class="set-out">';
-      if (s.voice) h += '<div class="set-card"><h4>🎙️ 목소리 멘트</h4><div class="q">' + esc(s.plan.narration || '') + '</div><audio controls src="' + s.voice + '"></audio><div class="set-row" style="margin-top:4px"><a class="btn btn-secondary btn-sm" href="' + s.voice + '" download="coverfo-set-voice.mp3">💾 MP3</a></div></div>';
+      if (s.voice) h += '<div class="set-card"><h4>🎙️ 목소리 멘트</h4><div class="q">' + esc(s.plan.narration || '') + '</div><audio controls src="' + s.voice + '"></audio><div class="set-row" style="margin-top:4px"><a class="btn btn-secondary btn-sm" href="' + s.voice + '" download="coverfo-set-voice.' + ext(s.voice) + '">💾 ' + ext(s.voice).toUpperCase() + '</a></div></div>';
       if (s.music) h += '<div class="set-card"><h4>🎵 30초 음악</h4><audio controls src="' + s.music + '"></audio><div class="set-row" style="margin-top:4px"><a class="btn btn-secondary btn-sm" href="' + s.music + '" download="coverfo-set-music.mp3">💾 MP3</a></div></div>';
       if (s.png) h += '<div class="set-card"><h4>😂 짤</h4><img class="set-meme" src="' + s.png + '" alt="짤"><div class="set-row" style="justify-content:center"><a class="btn btn-secondary btn-sm" href="' + s.png + '" download="coverfo-set-meme.png">💾 PNG</a><button class="btn btn-secondary btn-sm" id="ss-tomeme">✏️ 문구 바꾸기</button></div></div>';
       if (s.png && (s.voice || s.music) && !s.busy) h += reelBox('set', !!s.voice, !!s.music);
@@ -591,7 +595,7 @@
       if (open) {
         h += '<div class="mb">';
         if (x.narration && x.t !== 'voice' && x.t !== 'avatar') h += '<div class="set-card"><h4>🎙️ 멘트</h4><div class="q">' + esc(x.narration) + '</div></div>';
-        if (x.voice) h += '<audio controls src="' + esc(x.voice) + '"></audio><a class="btn btn-secondary btn-sm" href="' + esc(x.voice) + '" download="coverfo-voice.mp3">💾 목소리 MP3</a> ';
+        if (x.voice) h += '<audio controls src="' + esc(x.voice) + '"></audio><a class="btn btn-secondary btn-sm" href="' + esc(x.voice) + '" download="coverfo-voice.' + ext(x.voice) + '">💾 목소리 ' + ext(x.voice).toUpperCase() + '</a> ';
         if (x.music) h += '<audio controls src="' + esc(x.music) + '"></audio><a class="btn btn-secondary btn-sm" href="' + esc(x.music) + '" download="coverfo-music.mp3">💾 음악 MP3</a> ';
         if (x.lyrics) h += '<div class="set-lyr">' + esc(x.lyrics) + '</div>';
         if (x.video) h += '<video controls playsinline src="' + esc(x.video) + '" style="display:block;width:100%;max-width:280px;margin:8px auto;border-radius:14px;background:#000"></video><div class="set-row" style="justify-content:center"><a class="btn btn-secondary btn-sm" href="' + esc(x.video) + '" download="coverfo-video.mp4">💾 영상 MP4</a></div>';
@@ -1171,7 +1175,7 @@
     return post('/api/podcast', { lines: lines, voices: { A: g.va, B: g.vb }, title: o.title || '' }).then(function (r) {
       if (!r.ok) return errOf(r).then(function (m) { throw new Error(m); });
       var saved = r.headers.get('X-Relay-Url') || '';
-      return r.blob().then(function (b) { return { obj: URL.createObjectURL(b), url: saved }; });
+      return r.blob().then(function (b) { return { obj: keep(b), url: saved }; });
     });
   }
   X.fl = { id: '', v: {}, busy: false, steps: [], o: null, res: {}, err: '', secs: 30, rec: null, recOn: false, recBusy: false };
@@ -1211,8 +1215,8 @@
       h += '<div class="set-out">';
       F.text(o).forEach(function (sec, i) { if (sec[1]) h += '<div class="set-card"><h4>' + esc(sec[0]) + '</h4>' + copyBox('fl-t' + i, sec[1], Math.min(14, String(sec[1]).split('\n').length + 1)) + '</div>'; });
       if (r.music) h += '<div class="set-card"><h4>' + (f.id === 'name' ? '🎵 광고 징글' : '🎵 노래') + '</h4><audio controls src="' + r.music + '"></audio><div class="set-row" style="margin-top:4px"><a class="btn btn-secondary btn-sm" href="' + r.music + '" download="coverfo-song.mp3">💾 MP3</a></div></div>';
-      if (r.talk) h += '<div class="set-card"><h4>🎧 팟캐스트 듣기</h4><audio controls src="' + r.talk + '"></audio><div class="set-row" style="margin-top:4px"><a class="btn btn-secondary btn-sm" href="' + r.talk + '" download="coverfo-podcast.mp3">💾 MP3</a></div></div>';
-      if (r.voice) h += '<div class="set-card"><h4>🎙️ 읽어 주는 목소리</h4><audio controls src="' + r.voice + '"></audio><div class="set-row" style="margin-top:4px"><a class="btn btn-secondary btn-sm" href="' + r.voice + '" download="coverfo-voice.mp3">💾 MP3</a></div></div>';
+      if (r.talk) h += '<div class="set-card"><h4>🎧 팟캐스트 듣기</h4><audio controls src="' + r.talk + '"></audio><div class="set-row" style="margin-top:4px"><a class="btn btn-secondary btn-sm" href="' + r.talk + '" download="coverfo-podcast.' + ext(r.talk) + '">💾 ' + ext(r.talk).toUpperCase() + '</a></div></div>';
+      if (r.voice) h += '<div class="set-card"><h4>🎙️ 읽어 주는 목소리</h4><audio controls src="' + r.voice + '"></audio><div class="set-row" style="margin-top:4px"><a class="btn btn-secondary btn-sm" href="' + r.voice + '" download="coverfo-voice.' + ext(r.voice) + '">💾 ' + ext(r.voice).toUpperCase() + '</a></div></div>';
       if (r.pngs) h += '<div class="set-card"><h4>🖼️ 그림책</h4>' + r.pngs.map(function (p, i) { return '<img class="set-meme" style="margin-top:8px" src="' + p + '" alt="' + (i + 1) + '쪽"><div class="set-row" style="justify-content:center"><a class="btn btn-secondary btn-sm" href="' + p + '" download="coverfo-book-' + (i + 1) + '.png">💾 ' + (i + 1) + '쪽 PNG</a></div>'; }).join('') + '</div>';
       if (r.png) h += '<div class="set-card"><h4>🖼️ 그림</h4><img class="set-meme" src="' + r.png + '" alt="그림"><div class="set-row" style="justify-content:center"><a class="btn btn-secondary btn-sm" href="' + r.png + '" download="coverfo-' + f.id + '.png">💾 PNG</a></div></div>';
       if (!f.busy && F.reel && (r.png || r.pngs) && (r.voice || r.music)) {

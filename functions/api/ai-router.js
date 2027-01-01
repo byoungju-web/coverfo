@@ -12,13 +12,14 @@
 // · 작업 종류(task): plan(계획·나누기·단계) · chat(대화·정리) · search(최신 정보) · vision(사진)
 // · 순서 바꾸기(코드 수정 없이): Cloudflare 비밀값 AI_ROUTE = {"plan":["openai","anthropic","gemini"]} 처럼 JSON
 // · 자동 전환 끄기: AI_FALLBACK = off  → 각 기능은 예전처럼 원래 회사 하나만 쓴다
-// · 모델: anthropic = HUB_MODEL(기본 claude-sonnet-5-5) · openai = ROUTER_OPENAI_MODEL → TRANS_MODEL(기본 gpt-4o-mini)
+// · 모델: anthropic = HUB_MODEL(기본 claude-sonnet-5-5) · openai = ROUTER_OPENAI_MODEL → TRANS_MODEL(기본 gpt-6-luna)
 //         gemini = ROUTER_GEMINI_MODEL(기본 gemini-2.5-flash)
 // · 키가 없는 회사는 건너뛴다. 키 값·문장·답은 저장하거나 기록하지 않는다.
 // · 크레딧·결제는 이 파일에서 다루지 않는다 (각 기능의 차감·환불 그대로).
 //
 // GET /api/ai-router → { ok, fallback, routes, keys:{anthropic,openai,gemini} }  (키가 있는지 true/false 만 · 배포 확인용)
 
+import { gptFetch } from './ai-models.js';   // v931 🔁 OpenAI 새 글 모델
 const ROUTES = {
   plan: ['anthropic', 'openai', 'gemini'],
   chat: ['openai', 'anthropic', 'gemini'],
@@ -43,7 +44,7 @@ function hasKey(env, p) {
 }
 function modelOf(env, p) {
   if (p === 'anthropic') return env.HUB_MODEL || 'claude-sonnet-5-5';
-  if (p === 'openai') return env.ROUTER_OPENAI_MODEL || env.TRANS_MODEL || 'gpt-4o-mini';
+  if (p === 'openai') return env.ROUTER_OPENAI_MODEL || env.TRANS_MODEL || 'gpt-6-luna';
   return env.ROUTER_GEMINI_MODEL || 'gemini-2.5-flash';
 }
 
@@ -90,10 +91,7 @@ async function callOpenAI(env, o) {
   const body = { model: o.model || modelOf(env, 'openai'), max_tokens: o.maxTokens || 1200, messages: msgs };
   if (typeof o.temperature === 'number') body.temperature = o.temperature;
   if (o.json) body.response_format = { type: 'json_object' };
-  const r = await fetch('https://api.openai.com/v1/chat/completions', {
-    method: 'POST', headers: { Authorization: 'Bearer ' + env.OPENAI_API_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify(body), signal: AbortSignal.timeout(o.timeout || TIMEOUT_MS),
-  });
+  const r = await gptFetch(env, body, o.timeout || TIMEOUT_MS);
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error('openai ' + r.status);
   return { text: (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '', json: null };
