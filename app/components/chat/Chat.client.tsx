@@ -819,12 +819,12 @@ node server.js
       const effectiveMode: 'discuss' | 'build' = messageContent.includes('[제작 지시]') ? 'build' : 'discuss';
 
       /*
-       * coverfo 모델 분리: 일반 문의(discuss)는 저가 모델(gpt-6-luna)로 강제, 앱 생성(build)은 사용자가 고른 모델 그대로.
+       * coverfo 모델 분리: 일반 문의(discuss)는 저가 모델(gpt-6-luna)로 강제, 앱 생성(build)은 Claude Sonnet 5.5 (v929 — 서버도 같은 모델로 고정).
        * 서버(api.chat)는 메시지 앞의 [Model:]/[Provider:] 로 모델을 정하므로, 여기서 접두어만 바꾸면 됩니다.
        * (엔진·3D·스튜디오는 이 흐름과 무관 — 서버 지정 그대로)
        */
-      const cfSendModel = effectiveMode === 'discuss' ? 'gpt-6-luna' : model;
-      const cfSendProvider = effectiveMode === 'discuss' ? 'OpenAI' : provider.name;
+      const cfSendModel = effectiveMode === 'discuss' ? 'gpt-6-luna' : 'claude-sonnet-5-5';
+      const cfSendProvider = effectiveMode === 'discuss' ? 'OpenAI' : 'Anthropic';
       const cfPrefix = `[Model: ${cfSendModel}]\n\n[Provider: ${cfSendProvider}]\n\n`;
 
       /*

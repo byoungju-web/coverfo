@@ -30,7 +30,7 @@ import { braveSearch } from '~/lib/.server/brave';
 /* ── 모델 (현재 coverfo 가 쓰는 것과 같은 ID) ─────────────────────────── */
 const LENS_MODELS = {
   vision: ENGINE_MODELS.stage3, // gemini-3.1-flash-image — 사진 읽기(글자·물건·동작). 응답은 글(TEXT)만 받음
-  writer: ENGINE_MODELS.stage1, // claude-fable-5-1 — 쉬운 말로 정리 + 사용자 언어로
+  writer: 'claude-sonnet-5-5', // v929: Fable 5.1 → Sonnet 5.5 (1크레딧에 맞게) — 쉬운 말로 정리 + 사용자 언어로
   photo: ENGINE_MODELS.stage4, // gpt-image-2 — 일·상품 스튜디오 사진 (quality medium)
   video: ENGINE_MODELS.stage5, // gemini-omni-1.1-flash — 스튜디오·엔진과 같은 영상 모델 (v450: 구글이 Veo 3.1 Preview 종료)
 } as const;
@@ -249,7 +249,13 @@ async function claudeText(env: Env, model: string, content: any[], maxTokens: nu
 
   const r = await anthropicFetch(env, '/v1/messages', {
     method: 'POST',
-    body: JSON.stringify({ model, max_tokens: maxTokens, messages: [{ role: 'user', content }] }),
+    body: JSON.stringify({
+      model,
+      max_tokens: maxTokens,
+      // v929 Sonnet 5.5 는 생각 글도 max_tokens 에 들어가서, 바로 답을 쓰게 함
+      ...(model === 'claude-sonnet-5-5' ? { thinking: { type: 'between_tools' } } : {}),
+      messages: [{ role: 'user', content }],
+    }),
   });
   const data: any = await r.json().catch(() => ({}));
 

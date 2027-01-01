@@ -3,7 +3,6 @@ import { createDataStream, generateId } from 'ai';
 import { MAX_RESPONSE_SEGMENTS, MAX_TOKENS, type FileMap } from '~/lib/.server/llm/constants';
 import { CONTINUE_PROMPT } from '~/lib/common/prompts/prompts';
 import { streamText, type Messages, type StreamingOptions } from '~/lib/.server/llm/stream-text';
-import SwitchableStream from '~/lib/.server/llm/switchable-stream';
 import type { IProviderSetting } from '~/types/model';
 import { createScopedLogger } from '~/utils/logger';
 import { getFilePaths, selectContext } from '~/lib/.server/llm/select-context';
@@ -15,7 +14,7 @@ import type { DesignScheme } from '~/types/design-scheme';
 import { MCPService } from '~/lib/services/mcpService';
 import { StreamRecoveryManager } from '~/lib/.server/llm/stream-recovery';
 import { autoSearchQuery, braveSearch, formatBraveResults } from '~/lib/.server/brave'; // coverfo Brave 자동 검색
-import { chatGate, chatGateDone, chatGateUndoer, forceDiscussModel } from '~/lib/engine/chat-gate'; // coverfo 로그인·무료 횟수·크레딧 (서버 확인)
+import { buildTooLong, chatGate, chatGateDone, chatGateUndoer, forceBuildModel, forceDiscussModel, lengthNote } from '~/lib/engine/chat-gate'; // coverfo 로그인·무료 횟수·크레딧 (서버 확인)
 import { addHereNote } from '~/lib/engine/here-note'; // coverfo v857 📍 지금 있는 나라
 import { cfAnswerRun, cfNearReply, cfWeatherReply } from '~/lib/engine/cf-answer'; // coverfo v858 💬 짧은 답 · 🌤 날씨 바로 답
 import { cfStepRun } from '~/lib/.server/cfstep'; // coverfo v674 🪜 chat 단계 모드 (자료 먼저 모으고 AI 는 한 번)
@@ -94,6 +93,14 @@ async function chatAction({ context, request }: ActionFunctionArgs) {
    * 화면을 거치지 않고 이 주소를 직접 불러도 같은 확인을 거치므로, 로그인 없이·한도 없이 쓸 수 없습니다.
    */
   const gateMode: 'discuss' | 'build' = chatMode === 'discuss' ? 'discuss' : 'build';
+
+  // v929 앱 생성: 보내는 대화가 너무 길면 크레딧을 빼기 전에 막음
+  const tooLong = gateMode === 'build' ? buildTooLong(messages as any[], files, contextOptimization) : null;
+
+  if (tooLong) {
+    return tooLong;
+  }
+
   const gate = await chatGate(request, (context.cloudflare?.env || {}) as any, gateMode);
 
   if (gate.deny) {
@@ -119,6 +126,8 @@ async function chatAction({ context, request }: ActionFunctionArgs) {
   // 글 답변은 서버가 정한 저가 모델로만 (직접 호출로 비싼 모델을 쓰지 못하게)
   if (gateMode === 'discuss') {
     forceDiscussModel(messages as any[], gateEnv);
+  } else {
+    forceBuildModel(messages as any[], gateEnv); // v929 앱 생성도 서버가 정한 모델로만
   }
 
   const cookieHeader = request.headers.get('Cookie');
@@ -127,8 +136,6 @@ async function chatAction({ context, request }: ActionFunctionArgs) {
     parseCookies(cookieHeader || '').providers || '{}',
   );
 
-  const stream = new SwitchableStream();
-
   const cumulativeUsage = {
     completionTokens: 0,
     promptTokens: 0,
@@ -136,6 +143,7 @@ async function chatAction({ context, request }: ActionFunctionArgs) {
   };
   const encoder: TextEncoder = new TextEncoder();
   let progressCounter: number = 1;
+  let segments = 1; // v929 이어 쓰기까지 더한 답 조각 수 (예전 확인은 늘 0이라 끝없이 이어 쓸 수 있었음)
 
   try {
     const mcpService = MCPService.getInstance();
@@ -365,7 +373,7 @@ async function chatAction({ context, request }: ActionFunctionArgs) {
           supabaseConnection: supabase,
           toolChoice: 'auto',
           tools: mcpService.toolsWithoutExecute,
-          maxSteps: maxLLMSteps,
+          maxSteps: Math.min(5, Math.max(1, Math.floor(Number(maxLLMSteps)) || 1)), // v929 화면이 보낸 수를 그대로 믿지 않음
           onStepFinish: ({ toolCalls }) => {
             // add tool call annotations for frontend processing
             toolCalls.forEach((toolCall) => {
@@ -381,7 +389,14 @@ async function chatAction({ context, request }: ActionFunctionArgs) {
               cumulativeUsage.totalTokens += usage.totalTokens || 0;
             }
 
-            if (finishReason !== 'length') {
+            // v929 앱 생성은 1조각, 글 답변은 2조각까지. 한도에서 끊기면 오류 대신 안내를 붙이고 정상으로 끝냄
+            const atLimit = finishReason === 'length' && segments >= (gateMode === 'build' ? 1 : MAX_RESPONSE_SEGMENTS);
+
+            if (atLimit && gateMode === 'build') {
+              dataStream.write(`0:${JSON.stringify(lengthNote(content))}\n`);
+            }
+
+            if (finishReason !== 'length' || atLimit) {
               await chatGateDone(gateEnv, gate.charge); // coverfo: 크레딧 작업 기록 '완료'
 
               dataStream.writeMessageAnnotation({
@@ -405,13 +420,8 @@ async function chatAction({ context, request }: ActionFunctionArgs) {
               return;
             }
 
-            if (stream.switches >= MAX_RESPONSE_SEGMENTS) {
-              throw Error('Cannot continue message: Maximum segments reached');
-            }
-
-            const switchesLeft = MAX_RESPONSE_SEGMENTS - stream.switches;
-
-            logger.info(`Reached max token limit (${MAX_TOKENS}): Continuing message (${switchesLeft} switches left)`);
+            segments++;
+            logger.info(`Reached max token limit (${MAX_TOKENS}): Continuing message (segment ${segments})`);
 
             const lastUserMessage = processedMessages.filter((x) => x.role == 'user').slice(-1)[0];
             const { model, provider } = extractPropertiesFromMessage(lastUserMessage);

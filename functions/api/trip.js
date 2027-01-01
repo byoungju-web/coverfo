@@ -16,7 +16,7 @@
 //   · 필요한 것: sql/cf_trip_v2.sql 1회 실행
 //   v430 GET  /api/trip?op=feed&kind=ask&region=제주   → 🙋 질문방 (질문 = kind 'ask' 글 · 답변 = 댓글)
 //        POST {op:'create', kind:'ask', region, visited(여행 날짜, 선택), body}
-//        POST {op:'ai_plan', ids, nights, start, ppl, note} → 🤖 고른 글로 여행 일정 (AI_PLAN_COST 크레딧 · 실패하면 돌려줌 · 저장 안 함)
+//        POST {op:'ai_plan', ids, nights, start, ppl, note} → 🤖 고른 글로 여행 일정 (국내 1 · 해외 2크레딧 · 실패하면 돌려줌 · 저장 안 함)
 //        POST {op:'click', id, kind:nav|stay|air|car}    → 글 아래 버튼이 눌린 수 (로그인 없어도 · 하루 1번 · 글쓴이 본인 제외)
 //        POST {op:'admin_clicks'}                       → 🏆 최근 30일 많이 눌린 글 (관리자 · 보상은 기존 /admin 수동 충전으로)
 //   · 동행·질문은 실시간 채팅이 아니라 게시판 방식 (토스 규정상 채팅 노출 불가)
@@ -58,6 +58,14 @@ const SHORTS_COST = 1;                   // v428: 쇼츠 1개 = 1크레딧 (사�
 const TAGS = ['맛집', '카페', '숙소', '자연', '바다', '야경', '축제', '쇼핑', '명소', '액티비티'];
 const MAX_MAPS = 30, MAP_POSTS = 50, MAX_PLANS = 50;
 const AI_PLAN_COST = 1;                  // v430 🤖 AI 일정 1번 = 1크레딧 (🧳 한 번에 준비와 같은 값)
+const AI_PLAN_COST_ABROAD = 2;           // v929 해외는 구글 장소 검색을 써서 2크레딧
+/* 고른 글의 위치(평균)가 한국 밖이면 해외 · 위치가 하나도 없으면 이용자가 고른 것. 화면(trip/index.html aiCost)과 같은 규칙 */
+function aiPlanCost(rows, where) {
+  const ll = rows.filter((r) => typeof r.lat === 'number' && typeof r.lng === 'number');
+  if (!ll.length) return rows.length && where === 'abroad' ? AI_PLAN_COST_ABROAD : AI_PLAN_COST;
+  const a = ll.reduce((t, r) => t + r.lat, 0) / ll.length, o = ll.reduce((t, r) => t + r.lng, 0) / ll.length;
+  return a > 32.5 && a < 39.5 && o > 124 && o < 132 ? AI_PLAN_COST : AI_PLAN_COST_ABROAD;
+}
 const MODEL_DEFAULT = 'claude-sonnet-5-5';
 const CLICK_KINDS = ['nav', 'stay', 'air', 'car'];
 /* v430 🙋 질문방 지역 */
@@ -549,9 +557,10 @@ export async function onRequestPost(context) {
     const ppl = Math.min(9, Math.max(1, parseInt(b.ppl, 10) || 2));
     const note = cleanText(b.note, 200);
     if (!env.ANTHROPIC_API_KEY && !(env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY)) return json({ error: 'AI 설정이 없어요' }, 500);
+    const aiCost = aiPlanCost(rows, b.where);   /* v929 국내 1 · 해외 2 */
     let job = null;
-    try { job = await spend(c, uid, AI_PLAN_COST, '[누리트립 AI 일정] ' + stopRows.concat(tp.areas).map((r) => r.place_name).join(', ').slice(0, 80)); } catch { return json({ error: '크레딧을 확인하지 못했어요. 잠시 뒤 다시 해 주세요.' }, 500); }
-    if (job === false) return json({ error: '크레딧이 부족합니다', need: AI_PLAN_COST }, 402);
+    try { job = await spend(c, uid, aiCost, '[누리트립 AI 일정] ' + stopRows.concat(tp.areas).map((r) => r.place_name).join(', ').slice(0, 80)); } catch { return json({ error: '크레딧을 확인하지 못했어요. 잠시 뒤 다시 해 주세요.' }, 500); }
+    if (job === false) return json({ error: '크레딧이 부족합니다', need: aiCost }, 402);
     try {
       const near = await nearbyPicks(env, stopRows.concat(tp.areas), typed.length && !rows.length ? 'kr' : (b.where === 'abroad' ? 'abroad' : 'kr')).catch(() => ({ spots: [], foods: [], area: '' }));
       if (!stopRows.length && !near.spots.length && !near.foods.length) throw new Error('그 지역 명소·맛집을 찾지 못했어요');
@@ -564,7 +573,7 @@ export async function onRequestPost(context) {
       await doneJob(c, job);
       Object.assign(plan, { nights, start, ppl });
       const plan_id = await savePlan(c, uid, plan, rows).catch(() => 0);   /* v433 저장 실패해도 일정은 보여 줌 */
-      return json({ ok: true, plan, plan_id, cost: AI_PLAN_COST });
+      return json({ ok: true, plan, plan_id, cost: aiCost });
     } catch (e) {
       await refund(c, job);
       return json({ error: '일정을 만들지 못했어요 · 크레딧은 돌려드렸어요 (' + String((e && e.message) || e).slice(0, 120) + ')', refunded: true }, 500);

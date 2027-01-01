@@ -1,10 +1,6 @@
 import React from 'react';
 import { ClientOnly } from 'remix-utils/client-only';
 import { classNames } from '~/utils/classNames';
-import { PROVIDER_LIST } from '~/utils/constants';
-import { ModelSelector } from '~/components/chat/ModelSelector';
-import { APIKeyManager } from './APIKeyManager';
-import { LOCAL_PROVIDERS } from '~/lib/stores/settings';
 import FilePreview from './FilePreview';
 import { ScreenshotStateManager } from './ScreenshotStateManager';
 import { IconButton } from '~/components/ui/IconButton';
@@ -200,48 +196,7 @@ export const ChatBox: React.FC<ChatBoxProps> = (props) => {
         <rect className={classNames(styles.PromptEffectLine)} pathLength="100" strokeLinecap="round"></rect>
         <rect className={classNames(styles.PromptShine)} x="48" y="24" width="70" height="1"></rect>
       </svg>
-      <div>
-        <ClientOnly>
-          {() => (
-            <div className={props.isModelSettingsCollapsed ? 'hidden' : ''}>
-              {/* 이 선택은 '앱 생성(build)'에만 적용됩니다. 일반 대화(chat)는 저가 모델로 자동 처리됩니다. */}
-              <div className="text-[11px] font-semibold text-bolt-elements-textSecondary px-1 pb-1">
-                앱 생성용 모델 <span className="font-normal text-bolt-elements-textTertiary">(일반 대화는 자동)</span>
-              </div>
-              <ModelSelector
-                key={props.provider?.name + ':' + props.modelList.length}
-                model={props.model}
-                setModel={(m) => {
-                  props.setModel?.(m);
-
-                  // 모델을 고르면 설정칸을 접어 원래 입력 화면으로 돌아갑니다 (안 접혀서 계속 남아 있던 문제 수정)
-                  props.setIsModelSettingsCollapsed(true);
-                }}
-                modelList={props.modelList}
-                provider={props.provider}
-                setProvider={props.setProvider}
-                providerList={props.providerList || (PROVIDER_LIST as ProviderInfo[])}
-                apiKeys={props.apiKeys}
-                modelLoading={props.isModelLoading}
-              />
-              {/* API 키는 서버(Cloudflare 환경변수)에 있으므로 사용자에게 키 입력칸을 보이지 않습니다 (데스크탑에서도 숨김) */}
-              {false && (props.providerList || []).length > 0 &&
-                props.provider &&
-                !LOCAL_PROVIDERS.includes(props.provider.name) && (
-                  <div className="hidden">
-                    <APIKeyManager
-                      provider={props.provider}
-                      apiKey={props.apiKeys[props.provider.name] || ''}
-                      setApiKey={(key) => {
-                        props.onApiKeysChange(props.provider.name, key);
-                      }}
-                    />
-                  </div>
-                )}
-            </div>
-          )}
-        </ClientOnly>
-      </div>
+      {/* v929 앱 생성 모델은 서버가 정함 (고르는 칸 없앰) */}
       <FilePreview
         files={props.uploadedFiles}
         imageDataList={props.imageDataList}
@@ -391,24 +346,6 @@ export const ChatBox: React.FC<ChatBoxProps> = (props) => {
               onStop={props.stopListening}
               disabled={props.isStreaming}
             />
-            <IconButton
-              title="Model Settings"
-              className={classNames('transition-all flex items-center gap-1', {
-                'bg-bolt-elements-item-backgroundAccent text-bolt-elements-item-contentAccent':
-                  props.isModelSettingsCollapsed,
-                'bg-bolt-elements-item-backgroundDefault text-bolt-elements-item-contentDefault':
-                  !props.isModelSettingsCollapsed,
-              })}
-              onClick={() => props.setIsModelSettingsCollapsed(!props.isModelSettingsCollapsed)}
-              disabled={!props.providerList || props.providerList.length === 0}
-            >
-              <div className={`i-ph:caret-${props.isModelSettingsCollapsed ? 'right' : 'down'} text-lg`} />
-              {props.isModelSettingsCollapsed ? (
-                <span className="hidden sm:inline text-xs max-w-none truncate">{props.model}</span>
-              ) : (
-                <span />
-              )}
-            </IconButton>
           </div>
           {/* coverfo: 휴대폰에서는 chat 버튼과 앱·3D·영상 버튼을 같은 크기(남는 폭을 반씩)로 */}
           <div className="flex gap-1 sm:gap-1.5 items-center flex-1 sm:flex-none min-w-0 ml-auto justify-end">

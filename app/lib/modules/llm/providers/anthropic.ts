@@ -12,6 +12,113 @@ import { createAnthropic } from '@ai-sdk/anthropic';
 const ANTHROPIC_GATEWAY_URL = 'https://pevmgpmpupenubrqwmyl.supabase.co/functions/v1/anthropic-relay';
 const RELAY_REGION = 'us-east-1';
 
+/*
+ * v929: Claude 5 세대는 temperature · top_p · top_k 를 보내면 400 오류가 난다. 쓰는 도구(AI SDK)가 temperature 0 을 늘 붙이므로 보내기 전에 뺀다.
+ * Sonnet 5.5 는 아무 말이 없으면 먼저 오래 생각하고(그 글도 요금) 답하므로, 생각 없이 바로 쓰게 한다 (between_tools).
+ * 혹시 생각 칸이 오면 SDK 가 모르는 모양이라 걸러 낸다. 예전 모델은 그대로 지나간다.
+ */
+const NEW_CLAUDE = /^claude-(?:sonnet|opus|haiku|fable|mythos)-5/;
+
+export async function claudeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  let body: any = null;
+
+  try {
+    body = typeof init?.body === 'string' ? JSON.parse(init.body) : null;
+  } catch {
+    body = null;
+  }
+
+  if (!body || !NEW_CLAUDE.test(String(body.model || ''))) {
+    return fetch(input, init);
+  }
+
+  delete body.temperature;
+  delete body.top_p;
+  delete body.top_k;
+
+  if (body.model === 'claude-sonnet-5-5') {
+    body.thinking = { type: 'between_tools' };
+  }
+
+  const headers = new Headers(init?.headers);
+  headers.delete('anthropic-beta'); // 옛 모델의 긴 출력용 표시 — 새 모델에는 필요 없음
+  headers.delete('content-length');
+
+  const res = await fetch(input, { ...init, headers, body: JSON.stringify(body) });
+
+  if (!res.ok || !res.body) {
+    return res;
+  }
+
+  const out = new Headers(res.headers);
+  out.delete('content-length');
+  out.delete('content-encoding');
+
+  const isThought = (b: any) => b && (b.type === 'thinking' || b.type === 'redacted_thinking');
+
+  if (!body.stream) {
+    const j: any = await res.json();
+
+    if (Array.isArray(j.content)) {
+      j.content = j.content.filter((b: any) => !isThought(b));
+    }
+
+    return new Response(JSON.stringify(j), { status: res.status, headers: out });
+  }
+
+  const dec = new TextDecoder();
+  const enc = new TextEncoder();
+  const hidden = new Set<number>();
+  let buf = '';
+
+  const pass = (ev: string) => {
+    const line = ev.split('\n').find((l) => l.startsWith('data:'));
+    let d: any = null;
+
+    try {
+      d = line ? JSON.parse(line.slice(5)) : null;
+    } catch {
+      return true;
+    }
+
+    if (d && d.type === 'content_block_start' && isThought(d.content_block)) {
+      hidden.add(d.index);
+    }
+
+    return !(d && typeof d.index === 'number' && hidden.has(d.index));
+  };
+
+  const filtered = res.body.pipeThrough(
+    new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk, c) {
+        buf = (buf + dec.decode(chunk, { stream: true })).replace(/\r\n/g, '\n');
+
+        let i = buf.indexOf('\n\n');
+
+        while (i >= 0) {
+          const ev = buf.slice(0, i + 2);
+          buf = buf.slice(i + 2);
+
+          if (pass(ev)) {
+            c.enqueue(enc.encode(ev));
+          }
+
+          i = buf.indexOf('\n\n');
+        }
+      },
+      flush(c) {
+        buf += dec.decode();
+
+        if (buf && pass(buf)) {
+          c.enqueue(enc.encode(buf));
+        }
+      },
+    }),
+  );
+
+  return new Response(filtered, { status: res.status, headers: out });
+}
+
 export default class AnthropicProvider extends BaseProvider {
   name = 'Anthropic';
   getApiKeyLink = 'https://console.anthropic.com/settings/keys';
@@ -21,6 +128,15 @@ export default class AnthropicProvider extends BaseProvider {
   };
 
   staticModels: ModelInfo[] = [
+    // v929 채팅 앱 생성용 (chat-gate.ts forceBuildModel)
+    {
+      name: 'claude-sonnet-5-5',
+      label: 'Claude Sonnet 5.5',
+      provider: 'Anthropic',
+      maxTokenAllowed: 200000,
+      maxCompletionTokens: 32000,
+    },
+
     /*
      * Essential fallback models - only the most stable/reliable ones
      * Claude Sonnet 4.6: default model, kept here so it is available even if the models API call fails
@@ -152,6 +268,7 @@ export default class AnthropicProvider extends BaseProvider {
       apiKey,
       baseURL: `${ANTHROPIC_GATEWAY_URL}/v1`,
       headers: { 'anthropic-beta': 'output-128k-2025-02-19', 'x-region': RELAY_REGION },
+      fetch: claudeFetch as any,
     });
 
     return anthropic(model);

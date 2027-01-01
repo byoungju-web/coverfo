@@ -18,6 +18,7 @@ export const CREDIT_WON = 69;   // 충전 크레딧 1개에서 실제로 남는 
 const WON = {
   'gen:image': 150, 'gen:video': 1500,
   'engine:app': 1450, 'engine:3d': 2800, 'engine:edit': 400, 'engine:edit_img': 600, 'engine:edit_video': 2100, 'engine:edit_3d': 1700, 'engine:edit_both': 3100, 'engine:toapp': 600, 'engine:extend': 1500,
+  'chat:build': 600,   /* v929 모델·길이를 고정한 뒤의 값. 해외 일정은 답에 적힌 크레딧(5~15) × 69 로 셈 */
   'chat:discuss': 11, 'quick-intent': 1, 'enhancer': 1, 'llmcall': 1, 'brave-search': 7, 'talk-live:search': 7, 'talk-live:places': 51, 'near-world': 51, 'near-world:more': 39,
 };
 /* 답에 크레딧이 안 적혀 오는 기능의 크레딧 */

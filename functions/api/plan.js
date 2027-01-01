@@ -21,7 +21,7 @@
 //        · AI 는 받은 후보 id 로 날짜별 순서만 정한다 (없는 곳을 만들지 않음) · 설명은 관광공사 소개글 첫 문장 그대로
 //        · 맛집 = 각 장소에서 가까운 관광공사 음식점 · 숙소 = 고른 장소들 가운데에서 가까운 관광공사 숙박 (거리 계산 · AI 아님)
 //        · 크레딧 ITIN_COST(기본 1) · 실패하면 돌려준다 · 저장하지 않는다
-//   v797 해외: p.abroad 이면 Google 지도 장소(인기순) + 거리로 날짜별 묶기(AI 안 씀) + 나라 공식 관광청 링크 · 크레딧 ITIN_WORLD_COST(기본 2)
+//   v797 해외: p.abroad 이면 Google 지도 장소(인기순) + 거리로 날짜별 묶기(AI 안 씀) + 나라 공식 관광청 링크 · 크레딧 v929: 1일 5 · 2일 8 · 3일 10 · 4일 12 · 5일 15 (변수 ITIN_WORLD_COST 를 넣으면 날 수와 상관없이 그 값)
 
 import { withFallback } from './ai-router.js';
 import { tourWhere, tourList, tourCall, tourTxt, tourWeather, tourCenter, tourKm } from './tour.js';   // v795 🗺 🌤
@@ -32,7 +32,7 @@ const STEP_KINDS = ['flight', 'train', 'stay', 'rental', 'weather', 'food'];
 
 export async function onRequestGet(context) {
   const e = context.env || {};
-  return json({ ok: true, cost: costOf(e), itin: itinCost(e), itinWorld: itinWorldCost(e) });   /* v797 일정 크레딧도 화면에 */
+  return json({ ok: true, cost: costOf(e), itin: itinCost(e), itinWorld: itinWorldCost(e, 1), itinWorldDays: [1, 2, 3, 4, 5].map((d) => itinWorldCost(e, d)) });   /* v797 일정 크레딧도 화면에 */
 }
 
 export async function onRequestPost(context) {
@@ -382,9 +382,10 @@ async function itinAI(env, sys, user) {
    · 구글 장소 정보는 AI 에 넘기지 않는다 → 날짜별 묶기·순서는 거리 계산으로 (AI 를 쓰지 않음)
    · 구글 약관대로 결과는 서버에 저장하지 않고(캐시 없음), 장소는 구글 지도 주소로만 연결 (다른 지도 링크를 옆에 두지 않음), '장소·사진: Google 지도'와 사진 올린 사람 이름을 밝힌다
    · 공식 안내: 나라·도시 공식 관광청 링크 (near-world.js 의 목록 그대로 · 내용을 가져오지 않음) · 제재 대상 나라는 하지 않음
-   · 크레딧 ITIN_WORLD_COST(기본 2) — 구글 장소 검색·사진 호출이 한국(관광공사)보다 많아서 · 실패하면 돌려준다 */
+   · 크레딧은 날 수대로(v929) — 구글 장소 검색·사진을 하루마다 더 부르기 때문 · 쓰기 전에 몇 크레딧인지 물어보고, 그러자고 한 값(okCost)이 맞을 때만 뺀다 · 실패하면 돌려준다 */
+const ITIN_WORLD_DAY = [5, 8, 10, 12, 15];
 const GF = 'places.id,places.displayName,places.shortFormattedAddress,places.formattedAddress,places.location,places.googleMapsUri,places.primaryTypeDisplayName,places.rating,places.userRatingCount,places.editorialSummary,places.photos';
-function itinWorldCost(env) { const n = Number(env.ITIN_WORLD_COST); return Number.isFinite(n) && n >= 0 ? n : 2; }
+function itinWorldCost(env, days) { const v = String(env.ITIN_WORLD_COST ?? '').trim(), n = Number(v); return v && Number.isFinite(n) && n >= 0 ? n : ITIN_WORLD_DAY[Math.min(5, Math.max(1, days || 1)) - 1]; }
 async function gPost(gk, path, body, mask) {
   const r = await fetch('https://places.googleapis.com/v1/' + path, {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': gk, 'X-Goog-FieldMask': mask },
@@ -422,7 +423,8 @@ function nearCircle(c, rad) { return { circle: { center: { latitude: c.y, longit
 async function itinWorld(env, uid, b, p, to, area, dep, ret, nights, nDays) {
   const gk = String(env.GOOGLE_PLACES_KEY || '').trim();
   if (!gk) return json({ error: '해외 장소 검색 설정이 아직 없어요 (GOOGLE_PLACES_KEY)' }, 500);
-  const cost = itinWorldCost(env);
+  const cost = itinWorldCost(env, nDays);
+  if (cost > 0 && Number(b.okCost) !== cost) return json({ error: `해외 여행 일정은 ${nDays}일에 ${cost}크레딧이에요. 아직 크레딧은 빠지지 않았어요`, confirm: 'itin_world', cost, days: nDays }, 409);   /* v929 */
   let job = null;
   try { job = await spend(env, uid, cost, '[해외 여행 일정] ' + to); } catch (e) { return json({ error: String((e && e.message) || e).slice(0, 200) }, 500); }
   if (job === false) return json({ error: '크레딧이 부족합니다', need: cost }, 402);

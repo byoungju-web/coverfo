@@ -1305,6 +1305,44 @@
     };
   }
   try { costWatch(); } catch (e) {}
+  /* ── v929 🧳 해외 여행 일정: 날 수에 따라 5~15크레딧이라, 서버가 "몇 크레딧"이라고 물으면 여기서 물어보고 그러자고 할 때만 다시 보낸다 ── */
+  function askPay(j, cb) {
+    var w = document.createElement("div"), box = document.createElement("div"), done = false;
+    function end(v) { if (done) return; done = true; document.removeEventListener("keydown", key); w.remove(); cb(v); }
+    function key(e) { if (e.key === "Escape") end(false); }
+    function add(tag, css, txt) { var n = document.createElement(tag); n.style.cssText = css; n.textContent = txt; box.appendChild(n); return n; }
+    w.id = "cf-ask"; w.style.cssText = "position:fixed;inset:0;z-index:2147482000;background:rgba(20,12,50,.5);display:flex;align-items:center;justify-content:center;padding:20px";
+    box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", "크레딧 확인");
+    box.style.cssText = "width:100%;max-width:360px;background:#fff;color:#1c1440;border-radius:20px;padding:22px 20px 18px;text-align:center;font-family:system-ui,-apple-system,sans-serif;box-shadow:0 16px 48px rgba(0,0,0,.3);word-break:keep-all";
+    add("div", "font:800 19px/1.4 inherit;font-size:19px;font-weight:800", "🧳 해외 여행 일정 " + j.days + "일");
+    add("div", "margin:10px 0 0;font-size:16px;line-height:1.6", "장소 · 맛집 · 사진까지 찾아서 짜는 데 " + j.cost + "크레딧이 들어요.");
+    add("div", "margin:6px 0 16px;font-size:13.5px;line-height:1.5;color:#5b5675", "실패하면 크레딧을 돌려드려요 · Trip plan for " + j.days + " day(s): " + j.cost + " credits");
+    var y = add("button", "display:block;width:100%;min-height:50px;border:0;border-radius:14px;background:#5b21b6;color:#fff;font-size:16px;font-weight:800;cursor:pointer", j.cost + "크레딧으로 짜기");
+    var n = add("button", "display:block;width:100%;min-height:46px;margin-top:8px;border:0;border-radius:14px;background:#f1effa;color:#1c1440;font-size:15px;font-weight:700;cursor:pointer", "안 할래요");
+    y.type = n.type = "button"; y.onclick = function () { end(true); }; n.onclick = function () { end(false); }; document.addEventListener("keydown", key);
+    w.appendChild(box); document.body.appendChild(w); try { y.focus(); } catch (e) {}
+  }
+  function planWatch() {
+    if (window.__cfAsk || window.__cfLocal || !window.fetch) return; window.__cfAsk = 1; var F = window.fetch;
+    window.fetch = function (u, o) {
+      var me = this, r = F.apply(me, arguments), b = null;
+      try { if (o && typeof o.body === "string" && /\/api\/plan(\?|$)/.test(String((u && u.url) || u || ""))) { b = JSON.parse(o.body); if (!b || b.op !== "itin" || b.okCost) b = null; } } catch (e) { b = null; }
+      if (!b) return r;
+      return r.then(function (x) {
+        if (x.status !== 409) return x;
+        return x.clone().json().then(function (j) {
+          if (!j || j.confirm !== "itin_world" || !(j.cost > 0)) return x;
+          return new Promise(function (ok, no) {
+            askPay(j, function (yes) {
+              if (!yes) { ok(new Response(JSON.stringify({ error: "일정은 짜지 않았어요. 크레딧은 빠지지 않았어요", canceled: true }), { status: 409, headers: { "Content-Type": "application/json" } })); return; }
+              b.okCost = j.cost; var p = {}, k; for (k in o) p[k] = o[k]; p.body = JSON.stringify(b); F.call(me, u, p).then(ok, no);
+            });
+          });
+        }, function () { return x; });
+      });
+    };
+  }
+  try { planWatch(); } catch (e) {}
   /* ── v922 AI 판단 기억: 같은 말을 또 하면 크레딧 없이 이 폰의 기억으로. 7일 · 최대 60개 · 전화·문자·송금은 기억하지 않음 · 쓴 말 대신 지문(해시)으로 찾는다 ── */
   var AIK = "cf_ai_memo";
   function aiKey(s) { var a = 2166136261, b = 5381; for (var i = 0; i < s.length; i++) { a = Math.imul(a ^ s.charCodeAt(i), 16777619) >>> 0; b = (Math.imul(b, 33) ^ s.charCodeAt(i)) >>> 0; } return a.toString(36) + b.toString(36); }

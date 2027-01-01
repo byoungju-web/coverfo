@@ -20,6 +20,7 @@
  *       답을 못 만들면 묶음 1회를 되돌려 줌 (크레딧 손해 없음).
  *       표·함수는 sql/cf_chat_pack.sql (Supabase 에서 Run 1회). 아직 안 돌렸으면 예전처럼 1회 1크레딧으로 동작.
  *   · 앱 생성(build)  : 매번 크레딧 COST_CHAT_BUILD(기본 8) 차감
+ *       v929: 모델은 서버가 정함(Claude Sonnet 5.5) · 길이 한도 있음 → 1회 원가가 8크레딧 안팎
  *   · 크레딧이 부족하면 402 로 막습니다. 답을 만들다 실패하면 크레딧을 돌려줍니다(cf_refund).
  *   · Supabase 설정이 아예 없는 개발 환경에서만 검사 없이 통과합니다.
  */
@@ -254,8 +255,52 @@ export async function chatGateDone(env: Env, charge: ChatCharge | null) {
 /** 글 답변(discuss)은 서버가 정한 저가 모델로만 (화면 규칙과 같음 — 직접 호출로 비싼 모델을 쓰지 못하게)
  *  Cloudflare 변수 CHAT_DISCUSS_MODEL / CHAT_DISCUSS_PROVIDER 로 바꿀 수 있음 (기본 gpt-6-luna / OpenAI) */
 export function forceDiscussModel(messages: any[], env: Env) {
-  const model = String(env.CHAT_DISCUSS_MODEL || 'gpt-6-luna');
-  const provider = String(env.CHAT_DISCUSS_PROVIDER || 'OpenAI');
+  setModel(messages, String(env.CHAT_DISCUSS_MODEL || 'gpt-6-luna'), String(env.CHAT_DISCUSS_PROVIDER || 'OpenAI'));
+}
+
+/** v929 앱 생성(build)도 서버가 정한 모델로만 — 어떤 모델을 골라 보내도 값은 8크레딧이라, 비싼 모델이면 크게 밑졌음
+ *  Cloudflare 변수 CHAT_BUILD_MODEL / CHAT_BUILD_PROVIDER 로 바꿀 수 있음 (기본 claude-sonnet-5-5 / Anthropic) */
+export function forceBuildModel(messages: any[], env: Env) {
+  setModel(messages, String(env.CHAT_BUILD_MODEL || 'claude-sonnet-5-5'), String(env.CHAT_BUILD_PROVIDER || 'Anthropic'));
+}
+
+/** v929 앱 생성 1번에 AI 가 쓰는 글의 최대 길이(토큰). 32,000 = 약 10만 자 코드 · 최대 약 464원 */
+export const BUILD_MAX_TOKENS = 32000;
+
+/** v929 앱 생성에 함께 보내는 대화 글의 최대 길이(글자) */
+export const BUILD_MAX_CHARS = 240000;
+
+/** 보내는 대화가 너무 길면 크레딧을 빼기 전에 막음. 만든 파일이 있으면 앞 대화는 요약해서 보내므로 마지막 3개만 셈 */
+export function buildTooLong(messages: any[], files: any, contextOptimization: boolean): Response | null {
+  const list = Array.isArray(messages) ? messages : [];
+  const sent = contextOptimization && files && Object.keys(files).length ? list.slice(-3) : list;
+  const size = (v: any): number => {
+    if (typeof v === 'string') {
+      return v.length;
+    }
+
+    return Array.isArray(v) ? v.reduce((n: number, x: any) => n + (x && typeof x.text === 'string' ? x.text.length : 0), 0) : 0;
+  };
+  const total = sent.reduce((n: number, m: any) => n + Math.max(size(m?.content), size(m?.parts)), 0);
+
+  return total > BUILD_MAX_CHARS
+    ? deny(413, 'too_long', '대화가 너무 길어져서 이어서 만들 수 없어요. 크레딧은 빠지지 않았어요. 새 대화를 열어 다시 부탁해 주세요.')
+    : null;
+}
+
+/** v929 길이 한도에서 끊겼을 때 붙일 글: 열린 파일 칸을 닫아 화면이 멈추지 않게 하고, 무엇을 하면 되는지 알려 줌 */
+export function lengthNote(text: string): string {
+  const open = (tag: string) => text.lastIndexOf('<' + tag) > text.lastIndexOf('</' + tag + '>');
+  const close = (open('boltAction') ? '\n</boltAction>' : '') + (open('boltArtifact') ? '\n</boltArtifact>' : '');
+
+  return (
+    close +
+    '\n\n⚠️ 한 번에 만들 수 있는 길이를 넘어서 여기서 멈췄어요. 마지막 파일은 덜 만들어졌을 수 있어요. ' +
+    '"마지막 파일부터 이어서 만들어 줘"라고 보내면 이어서 만들어요 (앱 생성 1회로 계산돼요). 기능을 나눠서 하나씩 부탁하면 끊기지 않아요.'
+  );
+}
+
+function setModel(messages: any[], model: string, provider: string) {
   const prefix = `[Model: ${model}]\n\n[Provider: ${provider}]\n\n`;
   const strip = (s: string) =>
     String(s || '')

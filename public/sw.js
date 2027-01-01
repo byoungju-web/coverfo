@@ -1,5 +1,5 @@
 // coverfo Service Worker — 캐시 버전을 올려야 변경사항이 반영됩니다
-const CACHE_VERSION = 'coverfo-v928';
+const CACHE_VERSION = 'coverfo-v929';
 
 // v658 화면(페이지) 주소는 미리 담아 두지 않음 — 옛 화면이 다시 나오지 않게
 // v910 📱 로컬 화면만 미리 담음 — 인터넷이 없어도 열리게 (열 때는 늘 서버에서 새로 받고, 끊겼을 때만 이것을 씀)
