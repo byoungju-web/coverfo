@@ -1,6 +1,6 @@
-// 4단계 gpt image 2 — 질감·조명 보정 이미지 (gpt-image-2 는 항상 b64_json 으로 돌려줌, quality medium)
+// 4단계 GPT Image 2.6 Flare (v932) — 질감·조명 보정 이미지 (이 모델은 항상 b64_json 으로 돌려줌, quality medium)
 //
-// gpt-image-2 (quality high) 는 2분 넘게 걸리기도 합니다(실측 125초). 그동안 아무 바이트도 안 보내면
+// 이미지 모델은 2분 넘게 걸리기도 합니다(실측 125초). 그동안 아무 바이트도 안 보내면
 // Cloudflare 가 연결을 끊고 HTML 오류 페이지를 돌려줘 브라우저에 "Unexpected token '<' … is not valid JSON" 이 뜹니다.
 // 그래서 결과가 올 때까지 15초마다 공백 한 글자를 먼저 흘려보내 연결을 살려 두고, 마지막에 JSON 을 붙입니다
 // (JSON.parse 는 앞의 공백을 무시하므로 브라우저 쪽 코드는 그대로입니다).
@@ -8,6 +8,9 @@ import type { ActionFunctionArgs } from '@remix-run/cloudflare';
 import { envOf, fail, readJson } from '~/lib/engine/server';
 import { MSG_REFUNDED, openStage } from '~/lib/engine/job-gate';
 import { ENGINE_MODELS } from '~/lib/engine/models';
+
+// @ts-ignore — Pages Functions 파일(JS)을 그대로 부른다 (종료된 모델 바꾸기를 한 곳에서)
+import { imageFetch } from '../../functions/api/ai-models.js';
 
 export async function action({ request, context }: ActionFunctionArgs) {
   const env = envOf(context);
@@ -30,12 +33,8 @@ export async function action({ request, context }: ActionFunctionArgs) {
   const encoder = new TextEncoder();
 
   async function generate(prompt: string) {
-    const r = await fetch('https://api.openai.com/v1/images/generations', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-      // quality: medium — high 대비 원가 약 1/3 (화질은 3D 변환·미리보기에 충분)
-      body: JSON.stringify({ model: ENGINE_MODELS.stage4, prompt, n: 1, size: '1024x1024', quality: 'medium' }),
-    });
+    // quality: medium — 1장 약 $0.044 (화질은 3D 변환·미리보기에 충분)
+    const r = await imageFetch(env, { model: ENGINE_MODELS.stage4, prompt, n: 1, size: '1024x1024', quality: 'medium' });
 
     return (await r.json()) as any;
   }
@@ -68,7 +67,7 @@ export async function action({ request, context }: ActionFunctionArgs) {
       }
 
       return {
-        stage: 'gpt-image-2',
+        stage: 'gpt-image-2.6',
         model: ENGINE_MODELS.stage4,
         imageBase64: item.b64_json || null,
         revisedPrompt: item.revised_prompt || null,

@@ -4,19 +4,20 @@
  * 1) Fable 5.1  : claude-fable-5-1
  * 2) Astra 6    : gpt-6-astra (OpenAI 공식 문서 확인 — Chat Completions 지원, reasoning_effort 는 'low' 이상만)
  * 3) Gemini 3 Flash Image : gemini-3.1-flash-image (Google 문서 기준 현행 이미지 모델)
- * 4) gpt image 2 : gpt-image-2 (quality 는 low/medium/high 만 허용, 결과는 항상 b64_json)
+ * 4) GPT Image 2.6 Flare : gpt-image-2.6-flare (v932 · OpenAI 가 gpt-image-2 를 2027-02-10 에 종료) (quality 는 low/medium/high 만 허용, 결과는 항상 b64_json)
  * 5) 영상      : gemini-omni-1.1-flash — 스튜디오와 같은 모델 (v449: 구글이 2026-10-22 Veo 3.1 Preview 종료 → 대체 모델), Interactions API + 상태 폴링
  * 6) Meshy 3D   : meshy-7.1 (Image to 3D → GLB). MESHY_API_KEY 가 없으면 자동 건너뜀. https://docs.meshy.ai/en/api/image-to-3d
- * 7) Opus 4.5   : claude-opus-4-5-20251101
+ * 7) Opus 5.6   : claude-opus-5-6 (v932 · Opus 4.5 는 2027-01-22 종료 예정) — 만든 앱 수정 · 에셋으로 앱 만들기는 Sonnet 5.5 (받는 크레딧에 맞게)
  */
 export const ENGINE_MODELS = {
   stage1: 'claude-fable-5-1',
   stage2: 'gpt-6-astra',
   stage3: 'gemini-3.1-flash-image',
-  stage4: 'gpt-image-2',
+  stage4: 'gpt-image-2.6-flare',
   stage5: 'gemini-omni-1.1-flash',
   stage6: 'meshy-7.1',
-  stage7: 'claude-opus-4-5-20251101',
+  stage7: 'claude-opus-5-6',
+  stage7edit: 'claude-sonnet-5-5',
 } as const;
 
 /*

@@ -1,9 +1,12 @@
-// 7단계 Opus 4.5 — 앞 단계 결과를 모아 최종 index.html 생성
+// 7단계 Opus 5.6 (v932 · Opus 4.5 는 2027-01-22 종료 예정) — 앞 단계 결과를 모아 최종 index.html 생성
 // 이미지·영상·3D 는 자리표시자({{IMAGE_1}} 등)로 넣고, 엔진 화면이 실제 데이터로 바꿔 끼웁니다.
 import type { ActionFunctionArgs } from '@remix-run/cloudflare';
 import { anthropicStreamResponse, envOf, fail, readJson } from '~/lib/engine/server';
 import { gateStream, openStage } from '~/lib/engine/job-gate';
 import { ENGINE_MODELS } from '~/lib/engine/models';
+
+// @ts-ignore — Pages Functions 파일(JS)을 그대로 부른다
+import { tellOps } from '../../functions/api/ai-models.js';
 
 export async function action({ request, context }: ActionFunctionArgs) {
   const env = envOf(context);
@@ -25,6 +28,23 @@ export async function action({ request, context }: ActionFunctionArgs) {
   const a = assets || {};
 
   /*
+   * v932 새로 만드는 앱(30크레딧)은 Opus 5.6, 수정과 에셋으로 앱 만들기는 Sonnet 5.5.
+   * 새 모델은 같은 글도 토큰을 약 35% 더 써서, 수정까지 Opus 로 하면 받는 크레딧(7~10)보다 원가가 커집니다.
+   * 길이 한도는 늘었지만 지시문의 "35,000자 이하"는 그대로라 실제 코드는 그보다 짧습니다.
+   */
+  const light = !!(previousHtml && changeRequest) || gate?.kind === 'engine_toapp';
+  const coder = light
+    ? { model: ENGINE_MODELS.stage7edit, max: 40000, extra: { thinking: { type: 'between_tools' } } }
+    : { model: ENGINE_MODELS.stage7, max: 48000, extra: { output_config: { effort: 'medium' } } };
+  const backup = {
+    model: 'claude-opus-4-5-20251101',
+    maxTokens: 32000,
+    until: Date.UTC(2027, 0, 23),
+    tell: (why: string) =>
+      tellOps(env, 'code', '새 코드 모델이 거절해서 옛 모델로 했어요', `${why}\n옛 모델은 1월 22일에 종료돼요. 이 알림을 Claude 에게 보여 주세요.`),
+  };
+
+  /*
    * 수정 모드: 이전에 만든 index.html(에셋은 자리표시자로 바꾼 상태)과 고칠 점을 받아,
    * 이미지·영상·3D 모델은 그대로 두고 요청한 부분만 바꾼 완성본을 돌려줍니다 (1~6단계 다시 안 돌림)
    */
@@ -32,7 +52,7 @@ export async function action({ request, context }: ActionFunctionArgs) {
     try {
       const made = await anthropicStreamResponse(
         env,
-        ENGINE_MODELS.stage7,
+        coder.model,
         `You are the Final Coding Engine of coverfo 3D Orchestrator, in EDIT mode.
 Below is the CURRENT index.html of a project that was already built. Asset files were replaced by placeholder strings
 ({{IMAGE_1}}, {{IMAGE_2}}, {{VIDEO_URL}}, {{MODEL_URL}}) — keep every placeholder EXACTLY as written; they are real files (photos, a 4-second mp4, a GLB 3D model) and must stay in use.
@@ -50,7 +70,9 @@ Rules:
 
 CURRENT index.html:
 ${previousHtml.slice(0, 60000)}`,
-        32000,
+        coder.max,
+        coder.extra,
+        backup,
       );
 
       return await gateStream(gate, made);
@@ -78,7 +100,7 @@ ${previousHtml.slice(0, 60000)}`,
   try {
     const made = await anthropicStreamResponse(
       env,
-      ENGINE_MODELS.stage7,
+      coder.model,
       `You are the Final Coding Engine of coverfo 3D Orchestrator.
 User request: ${prompt || ''}
 Spec: ${JSON.stringify(spec || {}).slice(0, 4000)}
@@ -99,7 +121,9 @@ Rules:
 - Every external <script>, <link>, <img>, <video> that points to another domain must include crossorigin="anonymous".
 - Include <!-- © 2026 coverfo All Rights Reserved — coverfo 3D Orchestrator Engine™ --> after <body>.
 - No syntax errors. Return ONLY the HTML, no markdown fences, no explanation.`,
-      32000,
+      coder.max,
+      coder.extra,
+      backup,
     );
 
     return await gateStream(gate, made);

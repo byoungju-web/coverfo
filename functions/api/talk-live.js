@@ -314,6 +314,15 @@ async function vocabOf(env, uid) {
     return out;
   } catch { return []; }
 }
+/* v932 내 말을 글자로 적는 모델. OpenAI 가 gpt-4o-transcribe 를 2027-02-26 에 종료 → 2월 20일(한국)부터 저절로 gpt-transcribe.
+   바로 바꾸지 않는 까닭: 공식 문서가 새 모델을 WebSocket 연결에서만 쓰라고 적어 두었고, 소리는 WebRTC 로 연결한다. 종료 전까지는 확인된 모델을 쓴다.
+   (gpt-live-transcribe 는 말이 끝난 것을 알아채는 기능이 꺼져서 대화에 쓸 수 없음)
+   미리 시험: Cloudflare 변수 SORI_STT_MODEL = gpt-transcribe (지우면 원래대로) */
+const STT_OLD = 'gpt-4o-transcribe', STT_NEW = 'gpt-transcribe';
+function sttModel(env) { return String(env.SORI_STT_MODEL || '').trim() || (Date.now() >= Date.UTC(2027, 1, 19, 15) ? STT_NEW : STT_OLD); }
+function sttLang(t) { if (t.model === STT_NEW) t.languages = ['ko']; else t.language = 'ko'; }   /* 새 모델은 languages(목록)로 받음 */
+/* 연결이 거절됐을 때: 다른 쪽 모델로 한 번 바꿔 봄 → 그래도 안 되면 글자 없이 */
+function sttSwap(session) { const i = session.audio && session.audio.input; if (i && i.transcription) i.transcription = { model: i.transcription.model === STT_NEW ? STT_OLD : STT_NEW }; }
 function tuneSession(session, b, vocab, isApp) {
   const inp = session.audio && session.audio.input;
   if (!inp) return;
@@ -324,7 +333,7 @@ function tuneSession(session, b, vocab, isApp) {
   let hint = words.join(', ');
   if (hint.length > 360) hint = hint.slice(0, 360).replace(/,[^,]*$/, '');
   if (inp.transcription) {
-    if (ko) inp.transcription.language = 'ko';
+    if (ko) sttLang(inp.transcription);
     /* v721 받아쓰기에 '자주 쓰는 말' 목록(prompt)을 주지 않음 — 조용하거나 잡음일 때 받아쓰기가 그 목록("네이버지도 길찾기, 3D 만들기, …")을
        내가 한 말처럼 적어 내고 소리가 그 말에 답하던 문제 (2026-12-14 화면 확인). 장소·이름은 아래 instructions 의 USER WORDS(참고용)로만 */
     void hint;
@@ -343,7 +352,7 @@ function untune(session) {
   if (!inp) return;
   delete inp.noise_reduction;
   if (inp.turn_detection) { delete inp.turn_detection.threshold; delete inp.turn_detection.prefix_padding_ms; delete inp.turn_detection.silence_duration_ms; }
-  if (inp.transcription) { delete inp.transcription.prompt; delete inp.transcription.language; }
+  if (inp.transcription) { delete inp.transcription.prompt; delete inp.transcription.language; delete inp.transcription.languages; }
 }
 
 /* v366 🧠 내 비서 기억: 기억하기가 켜져 있으면 최근 30줄 (표가 없으면 빈 줄) */
@@ -857,7 +866,7 @@ export async function onRequestPost(context) {
       instructions: INSTRUCTIONS + ' ' + contextLine(b, context.request) + wpl + wml,
       audio: {
         input: {
-          transcription: { model: 'gpt-4o-transcribe' },
+          transcription: { model: sttModel(env) },
           turn_detection: { type: 'server_vad', create_response: true, interrupt_response: true },
         },
         output: { voice: VOICE },
@@ -911,6 +920,11 @@ export async function onRequestPost(context) {
     if (r.status === 400) {
       /* v276: 답 길이 제한(max_output_tokens)을 거절하면 빼고 한 번 더 */
       delete session.max_output_tokens;
+      r = await create(session);
+      answer = await r.text();
+    }
+    if (r.status === 400) {
+      sttSwap(session);   /* v932 */
       r = await create(session);
       answer = await r.text();
     }
@@ -1067,7 +1081,7 @@ async function appToken(env, uid, cost, name, relay, ctx, screen, tune, phone, r
     audio: {
       input: {
         format: fmt,
-        transcription: { model: 'gpt-4o-transcribe' },
+        transcription: { model: sttModel(env) },
         turn_detection: { type: 'server_vad', create_response: true, interrupt_response: true },
       },
       output: { format: fmt, voice: VOICE },
@@ -1104,6 +1118,7 @@ async function appToken(env, uid, cost, name, relay, ctx, screen, tune, phone, r
       let answer = await r.text();
       if (r.status === 400) { untune(session); r = await call(session); answer = await r.text(); }
       if (r.status === 400) { delete session.max_output_tokens; r = await call(session); answer = await r.text(); }
+      if (r.status === 400) { sttSwap(session); r = await call(session); answer = await r.text(); }   /* v932 */
       if (r.status === 400) { delete session.audio.input.transcription; r = await call(session); answer = await r.text(); }
       if (!r.ok || !/^v=0/.test(answer)) {
         await refund(env, job);
@@ -1141,6 +1156,11 @@ async function appToken(env, uid, cost, name, relay, ctx, screen, tune, phone, r
     }
     if (r.status === 400) {
       delete session.max_output_tokens;   /* v276: 답 길이 제한을 거절하면 빼고 한 번 더 */
+      r = await ask(session);
+      j = await r.json().catch(() => null);
+    }
+    if (r.status === 400) {
+      sttSwap(session);   /* v932 */
       r = await ask(session);
       j = await r.json().catch(() => null);
     }

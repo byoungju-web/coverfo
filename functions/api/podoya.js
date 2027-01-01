@@ -39,7 +39,7 @@
 // · 검색: BRAVE_API_KEY (coverfo 에 이미 있는 키). 새 키는 필요 없다.
 // · 저장하지 않는다: 넣은 글·결과는 서버에 남기지 않고 바로 돌려준다 (크레딧 기록에 기능 이름과 앞부분 40자만 남음).
 
-import { gptFetch } from './ai-models.js';   // v931 🔁 OpenAI 새 글 모델
+import { gptFetch, imageFetch } from './ai-models.js';   // v931 🔁 OpenAI 새 글 모델
 import { noMem, MEM_MSG } from './geo-registry.js';   // v899 🇮🇳 기억하기를 끈 나라
 const COST = { intl: 1, doc: 1, scrape: 1, search: 1, yt: 2, research: 3, work: 2, launch: 1, img: 2, tool: 1 };
 const NAME = { intl: '해외 응대', doc: '문서 만들기', scrape: '웹 스크래핑', search: '시맨틱 검색', yt: '유튜브→블로그', research: '리서치', work: '업무 자동화', launch: '상품 시작하기', img: '상품 디자인', tool: '도구' };
@@ -238,11 +238,7 @@ const RUN = {
   /* 🎨 상품 디자인 1장 — 저장하지 않고 그림을 그대로 돌려준다 (폰에서 길게 눌러 저장) */
   async img(env, x) {
     if (!env.OPENAI_API_KEY) throw new Error('이미지 설정(OPENAI_API_KEY)이 없어요');
-    const r = await fetch('https://api.openai.com/v1/images/generations', {
-      method: 'POST', headers: { Authorization: 'Bearer ' + env.OPENAI_API_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: env.PODOYA_IMAGE_MODEL || 'gpt-image-2', prompt: 'Product photo for an online shop listing. ' + x.prompt + '. Clean background, natural light, no text, no watermark.', n: 1, size: '1024x1024', quality: env.PODOYA_IMAGE_QUALITY || 'medium' }),
-      signal: AbortSignal.timeout(90000),
-    });
+    const r = await imageFetch(env, { model: env.PODOYA_IMAGE_MODEL || 'gpt-image-2.6-flare', prompt: 'Product photo for an online shop listing. ' + x.prompt + '. Clean background, natural light, no text, no watermark.', n: 1, size: '1024x1024', quality: env.PODOYA_IMAGE_QUALITY || 'medium' }, 90000);
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error('이미지 오류 ' + r.status + ': ' + String((j.error && j.error.message) || '').slice(0, 120));
     const b64 = j.data && j.data[0] && j.data[0].b64_json;

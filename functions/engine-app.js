@@ -196,8 +196,8 @@ h3 .right{margin-left:auto}
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   /* 금지어: 화면(로그·단계 카드·결과 설명)에 모델·회사 이름이 보이지 않게 지웁니다 */
   var BANNED = [
-    /claude-fable-5-1|fable\\s?5\\.1|claude-opus-4-5-20251101|opus\\s?4\\.5|claude/gi,
-    /gpt-6-astra|astra\\s?6|gpt-image-2|gpt\\s?image\\s?2|gpt\\s?image|openai/gi,
+    /claude-[a-z]+-[\\d-]+|(fable|opus|sonnet|haiku)\\s?[\\d.]+|claude/gi,
+    /gpt-6-astra|astra\\s?6|gpt[\\s-]?image([\\s-]?[\\d.]+)?(-(flare|sunburst))?|openai/gi,
     /gemini-omni-[0-9.]+-flash|omni\\s?flash|gemini\\s?omni/gi,
     /gemini-3\\.1-flash-image(-preview)?|gemini\\s?3(\\.1)?\\s?flash\\s?image|gemini|google/gi,
     /models\\/veo-3\\.1-[a-z-]+\\/operations\\//gi, /veo-3\\.1-[a-z-]+|veo\\s?3\\.1|veo/gi,

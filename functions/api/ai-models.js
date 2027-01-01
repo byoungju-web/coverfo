@@ -23,6 +23,19 @@ export async function gptFetch(env, body, ms) {
   }
   return new Response(t, { status: r.status, headers: { 'Content-Type': 'application/json' } });
 }
+/* v932 🖼 그림 만들기: gpt-image-2 (2027-02-10 종료) → gpt-image-2.6-flare. 변수에 옛 이름이 있어도 새 모델로.
+   모델을 거절하면(400 · 404, 안전 검사에 걸린 것은 아님) 종료일까지는 옛 모델로 한 번 더 */
+export const IMAGE = 'gpt-image-2.6-flare';
+export async function imageFetch(env, body, ms) {
+  const ask = (b) => fetch('https://api.openai.com/v1/images/generations', Object.assign({ method: 'POST', headers: { Authorization: 'Bearer ' + env.OPENAI_API_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(b) }, ms ? { signal: AbortSignal.timeout(ms) } : {}));
+  const model = !body.model || /^gpt-image-(1|1\.5|2)(-|$)/.test(body.model) ? IMAGE : body.model, r = await ask(Object.assign({}, body, { model }));
+  if (r.ok || (r.status !== 400 && r.status !== 404)) return r;
+  const t = await r.text(); if (!/safety|moderation|content_policy|policy/i.test(t) && Date.now() < Date.UTC(2027, 1, 11)) {
+    const q = await ask(Object.assign({}, body, { model: 'gpt-image-2' }));
+    if (q.ok) { await tellOps(env, 'image', '새 그림 모델이 거절해서 옛 모델로 했어요', model + ' ' + r.status + ': ' + t.slice(0, 200) + '\n옛 모델은 2월 10일에 종료돼요. 이 알림을 Claude 에게 보여 주세요.'); return q; }
+  }
+  return new Response(t, { status: r.status, headers: { 'Content-Type': 'application/json' } });
+}
 /* 운영자 알림 (v906 보안 알림과 같은 길: 5분 안에 텔레그램 · 이메일). 종류마다 하루 한 번 */
 export async function tellOps(env, k, title, body) {
   const url = String(env.SUPABASE_URL || '').replace(/\/+$/, ''), svc = env.SUPABASE_SERVICE_ROLE_KEY || ''; if (!url || !svc) return;

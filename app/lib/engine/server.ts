@@ -229,17 +229,36 @@ export function extractJson(text: string): any | null {
  * 브라우저에는 "Failed to fetch" 만 남습니다(실측). 스트리밍이면 연결이 계속 살아 있습니다.
  * 오류는 본문 끝에 <!--CF_ERROR:...--> 표시로 넣어 보냅니다.
  */
-export async function anthropicStreamResponse(env: Env, model: string, prompt: string, maxTokens: number) {
+export async function anthropicStreamResponse(
+  env: Env,
+  model: string,
+  prompt: string,
+  maxTokens: number,
+  extra: Record<string, unknown> = {}, // v932 생각하는 정도 (새 모델은 무엇을 쓸지 모델마다 다름)
+  backup?: { model: string; maxTokens: number; until: number; tell: (why: string) => Promise<unknown> }, // v932 새 모델이 거절하면 종료일까지 옛 모델로
+) {
   const key = env.ANTHROPIC_API_KEY;
 
   if (!key) {
     return fail('ANTHROPIC_API_KEY 가 없습니다 (Cloudflare 환경변수)');
   }
 
-  const upstream = await anthropicFetch(env, '/v1/messages', {
-    method: 'POST',
-    body: JSON.stringify({ model, max_tokens: maxTokens, stream: true, messages: [{ role: 'user', content: prompt }] }),
-  });
+  const ask = (m: string, max: number, more: Record<string, unknown>) =>
+    anthropicFetch(env, '/v1/messages', {
+      method: 'POST',
+      body: JSON.stringify({ model: m, max_tokens: max, stream: true, ...more, messages: [{ role: 'user', content: prompt }] }),
+    });
+  let upstream = await ask(model, maxTokens, extra);
+
+  if (backup && (upstream.status === 400 || upstream.status === 404) && Date.now() < backup.until) {
+    const why = `${model} ${upstream.status}: ${(await upstream.clone().text()).slice(0, 200)}`;
+    const old = await ask(backup.model, backup.maxTokens, {});
+
+    if (old.ok) {
+      upstream = old;
+      await backup.tell(why);
+    }
+  }
 
   if (!upstream.ok || !upstream.body) {
     let msg = `HTTP ${upstream.status}`;
@@ -258,7 +277,29 @@ export async function anthropicStreamResponse(env: Env, model: string, prompt: s
   const encoder = new TextEncoder();
   let buffer = '';
 
+  /*
+   * v932 새 모델은 코드를 쓰기 전에 먼저 생각합니다(그동안 글자가 안 옴). 연결이 끊기지 않게 첫 글자가 올 때까지
+   * 10초마다 빈칸 하나를 보냅니다 (화면이 앞의 빈칸은 잘라 냅니다).
+   */
+  let timer: ReturnType<typeof setInterval> | undefined;
+  const quiet = () => {
+    clearInterval(timer);
+    timer = undefined;
+  };
+
   const out = new TransformStream<Uint8Array, Uint8Array>({
+    start(controller) {
+      timer = setInterval(() => {
+        try {
+          controller.enqueue(encoder.encode(' '));
+        } catch {
+          quiet();
+        }
+      }, 10000);
+    },
+    flush() {
+      quiet();
+    },
     transform(chunk, controller) {
       buffer += decoder.decode(chunk, { stream: true });
 
@@ -274,6 +315,7 @@ export async function anthropicStreamResponse(env: Env, model: string, prompt: s
           const ev = JSON.parse(line.slice(5).trim());
 
           if (ev.type === 'content_block_delta' && ev.delta?.type === 'text_delta' && ev.delta.text) {
+            quiet();
             controller.enqueue(encoder.encode(ev.delta.text));
           } else if (ev.type === 'message_delta' && ev.delta?.stop_reason === 'max_tokens') {
             // 출력 길이 한도에 걸려 잘렸음 — 엔진 화면이 이 표시를 보고 "잘림"으로 알립니다
@@ -288,7 +330,10 @@ export async function anthropicStreamResponse(env: Env, model: string, prompt: s
     },
   });
 
-  upstream.body.pipeTo(out.writable).catch(() => undefined);
+  upstream.body
+    .pipeTo(out.writable)
+    .catch(() => undefined)
+    .finally(quiet);
 
   return new Response(out.readable, {
     headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' },

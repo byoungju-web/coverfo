@@ -25,13 +25,16 @@ import type { ActionFunctionArgs, LoaderFunctionArgs } from '@remix-run/cloudfla
 import { anthropicFetch, envOf, extractJson, fail, getUserId, googleFetch, ok, readJson } from '~/lib/engine/server';
 import { b64ToBytes, omniStart, videoPart } from '~/lib/engine/omni';
 import { ENGINE_MODELS } from '~/lib/engine/models';
+
+// @ts-ignore — Pages Functions 파일(JS)을 그대로 부른다
+import { imageFetch } from '../../functions/api/ai-models.js';
 import { braveSearch } from '~/lib/.server/brave';
 
 /* ── 모델 (현재 coverfo 가 쓰는 것과 같은 ID) ─────────────────────────── */
 const LENS_MODELS = {
   vision: ENGINE_MODELS.stage3, // gemini-3.1-flash-image — 사진 읽기(글자·물건·동작). 응답은 글(TEXT)만 받음
   writer: 'claude-sonnet-5-5', // v929: Fable 5.1 → Sonnet 5.5 (1크레딧에 맞게) — 쉬운 말로 정리 + 사용자 언어로
-  photo: ENGINE_MODELS.stage4, // gpt-image-2 — 일·상품 스튜디오 사진 (quality medium)
+  photo: ENGINE_MODELS.stage4, // gpt-image-2.6-flare — 일·상품 스튜디오 사진 (quality medium · v932 GPT Image 2.6 Flare)
   video: ENGINE_MODELS.stage5, // gemini-omni-1.1-flash — 스튜디오·엔진과 같은 영상 모델 (v450: 구글이 Veo 3.1 Preview 종료)
 } as const;
 
@@ -628,11 +631,7 @@ export async function action({ request, context }: ActionFunctionArgs) {
         mode === 'worktok'
           ? `Professional portfolio photo of a ${x.globalJobTitle || 'skilled worker'} at work: ${String(x.workDescription || x.simpleExplanation || '').slice(0, 300)}. Natural light, respectful, no text.`
           : `Clean e-commerce studio photo of ${x.brand ? x.brand + ' ' : ''}${x.productName || 'the product'} on a white background, soft shadow, no text, no logos other than what the product has.`;
-      const r = await fetch('https://api.openai.com/v1/images/generations', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${env.OPENAI_API_KEY}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model: LENS_MODELS.photo, prompt, n: 1, size: '1024x1024', quality: 'medium' }),
-      });
+      const r = await imageFetch(env, { model: LENS_MODELS.photo, prompt, n: 1, size: '1024x1024', quality: 'medium' });
       const d: any = await r.json().catch(() => ({}));
 
       if (!r.ok || d.error) {
@@ -642,7 +641,7 @@ export async function action({ request, context }: ActionFunctionArgs) {
       const b64: string = d.data?.[0]?.b64_json || '';
 
       if (!b64) {
-        throw new Error('gpt image 2 결과가 없습니다');
+        throw new Error('이미지 결과가 없습니다');
       }
 
       const bin = atob(b64);

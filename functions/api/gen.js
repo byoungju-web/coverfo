@@ -9,7 +9,7 @@
 // 저장소: wrangler.toml 에 [[r2_buckets]] binding="MEDIA" 가 있으면 결과 파일을 R2 에 저장하고 /media/... 로 서비스.
 //        없으면 Supabase Storage(cf-media 버킷)에 저장.
 // 선택 (Text 변수로 넣으면 코드 수정 없이 바꿀 수 있음):
-//   IMAGE_MODEL  (기본 gemini-3.1-flash-image-preview)
+//   IMAGE_MODEL  (기본 gemini-3.1-flash-image — v932 시험판 이름(-preview)은 구글 종료 목록에 있어 정식 이름으로)
 //   VIDEO_MODEL  (기본 gemini-omni-1.1-flash — 구글이 2026-10-22 Veo 3.1 Preview 를 종료하고 안내한 대체 모델, Interactions API)
 //   COST_IMAGE   (기본 2)   COST_VIDEO (기본 25)
 //
@@ -40,7 +40,7 @@ function cfg(env) {
     sbUrl: (env.SUPABASE_URL || '').replace(/\/+$/, ''),
     anon: env.SUPABASE_ANON_KEY || '',
     service: env.SUPABASE_SERVICE_ROLE_KEY || '',
-    imageModel: env.IMAGE_MODEL || 'gemini-3.1-flash-image-preview',
+    imageModel: env.IMAGE_MODEL || 'gemini-3.1-flash-image',
     videoModel: env.VIDEO_MODEL || 'gemini-omni-1.1-flash',
     costImage: parseInt(env.COST_IMAGE || '2', 10),
     costVideo: parseInt(env.COST_VIDEO || '25', 10),

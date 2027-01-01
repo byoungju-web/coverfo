@@ -23,6 +23,9 @@ export type StageGate = {
   /** 결과를 내보내기 직전에 부릅니다. false 면 그사이 환불된 작업이라 결과를 주지 않습니다 */
   done: (op?: string) => Promise<boolean>;
   fail: () => Promise<void>;
+
+  /** v932 어떤 작업인지 (engine_app · engine_toapp …) — 7단계 모델을 고를 때 씀 */
+  kind?: string;
 };
 
 /** 작업 종류마다 쓸 수 있는 단계 (엔진 화면이 실제로 부르는 단계와 같음). 5x = 영상 연장 */
@@ -187,6 +190,7 @@ export async function openStage(
   }
 
   let why: string;
+  let what = '';
 
   try {
     why = await change(c, id, user.id, (job, meta) => {
@@ -195,6 +199,8 @@ export async function openStage(
       if (!kind) {
         return 'not_engine';
       }
+
+      what = kind;
 
       if (!STAGES_OF[kind].includes(stage)) {
         return 'stage';
@@ -240,6 +246,8 @@ export async function openStage(
   return {
     deny: null,
     gate: {
+      kind: what,
+
       // 기록을 못 남겼다고 이미 만든 결과를 버리지는 않습니다 — 환불된 작업일 때만 막습니다
       done: async (op) => (await mark('ok', op).catch(() => '')) !== 'refunded',
       fail: async () => {
