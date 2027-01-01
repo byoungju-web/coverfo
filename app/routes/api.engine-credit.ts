@@ -7,28 +7,7 @@
 //   COST_ENGINE_EDIT_IMG(8) COST_ENGINE_EDIT_3D(15) COST_ENGINE_EDIT_VIDEO(15) COST_ENGINE_TOAPP(8) COST_ENGINE_EXTEND(25) COST_CHAT_BUILD(8)
 import type { ActionFunctionArgs, LoaderFunctionArgs } from '@remix-run/cloudflare';
 import { envOf, fail, getUserId, ok, readJson } from '~/lib/engine/server';
-
-const KINDS = ['engine_app', 'engine_3d', 'engine_edit', 'engine_edit_img', 'engine_edit_3d', 'engine_edit_video', 'engine_toapp', 'engine_extend', 'chat_build'] as const;
-type Kind = (typeof KINDS)[number];
-
-function costs(env: any): Record<Kind, number> {
-  const n = (k: string, d: number) => {
-    const v = parseInt(env[k] || '', 10);
-    return isNaN(v) ? d : v;
-  };
-
-  return {
-    engine_app: n('COST_ENGINE_APP', 30),
-    engine_3d: n('COST_ENGINE_3D', 25),
-    engine_edit: n('COST_ENGINE_EDIT', 5),
-    engine_edit_img: n('COST_ENGINE_EDIT_IMG', 8),
-    engine_edit_3d: n('COST_ENGINE_EDIT_3D', 15),
-    engine_edit_video: n('COST_ENGINE_EDIT_VIDEO', 15),
-    engine_toapp: n('COST_ENGINE_TOAPP', 8),
-    engine_extend: n('COST_ENGINE_EXTEND', 25), // 영상 7초 연장 (스튜디오 영상 1건과 같은 값)
-    chat_build: n('COST_CHAT_BUILD', 8), // 채팅에서 앱 생성(build) — 하루 무료 1회 소진 후 1회당 차감
-  };
-}
+import { enginePrices, finishJob, KINDS, refundJob, type Kind } from '~/lib/engine/job-gate';
 
 function sb(env: any) {
   const url = String(env.SUPABASE_URL || '').replace(/\/+$/, '');
@@ -74,7 +53,7 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
   const c = sb(env);
 
   if (!c) {
-    return ok({ enabled: false, free: 0, paid: 0, costs: costs(env) });
+    return ok({ enabled: false, free: 0, paid: 0, costs: enginePrices(env) });
   }
 
   const user = await getUserId(request, env);
@@ -83,7 +62,7 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
     return fail('로그인이 필요합니다', 401);
   }
 
-  return ok({ enabled: true, ...(await credits(c, user.id)), costs: costs(env) });
+  return ok({ enabled: true, ...(await credits(c, user.id)), costs: enginePrices(env) });
 }
 
 export async function action({ request, context }: ActionFunctionArgs) {
@@ -109,7 +88,7 @@ export async function action({ request, context }: ActionFunctionArgs) {
       return fail('kind 가 잘못되었습니다', 400);
     }
 
-    const cost = costs(env)[kind];
+    const cost = enginePrices(env)[kind];
     const prompt = `[엔진·${kind.replace('engine_', '')}] ${String(body.prompt || '').slice(0, 300)}`;
     let spend: any;
 
@@ -131,17 +110,17 @@ export async function action({ request, context }: ActionFunctionArgs) {
     return ok({ ok: true, enabled: true, job_id: spend.job_id, free: spend.free, paid: spend.paid, cost });
   }
 
+  // v924: 본인의 엔진 작업인지, 결과를 이미 받았는지 확인한 뒤에만 환불합니다 (job-gate.ts)
   if (body.op === 'refund' && body.job_id) {
     try {
-      await rpc(c, 'cf_refund', { p_job: body.job_id });
-    } catch (e: any) {
-      return fail('환불 실패: ' + String(e.message || e).slice(0, 200), 500);
+      return await refundJob(env, c, user.id, body.job_id);
+    } catch {
+      return fail('환불 확인을 하지 못했어요. 잠시 뒤 다시 해 주세요.', 503);
     }
-
-    return ok({ ok: true });
   }
 
   if (body.op === 'done' && body.job_id) {
+    await finishJob(env, c, user.id, body.job_id);
     await fetch(`${c.url}/rest/v1/cf_jobs?id=eq.${encodeURIComponent(body.job_id)}&user_id=eq.${encodeURIComponent(user.id)}`, {
       method: 'PATCH',
       headers: { apikey: c.service, Authorization: `Bearer ${c.service}`, 'Content-Type': 'application/json' },

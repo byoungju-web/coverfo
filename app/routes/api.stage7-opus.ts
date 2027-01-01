@@ -1,15 +1,17 @@
 // 7단계 Opus 4.5 — 앞 단계 결과를 모아 최종 index.html 생성
 // 이미지·영상·3D 는 자리표시자({{IMAGE_1}} 등)로 넣고, 엔진 화면이 실제 데이터로 바꿔 끼웁니다.
 import type { ActionFunctionArgs } from '@remix-run/cloudflare';
-import { anthropicStreamResponse, envOf, fail, readJson, requireLogin } from '~/lib/engine/server';
+import { anthropicStreamResponse, envOf, fail, readJson } from '~/lib/engine/server';
+import { gateStream, openStage } from '~/lib/engine/job-gate';
 import { ENGINE_MODELS } from '~/lib/engine/models';
 
 export async function action({ request, context }: ActionFunctionArgs) {
   const env = envOf(context);
-  const denied = await requireLogin(request, env);
+  // v924: 로그인 + 크레딧을 낸 작업 번호 + 단계별 횟수 확인
+  const { deny, gate } = await openStage(request, env, '7');
 
-  if (denied) {
-    return denied;
+  if (deny) {
+    return deny;
   }
 
   const { prompt, spec, research, assets, previousHtml, changeRequest } = await readJson<{
@@ -28,7 +30,7 @@ export async function action({ request, context }: ActionFunctionArgs) {
    */
   if (previousHtml && changeRequest) {
     try {
-      return await anthropicStreamResponse(
+      const made = await anthropicStreamResponse(
         env,
         ENGINE_MODELS.stage7,
         `You are the Final Coding Engine of coverfo 3D Orchestrator, in EDIT mode.
@@ -50,7 +52,10 @@ CURRENT index.html:
 ${previousHtml.slice(0, 60000)}`,
         32000,
       );
+
+      return await gateStream(gate, made);
     } catch (e: any) {
+      await gate?.fail();
       return fail(e.message || String(e));
     }
   }
@@ -71,7 +76,7 @@ ${previousHtml.slice(0, 60000)}`,
 
   // 글자를 받는 대로 흘려보냅니다(text/plain 스트림). 엔진 화면이 모아서 index.html 로 씁니다.
   try {
-    return await anthropicStreamResponse(
+    const made = await anthropicStreamResponse(
       env,
       ENGINE_MODELS.stage7,
       `You are the Final Coding Engine of coverfo 3D Orchestrator.
@@ -96,7 +101,10 @@ Rules:
 - No syntax errors. Return ONLY the HTML, no markdown fences, no explanation.`,
       32000,
     );
+
+    return await gateStream(gate, made);
   } catch (e: any) {
+    await gate?.fail();
     return fail(e.message || String(e));
   }
 }

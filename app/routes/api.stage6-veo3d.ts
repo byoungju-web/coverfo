@@ -1,14 +1,16 @@
 // 6단계 Veo 3.1 (3D) — 4단계 이미지를 360° 회전(턴테이블) 3D 영상으로. 상태 확인은 stage5-veo-status 와 같은 방식
 import type { ActionFunctionArgs } from '@remix-run/cloudflare';
-import { envOf, fail, googleFetch, ok, readJson, requireLogin } from '~/lib/engine/server';
+import { envOf, fail, googleFetch, ok, readJson } from '~/lib/engine/server';
+import { openStage } from '~/lib/engine/job-gate';
 import { ENGINE_MODELS } from '~/lib/engine/models';
 
 export async function action({ request, context }: ActionFunctionArgs) {
   const env = envOf(context);
-  const denied = await requireLogin(request, env);
+  // v924: 로그인 + 크레딧을 낸 작업 번호 + 단계별 횟수 확인 (엔진 화면이 쓰지 않는 단계라 어느 작업에도 들어 있지 않음)
+  const { deny } = await openStage(request, env, '6-veo3d');
 
-  if (denied) {
-    return denied;
+  if (deny) {
+    return deny;
   }
 
   const { subject, imageBase64, mimeType } = await readJson<{ subject?: string; imageBase64?: string; mimeType?: string }>(request);

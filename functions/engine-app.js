@@ -260,9 +260,22 @@ h3 .right{margin-left:auto}
     renderCredit();
     return true;
   }
+  /* v924: 환불은 서버가 정합니다(이미 결과를 받았으면 안 됨). 결과를 화면에 그대로 알립니다 */
+  var refundNote = '';
+  async function askRefund(id) {
+    try {
+      var r = await fetch('/api/engine-credit', { method: 'POST', headers: headers(id), body: JSON.stringify({ op: 'refund', job_id: id }) });
+      var j = await r.json().catch(function () { return {}; });
+      if (r.ok && j.ok) return '';
+      return j.error || ('환불 확인 실패 (HTTP ' + r.status + ')');
+    } catch (e) { return '환불 확인을 하지 못했어요. 인터넷 연결을 확인해 주세요'; }
+  }
   async function refundCredit(why) {
+    refundNote = '';
     if (!jobId) return;
-    try { await fetch('/api/engine-credit', { method: 'POST', headers: headers(), body: JSON.stringify({ op: 'refund', job_id: jobId }) }); log('ok', '크레딧 환불됨' + (why ? ' — ' + why : '')); } catch (e) {}
+    var no = await askRefund(jobId);
+    refundNote = no ? no + '.' : '크레딧은 환불됐습니다.';
+    log(no ? 'bad' : 'ok', no ? '환불 안 됨 — ' + no : '크레딧 환불됨' + (why ? ' — ' + why : ''));
     jobId = null; loadCredit();
   }
   async function settleCredit() {
@@ -309,9 +322,10 @@ h3 .right{margin-left:auto}
     } catch (e) {}
     return null;
   }
-  function headers() { var h = { 'Content-Type': 'application/json' }; var t = token(); if (t) h['Authorization'] = 'Bearer ' + t; return h; }
-  function post(url, body) {
-    return fetch(url, { method: 'POST', headers: headers(), body: JSON.stringify(body || {}), signal: ctrl.signal })
+  /* v924: 크레딧을 낸 작업 번호(X-Cf-Job)를 함께 보냅니다 — 서버가 단계마다 확인 */
+  function headers(job) { var h = { 'Content-Type': 'application/json' }; var t = token(); if (t) h['Authorization'] = 'Bearer ' + t; var id = job || jobId; if (id) h['X-Cf-Job'] = String(id); return h; }
+  function post(url, body, job) {
+    return fetch(url, { method: 'POST', headers: headers(job), body: JSON.stringify(body || {}), signal: ctrl.signal })
       .then(function (r) { return r.json().then(function (j) { if (!r.ok || j.error) throw new Error(j.error || ('HTTP ' + r.status)); return j; }); });
   }
   function get(url) {
@@ -509,10 +523,10 @@ h3 .right{margin-left:auto}
       if (truncated) setStage(7, 'bad', '잘림');
     });
     setBusy(false);
-    if (aborted) { await refundCredit('중지'); show('err', '중지했습니다. 크레딧은 환불됐습니다.'); return; }
+    if (aborted) { await refundCredit('중지'); show('err', esc('중지했습니다. ' + refundNote)); return; }
     if (finalHtml) await settleCredit(); else await refundCredit('결과 없음');
     if (finalHtml) { chatUrlId = await saveChat(finalTitle, finalHtml, prev.prompt + '\\n\\n추가 요청: ' + changeRequest); if (chatUrlId) log('ok', '사이드바 "내 대화"에 저장했습니다'); }
-    show(finalHtml ? 'ok' : 'err', finalHtml ? '수정이 끝났습니다.' : '코드가 만들어지지 않았습니다. 크레딧은 환불됐습니다.');
+    show(finalHtml ? 'ok' : 'err', finalHtml ? '수정이 끝났습니다.' : esc('코드가 만들어지지 않았습니다. ' + refundNote));
     saveHist({ at: Date.now(), mode: 'edit', prompt: prev.prompt + ' → ' + changeRequest, title: finalTitle || S.title, ok: !!finalHtml, size: finalHtml.length, html: finalHtml, stages: '수정', chat: chatUrlId });
   }
 
@@ -734,7 +748,7 @@ h3 .right{margin-left:auto}
     setBusy(false);
     var produced = mode === 'app' ? !!finalHtml : !!(S.img1 || S.img2 || S.videoUrl || S.modelUrl);
     if (aborted || !produced) await refundCredit(aborted ? '중지' : '결과 없음'); else await settleCredit();
-    if (aborted) show('err', '중지했습니다. 크레딧은 환불됐습니다.'); else { log('ok', '🎉 실행 끝'); show(produced ? 'ok' : 'err', mode === 'app' ? (finalHtml ? '완성됐습니다.' : '코드가 만들어지지 않았습니다. 크레딧은 환불됐습니다.') : (produced ? '3D 에셋이 준비됐습니다. 아래 "채팅으로 보내기"로 채팅 화면에서 볼 수 있습니다.' : '에셋이 만들어지지 않았습니다. 크레딧은 환불됐습니다.')); }
+    if (aborted) show('err', esc('중지했습니다. ' + refundNote)); else { log('ok', '🎉 실행 끝'); show(produced ? 'ok' : 'err', mode === 'app' ? (finalHtml ? '완성됐습니다.' : '코드가 만들어지지 않았습니다. 크레딧은 환불됐습니다.') : (produced ? '3D 에셋이 준비됐습니다. 아래 "채팅으로 보내기"로 채팅 화면에서 볼 수 있습니다.' : '에셋이 만들어지지 않았습니다. 크레딧은 환불됐습니다.')); }
     var summary = STAGES.map(function (s) { return s.n + ':' + lbOf(s.n).replace('진행 중', '중단'); }).join(' ');
     if (finalHtml && !aborted) { chatUrlId = await saveChat(S.title, finalHtml, prompt); if (chatUrlId) log('ok', '사이드바 "내 대화"에 저장했습니다'); }
     saveHist({ at: Date.now(), mode: mode, prompt: prompt, title: S.title, ok: !!finalHtml, size: finalHtml.length, html: finalHtml, stages: summary, chat: chatUrlId });
@@ -830,7 +844,7 @@ h3 .right{margin-left:auto}
     try { await runStage7(LAST); } catch (e) { log('bad', '중지: ' + (e.message || e)); }
     setBusy(false);
     if (finalHtml && !aborted) await settleCredit(); else await refundCredit(aborted ? '중지' : '결과 없음');
-    show(finalHtml ? 'ok' : 'err', finalHtml ? '완성됐습니다.' : '코드가 만들어지지 않았습니다. 크레딧은 환불됐습니다.');
+    show(finalHtml ? 'ok' : 'err', finalHtml ? '완성됐습니다.' : esc('코드가 만들어지지 않았습니다. ' + refundNote));
     var summary = STAGES.map(function (s) { return s.n + ':' + lbOf(s.n); }).join(' ');
     if (finalHtml) { chatUrlId = await saveChat(LAST.title, finalHtml, LAST.prompt); if (chatUrlId) log('ok', '사이드바 "내 대화"에 저장했습니다'); }
     saveHist({ at: Date.now(), mode: 'app', prompt: LAST.prompt, title: LAST.title, ok: !!finalHtml, size: finalHtml.length, html: finalHtml, stages: summary, chat: chatUrlId });
@@ -838,6 +852,7 @@ h3 .right{margin-left:auto}
 
   /* ───────── 영상 연장 (약 10초 → 약 20초). 크레딧을 따로 차감하고, 실패하면 처음 영상을 그대로 씁니다 ───────── */
   async function extendVideo(videoUri, promptForVideo) {
+    var S = LAST; /* v924: 이 줄이 없어 연장에 성공해도 오류가 나서, 크레딧만 빠지고 연장 영상이 반영되지 않았음 */
     var jobBefore = jobId;
     jobId = null;
     if (!(await spendCredit('engine_extend', '영상 연장'))) { jobId = jobBefore; log('bad', '연장 크레딧이 부족해 처음 영상(약 10초)으로 진행합니다'); return; }
@@ -845,7 +860,7 @@ h3 .right{margin-left:auto}
     try {
       log('run', '… 영상 연장 중 (보통 1~3분)');
       out(5, '<pre>영상 연장 중… 기다려 주세요</pre>');
-      var j = await post('/api/stage5-veo-extend', { videoUri: videoUri, prompt: promptForVideo || '' });
+      var j = await post('/api/stage5-veo-extend', { videoUri: videoUri, prompt: promptForVideo || '' }, extJob);
       var deadline = Date.now() + 240000;
       while (Date.now() < deadline) {
         await sleep(8000);
@@ -863,9 +878,9 @@ h3 .right{margin-left:auto}
       }
       throw new Error('4분 안에 끝나지 않았습니다');
     } catch (e) {
-      log('bad', '영상 연장 실패 — 처음 영상(약 10초)으로 진행합니다 (연장 크레딧 환불): ' + clean(String(e.message || e)));
+      log('bad', '영상 연장 실패 — 처음 영상(약 10초)으로 진행합니다: ' + clean(String(e.message || e)));
       out(5, '<video src="' + S.videoUrl + '" controls muted playsinline></video>');
-      if (extJob) { try { await fetch('/api/engine-credit', { method: 'POST', headers: headers(), body: JSON.stringify({ op: 'refund', job_id: extJob }) }); loadCredit(); } catch (e2) {} }
+      if (extJob) { var no = await askRefund(extJob); log(no ? 'bad' : 'ok', no ? '연장 크레딧 환불 안 됨 — ' + no : '연장 크레딧 환불됨'); loadCredit(); }
     }
   }
 

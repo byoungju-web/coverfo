@@ -1,14 +1,16 @@
 // 6단계 Tripo3D — 이미지 → 3D 모델 (3D 요청일 때만, 키가 없으면 건너뜀)
 import type { ActionFunctionArgs } from '@remix-run/cloudflare';
-import { envOf, fail, ok, readJson, requireLogin } from '~/lib/engine/server';
+import { envOf, fail, ok, readJson } from '~/lib/engine/server';
+import { openStage } from '~/lib/engine/job-gate';
 import { ENGINE_MODELS } from '~/lib/engine/models';
 
 export async function action({ request, context }: ActionFunctionArgs) {
   const env = envOf(context);
-  const denied = await requireLogin(request, env);
+  // v924: 로그인 + 크레딧을 낸 작업 번호 + 단계별 횟수 확인 (엔진 화면이 쓰지 않는 단계라 어느 작업에도 들어 있지 않음)
+  const { deny } = await openStage(request, env, '6-tripo');
 
-  if (denied) {
-    return denied;
+  if (deny) {
+    return deny;
   }
 
   const { imageBase64, is3D } = await readJson<{ imageBase64?: string; is3D?: boolean }>(request);
