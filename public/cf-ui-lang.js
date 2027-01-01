@@ -246,8 +246,20 @@
     } catch (e) {}
     return false;
   }
+  /* v920 📚 정해 둔 번역(cf-pack.js · en·es·ja) — 긴급 도움 · 이 나라 생활 · 동의 창 · 실행 전 확인 창에서만. 받는 동안에는 번역 회사에 묻지 않고 기다리고, 못 받으면 하던 대로 */
+  var PKP = /^\/(life|world\/help)(\/|$)/.test(location.pathname), PKB = "#cf-login,.cf-sheet,#cf-cfm,#cf-did", pk = 0;   /* 0 아직 · 1 받는 중 · 2 됨 · 3 못 받음 */
+  function pkIn(el) { try { return PKP || !!(el && el.closest && el.closest(PKB)); } catch (e) { return false; } }
+  function pkLoad(l) {
+    if (pk) return; pk = 1; var F = ["/cf-pack.js?v=920"], left; if (/^(en|es|ja)$/.test(l)) F.push("/cf-pack-" + l + ".js?v=920"); left = F.length;
+    function end(ok) { if (pk !== 1) return; if (!ok) pk = 3; else if (!--left) pk = window.cfPack ? 2 : 3; if (pk > 1) paintNow(); }
+    F.forEach(function (u) { var s = document.createElement("script"); s.src = u; s.onload = function () { end(1); }; s.onerror = function () { end(0); }; (document.head || document.documentElement).appendChild(s); });
+    setTimeout(function () { end(0); }, 6000);
+  }
+  /* 정해 둔 번역 · 없으면 "" · 아직 받는 중이면 null */
+  function pkGet(t, l, el) { if (!pkIn(el)) return ""; if (!pk) pkLoad(l); if (pk === 1) return null; if (pk !== 2) return ""; try { return window.cfPack.get(t, l, el) || ""; } catch (e) { return ""; } }
   function paintNow() {
     var l = lang(); if (l === "ko") return;
+    if (PKP && !pk) pkLoad(l);
     var c = memCache(l), miss = [];
     var walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: function (n) {
       if (!n.nodeValue || !KO.test(n.nodeValue)) return NodeFilter.FILTER_REJECT;
@@ -260,6 +272,8 @@
     list.forEach(function (node) {
       var raw = node.__ko || node.nodeValue, key = raw.trim(); if (!key) return;
       node.__ko = raw;
+      var pv = pkGet(key, l, node.parentNode); if (pv === null) return;   /* v920 */
+      if (pv) { if (pv !== key) node.nodeValue = raw.replace(key, function () { return pv; }); return; }
       if (c[key]) { node.nodeValue = raw.replace(key, c[key]); if (RTL[l] && node.parentNode && !node.parentNode.hasAttribute("dir")) node.parentNode.setAttribute("dir", "auto"); return; }
       if (seen[l + "|" + key]) return;
       var shown = false; try { shown = node.parentNode.getClientRects().length > 0; } catch (e) {}
@@ -273,6 +287,7 @@
       var raw = el.__ko || el.getAttribute(isTitle ? "title" : "placeholder") || "";
       if (!KO.test(raw)) return;
       el.__ko = raw;
+      var pv = pkGet(raw, l, el); if (pv === null) return; if (pv) { if (el.getAttribute(isTitle ? "title" : "placeholder") !== pv) el.setAttribute(isTitle ? "title" : "placeholder", pv); return; }   /* v920 */
       if (c[raw]) { el.setAttribute(isTitle ? "title" : "placeholder", c[raw]); return; }
       if (!seen[l + "|" + raw] && miss.indexOf(raw) < 0) miss.push(raw);
     });
@@ -282,6 +297,7 @@
     var room = Math.max(0, 80 - Q.length);
     miss.slice(0, room).forEach(function (t) { if (seen[l + "|" + t]) return; seen[l + "|" + t] = 1; Q.push({ t: t, l: l, one: /\n/.test(t) ? 1 : 0 }); });
     if (Q.length) pump();
+    if (pk === 2) try { window.cfPack.after(l); } catch (e) {}   /* v920 나라 고르는 칸 · 읽어 주기 이름 */
   }
   var obs = null, obsT = null;
   function watch() {
