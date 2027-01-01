@@ -12,6 +12,7 @@
 //   · 알림에 회원의 이메일·이름을 넣지 않음. 결제·충전 코드는 건드리지 않음
 //   · 긴급 멈춤 표시는 R2 의 sys/stop.json (밖에서 못 여는 칸) — functions/_middleware.js 가 읽음
 import { otpNeed, OTP_MSG } from './admin-gate.js';
+import { costTick } from './cost-guard.js';   // v926 💰
 
 const STOP = 'sys/stop.json', STATE = 'sys/guard.json', WATCH = 'sys/guard-watch.json';
 export const STOP_MSG = '지금은 AI 기능을 잠시 멈췄어요. 조금 뒤 다시 해 주세요. (AI features are paused for now.)';
@@ -47,9 +48,9 @@ async function sendMail(env, subject, text) {
     return r.ok ? 'ok' : r.status === 401 ? 'bad-key' : r.status === 403 ? 'not-own' : r.status === 429 ? 'limit' : 'fail';
   } catch { return 'fail'; }
 }
-const ICON = { login: '🔑', otp: '🔐', mfa: '🔐', signup: '👥', users: '👥', block: '🛡', credit: '💸', manual: '💳', report: '📋', stop: '🛑', test: '🔔', db: '🚨' };
+const ICON = { login: '🔑', otp: '🔐', mfa: '🔐', signup: '👥', users: '👥', block: '🛡', credit: '💸', cost: '💰', manual: '💳', report: '📋', stop: '🛑', test: '🔔', db: '🚨' };
 const line = (a) => (ICON[a.kind] || '🚨') + ' ' + a.title + (a.body ? '\n' + a.body : '');
-const FOOT = '\n\n확인: coverfo → 설정 → 🌍 나라별 준비 현황 → 🚨 보안';
+const FOOT = '\n\n확인: coverfo → 설정 → 🌍 나라별 준비 현황 → 🚨 보안 · 💰 비용';
 
 async function deliver(env, c, s) {
   const L = s.pending || []; if (!L.length) return { sent: 0 };
@@ -64,7 +65,8 @@ async function deliver(env, c, s) {
   return { sent: L.length, tg: t, mail: m };
 }
 async function run(env, c) {
-  const s = await db(c, 'POST', 'rpc/cf_guard_scan', { p_admins: c.admins }), d = await deliver(env, c, s);
+  const s = await db(c, 'POST', 'rpc/cf_guard_scan', { p_admins: c.admins }); await costTick(env, s.pending);   // v926 💰 한도 맞추기 · 아침 보고에 원가 한 줄
+  const d = await deliver(env, c, s);
   const cur = await getJ(env, STOP); if (!cur || !!cur.ai !== !!s.stop_ai) await putJ(env, STOP, { ai: !!s.stop_ai, at: Date.now() });   // 데이터베이스에 적힌 것과 맞춤
   await putJ(env, STATE, { at: Date.now(), chats: s.tg_on ? s.chats : [], mail: !!s.mail_on, d });
   return { ok: true, errs: s.errs, ...d };

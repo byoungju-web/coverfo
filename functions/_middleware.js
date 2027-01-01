@@ -17,6 +17,7 @@ import { geoStatus, countryOf, GEO_MSG, COMM_MSG, BOARD_MSG } from './api/geo-po
 import { isOff } from './api/geo-registry.js';
 import { HUB_CONNECT, HUB_MSG } from './api/geo-config.js';   // v890
 import { aiStopped, STOP_MSG } from './api/guard.js';   // v906 🛑 긴급 멈춤
+import { costPlan, costStop, costCopy, costCount } from './api/cost-guard.js';   // v926 💰 비용 한도
 
 const OPEN = new Set(['/api/geo-policy', '/api/where', '/api/country', '/api/my-data', '/api/account-delete', '/api/india']);   /* v901 🇮🇳 대신할 사람의 권리 요청은 어느 나라에서나 */   // v821 나라 코드만 돌려주는 주소 · v822 📥 내 데이터 다운로드·🚪 계정 탈퇴(이용자 권리)는 어디서나
 function fromOurPage(req) {   // v821 브라우저에서 coverfo 화면이 보낸 요청인가
@@ -97,6 +98,7 @@ export async function onRequest(context) {
   try { return gateRes(r); } catch { return r; }
 }
 async function handle(context) {
+  let plan = null;   // v926 💰 세어야 할 AI 요청
   try {
     const req = context.request;
     const p = new URL(req.url).pathname;
@@ -135,6 +137,11 @@ async function handle(context) {
         return new Response(b, { status: 200, headers: h });
       }
     }
+    plan = await costPlan(req, p.replace(/\/+$/, ''), countryOf(req));   // v926 💰 한도에 닿았으면 크레딧을 빼기 전에 멈춤
+    const stop = plan && (await costStop(context.env || {}, plan));
+    if (stop) return stop;
   } catch {}
-  return context.next();
+  const res = await context.next();
+  if (plan) { try { const copy = costCopy(plan, res); if (copy && context.waitUntil) context.waitUntil(costCount(context.env || {}, plan, copy).catch(() => {})); } catch {} }
+  return res;
 }

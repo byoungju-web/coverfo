@@ -10,7 +10,7 @@
      © 2026 coverfo All Rights Reserved
      설정 → 📍 위치기반서비스 이용약관 바로 아래 줄 (cf-ui-lang.js · 운영자로 로그인했을 때만 보임)
      내용은 서버가 운영자로 확인했을 때만 받아짐 (/api/geo-policy?registry=1 · Secret ADMIN_EMAILS). 다른 분이 주소로 열면 안내만 보임
-     · ✅ 할 일 / 🌍 나라 / 📅 법 날짜 / 🇮🇳 인도 / 🤝 계약 / 🚨 보안(v906 · cf-guard.js) / 🛠 다른 화면 / 🌏 이 나라 생활(v917 · 모든 나라)
+     · ✅ 할 일 / 🌍 나라 / 📅 법 날짜 / 🇮🇳 인도 / 🤝 계약 / 🚨 보안(v906 · cf-guard.js) / 💰 비용(v926 · cf-cost.js) / 🛠 다른 화면 / 🌏 이 나라 생활(v917 · 모든 나라)
      · v903 🔐 인증 앱의 6자리 번호를 넣어야 열림 (cf-otp.js · 서버 functions/api/admin-gate.js) · 관리자 화면 주소는 적지도 잇지도 않음
      · v840~v901 에 개인정보 보호 센터 안에 있던 운영자 칸을 옮겨 옴 · 결제·충전 코드는 건드리지 않음(/admin 으로 가는 줄만 있음) -->
 <style>
@@ -54,7 +54,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #b9a9ff;outline-offset:2p
    <button type="button" role="tab" data-tab="cfg" style="grid-column:1/-1">⚙️ 나라별 설정 보기</button>
    <button type="button" role="tab" data-tab="life" style="grid-column:1/-1">🌏 이 나라 생활</button>
    <button type="button" role="tab" data-tab="todo">✅ 할 일<i id="n" hidden></i></button><button type="button" role="tab" data-tab="geo">🌍 나라</button><button type="button" role="tab" data-tab="cal">📅 법 날짜</button>
-   <button type="button" role="tab" data-tab="in">🇮🇳 인도</button><button type="button" role="tab" data-tab="dpa">🤝 계약</button><button type="button" role="tab" data-tab="sec">🚨 보안</button><button type="button" role="tab" data-tab="etc" style="grid-column:1/-1">🛠 다른 화면</button>
+   <button type="button" role="tab" data-tab="in">🇮🇳 인도</button><button type="button" role="tab" data-tab="dpa">🤝 계약</button><button type="button" role="tab" data-tab="sec">🚨 보안</button><button type="button" role="tab" data-tab="cost">💰 비용</button><button type="button" role="tab" data-tab="etc" style="grid-column:span 2">🛠 다른 화면</button>
   </div>
   <section class="card" data-p="todo" role="tabpanel"><h2>✅ 지금 할 일</h2><div id="todo"><div class="note">불러오는 중…</div></div></section>
   <section class="card" data-p="cfg" role="tabpanel" hidden><h2>⚙️ 나라별 설정 보기</h2>
@@ -89,6 +89,10 @@ button:focus-visible,a:focus-visible{outline:3px solid #b9a9ff;outline-offset:2p
  <p class="sub">위험한 일이 생기면 폰으로 알려 줘요. 컴퓨터를 꺼 둬도 돌아가요.</p>
  <div id="secB"></div>
   </section>
+  <section class="card" data-p="cost" role="tabpanel" hidden><h2>💰 비용</h2>
+ <p class="sub">AI·지도 회사에 나가는 돈을 나라별로 보고 한도를 정해요. 80%면 알리고, 100%면 저절로 쉬어요.</p>
+ <div id="costB"></div>
+  </section>
   <section class="card" data-p="etc" role="tabpanel" hidden><h2>🛠 다른 운영자 화면</h2>
    <p class="note">💳 결제 · 회원과 📱 실용앱 · AI 답 신고는 <b>관리자 주소</b>를 인터넷 주소창에 직접 넣어야 열려요. 그 주소는 안전을 위해 여기에 적지 않아요.</p>
    <a class="do" href="/partner/" target="_top"><span class="i">🤝</span><span class="t"><b>파트너 신청</b><small>신청 허가·거절, 제휴 열기와 닫기 (화면 아래쪽)</small></span><span class="g">열기 ›</span></a>
@@ -104,6 +108,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #b9a9ff;outline-offset:2p
 <div class="toast" id="toast" role="status"></div>
 <script src="/cf-otp.js?v=903"></script>
 <script src="/cf-guard.js?v=906"></script>
+<script src="/cf-cost.js?v=926"></script>
 <script>
 (function(){
 "use strict";
@@ -204,6 +209,7 @@ function todo(){
  if(AG.otp<2) add("🔐","인증 기기를 하나 더 등록하세요","폰을 잃어버려도 들어올 수 있게 2대를 등록해 두세요","etc");
  ((AG.conf||{}).bad||[]).forEach(function(t){ add("🌐","나라 설정표 확인",t,"cfg"); });
  var g=X.guard; if(g){ if(!g.ready) add("🗄️","Supabase에서 SQL 실행","sql/v906_guard.sql 을 아직 실행하지 않았어요","sec"); else if(!(g.bot&&g.linked&&g.conf.tg_on)&&!(g.key&&g.conf.mail_on)) add("🚨","보안 알림을 받을 곳이 없어요","텔레그램이나 이메일을 준비해 주세요","sec"); if(g.stop&&(g.stop.ai||g.stop.signup)) add("🛑","긴급 멈춤이 켜져 있어요","다 해결됐으면 꺼 주세요","sec"); }
+ var m=X.cost; if(m){ var ms=m.state||{}; if(!m.ready) add("🗄️","Supabase에서 SQL 실행","sql/v926_cost.sql 을 아직 실행하지 않았어요","cost"); else if(ms.day||ms.month) add("💰","비용 한도에 닿아 AI 기능이 쉬고 있어요",ms.month?"다음 달 1일에 다시 열려요":"밤 12시에 다시 열려요","cost"); else if((ms.cc||[]).length) add("💰","비용 한도에 닿은 나라 "+ms.cc.length+"곳","영상·3D·앱 만들기·음악만 쉬고 있어요","cost"); }
  if(h&&h.breach) add("🚨","유출 안내문을 띄우고 있어요","인도 이용자 화면에 나오는 중이에요. 끝났으면 꺼 주세요","in");
  if(X.partner) add("🤝","파트너 신청 "+X.partner+"건","허가하거나 거절해 주세요","","/partner/");
  if(X.ai) add("🚩","AI 답 신고 "+X.ai+"건","관리자 주소의 실용앱 화면 맨 아래에서 확인해 주세요","etc");
@@ -232,6 +238,8 @@ function life(){
 var LIFE_DOC="<!DOCTYPE html><html lang=\"ko\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><link rel=\"stylesheet\" href=\"/cf-life.css?v=918\"><style>body{background:#fff}main{max-width:none;padding:2px}<\/style><\/head><body><main>\n<label style=\"margin-top:0\">나라<select id=\"co\"><\/select><\/label><p class=\"n\" id=\"st\"><\/p>\n<div id=\"b\"><\/div><section><h2>🆘 긴급<\/h2><div class=\"g t\" id=\"sos\"><\/div><p class=\"n\" id=\"memo\"><\/p><div id=\"wx\"><\/div>\n<div class=\"e2\"><label>🏛 어느 나라 사람의 대사관<select id=\"nat\"><\/select><\/label><div id=\"emb\"><\/div><p class=\"n\">여기서 고른 나라는 저장하지 않아요.<\/p><\/div><\/section><\/main>\n<script src=\"/api/country?js=1&v=918\"><\/script>\n<script src=\"/cf-nat.js?v=918\"><\/script>\n<script src=\"/cf-quick-lang.js?v=918\"><\/script>\n<script>window.__cfLocal = 1;<\/script>\n<script src=\"/cf-quick.js?v=918\"><\/script>\n<script>window.__cfLocal = 0;<\/script>\n<script src=\"/cf-life.js?v=918\"><\/script>\n<script>(function(){var $=function(i){return document.getElementById(i)},F=window.cfLife,N=window.cfNat;if(!F||!F.ready()){$(\"b\").innerHTML='<p class=\"w\">불러오지 못했어요. 닫았다가 다시 열어 주세요.<\/p>';return}\nvar T=F.table(),O=(window.cfCountry||{}).open||[],A=Object.keys(T).sort(function(a,b){return N.plain(a).localeCompare(N.plain(b),\"ko\")}),c=\"KR\",n=\"KR\";\nfunction g(t,l){return l.length?'<optgroup label=\"'+t+' '+l.length+'곳\">'+l.map(function(x){return '<option value=\"'+x+'\">'+F.esc(T[x].n)+\"<\/option>\"}).join(\"\")+\"<\/optgroup>\":\"\"}\n$(\"co\").innerHTML=g(\"✅ 열린 나라\",A.filter(function(x){return O.indexOf(x)>=0}))+g(\"⏳ 준비 중\",A.filter(function(x){return O.indexOf(x)<0}));$(\"co\").value=c;$(\"nat\").innerHTML=N.options(n);\nfunction size(){try{window.frameElement.style.height=document.querySelector(\"main\").offsetHeight+30+\"px\"}catch(e){}}\nfunction draw(){$(\"st\").textContent=(O.indexOf(c)>=0?\"✅ 이용자에게 열린 나라예요.\":\"⏳ 아직 준비 중인 나라예요. 이 나라에서 접속하면 로그인 기능이 막혀요.\")+\" 근처·가까운 곳 단추는 지금 이 폰이 있는 곳에서 열려요.\";$(\"b\").innerHTML=F.parts(c);$(\"sos\").innerHTML=F.sos(c);$(\"memo\").textContent=F.memo(c);$(\"wx\").innerHTML=F.warn(c);$(\"emb\").innerHTML=n===c?'<p class=\"n\">같은 나라라서 이용자에게는 이 칸이 안 보여요.<\/p>':F.emb(n,c);size()}\n$(\"co\").onchange=function(){c=this.value;draw()};$(\"nat\").onchange=function(){n=this.value;draw()};window.onresize=size;draw();setTimeout(size,400)})()<\/script><\/body><\/html>";
 /* v906 🚨 보안 */
 function sec(){ if(!window.cfGuard) return; window.cfGuard.mount($("secB"),{token:function(){ return session().then(function(s){ if(s) SES=s; return SES.access_token; }); },changed:function(g){ X.guard=g; todo(); }}).then(function(g){ X.guard=g; todo(); }); }
+/* v926 💰 비용 */
+function cost(){ if(!window.cfCost) return; window.cfCost.mount($("costB"),{token:function(){ return session().then(function(s){ if(s) SES=s; return SES.access_token; }); },changed:function(m){ X.cost=m; todo(); }}).then(function(m){ X.cost=m; todo(); }); }
 /* v903 인증 기기 */
 function links(){
  if(window.cfOtp) window.cfOtp.devices($("otpD"),function(){ start0(); });
@@ -257,7 +265,7 @@ function start(){ return session().then(function(s){
   if(r.status===403||r.status===401) return r.json().catch(function(){ return {}; }).then(function(j){
    if(j&&j.need&&window.cfOtp){ window.cfOtp.gate($("gate"),start); return; }   /* v903 🔐 등록하거나 번호를 넣으면 다시 확인 */
    $("gate").innerHTML="운영자만 볼 수 있는 화면이에요. 운영자 계정이라면 로그아웃했다가 다시 로그인해 주세요."; });
-  return r.json().then(function(j){ if(!j||!j.ok) throw 0; AG=j; $("gate").innerHTML=""; $("gate").hidden=true; $("all").hidden=false; tab("todo"); links(); sec(); cfg(); drawAdminGeo(); drawCal(j); drawHold(j.hold); todo(); return counts(); });
+  return r.json().then(function(j){ if(!j||!j.ok) throw 0; AG=j; $("gate").innerHTML=""; $("gate").hidden=true; $("all").hidden=false; tab("todo"); links(); sec(); cost(); cfg(); drawAdminGeo(); drawCal(j); drawHold(j.hold); todo(); return counts(); });
  });
 }).catch(function(){ if(!AG) $("gate").innerHTML="불러오지 못했어요. 닫았다가 다시 열어 주세요."; }); }
 start();
