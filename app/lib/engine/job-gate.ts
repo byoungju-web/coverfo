@@ -266,6 +266,7 @@ export async function gateStream(gate: StageGate | null, res: Response): Promise
   let bad = false;
   let html = false;
   let tail = '';
+  let gone = false; // 받는 쪽이 중지함
 
   const stream = new ReadableStream<Uint8Array>({
     async pull(ctl) {
@@ -274,9 +275,18 @@ export async function gateStream(gate: StageGate | null, res: Response): Promise
       try {
         part = await reader.read();
       } catch (e) {
+        if (gone) {
+          return;
+        }
+
         await gate.fail();
         ctl.error(e);
 
+        return;
+      }
+
+      // v925: 중지하면 읽기가 '끝남'으로 돌아옵니다 — 끝까지 받은 것으로 적지 않습니다
+      if (gone) {
         return;
       }
 
@@ -314,6 +324,8 @@ export async function gateStream(gate: StageGate | null, res: Response): Promise
       ctl.enqueue(part.value as Uint8Array);
     },
     cancel(why) {
+      gone = true;
+
       return reader.cancel(why);
     },
   });
@@ -442,7 +454,11 @@ export async function refundJob(env: Env, c: SB, uid: string, rawId: string): Pr
     how = refundKind(kind, meta.eng, ops);
 
     if (!how) {
-      return 'got';
+      const e = meta.eng;
+      const has = e['7']?.s === 'ok' || (kind === 'engine_3d' && (e['3']?.s === 'ok' || e['4']?.s === 'ok'));
+
+      // 아직 받지는 못했지만 영상·3D 만들기가 돌고 있음 (비용이 이미 나감)
+      return !has && !Object.values(ops).includes('done') && Object.values(ops).includes('running') ? 'making' : 'got';
     }
 
     meta.rf = 1;
@@ -457,6 +473,10 @@ export async function refundJob(env: Env, c: SB, uid: string, rawId: string): Pr
 
   if (why === 'got') {
     return no('got', '이미 결과를 받은 작업이라 크레딧은 환불되지 않아요');
+  }
+
+  if (why === 'making') {
+    return no('making', '영상·3D 만들기가 이미 시작된 작업이라 크레딧은 환불되지 않아요');
   }
 
   if (why) {

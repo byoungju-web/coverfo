@@ -106,6 +106,8 @@ h3 .right{margin-left:auto}
 .hl .it .b.del{color:#c0392b}
 .foot{margin-top:18px;font-size:12.5px;color:#555;text-align:center}
 .foot a{color:#5B6CFF;font-weight:600;text-decoration:none}
+/* v925: 폰에서는 이름 줄 아래에 크레딧 칸을 두어 화면 밖으로 잘리지 않게 */
+@media(max-width:600px){header{height:auto;flex-wrap:wrap;gap:8px;padding:12px 0 10px}.logo{white-space:nowrap}header .credit{max-width:100%;height:auto;min-height:32px;padding:5px 12px;white-space:normal;overflow-wrap:anywhere}header .credit i{flex:none}header .tops{flex-wrap:wrap;min-width:0;max-width:100%}}
 @media(max-width:600px){.result iframe{height:380px}.agrid{grid-template-columns:1fr}}
 </style>
 </head>
@@ -113,7 +115,7 @@ h3 .right{margin-left:auto}
 <div class="wrap">
   <header>
     <a class="logo" href="/" target="_top"><img src="/pa/podo.png" alt="" width="26" height="26" style="border-radius:8px;display:block"><span><span style="color:#ff4d8d">podo</span><span style="color:#19b86a">ya</span></span> <span style="font-weight:600;font-size:12px;color:#888;margin-left:2px">엔진</span></a>
-    <span style="display:flex;gap:6px;align-items:center"><span class="credit" id="credit" title="크레딧"><i></i>크레딧 확인 중…</span><span class="credit" id="status"><i style="background:#ccc"></i>확인 중…</span></span>
+    <span class="tops" style="display:flex;gap:6px;align-items:center"><span class="credit" id="credit" title="크레딧"><i></i>크레딧 확인 중…</span><span class="credit" id="status"><i style="background:#ccc"></i>확인 중…</span></span>
   </header>
 
   <div class="card">
@@ -432,6 +434,12 @@ h3 .right{margin-left:auto}
   function b64of(dataUrl) { var i = (dataUrl || '').indexOf('base64,'); return i >= 0 ? dataUrl.slice(i + 7) : ''; }
   function mimeOf(dataUrl) { var m = (dataUrl || '').match(/^data:([^;]+);/); return m ? m[1] : 'image/png'; }
 
+  /* v925: 수정하다 중지 — 단추를 풀고 환불을 물은 뒤 결과를 그대로 알립니다 (예전에는 단추가 잠기고 환불도 안 됐음) */
+  async function stopEdit() {
+    await refundCredit('중지');
+    setBusy(false);
+    show('err', esc('수정을 중지했습니다. ' + refundNote));
+  }
   async function runEdit(prev, changeRequest) {
     if (running) return;
     hideMsg(); setBusy(true); aborted = false; ctrl = new AbortController();
@@ -499,10 +507,10 @@ h3 .right{margin-left:auto}
           throw new Error('7분 안에 끝나지 않아 이전 모델을 씁니다');
         });
       }
-    } catch (e) { if (aborted) { setBusy(false); show('err', '중지했습니다.'); return; } }
-    if (aborted) { setBusy(false); show('err', '중지했습니다.'); return; }
+    } catch (e) { /* 중지하면 여기로 옵니다 — 아래에서 환불을 묻고 마칩니다 */ }
+    if (aborted) { await stopEdit(); return; }
     var placeholdered = toPlaceholders(prev.html, extractAssets(prev.html));
-    await stage(7, async function () {
+    try { await stage(7, async function () {
       var r = await fetch('/api/stage7-opus', { method: 'POST', headers: headers(), signal: ctrl.signal,
         body: JSON.stringify({ previousHtml: placeholdered, changeRequest: changeRequest + (redo ? ' (참고: ' + redo + ' 파일은 새 것으로 교체됨 — 자리표시자는 그대로 두면 됨)' : '') }) });
       var ct = r.headers.get('content-type') || '';
@@ -521,9 +529,9 @@ h3 .right{margin-left:auto}
       log(truncated ? 'bad' : 'ok', (truncated ? '△ 코드 잘림 (' : '✓ 수정 완료 (') + finalHtml.length + '자)');
       showResult();
       if (truncated) setStage(7, 'bad', '잘림');
-    });
+    }); } catch (e) { /* 중지 */ }
+    if (aborted) { await stopEdit(); return; }
     setBusy(false);
-    if (aborted) { await refundCredit('중지'); show('err', esc('중지했습니다. ' + refundNote)); return; }
     if (finalHtml) await settleCredit(); else await refundCredit('결과 없음');
     if (finalHtml) { chatUrlId = await saveChat(finalTitle, finalHtml, prev.prompt + '\\n\\n추가 요청: ' + changeRequest); if (chatUrlId) log('ok', '사이드바 "내 대화"에 저장했습니다'); }
     show(finalHtml ? 'ok' : 'err', finalHtml ? '수정이 끝났습니다.' : esc('코드가 만들어지지 않았습니다. ' + refundNote));
@@ -835,13 +843,15 @@ h3 .right{margin-left:auto}
     finalHtml = ''; finalTitle = '';
     if (!(await spendCredit('engine_toapp', LAST.prompt))) { setBusy(false); return; }
     show('info', '준비된 에셋으로 앱 코드를 만드는 중입니다… (3~5분)');
-    if (!LAST.research) {
-      await stage(2, async function () {
-        var j = await post('/api/stage2-astra', { spec: LAST.spec }); LAST.research = j.research;
-        out(2, '<pre>' + esc(JSON.stringify(LAST.research, null, 1).slice(0, 800)) + '</pre>'); log('ok', '✓ 2단계 조사 완료');
-      });
-    }
-    try { await runStage7(LAST); } catch (e) { log('bad', '중지: ' + (e.message || e)); }
+    try {
+      if (!LAST.research) {
+        await stage(2, async function () {
+          var j = await post('/api/stage2-astra', { spec: LAST.spec }); LAST.research = j.research;
+          out(2, '<pre>' + esc(JSON.stringify(LAST.research, null, 1).slice(0, 800)) + '</pre>'); log('ok', '✓ 2단계 조사 완료');
+        });
+      }
+      await runStage7(LAST);
+    } catch (e) { log('bad', '중지: ' + (e.message || e)); }
     setBusy(false);
     if (finalHtml && !aborted) await settleCredit(); else await refundCredit(aborted ? '중지' : '결과 없음');
     show(finalHtml ? 'ok' : 'err', finalHtml ? '완성됐습니다.' : esc('코드가 만들어지지 않았습니다. ' + refundNote));

@@ -66,6 +66,8 @@ h3{font-size:14px;margin:18px 4px 8px;color:#333}
 .hist .it .th{cursor:pointer}
 .login{margin-top:14px;text-align:center;padding:26px 14px}
 .login .btn{display:inline-block;margin-top:12px;height:42px;line-height:42px;padding:0 20px;border-radius:999px;background:#111;color:#fff;font-weight:700;text-decoration:none;font-size:14px}
+/* v925: 폰에서는 이름 줄 아래에 크레딧 칸을 두어 화면 밖으로 잘리지 않게 */
+@media(max-width:600px){header{height:auto;flex-wrap:wrap;gap:8px;padding:12px 0 10px}.logo{white-space:nowrap}header .credit{max-width:100%;height:auto;min-height:32px;padding:5px 12px;white-space:normal;overflow-wrap:anywhere}header .credit i{flex:none}}
 @media(min-width:640px){.hist{grid-template-columns:repeat(5,1fr)}}
 </style>
 </head>
