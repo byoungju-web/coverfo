@@ -29,7 +29,7 @@
 //   v703 🎬 World Shorts (coverfo.com/world/live) — 올린 사람이 적은 '영상에서 하는 말'을 9개 언어 자막으로
 //     { op:'subs', from, text } → { ok, u:'/media/tk/<id>/sub-….json', t:{EN:…}, cost }   0.5 크레딧
 //     · 영상 소리를 듣지 않음(올린 사람이 적은 글만 번역) · 자막 파일은 R2 tk/<사용자 id>/ 에 저장 → 글을 지우거나 탈퇴하면 함께 지워짐
-//   v704 🛡 World Shorts 영상 자동 검사 (크레딧 없음 · 운영 비용)
+//   v704 🛡 World Shorts 영상 자동 검사 (검사는 무료 · 올리기 1크레딧은 ticket.js 가 공개할 때)
 //     { op:'vcheck', u:'/media/tk/<내 id>/….mp4', frames:[jpg dataURL 2~6장], title, cap } → { ok, pass } 또는 { blocked:true, error }
 //     · 제목 · 자막 글: 욕설 · 연락처 · 성적 · 불법촬영 낱말 검사 (ticket.js 와 같은 목록)
 //     · 장면: OpenAI omni-moderation(무료 검사)으로 성적 · 미성년자 성적 · 잔혹한 장면을 검사 — 키가 없으면 Claude 가 장면을 보고 판단

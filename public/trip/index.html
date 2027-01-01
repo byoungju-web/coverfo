@@ -20,12 +20,12 @@
        · 사진 여러 장이면 아래 동그라미 표시 · 지도 불러오기: cdnjs leaflet.js → 안 되면 unpkg(공식 안내 주소)
      · v431: 글 아래 버튼 = 길안내 · 주차장 · 숙소 · 렌터카 (항공 → 주차장, 카카오맵 검색)
        · 안드로이드 웹(소리 앱 아님)에서 숙소는 크롬으로 열기(Hotels.com 앱으로 넘어가지 않게) · 크롬이 없으면 원래 주소
-       · 🤖 AI 일정: 고른 글 + 주변 명소·맛집(카카오 장소 검색)으로 날짜별 코스 · 지도에 날짜 색 번호와 이동 선
+       · 🤖 AI 일정: 고른 글 + 주변 명소·맛집(국내 한국관광공사 · 해외 구글)으로 날짜별 코스 · 지도에 날짜 색 번호와 이동 선
      · v432: 해외 코스는 구글 지도(Maps Embed API 경로 지도 · 구글 장소는 구글 지도에만 표시) · AI 결과 아래 버튼 = 길안내 · 주차장 · 숙소 · 렌터카
        (길안내·주차장은 고른 날짜의 첫 장소 기준 · 국내 카카오맵 / 해외 구글 지도 Maps URLs)
      · v433: 🗺 지도 탭 → 🗓 일정짜기 · 지도 칸을 따로 겹(z-index)으로 묶어 뒤 탭 지도가 창 위로 겹쳐 보이던 것 고침
        · 📋 내가 만든 일정: AI 일정을 만들면 자동 저장 → 목록에서 다시 열기·지우기 (해외 구글 장소는 place id 만 저장)
-     · v434: 고른 장소에 좌표가 하나도 없으면 "국내/해외"를 물어봄(기본 국내) → 국내는 카카오(번호 지도), 해외는 구글 · 좌표가 있으면 좌표로 판단
+     · v434: 고른 장소에 좌표가 하나도 없으면 "국내/해외"를 물어봄(기본 국내) → 국내는 번호 지도, 해외는 구글 · 좌표가 있으면 좌표로 판단
      · v435: 탭 2줄 — 윗줄 🖼 사진 · 🎬 쇼츠 · 🗓 일정짜기 · 🗺 테마지도 / 아랫줄 🙋 내 글 · 👥 팔로잉 · 🙋 질문방 (· 🛡 신고)
        · 처음 화면은 사진 · 📌 저장 탭 없앰(📌 저장 단추는 그대로, 저장한 글은 일정짜기·테마지도에서 고름)
        · 테마 지도 만들기·목록은 🗺 테마지도 탭에만 · 질문방은 🇰🇷 국내 / 🌍 해외로 나눔
@@ -783,7 +783,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
       var pool=[], seen={};
       (PINS.mine||[]).concat(PINS.saved||[]).forEach(function(it){ if(it.status==="removed"||seen[it.id]) return; seen[it.id]=1; pool.push(it); });
       $("asT").textContent="🤖 AI 여행 일정";
-      $("asB").innerHTML='<p class="note" style="margin-top:0">고른 장소에 그 지역 명소·맛집(카카오맵 장소 검색)을 더해 날짜별 코스를 짜고 지도에 순서대로 보여 줘요. 가격·영업시간은 만들어 내지 않아요.</p>'+
+      $("asB").innerHTML='<p class="note" style="margin-top:0">고른 장소에 그 지역 명소·맛집(한국관광공사 · 해외는 Google 지도)을 더해 날짜별 코스를 짜고 지도에 순서대로 보여 줘요. 가격·영업시간은 만들어 내지 않아요.</p>'+
         '<span class="lab">며칠인가요?</span><div class="chips" id="aiN">'+["당일","1박2일","2박3일","3박4일","4박5일"].map(function(t,i){ return '<button type="button" data-n="'+i+'"'+(i===1?' class="on"':"")+'>'+t+'</button>'; }).join("")+'</div>'+
         '<label class="lab" for="aiS">출발 날짜 <small>선택</small></label><input type="date" id="aiS" min="'+today()+'">'+
         '<span class="lab">몇 명인가요?</span><div class="chips" id="aiP">'+[1,2,3,4,5,6].map(function(n){ return '<button type="button" data-p="'+n+'"'+(n===2?' class="on"':"")+'>'+n+'명</button>'; }).join("")+'</div>'+
@@ -792,9 +792,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
         '<span class="lab">넣을 장소 고르기 <small>20개까지 · <span id="aiC">0</span>개</small></span>'+
         (pool.length?'<div id="aiL">'+pool.map(function(it){ var m=it.media&&it.media[0]||{}, bg=it.kind==="shorts"?safeU(m.thumb):safeU(m.u);
           return '<label class="pk"><input type="checkbox" value="'+it.id+'"><span class="im" style="'+(bg?'background-image:url(&quot;'+esc(bg)+'&quot;)':"")+'"></span><span class="t"><b>📍 '+esc(it.place.name)+'</b><small>'+esc(it.mine?"내 글":it.nick)+(it.place.addr?" · "+esc(it.place.addr):"")+'</small></span></label>'; }).join("")+'</div>':'<p class="note">고를 글이 없어요. 아래에 가고 싶은 곳을 직접 적어도 돼요.</p>')+
-        /* v460 장소 직접 입력 (국내 · 카카오 장소 검색) */
+        /* v460 장소 직접 입력 (국내 · 한국관광공사) */
         '<label class="lab" for="aiT">'+(pool.length?"또는 ":"")+'가고 싶은 곳 직접 적기 <small>쉼표로 여러 곳 · 10곳까지 · 지역 이름만 적어도 돼요</small></label><input type="text" id="aiT" maxlength="300" placeholder="예: 단양 / 도담삼봉, 만천하스카이워크, 단양구경시장">'+
-        '<p class="note">코스는 출발하는 쪽(허용하면 내 위치, 아니면 서울)에서 들어오는 고속도로 나들목에서 가까운 곳부터 순서대로 짜요.</p>'+
+        '<p class="note">코스는 출발하는 쪽(허용하면 내 위치, 아니면 서울)에서 가까운 곳부터 순서대로 짜요.</p>'+
         '<div id="aiM"></div><button type="button" class="big" id="aiGo">일정 만들기 · 1크레딧</button>';
       var nights=1, ppl=2, where="kr";
       /* v929 국내 1 · 해외 2크레딧 — 서버(trip.js aiPlanCost)와 같은 규칙으로 단추에 보여 줌 */
@@ -949,7 +949,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
       (P.tips&&P.tips.length?'<div class="day"><h3>💡 팁</h3>'+P.tips.map(function(t){ return '<p style="margin:4px 0;font-size:14px;line-height:1.55">· '+esc(t)+'</p>'; }).join("")+(AIP.dirty?'<p class="note">코스를 고쳐서 팁 내용과 순서가 다를 수 있어요.</p>':"")+'</div>':"")+
       (P.left&&P.left.length?'<p class="note">일정에 못 넣은 내 장소 '+P.left.length+'곳: '+P.left.map(function(id,k){ return esc(((AIP.byId[id]||{}).place||{}).name||(P.left_names&&P.left_names[k])||("#"+id)); }).join(", ")+'</p>':"")+
       (P.left_typed&&P.left_typed.length?'<p class="note">일정에 못 넣은 적은 장소: '+P.left_typed.map(esc).join(", ")+'</p>':"")+
-      (!P.near?'<p class="note">이 지역은 주변 명소·맛집을 찾지 못해 고른 장소로만 짰어요.</p>':'<p class="note">명소·맛집은 '+(P.google?"Google 지도":"카카오맵 장소 검색")+' 상위 결과예요. 영업 여부·시간은 "정보"에서 확인하세요.</p>')+
+      (!P.near?'<p class="note">이 지역은 주변 명소·맛집을 찾지 못해 고른 장소로만 짰어요.</p>':'<p class="note">명소·맛집은 '+(P.google?"Google 지도 상위 결과":/카카오/.test(P.src||"")?"카카오맵 장소 검색 상위 결과":"한국관광공사 자료")+'예요. 영업 여부·시간은 "정보"에서 확인하세요.</p>')+
       goBtns(false)+
       ((AIP.dirty||AIP.shared)&&canEdit?'<div class="acts"><button type="button" data-msave="ai" class="on">'+(AIP.dirty?"💾 고친 코스 저장":"💾 내 일정에 담기")+'</button></div>':"")+
       (AIP.plan_id&&!AIP.shared?'<div class="acts"><button type="button" data-plshare="1">↗ 이 일정 공유하기</button></div>':"")+

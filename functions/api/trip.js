@@ -22,9 +22,9 @@
 //   · 동행·질문은 실시간 채팅이 아니라 게시판 방식 (토스 규정상 채팅 노출 불가)
 //   · AI: plan.js(한 번에 준비)와 같은 Anthropic 경유 방식 · 같은 모델(HUB_MODEL) · 크레딧은 cf_spend · cf_refund 만 씀
 //   · 필요한 것: sql/cf_trip_v3.sql 1회 실행
-//   v431 🤖 AI 일정: 고른 글 + 그 지역 관광명소·맛집(카카오 로컬 공식 API · KAKAO_REST_KEY · 장소 검색 결과 상위)을 섞어 날짜별 코스로
-//        · AI 는 받은 장소 id 만 씀(없는 곳·가격·영업시간 안 만듦) · 결과 stops 에 이름·좌표·종류·카카오 장소 주소를 붙여 지도에 번호로 그림
-//        · 국내 좌표가 없거나 해외면 주변 장소 없이 고른 글로만 · 카카오 검색 결과는 하루 Cloudflare 캐시
+//   v431 🤖 AI 일정: 고른 글 + 그 지역 관광명소·맛집(v934 한국관광공사 · TOUR_API_KEY)을 섞어 날짜별 코스로
+//        · AI 는 받은 장소 id 만 씀(없는 곳·가격·영업시간 안 만듦) · 결과 stops 에 이름·좌표·종류·카카오맵 검색 주소를 붙여 지도에 번호로 그림
+//        · 국내 좌표가 없거나 해외면 주변 장소 없이 고른 글로만
 //   v432 🌍 해외: 구글 Places API (New) Text Search (공식 · 서버 키 GOOGLE_PLACES_KEY · Pro 필드만 요청 = Text Search Pro 요금 등급)
 //        · 구글 장소는 구글 지도 위에만 그림(구글 정책) → 화면은 Maps Embed API 지도(브라우저용 키 GOOGLE_MAPS_EMBED_KEY · 무료) 로 코스 표시
 //        · 두 키가 다 있어야 해외 명소·맛집을 넣음 (하나라도 없으면 고른 글로만) · 구글 결과는 캐시·저장하지 않음 (place id 만 화면에 넘김)
@@ -48,6 +48,7 @@
 //     기존 cf_spend · cf_refund 만 부름 (plan.js 와 같은 방식). 결제·충전 코드는 건드리지 않음.
 //     글 저장이 실패하면 크레딧을 돌려줌.
 
+import { tourWhere, tourList, tourCall } from './tour.js';   // v934 🏞 국내 명소·맛집
 import { sweepMediaTrash } from './ticket.js';   // v700 🔒 탈퇴한 사람의 사진 파일 지우기
 const PAGE = 30;
 const HIDE_AT = 3;                       // 신고 3번이면 숨김 → 관리자가 확인
@@ -510,10 +511,10 @@ export async function onRequestPost(context) {
     await fetch(`${c.url}/rest/v1/cf_trip_plans?id=eq.${id}&user_id=eq.${uid}`, { method: 'DELETE', headers: hdr(c) });
     return json({ ok: true });
   }
-  /* v460 ✍️ 내가 직접 만든(또는 고친) 코스 저장 — 국내(카카오) 장소만 · 크레딧 없음 · 📋 내가 만든 일정에 함께 보임 */
+  /* v460 ✍️ 내가 직접 만든(또는 고친) 코스 저장 — 국내 장소만 · 크레딧 없음 · 📋 내가 만든 일정에 함께 보임 */
   if (op === 'plan_mine') {
     const P = b.plan && typeof b.plan === 'object' ? b.plan : {};
-    const okU = (u) => (/^https:\/\/place\.map\.kakao\.com\//.test(String(u || '')) ? String(u).slice(0, 200) : '');
+    const okU = (u) => (/^https:\/\/(place\.map\.kakao\.com\/|map\.kakao\.com\/link\/search\/)/.test(String(u || '')) ? String(u).slice(0, 300) : '');
     const nn = (v) => (typeof v === 'number' && isFinite(v) ? v : null);
     const days = (Array.isArray(P.days) ? P.days : []).slice(0, 7).map((d) => ({
       theme: clean(d && d.theme, 40),
@@ -524,7 +525,7 @@ export async function onRequestPost(context) {
       })).filter((s) => s.name),
     })).filter((d) => d.stops.length);
     if (!days.length) return json({ error: '코스에 장소를 하나 이상 넣어 주세요' }, 400);
-    const plan = { title: clean(P.title, 40) || '내가 만든 코스', area: clean(P.area, 30), days, tips: [], left: [], near: true, src: '명소·맛집: 카카오맵 장소 검색',
+    const plan = { title: clean(P.title, 40) || '내가 만든 코스', area: clean(P.area, 30), days, tips: [], left: [], near: true, src: days.some((d) => d.stops.some((s) => /^https:\/\/place\.map/.test(s.url))) ? '명소·맛집: 카카오맵 장소 검색' : '명소·맛집: 한국관광공사',
       google: false, gkey: '', mine: true, nights: Math.min(6, Math.max(0, days.length - 1)), start: /^\d{4}-\d{2}-\d{2}$/.test(String(P.start || '')) ? P.start : '', ppl: Math.min(9, Math.max(1, parseInt(P.ppl, 10) || 2)) };
     if (P.entry && isFinite(Number(P.entry.lat)) && isFinite(Number(P.entry.lng))) plan.entry = { name: clean(P.entry.name, 30), lat: Number(P.entry.lat), lng: Number(P.entry.lng), kind: P.entry.kind === 'me' ? 'me' : 'ic' };
     const plan_id = await savePlan(c, uid, plan, []).catch(() => 0);
@@ -566,9 +567,9 @@ export async function onRequestPost(context) {
       if (!stopRows.length && !near.spots.length && !near.foods.length) throw new Error('그 지역 명소·맛집을 찾지 못했어요');
       const raw = await askTrip(env, stopRows, near, nights, start, ppl, note);
       const plan = cleanTrip(raw, stopRows, near, nights);
-      /* v460 진입점: 출발 쪽(내 위치 · 없으면 서울)에서 들어오는 고속도로 나들목에서 가까운 곳부터 */
-      if (!plan.google) await orderFromEntry(env, plan, b.from).catch(() => {});
-      /* v460 코스·식당 추가와 지도 '주변 명소·맛집'에 쓰는 후보 (카카오 장소 검색 결과만 · 구글은 넣지 않음) */
+      /* v460 출발 쪽(내 위치 · 없으면 서울)에서 가까운 곳부터 */
+      if (!plan.google) try { orderFromEntry(plan, b.from); } catch {}
+      /* v460 코스·식당 추가와 지도 '주변 명소·맛집'에 쓰는 후보 (한국관광공사 · 구글은 넣지 않음) */
       if (!plan.google) plan.cands = { spots: near.spots, foods: near.foods };
       await doneJob(c, job);
       Object.assign(plan, { nights, start, ppl });
@@ -704,29 +705,30 @@ function areaOf(rows) {
   rows.forEach((r) => { const t = String(r.place_addr || '').split(/\s+/); let a = t[1] || ''; if (/(시|군|구)$/.test(a) && a.length > 2) a = a.slice(0, -1); if (a) cnt[a] = (cnt[a] || 0) + 1; });
   return Object.keys(cnt).sort((x, y) => cnt[y] - cnt[x])[0] || '';
 }
-/* v431 그 지역 관광명소·맛집 — 카카오 로컬 키워드 검색(공식 API) · 정확도순 · 반경 20km */
+/* v934 🏞 국내 명소·맛집 — 한국관광공사(tour.js 와 같은 자료). 크레딧을 받는 기능이라 카카오 장소 검색은 쓰지 않는다
+   (카카오: API 로 만든 기능에 따로 돈을 받으면 안 됨 · devtalk.kakao.com/t/api/153009). 카카오맵은 '정보' 단추로 여는 것만 */
+const nmKey = (t) => String(t || '').replace(/\(.*?\)|\[.*?\]/g, '').replace(/[\s·.,-]/g, '').toLowerCase();
+const cityStem = (t) => { const s = String(t || ''), r = s.replace(/(특별자치시|특별자치도|광역시|특별시|시|군|구)$/, ''); return r.length > 1 ? r : s; };   // '대구'·'중구' 는 그대로
+const mapUrl = (name, addr) => 'https://map.kakao.com/link/search/' + encodeURIComponent((cityStem(String(addr || '').split(/\s+/)[1]) + ' ' + name).trim());
+const inKr = (a, o) => a > 32.5 && a < 39.5 && o > 124 && o < 132;
+/* 관광공사에서 이름으로 한 곳: 이름이 같은 곳 → 한쪽이 다른 쪽을 품는 곳. 안 맞으면 null (엉뚱한 곳을 넣지 않음) · rows 도 함께 */
+async function tourFind(env, name, addr) {
+  const key = String(env.TOUR_API_KEY || '').trim(), q = String(name || '').trim(); if (!key || q.length < 2) return { hit: null, rows: [] };
+  const ask = (k) => tourCall(env, key, 'searchKeyword2', { keyword: k, numOfRows: '50', pageNo: '1', arrange: 'A' }).catch(() => []);
+  let rows = await ask(q), k = nmKey(q), side = cityStem(String(addr || '').split(/\s+/)[1]);
+  const words = q.split(/\s+/);
+  if (!rows.length && words.length > 1) { const w = words.slice(1).join(' '), c = cityStem(words[0]); rows = (await ask(w)).filter((x) => String(x.addr1 || '').includes(c)); k = nmKey(w); }   /* "단양 구경시장" → 단양의 구경시장 */
+  const ok = rows.filter((x) => inKr(+x.mapy, +x.mapx) && (!side || String(x.addr1 || '').includes(side)) && String(x.contenttypeid) !== '25' && String(x.contenttypeid) !== '15');   /* 코스·행사 빼고 */
+  const hit = ok.find((x) => nmKey(x.title) === k) || (k.length >= 3 ? ok.filter((x) => nmKey(x.title).includes(k) || (nmKey(x.title).length >= 3 && k.includes(nmKey(x.title)))).sort((a, b) => nmKey(a.title).length - nmKey(b.title).length)[0] : null) || null;
+  return { hit, rows };
+}
 async function nearbyPicks(env, rows, where) {
-  const kk = String(env.KAKAO_REST_KEY || '').trim();
-  const inKr = (a, o) => a > 32.5 && a < 39.5 && o > 124 && o < 132;
-  /* v434 좌표가 없는 글("이름 그대로 쓰기")은 카카오 장소 검색으로 위치를 먼저 찾아 봄 — 이름이 서로 겹치는 한국 장소가 나오면 국내로.
-     찾은 좌표·주소는 이번 일정 지도에만 쓰고 글에는 저장하지 않음 */
-  if (kk && where !== 'abroad') {
-    const norm = (t) => String(t || '').replace(/\s/g, '').toLowerCase();
-    const miss = rows.filter((r) => typeof r.lat !== 'number' || typeof r.lng !== 'number').slice(0, 5);
-    await Promise.all(miss.map(async (r) => {
-      try {
-        const q = String(r.place_name || '').trim(); if (q.length < 2) return;
-        const res = await fetch('https://dapi.kakao.com/v2/local/search/keyword.json?size=1&query=' + encodeURIComponent((q + ' ' + String(r.place_addr || '')).trim()), { headers: { Authorization: 'KakaoAK ' + kk } });
-        if (!res.ok) return;
-        const d = ((await res.json().catch(() => ({}))).documents || [])[0];
-        if (!d) return;
-        const a = norm(d.place_name), b = norm(q);
-        if (!(a.includes(b) || b.includes(a))) return;   /* 이름이 안 겹치면 다른 곳으로 봄 */
-        const la = Number(d.y), lo = Number(d.x);
-        if (!inKr(la, lo)) return;
-        r.lat = la; r.lng = lo;
-        if (!r.place_addr) r.place_addr = String(d.road_address_name || d.address_name || '');
-      } catch {}
+  const key = String(env.TOUR_API_KEY || '').trim();
+  /* v434 좌표가 없는 글("이름 그대로 쓰기")은 위치를 먼저 찾아 봄 · 찾은 좌표는 이번 일정에만 쓰고 글에는 저장하지 않음 */
+  if (key && where !== 'abroad') {
+    await Promise.all(rows.filter((r) => !r.area_only && !r.typed && (typeof r.lat !== 'number' || typeof r.lng !== 'number')).slice(0, 5).map(async (r) => {
+      const d = (await tourFind(env, r.place_name, r.place_addr).catch(() => ({}))).hit; if (!d) return;
+      r.lat = +d.mapy; r.lng = +d.mapx; if (!r.place_addr) r.place_addr = clean(d.addr1, 80);
     }));
   }
   const area = areaOf(rows);
@@ -735,26 +737,17 @@ async function nearbyPicks(env, rows, where) {
   if (ll.length) { y = ll.reduce((t, r) => t + r.lat, 0) / ll.length; x = ll.reduce((t, r) => t + r.lng, 0) / ll.length; }
   /* v434 국내·해외: 좌표가 있으면 좌표로, 좌표가 하나도 없으면 이용자가 고른 것(where: kr 기본 · abroad)으로 */
   if ((y != null && !inKr(y, x)) || (y == null && where === 'abroad')) return googlePicks(env, rows, y, x);
-  if (!kk) return { spots: [], foods: [], area };
-  const name0 = area || clean(rows[0] && rows[0].place_name, 30);
-  if (y == null && !name0) return { spots: [], foods: [], area };
-  const search = async (query, cat) => {
-    const q = new URLSearchParams({ query, category_group_code: cat, size: '15', sort: 'accuracy' });
-    if (y != null) { q.set('x', x.toFixed(6)); q.set('y', y.toFixed(6)); q.set('radius', '20000'); }
-    /* v572 카카오 결과는 캐시하지 않음 (실시간 호출만 · 카카오 운영정책) */
-    const r = await fetch('https://dapi.kakao.com/v2/local/search/keyword.json?' + q.toString(), { headers: { Authorization: 'KakaoAK ' + kk } });
-    if (!r.ok) return [];
-    const d = await r.json().catch(() => ({}));
-    const docs = Array.isArray(d.documents) ? d.documents : [];
-    return docs;
-  };
-  const name = name0 || '';
-  const [sd, fd] = await Promise.all([search((name + ' 관광명소').trim(), 'AT4'), search((name + ' 맛집').trim(), 'FD6')]);
-  const have = new Set(rows.map((r) => String(r.place_name || '').replace(/\s/g, '')));
-  const conv = (d, i, pre) => ({ id: pre + (i + 1), name: clean(d.place_name, 40), cat: clean(String(d.category_name || '').split('>').pop(), 20), addr: clean(d.road_address_name || d.address_name, 80),
-    lat: Number(d.y), lng: Number(d.x), url: /^https?:\/\/place\.map\.kakao\.com\//.test(String(d.place_url || '')) ? String(d.place_url).replace(/^http:/, 'https:') : '' });
-  const ok = (o) => o.name && isFinite(o.lat) && isFinite(o.lng) && !have.has(o.name.replace(/\s/g, ''));
-  return { spots: sd.map((d, i) => conv(d, i, 's')).filter(ok).slice(0, 12), foods: fd.map((d, i) => conv(d, i, 'f')).filter(ok).slice(0, 12), area };
+  const none = { spots: [], foods: [], area };
+  if (!key) return none;
+  let geo = y != null ? { x, y } : null;
+  if (!geo) { const nm = area || clean(rows[0] && rows[0].place_name, 30); geo = nm ? await tourWhere(env, nm).catch(() => null) : null; }
+  if (!geo) return none;
+  const [sd, fd] = await Promise.all(['spot', 'eat'].map((k) => tourList(env, key, geo, k).catch(() => [])));
+  const have = new Set(rows.map((r) => nmKey(r.place_name)));
+  /* 가까운 순 목록에서 사진이 있는 곳(관광공사가 소개하는 곳)을 먼저 */
+  const pick = (list, pre, cat) => { const l = list.filter((o) => o.title && inKr(o.y, o.x) && !have.has(nmKey(o.title))); return l.filter((o) => o.img).concat(l.filter((o) => !o.img)).slice(0, 12)
+    .map((o, i) => ({ id: pre + (i + 1), name: clean(o.title, 40), cat: o.type || cat, addr: clean(o.addr, 80), lat: o.y, lng: o.x, url: mapUrl(clean(o.title, 40), o.addr) })); };
+  return { spots: pick(sd, 's', '관광지'), foods: pick(fd, 'f', '음식점'), area };
 }
 /* v432 🌍 해외 명소·맛집 — Google Places API (New) Text Search · Pro 필드만 (id·이름·주소·좌표·구글지도 주소·종류 이름) · 캐시 안 함 */
 function embedKey(env) { const k = String(env.GOOGLE_MAPS_EMBED_KEY || '').trim(); return /^[A-Za-z0-9_-]{30,60}$/.test(k) ? k : ''; }
@@ -779,61 +772,38 @@ async function googlePicks(env, rows, y, x) {
   const ok = (o) => o.name && isFinite(o.lat) && isFinite(o.lng) && !have.has(o.name.replace(/\s/g, ''));
   return Object.assign(base, { spots: sd.map((p, i) => conv(p, i, 's')).filter(ok).slice(0, 12), foods: fd.map((p, i) => conv(p, i, 'f')).filter(ok).slice(0, 12) });
 }
-/* v460 이용자가 적은 장소 → 카카오 장소 검색(공식 API) 1건. 지역 이름만 적었으면(카카오가 지역으로 알아들은 경우) 코스에 넣지 않고 지역으로만 */
+/* v460 이용자가 적은 장소 · v934 한국관광공사 자료로 찾음. 지역 이름만 적었으면("단양") 코스에 넣지 않고 지역으로만. 못 찾은 곳은 이름만 넣는다(위치를 지어내지 않음) */
 async function typedPlaces(env, list) {
-  const kk = String(env.KAKAO_REST_KEY || '').trim();
   const out = { stops: [], areas: [] };
-  await Promise.all(list.map(async (q, i) => {
-    let d = null, sn = null;
-    if (kk) {
-      try {
-        const r = await fetch('https://dapi.kakao.com/v2/local/search/keyword.json?size=1&query=' + encodeURIComponent(q), { headers: { Authorization: 'KakaoAK ' + kk } });
-        if (r.ok) { const j = await r.json().catch(() => ({})); d = (j.documents || [])[0] || null; sn = j.meta && j.meta.same_name; }
-      } catch {}
-    }
-    const regionOnly = sn && Array.isArray(sn.region) && sn.region.length && !String(sn.keyword || '').trim();
-    if (regionOnly || /^[가-힣]{1,6}(특별시|광역시|시|군|구|도)$/.test(q)) {
-      const reg = String((sn && sn.region && sn.region[0]) || (d && (d.address_name || '')) || q);
-      out.areas.push({ area_only: true, place_name: q, place_addr: reg.split(/\s+/).length > 1 ? reg : '- ' + q, lat: d ? Number(d.y) : null, lng: d ? Number(d.x) : null });
+  const found = await Promise.all(list.map((q) => tourFind(env, q, '').catch(() => ({ hit: null, rows: [] }))));
+  list.forEach((q, i) => {
+    const { hit: d, rows } = found[i], st = cityStem(q), one = !/\s/.test(q.trim());
+    const same = d && nmKey(d.title) === nmKey(q);
+    const inCity = one && st.length >= 2 ? rows.filter((x) => String(x.addr1 || '').split(/\s+/).slice(0, 3).some((t) => cityStem(t) === st)) : [];
+    const sido = /^(서울|인천|대전|대구|광주|부산|울산|세종|경기|강원|충북|충남|경북|경남|전북|전남|제주)(특별시|광역시|특별자치시|특별자치도|도|시)?$/.test(q);
+    if (sido || (!same && (inCity.length || /^[가-힣]{1,6}(시|군|구)$/.test(q)))) {
+      const a = inCity.filter((x) => inKr(+x.mapy, +x.mapx));
+      out.areas.push({ area_only: true, place_name: q, place_addr: a[0] && !sido ? clean(a[0].addr1, 80) : '- ' + q, lat: a.length && !sido ? a.reduce((t, x) => t + +x.mapy, 0) / a.length : null, lng: a.length && !sido ? a.reduce((t, x) => t + +x.mapx, 0) / a.length : null });
       return;
     }
-    const url = d && /^https?:\/\/place\.map\.kakao\.com\//.test(String(d.place_url || '')) ? String(d.place_url).replace(/^http:/, 'https:') : '';
-    out.stops.push(d ? { tid: 't' + (i + 1), id: 0, typed: true, place_name: clean(d.place_name, 40), place_addr: clean(d.road_address_name || d.address_name, 80), lat: Number(d.y), lng: Number(d.x), url, tags: [], body: '' }
-      : { tid: 't' + (i + 1), id: 0, typed: true, place_name: q, place_addr: '', lat: null, lng: null, url: '', tags: [], body: '' });
-  }));
+    const name = d ? clean(d.title, 40) : q, addr = d ? clean(d.addr1, 80) : '';
+    out.stops.push({ tid: 't' + (i + 1), id: 0, typed: true, place_name: name, place_addr: addr, lat: d ? +d.mapy : null, lng: d ? +d.mapx : null, url: mapUrl(name, addr), tags: [], body: '' });
+  });
   return out;
 }
 const rowKey = (r) => r.tid || 'p' + r.id;
-/* v460 🚗 진입점: 출발 쪽에서 가장 가까운 고속도로 나들목(IC) → 그 날 코스를 그쪽에서 시작하게 (거꾸로가 더 가까우면 뒤집음)
-   · 출발 위치: 이용자가 허용한 내 위치(from) · 없으면 서울시청 · 그 지역 안(15km 이내)에 있으면 내 위치에서 시작
-   · 2일째부터는 전날 마지막 장소에서 가까운 쪽부터 · 시각 칸은 그대로 두고 장소만 순서대로 다시 배치 */
-async function orderFromEntry(env, plan, from) {
-  const inKr = (a, o) => a > 32.5 && a < 39.5 && o > 124 && o < 132;
+/* v460 🚗 출발하는 쪽(허용한 내 위치 · 없으면 서울시청)에서 가까운 곳부터 (거꾸로가 더 가까우면 뒤집음) · v934 카카오로 찾던 고속도로 나들목은 뺌
+   · 그 지역 안(15km 이내)에 있으면 내 위치에서 시작 · 2일째부터는 전날 마지막 장소에서 가까운 쪽부터 · 시각 칸은 그대로 두고 장소만 순서대로 다시 배치 */
+function orderFromEntry(plan, from) {
   const km = (a, b) => { const r = Math.PI / 180, x = (b.lng - a.lng) * Math.cos((a.lat + b.lat) / 2 * r), y = b.lat - a.lat; return Math.sqrt(x * x + y * y) * 111.2; };
   const hasLL = (s) => typeof s.lat === 'number' && typeof s.lng === 'number' && isFinite(s.lat) && isFinite(s.lng);
   let origin = { lat: 37.5663, lng: 126.9779, mine: false };
   const fl = from && Number(from.lat), fo = from && Number(from.lng);
   if (from && isFinite(fl) && isFinite(fo) && inKr(fl, fo)) origin = { lat: fl, lng: fo, mine: true };
-  const d0 = plan.days[0];
-  const pts = d0.stops.filter(hasLL);
+  const d0 = plan.days[0], pts = d0.stops.filter(hasLL);
   if (pts.length < 2) return;
   const center = { lat: pts.reduce((t, s) => t + s.lat, 0) / pts.length, lng: pts.reduce((t, s) => t + s.lng, 0) / pts.length };
-  let entry = null;
-  if (km(origin, center) < 15) entry = { name: '내 위치', lat: origin.lat, lng: origin.lng, kind: 'me' };
-  else {
-    const kk = String(env.KAKAO_REST_KEY || '').trim();
-    if (kk) {
-      try {
-        const q = new URLSearchParams({ query: 'IC', x: center.lng.toFixed(6), y: center.lat.toFixed(6), radius: '20000', size: '15', sort: 'distance' });
-        const r = await fetch('https://dapi.kakao.com/v2/local/search/keyword.json?' + q.toString(), { headers: { Authorization: 'KakaoAK ' + kk } });
-        const docs = r.ok ? ((await r.json().catch(() => ({}))).documents || []) : [];
-        const ics = docs.map((d) => ({ name: clean(d.place_name, 30), lat: Number(d.y), lng: Number(d.x), cat: String(d.category_name || '') }))
-          .filter((x) => x.name && isFinite(x.lat) && isFinite(x.lng) && (/(IC|나들목)$/.test(x.name) || /나들목|IC/.test(x.cat)) && !/(하이패스|휴게소|주유소|정류장)/.test(x.name));
-        ics.sort((a, b) => km(origin, a) - km(origin, b));
-        if (ics[0]) entry = { name: ics[0].name, lat: ics[0].lat, lng: ics[0].lng, kind: 'ic' };
-      } catch {}
-    }
-  }
+  const entry = origin.mine && km(origin, center) < 15 ? { name: '내 위치', lat: origin.lat, lng: origin.lng, kind: 'me' } : null;
   const flip = (d, ref) => {
     const ll = d.stops.filter(hasLL);
     if (!ref || ll.length < 2) return;
@@ -898,7 +868,7 @@ function cleanTrip(p, rows, near, nights) {
   if (!days.length) throw new Error('일정을 만들지 못했어요');
   return { title: clean(p.title, 40) || '여행 일정', area: nights > 0 ? clean(p.area, 30) || near.area : '', days, tips: (Array.isArray(p.tips) ? p.tips : []).map((x) => clean(x, 100)).filter(Boolean).slice(0, 4),
     left: rows.filter((r) => !r.typed && !used.has('p' + r.id)).map((r) => r.id), left_typed: rows.filter((r) => r.typed && !used.has(r.tid)).map((r) => r.place_name), near: near.spots.length + near.foods.length > 0,
-    src: near.spots.length + near.foods.length > 0 ? (near.google ? '주변 명소·맛집: Google 지도' : '주변 명소·맛집: 카카오맵 장소 검색') : '',
+    src: near.spots.length + near.foods.length > 0 ? (near.google ? '주변 명소·맛집: Google 지도' : '주변 명소·맛집: 한국관광공사') : '',
     google: !!near.google, gkey: near.google ? near.gkey || '' : '' };
 }
 function anthropicFetch(env, path, init = {}) {

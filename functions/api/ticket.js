@@ -64,7 +64,15 @@ function mediaOf(v, uid, board) {   // 이 사람이 방금 올린 사진 주소
 }
 /* v703 🎬 board=wlive World Shorts — 60초 안쪽 영상 1개(30MB까지) · 하루 5개까지 · 영상이 꼭 있어야 글이 올라감 */
 const VIDEO = new Set(['wlive']), MAX_VID = 30 * 1024 * 1024, MAX_VID_DAY = 5;
-const MIX = new Set(['tripk', 'tripo', 'visit']), MIX_VID = 50 * 1024 * 1024, MIX_VID_DAY = 5, MIX_VID_TENTHS = 10;   // v729 🧳 사진 또는 영상 · 영상 1개 1크레딧(누리트립 규칙)
+const MIX = new Set(['tripk', 'tripo', 'visit']), MIX_VID = 50 * 1024 * 1024, MIX_VID_DAY = 5, MIX_VID_TENTHS = 10;   // v934 World Shorts(wlive) 영상도 같은 값
+/* v934 영상을 받기 전에 크레딧부터 확인 — 모자라면 저장소에 올리지도 않음 (차감은 글이 공개될 때). 확인을 못 하면 그냥 지나가고 공개할 때 다시 봄 */
+async function poor(c, uid, tenths) {
+  const [a, p] = await Promise.all([get(c, `cf_credits?user_id=eq.${uid}&select=balance,free_balance`), get(c, `cf_tr_pack?user_id=eq.${uid}&select=tenths`)]);
+  if (!Array.isArray(a)) return false;
+  const have = (a[0] ? (Number(a[0].balance) || 0) + (Number(a[0].free_balance) || 0) : 0) * 10 + (Array.isArray(p) && p[0] ? Number(p[0].tenths) || 0 : 0);
+  return have < tenths;
+}
+const NO_CR = (t) => json({ error: '크레딧이 부족해요 (' + (t > MIX_VID_TENTHS ? '영상 1 + AI 자막 0.5 = 1.5크레딧' : '영상 1개 1크레딧') + ')', needCredit: true, need: t / 10 }, 402);   // v729 🧳 사진 또는 영상 · 영상 1개 1크레딧(누리트립 규칙)
 const VID_EXT = { 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov' };
 /* v704 🛡 쇼츠 자동 차단 — ① 제목 · 자막 글의 성적 · 불법촬영 · 성매매 낱말 막기  ② 영상 장면을 AI 가 검사해 통과한 영상만 올림 (functions/api/world.js op=vcheck)
    · 통과표(pass) = 서버만 아는 키로 서명한 '영상 주소 + 만료 시각' (30분) — 화면이 지어낼 수 없음 */
@@ -283,8 +291,9 @@ export async function onRequestPost(context) {
     if (W && !pid) { ins.country = country; ins.topic = tp; }   // v656 🌍 세계 배틀만 나라·주제 저장
     if (media.length) ins.media = media;   // v657 📷
     let paidMix = false;
-    if (MXV) {   /* v729 영상 1개 = 1크레딧 (누리트립 쇼츠와 같은 값 · 기존 크레딧 차감만 부름) */
-      const pd = await wCharge(env, uid, MIX_VID_TENTHS, '[여행 커뮤니티] 영상 올리기').catch(() => ({ ok: false }));
+    const PV = MXV || (!pid && VIDEO.has(boardOf(b.board)));   // v934 World Shorts 도
+    if (PV) {   /* v729 영상 1개 = 1크레딧 (누리트립 쇼츠와 같은 값 · 기존 크레딧 차감만 부름) */
+      const pd = await wCharge(env, uid, MIX_VID_TENTHS, MXV ? '[여행 커뮤니티] 영상 올리기' : '[World Shorts] 영상 올리기').catch(() => ({ ok: false }));
       if (!pd.ok) return json({ error: '크레딧이 부족해요 (영상 1개 1크레딧)', needCredit: true }, 402);
       paidMix = true;
     }
@@ -377,6 +386,7 @@ export async function onRequestPut(context) {
     const vx = VID_EXT[ct]; if (!vx) return json({ error: '영상(mp4 · webm · mov)만 올릴 수 있어요' }, 415);
     const vl = Number(request.headers.get('Content-Length') || 0);
     if (vl && vl > MAX_VID) return json({ error: '영상이 너무 커요 (30MB까지)' }, 413);
+    const nd = new URL(request.url).searchParams.get('sub') === '1' ? 15 : 10; if (await poor(c, uid, nd)) return NO_CR(nd);   // v934
     const vday = new Date(Date.now() - 864e5).toISOString();
     if ((await count(c, `cf_ticket_comments?user_id=eq.${uid}&board=eq.${board}&parent_id=is.null&created_at=gte.${vday}`)) >= MAX_VID_DAY) return json({ error: `쇼츠는 하루 ${MAX_VID_DAY}개까지 올릴 수 있어요` }, 429);
     const vb = await request.arrayBuffer();
@@ -408,6 +418,7 @@ async function putMix(env, c, uid, board, ct, request) {
   if (VID_EXT[ct]) {
     const vl = Number(request.headers.get('Content-Length') || 0);
     if (vl && vl > MIX_VID) return json({ error: '영상이 너무 커요 (50MB까지)' }, 413);
+    if (await poor(c, uid, MIX_VID_TENTHS)) return NO_CR(MIX_VID_TENTHS);   // v934
     if ((await count(c, `cf_ticket_comments?user_id=eq.${uid}&board=in.(tripk,tripo,visit)&parent_id=is.null&body=like.${encodeURIComponent('[V]*')}&created_at=gte.${day}`)) >= MIX_VID_DAY) return json({ error: `영상은 하루 ${MIX_VID_DAY}개까지 올릴 수 있어요` }, 429);
     const vb = await request.arrayBuffer();
     if (!vb.byteLength) return json({ error: '빈 파일이에요' }, 400);
