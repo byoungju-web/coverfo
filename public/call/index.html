@@ -35,6 +35,7 @@
      · v598 '해지·환불 끝까지' → '해지·환불 챙기기' · 📒 활동 기록 한눈에(/activity/) 칸
      · v609 ?wl=번호&ppl=인원 — ⏳ 웨이팅 비서: 대기 팀·분·전화 등록 여부를 묻고 숫자만 이 기기에 남겨 /waiting/ 으로 돌려줌
      · v604 ?pal=대화ID — 🤝 AI 대화 약속으로 연 예약 전화의 결과(됐는지·날짜·시각·인원)를 두 사람 포도야 대화에 알림 · 가게 이름·번호는 안 보냄
+     · v938 🌏 해외 AI 전화 보류 — 한국 번호만. 해외 번호를 넣으면 "서비스 준비 중입니다"와 [직접 전화]만 (통화 서버 v9.1 · 다시 켤 때는 IXON 에 나라번호를 넣기)
      · v599 ?go=1 — 🤝 AI 대화 4단계 '최종 승인'으로 열면: 가게를 찾으면 확인 화면에서 5초 뒤 자동으로 전화 (취소 가능 · 예약자 이름이 없으면 멈춤) · 규칙 아래 🛡 보안 원칙 링크 -->
 <html lang="ko">
 <head>
@@ -431,7 +432,7 @@ body.cf-live{padding-bottom:84px}
     <div><b>거절하면 다시 안 걸기</b>상대가 AI 전화를 받지 않겠다고 하면 그 번호에는 다시 걸지 않아요. 112·119 같은 긴급 번호에는 걸지 않아요.</div>
     <div><b>내가 정하기</b>여러 곳에 물어볼 때도 한 곳이 끝날 때마다 결과를 보여 드리고, 다음 곳에 걸지는 내가 정해요.</div>
     <div><b>ARS 번호는 메뉴만</b>자동 안내에서는 메뉴 번호(1~2자리)만 눌러요. 주민번호·카드·생년월일 같은 숫자는 누르지 않아요. 상담원 연결은 확인된 내 휴대폰으로만 걸어요.</div>
-    <div><b>해외는 8개 나라만</b>해외는 일본·대만·싱가포르·필리핀·호주·뉴질랜드·멕시코·콜롬비아의 가게·회사 유선 번호에만 걸어요. 그 밖의 나라는 서비스 준비 중입니다. 📞 직접 전화해 주세요.</div>
+    <div><b>한국 번호만</b>지금은 한국 번호에만 걸어요. 해외 번호는 서비스 준비 중입니다. 📞 직접 전화해 주세요.</div>
     <div><b>하루 한도</b>한 사람이 하루 20통까지 걸 수 있어요. 다시 걸려 온 전화는 48시간 안, 최대 5분만 받아요.</div>
     <div><a href="/trust/" style="color:#7c3aed;font-weight:800;text-decoration:none">🔐 늘 켜진 안전장치 · 🚦 자율 단계 보기 ›</a></div>
   </div>
@@ -762,6 +763,7 @@ function setRun(on){
 function startCall(){
   var o=cur(); if(!o){ toast("가게를 먼저 골라 주세요"); go(0); return; }
   if(kakaoNum(o)){ go(0); kakaoStop(); return; }   /* v749 */
+  if(ixNo(ixOf(o.phone))){ go(1); toast(IXHOLD); return; }   /* v938 해외 보류 */
   if(night()){ toast(nightMsg()); $("cTtl").textContent="지금은 걸지 않는 시간이에요"; $("cSt").textContent=nightMsg(); return; }   /* v590 · v591 외국은 그 나라 시각 */
   stopCall(true);
   aiRes=null; nLines=0; sec=0; room=""; END.n++; hoAutoOff();
@@ -1419,7 +1421,7 @@ var IX=[{cc:"86",f:"🇨🇳",n:"중국",l:"중국어",tz:["Asia/Shanghai"],cd:1
   {cc:"95",f:"🇲🇲",n:"미얀마",l:"영어",tz:["Asia/Yangon"],no:"서비스 준비 중입니다."},{cc:"976",f:"🇲🇳",n:"몽골",l:"영어",tz:["Asia/Ulaanbaatar"]},{cc:"998",f:"🇺🇿",n:"우즈베키스탄",l:"영어",tz:["Asia/Tashkent"]}];
 IX.sort(function(a,b){ return b.cc.length-a.cc.length; });
 /* v762 🌏 해외 AI 전화 1차 33개 나라만 (통화 서버 v8.5 AI_ON 과 같음) — 나머지 나라는 화면에서 바로 안내 */
-var IXON=",81,886,65,63,61,64,52,57,";   /* v883 아랍에미리트(971) 뺌 → 해외 8개 */   /* v820 지금 로그인 기능을 쓸 수 있는 나라만 → 해외 9개 (일본·대만·싱가포르·필리핀·아랍에미리트·호주·뉴질랜드·멕시코·콜롬비아) · 유럽·베트남·튀르키예·브라질은 서비스 준비 중 */   /* v787 룩셈부르크·아이슬란드·에스토니아·몰타 더함 → 37개 (통화 서버 v8.6 AI_ON 과 같음) */
+var IXON=",";   /* v938 해외 모두 보류 (그 전: ,81,886,65,63,61,64,52,57, = 일본·대만·싱가포르·필리핀·호주·뉴질랜드·멕시코·콜롬비아) — 현지 번호를 받은 나라부터 다시 넣기 */   /* v883 아랍에미리트(971) 뺌 → 해외 8개 */   /* v820 지금 로그인 기능을 쓸 수 있는 나라만 → 해외 9개 (일본·대만·싱가포르·필리핀·아랍에미리트·호주·뉴질랜드·멕시코·콜롬비아) · 유럽·베트남·튀르키예·브라질은 서비스 준비 중 */   /* v787 룩셈부르크·아이슬란드·에스토니아·몰타 더함 → 37개 (통화 서버 v8.6 AI_ON 과 같음) */
 function ixNo(x){ if(!x) return ""; if(x.no) return x.no; return IXON.indexOf(","+x.cc+",")<0?"서비스 준비 중입니다.":""; }   /* v763 나라별 이유는 보여 주지 않음 */   /* v735 긴 나라번호부터 (+852 · +886 …) */
 function ixNorm(v){ var s=String(v||"").trim().replace(/[^\d+]/g,""); if(s.indexOf("00")===0) s="+"+s.slice(2); return s; }
 function ixOf(ph){ var s=ixNorm(ph); if(s.charAt(0)!=="+"||s.indexOf("+82")===0) return null; for(var i=0;i<IX.length;i++) if(s.indexOf("+"+IX[i].cc)===0){ if(IX[i].only&&!IX[i].only.test(s)) return null; return IX[i]; } return null; }
@@ -1480,20 +1482,25 @@ function kApply(t){
 }catch(e){} })();
 
 /* ── ☎ 번호로 걸기: 한국 + 🌏 외국(v735 등록된 나라 · 유선만) ── */
-$("manNo").placeholder="02-123-4567 · 해외는 +81 3-1234-5678";
+$("manNo").placeholder="1588-0000 · 02-123-4567 (한국 번호만)";   /* v938 */
 $("manNo").maxLength=22;
+/* v938 🌏 해외 번호: 준비 중 안내 + [직접 전화]만 */
+var IXHOLD="서비스 준비 중입니다. 직접 전화해 주세요.";
+function ixHold(num){ var b=$("manIx"); if(!b){ $("manGo").insertAdjacentHTML("afterend",'<div class="note a" id="manIx"></div>'); b=$("manIx"); }
+  num=String(num||"").replace(/[^0-9+]/g,""); b.hidden=false;
+  b.innerHTML='<b>서비스 준비 중입니다</b>직접 전화해 주세요.'+(num.length>7?'<a class="btn wh" target="_top" href="tel:'+esc(num)+'">☎️ 직접 전화하기</a>':''); toast(IXHOLD); }
+$("manNo").addEventListener("input",function(){ var b=$("manIx"); if(b) b.hidden=true; });
 $("manGo").onclick=function(){
   var nm=String($("manName").value||"").trim().slice(0,30), raw=String($("manNo").value||"").trim(), n=raw.replace(/[^0-9]/g,""), ph="";
   var intl=/^\s*(\+|00)/.test(raw);
   if(intl){
-    var x=ixOf(raw); if(!x){ toast("서비스 준비 중입니다."); return; }
-    if(ixNo(x)){ toast(ixNo(x)); return; }   /* v762 */
+    var x=ixOf(raw); if(!x||ixNo(x)){ ixHold(ixNorm(raw)); return; }   /* v762 · v938 준비 중 + 직접 전화 단추 */
     var s=ixNorm(raw), rest=s.slice(1+x.cc.length); if(x.cc!=="1"&&!x.keep0&&rest.charAt(0)==="0") rest=rest.slice(1); if(x.cc==="52"&&/^1\d{10}$/.test(rest)) rest=rest.slice(1);   /* v762 멕시코 옛 형식 +52 1… (서버 v8.5 와 같음) */
     if(x.cc==="1"?!/^[2-9]\d{9}$/.test(rest):!/^\d{6,13}$/.test(rest)){ toast(x.n+" 번호 자리 수가 맞지 않아요"); return; }
     ph="+"+x.cc+rest;
   } else {
     if(/^(1\d\d|0\d{0,2})$/.test(n)||n.length<8){ toast("112·119 같은 긴급·특수 번호는 직접 걸어 주세요. 대표번호(1588…)나 지역번호까지 넣어 주세요"); return; }
-    if(!/^(0\d{8,10}|1[5-8]\d{6})$/.test(n)){ toast("한국 번호는 0이나 15~18로 시작해요 (해외 번호는 +나라번호로 넣어 주세요)"); return; }
+    if(!/^(0\d{8,10}|1[5-8]\d{6})$/.test(n)){ toast("한국 번호는 0이나 15~18로 시작해요 (지금은 한국 번호만 돼요)"); return; }
     ph=n.length===8?n.replace(/^(\d{4})(\d{4})$/,"$1-$2"):n.replace(/^(02)(\d{3,4})(\d{4})$/,"$1-$2-$3").replace(/^(0\d{2})(\d{3,4})(\d{4})$/,"$1-$2-$3");
   }
   if(!$("manBiz").checked){ toast("가게·회사·기관의 공개된 대표 번호인지 확인해 주세요"); return; }
@@ -1547,10 +1554,12 @@ drawP1=(function(orig){ return function(){
   var xq=x?IXQ[ixNorm(o.phone)]||{wait:1}:null;
   if(!el){ $("nightNote").insertAdjacentHTML("beforebegin",'<div class="note v" id="ixNote" hidden></div>'); el=$("ixNote"); }
   var h="";
-  if(x) h='<b>'+x.f+' '+x.n+' 번호 — 포도야가 '+x.l+'로 통화해요</b>첫마디는 '+x.l+'로 "AI 비서가 손님 대신 전화했다"고 밝히고, 용건은 다음 말부터 말해요. 화면 자막과 결과는 한국어로 보여 드려요. '+(xq.ok?'요금: <b>1분 '+xq.rate+'크레딧</b> (그 나라 회선 요금 때문에 달라요)':xq.wait?'요금 확인 중… (유선 번호인지도 함께 확인해요)':'<span style="color:var(--bad);font-weight:800">⚠️ '+esc(xq.error)+'</span>')+' · 그 나라 밤 9시~아침 8시에는 걸지 않아요.';
+  var hold=!!(x&&ixNo(x)); $("aiGo").hidden=hold; $("aiGo").nextElementSibling.hidden=hold;   /* v938 해외 보류: AI 단추 대신 [내가 직접 전화할게]만 */
+  if(hold) h="<b>서비스 준비 중입니다</b>직접 전화해 주세요.";
+  else if(x) h='<b>'+x.f+' '+x.n+' 번호 — 포도야가 '+x.l+'로 통화해요</b>첫마디는 '+x.l+'로 "AI 비서가 손님 대신 전화했다"고 밝히고, 용건은 다음 말부터 말해요. 화면 자막과 결과는 한국어로 보여 드려요. '+(xq.ok?'요금: <b>1분 '+xq.rate+'크레딧</b> (그 나라 회선 요금 때문에 달라요)':xq.wait?'요금 확인 중… (유선 번호인지도 함께 확인해요)':'<span style="color:var(--bad);font-weight:800">⚠️ '+esc(xq.error)+'</span>')+' · 그 나라 밤 9시~아침 8시에는 걸지 않아요.';
   else if(S.bridge&&bridgeOk()) h='<b>🎧 포도야가 자동 안내부터 들어요</b>메뉴 번호를 골라 누르고, 대기는 최대 1분 기다려요. 상담원이 받으면 "손님을 연결해 드릴게요"라고 하고 <b>'+esc(meMask(ME.tel))+'</b>으로 전화를 걸어요. 발신 번호는 해외 번호(+1)로 보일 수 있어요. 연결된 뒤 요금 1분 8크레딧.';
   el.innerHTML=h; el.hidden=!h;
-  if(x&&!isBook()) { var k=$("kSum").querySelector("p.mu.sm:last-child"); if(k) k.textContent='“'+AI_GREET[x.l]+'” (뜻: 안녕하세요, coverfo AI 비서 포도야예요. 손님 대신 전화드렸어요.)'; }
+  if(x&&!hold&&!isBook()) { var k=$("kSum").querySelector("p.mu.sm:last-child"); if(k) k.textContent='“'+AI_GREET[x.l]+'” (뜻: 안녕하세요, coverfo AI 비서 포도야예요. 손님 대신 전화드렸어요.)'; }
   if(S.bridge&&bridgeOk()&&!isBook()){ var k2=$("kSum").querySelector("p.mu.sm:last-child"); if(k2) k2.textContent="(인사 없이 먼저 자동 안내를 들어요 · 상담원이 받으면) “안녕하세요, 저는 AI 비서 포도야입니다. 문의하실 손님을 바로 연결해 드릴게요.”"; }
   $("nightNote").hidden=!night();
   if(night()) $("nightNote").innerHTML="<b>지금은 AI가 전화하지 않는 시간이에요</b>"+esc(nightMsg());
