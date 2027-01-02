@@ -11,8 +11,8 @@
   'use strict';
   if (window.cfMode || window.__cfLocal) return;
   var P = location.pathname, HOME = P === '/' || P === '/index.html';
-  var SKIP = /^\/(local|privacy-center|privacy|terms|refund|pricing|buy|subscribe|manage|admin|tg|india|health|world\/help)(\/|$)/.test(P);
-  var KEEP = /^\/api\/(geo-policy|where|country|shop-ids|my-data|account-delete|india|billing|pay|wallet|kakao-cb|admin|guard|health)\/?$/;
+  var SKIP = /^\/(local|privacy-center|privacy|terms|refund|pricing|buy|subscribe|gplay|manage|admin|tg|india|health|world\/help)(\/|$)/.test(P);
+  var KEEP = /^\/api\/(geo-policy|where|country|shop-ids|my-data|account-delete|india|billing|pay|gplay|wallet|kakao-cb|admin|guard|health)\/?$/;
   var WORDS = /^(q|query|text|kw|keyword|prompt|msg|place|addr|address|lat|lng|lon|x|y)$/i;
   var KEY = 'cf_mode', MSG = '📱 로컬 모드라서 보내지 않았어요. 🔌 연결 모드로 바꾸면 쓸 수 있어요.';
   function LS(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} return null; }

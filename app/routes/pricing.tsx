@@ -3,6 +3,15 @@ import { useEffect, useState } from 'react';
 import { ClientOnly } from 'remix-utils/client-only';
 import { Header } from '~/components/header/Header';
 import { Menu } from '~/components/sidebar/Menu.client';
+import { sessionToken, stored, type Why } from '~/lib/cfSession';
+
+/* v942 로그인 도구에 묻기 (만료됐으면 새로 받아 줌) */
+async function askLogin(): Promise<string> {
+  const { supabase } = await import('~/lib/supabaseClient');
+  const { data } = await supabase.auth.getSession();
+
+  return data?.session?.access_token || '';
+}
 
 export const meta: MetaFunction = () => {
   return [{ title: '요금제 · coverfo' }, { name: 'description', content: 'coverfo 요금제 안내' }];
@@ -451,6 +460,7 @@ function ChargeBox() {
   const usdv = useUsd();   /* v653 💱 */
   const [cfg, setCfg] = useState<Cfg | null>(null);
   const [token, setToken] = useState<string>('');
+  const [why, setWhy] = useState<Why>('');
   const [me, setMe] = useState<Me | null>(null);
   const [pkg, setPkg] = useState<string>('');
   const [method, setMethod] = useState<string>('CARD');
@@ -513,12 +523,11 @@ function ChargeBox() {
           setMsg({ t: 'info', h: '결제 준비 중입니다. 지금은 이메일(hasin7jk@gmail.com) 문의로 충전해 드립니다.' });
         }
 
-        const { supabase } = await import('~/lib/supabaseClient');
-        const { data } = await supabase.auth.getSession();
-        const t = data?.session?.access_token || '';
+        const r = await sessionToken(askLogin, (t) => alive && setToken(t)); // v942 로그인 도구가 답하지 않아도 저장된 로그인을 읽음
 
         if (alive) {
-          setToken(t);
+          setToken(r.token);
+          setWhy(r.why);
         }
       } catch (e: any) {
         setMsg({ t: 'err', h: '설정을 불러오지 못했습니다: ' + String(e?.message || e) });
@@ -529,6 +538,32 @@ function ChargeBox() {
       alive = false;
     };
   }, []);
+
+  /* v942 로그인하고 이 화면으로 돌아왔을 때 다시 확인 (로그인 안 된 것으로 보일 때만) */
+  useEffect(() => {
+    if (token) {
+      return undefined;
+    }
+
+    const again = () => {
+      if (document.visibilityState === 'visible') {
+        const s = stored();
+
+        if (s.token) {
+          setToken(s.token);
+        }
+      }
+    };
+    document.addEventListener('visibilitychange', again);
+    window.addEventListener('pageshow', again);
+    window.addEventListener('focus', again);
+
+    return () => {
+      document.removeEventListener('visibilitychange', again);
+      window.removeEventListener('pageshow', again);
+      window.removeEventListener('focus', again);
+    };
+  }, [token]);
 
   useEffect(() => {
     if (!token) {
@@ -609,6 +644,15 @@ function ChargeBox() {
             <a href="/" className="font-medium underline">
               홈으로 가서 로그인
             </a>
+            {why ? (
+              <div className="mt-2 text-xs">
+                {why === 'none'
+                  ? '이 기기에 저장된 로그인이 없어요. 홈에서 로그인해 주세요.'
+                  : why === 'expired'
+                    ? '로그인한 지 오래되어 풀렸어요. 홈에서 다시 로그인해 주세요.'
+                    : '로그인 확인이 늦어지고 있어요. 잠시 뒤 이 화면을 다시 열어 주세요.'}
+              </div>
+            ) : null}
           </div>
         )}
       </div>
