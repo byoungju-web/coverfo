@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>coverfo 소리 · 로그인</title>
-<!-- coverfo 소리 앱(안드로이드) 전용 — 크롬 창에서 Google 로그인을 마친 뒤 이 페이지로 돌아오면, 로그인 정보를 앱으로 넘긴다.
+<!-- coverfo 소리 앱(안드로이드) 전용 — 크롬에서 Google 로그인을 마치거나 앱에서 보낸 메일의 로그인 링크를 누르면(v941) 이 페이지로 오고, 로그인 정보를 앱으로 넘긴다.
      · Supabase 가 주소 뒤에 붙여 준 값(#access_token·refresh_token 또는 ?code)을 앱 주소(coverfosori://login)로 전달.
      · 이 페이지는 값을 저장하지도, 서버로 보내지도 않는다. -->
 <style>
@@ -45,9 +45,11 @@
     document.getElementById("h").textContent = "앱에서 다시 시도해 주세요.";
     return;
   }
+  /* v941 메일 링크를 PC 나 아이폰에서 열면 앱이 없으니, 그 브라우저의 coverfo 에 로그인 */
+  if (at && rt && !/Android/i.test(navigator.userAgent || "")) { location.replace("/" + location.hash); return; }
   if (!(at && rt) && !code) {
     document.getElementById("t").textContent = "coverfo";
-    document.getElementById("m").textContent = "이 페이지는 coverfo 소리 앱의 Google 로그인용이에요.";
+    document.getElementById("m").textContent = "이 페이지는 coverfo 소리 앱의 로그인용이에요.";
     go.textContent = "coverfo 로 가기"; go.href = "https://coverfo.com/";
     document.getElementById("h").textContent = "";
     return;
