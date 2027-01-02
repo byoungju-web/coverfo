@@ -100,14 +100,14 @@ async function swRights(req, p) {
   if (req.method === 'DELETE') return true;
   if (req.method === 'GET') return p === '/api/pay' || p === '/api/billing';   /* 결제창에서 돌아오는 확인 · 내 결제 기록 */
   const b = await body(req); if (!b) return false; const op = String(b.op || '');
-  return RIGHTS.test(op) || (p === '/api/billing' && op === 'me');
+  return RIGHTS.test(op) || (p === '/api/billing' && op === 'me') || (p === '/api/gplay' && /^(me|verify|refund)$/.test(op));   /* v940 이미 한 구글 결제의 충전 · 환불 */
 }
 /* user: 로그인했거나 coverfo 화면에서 온 요청인가 — 결제사 웹훅·정해진 시간에 도는 일은 나라로 막지 않음 */
 export async function swStop(req, p, cc, env, next, user) {
   const s = G.__cfSw; if (!s || !s.n || !p.startsWith('/api/')) return null;
   cc = String(cc || '').slice(0, 2).toUpperCase();
   const a = p.slice(5), post = req.method === 'POST', b = await body(req), op = String((b && b.op) || '');
-  if (s.pay && post && ((a === 'pay' && op === 'create') || (a === 'billing' && op === 'start'))) return no('pay', 503);
+  if (s.pay && post && ((a === 'pay' && op === 'create') || (a === 'billing' && op === 'start') || (a === 'gplay' && op === 'ready'))) return no('pay', 503);
   if (RIGHTS.test(op) && a !== 'talk-live') return null;
   const live = a === 'talk-live';
   /* 이미 하고 있는 말로 대화: 다음 1분을 받지 않고 끊음 */

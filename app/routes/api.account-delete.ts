@@ -122,6 +122,16 @@ async function plan(c: SB, userId: string) {
     const used = refunded[o.order_id] || { credits: 0, n: 0 };
     const left = Number(o.credits || 0) - used.credits;
 
+    /* v940 🛒 구글 플레이 결제(gp_…)는 토스로 돌려줄 수 없음 — 그만큼을 잔액에서 먼저 덜어 내, 구글로 산 크레딧이 토스 결제에서 환불되지 않게 한다 */
+    if (o.order_id.startsWith('gp_')) {
+      if (left > 0) {
+        remaining -= Math.min(remaining, left);
+        skipped.push({ order_id: o.order_id, why: '구글 플레이 결제 (coverfo 앱의 크레딧 구독 화면이나 구글 플레이에서 환불)' });
+      }
+
+      continue;
+    }
+
     if (!o.payment_key) {
       skipped.push({ order_id: o.order_id, why: '결제 정보 없음(수동 충전)' });
       continue;
